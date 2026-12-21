@@ -1,6 +1,6 @@
 import * as T from 'three'
 export function notebook(r){
- const layer=r.layer,ink=document.createElement('canvas'),c=ink.getContext('2d')
+ const layer=r.layer,ink=document.createElement('canvas'),c=ink.getContext('2d',{willReadFrequently:true})
  ink.width=1280;ink.height=800
  const page=new T.CanvasTexture(ink);page.colorSpace=T.SRGBColorSpace;page.anisotropy=8
  const backing=r.group([5,.961,6.13]);backing.rotation.x=-Math.PI/2

@@ -8,3 +8,4 @@ dist/
 __pycache__/
 rounds/
 Casa-dAlpe.html
+tests/capture-*/

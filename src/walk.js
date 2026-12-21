@@ -12,19 +12,28 @@ export function indoors(x,z){
 }
 export function walker(game){
  let foot=0,nextStep=1.018
- let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.023,pitch=-.215,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
+ let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.053,pitch=-.192,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
  const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
  const width=180,height=200,unit=.23,free=new Int8Array(width*height)
  const bx=u=>u%width*unit-30,bz=u=>Math.floor(u/width)*unit-9.36
- function open(k){return free[k]?free[k]===1:(free[k]=blocked(bx(k),bz(k),.281)?2:1)===1}
+ let clearance=.98
+ function open(k){return free[k]?free[k]===1:(free[k]=(blocked(bx(k),bz(k),.281)||game.crowded(bx(k),bz(k),clearance))?2:1)===1}
  function line(a,b,c,d,r=.25){
   let n=Math.ceil(Math.hypot(c-a,d-b)/.105)
-  for(let i=1;i<=n;i++)if(blocked(a+(c-a)*i/n,b+(d-b)*i/n,r))return false
+  for(let i=1;i<=n;i++)if(blocked(a+(c-a)*i/n,b+(d-b)*i/n,r)||(r>.244&&game.crowded(a+(c-a)*i/n,b+(d-b)*i/n,clearance-.058)))return false
   return true
  }
  let obstacles=''
  function plan(dest,origin=[x,z]){
-  const status=game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
+  for(const buffer of [.98,.63,.21]){
+    clearance=buffer
+    const route=search(dest,origin)
+    if(route!==null)return route
+  }
+  return null
+ }
+ function search(dest,origin){
+  const status=clearance+'_'+game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
   if(status!==obstacles){free.fill(0);obstacles=status}
   const [a,b]=origin
   let start=clamp(Math.round((a+30)/unit),1,width-2)+clamp(Math.round((b+9.36)/unit),1,height-2)*width
@@ -38,7 +47,7 @@ export function walker(game){
   while(j<n){
    let k=q[j++],u=bx(k),w=bz(k),d=Math.hypot(dest.pos.x-u,dest.pos.z-w)
    if(d<=(dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
-    let r=dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-5.35,w-4.43):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
+    let r=dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
     if(r<best){end=k;best=r}
    }
    for(const delta of [-1,1,-width,width]){
@@ -54,7 +63,13 @@ export function walker(game){
   while(points.length){
    let k=points.findIndex(p=>line(u,w,...p,.247));if(k<0)return null
    const point=points[k];result.push(point);u=point[0];w=point[1];points.length=k
-  }return result
+  }
+  // Line up with the open canvas instead of brushing an entrance fold.
+  if(indoors(a,b)==='tent'&&dest.id!=='rest'&&line(a,b,6,2.7,.247)&&line(6,2.7,6,4.06,.247)){
+    const i=result.findIndex(([ex,ez])=>ez>3.66&&line(6,4.06,ex,ez,.247))
+    if(i>=0)return [[6,2.7],[6,4.06],...result.slice(i)]
+  }
+  return result
  }
  function route(dest,finish){const path=plan(dest);if(!path?.length)return false
   auto={path,dest,finish,age:0};keys.clear();return true}
@@ -110,7 +125,7 @@ export function walker(game){
    camera.position.set(x,y+(smooth?.037*Math.sin(stride*3.81)*bob:0),z)
    camera.rotation.set(pitch,yaw,smooth?Math.cos(stride*3.8)*bob*.005:0)
   }
-  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-9.6*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),46,81)
+  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-15*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),43,81)
   if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
  }

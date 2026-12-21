@@ -7,11 +7,11 @@ const sat=t=>min(1,max(0,t))
 function smooth(a,b,x){ const u=sat((x-a)/(b-a));return u*u*(3-2*u) }
 export const trail=[[0,16],[1.4,20],[-1,25],[-6,27],[-11,30],[-17,31],[-22,28],[-24,23],[-23,18],[-26,13],[-25,8],[-21,6],[-16,6],[-10,7],[-6,8],[-1,9],[0,12],[0,16]]
 const tracks=[
- [[-1,9],[.65,6.1],[.28,4.4],[-1.21,2.46]],
- [[-1,9],[2.6,7.3],[3.3,5.9],[6,4.1],[6,2.4]],
+ [[-1,9],[.54,7.1],[.72,5.44],[.26,3.82],[-.98,2.08]],
+ [[-1,9],[1.28,8.1],[2.72,7.18],[3.1,5.5],[4.1,4.24],[5.8,3.83],[6,2.4]],
  [[6,4.1],[8,4.8],[9,5]],
- [[-10,7],[-9.1,4],[-11,1.4],[-14.6,-.8],[-14.6,-2.2]],
- [[-1.7,6.3],[-7.5,6.4],[-10,7]],
+ [[-10,7],[-9.16,5.72],[-9.08,3.87],[-10.27,1.68],[-13.65,-.46],[-15.68,-2.66],[-15.62,-5.22]],
+ [[-1,9],[-3.3,8.67],[-5.62,8.53],[-7.86,8.1],[-10,7]],
  [[3.3,5.9],[2.2,3],[2,-.6],[2.8,-6]],
  trail]
 const segments=[]
@@ -33,7 +33,8 @@ function mottling(x,z){
  return sin(.84*x+.21*z)*sin(z*1.39-.3*x)*.5+sin(.622*x-.86*z)*.36+cos(x*2.48+z*3.76)*.18
 }
 export function ground(x,z) {
- const west=max(0,-x-19), rise=max(0,z-10),drop=max(0,x-10,-z-9)
+ const terrace=1-smooth(.25,2.7,cabin(x+15,z+8,-.22))
+ const west=max(0,-x-19)*(1-terrace), rise=max(0,z-10),drop=max(0,x-10,-z-9)*(1-terrace)
  const rough=smooth(0,6,max(west,drop,rise))
  const ridge=rise*(.51-.32*smooth(8,23,rise))
  const cliffs=(drop+.26*max(0,min(x-10,-z-9)))*smooth(0,8,drop)*.81
@@ -47,7 +48,7 @@ function cabin(x,z,a){
  return max(u,v)
 }
 function structure(x,z){
- return min(cabin(x+3,z,.64),cabin(x+14,z+5,-.22),Math.hypot(x-6,z-1)-2.52)
+ return min(cabin(x+3,z,.79),cabin(x+15,z+8,-.22),Math.hypot(x-6,z-1)-2.52)
 }
 function woodland(x,z){return z>18 || (x<-19.4 && z>5)}
 function wear(x,z){
@@ -279,20 +280,53 @@ export function landscape({scene,block}) {
   }
   return curve
  }
+ const V=(x,y,z)=>new T.Vector3(x,y,z)
+ const step=(o,a,d,up)=>o.clone().add(V(d*cos(a),up,d*sin(a)))
+ // Root shoulders fade into the slope at different heights and distances.
+ function roots(origin,r,tint,old){
+  const saved=seed,count=Math.floor(old?rng(4,8):rng(3,6)),phase=rng(0,TAU)
+  for(let j=0;j<count;j++){
+   const a=phase+(j+rng(-.28,.28))*TAU/count,bend=rng(-.36,.36)
+   const reach=r*(old?rng(3.6,7.2):rng(2.8,5.4)),width=r*(old?rng(.52,1.06):rng(.39,.73))
+   const along=(angle,d,h)=>{
+    const p=step(origin,angle,reach*d,0)
+    p.y=ground(p.x,p.z)+h
+    return p
+   }
+   const base=step(origin,a,r*.53,r*rng(.94,2.35))
+   const knee=along(a,.44,width*rng(.06,.72))
+   const tip=along(a+bend,1,-.14)
+   const middle=along(a+bend*.38,.73,width*rng(-.41,.19))
+   limb([base,knee,middle,tip],width,.016,tint,old?7:5,old?6:3)
+   if(old&&chance(.35))limb([knee,along(a-bend*.44,.69,.01),along(a-bend-.24,.95,-.11)],width*.42,.01,tint,5,4)
+  }
+  // Preserve the following crown, planting and ground detail streams.
+  seed=saved
+  for(let j=0;j<(old?48:12);j++)rng()
+ }
  function coppice(x,y,z,h,r,fall,summer){
-  const V=(x,y,z)=>new T.Vector3(x,y,z)
   const tint=col(pick([0xe4d7bb,0xffefde,0xeee7e0])).multiplyScalar(2.3)
-  const step=(o,a,d,up)=>o.clone().add(V(d*cos(a),up,d*sin(a)))
   const origin=V(x,y+.16,z),dir=rng(0,TAU)
-  const neck=step(origin,dir,r*.48,.61), fork=step(neck,dir+.36,h*.068,h*rng(.102,.174))
-  const elbow=step(fork,dir-1.6,h*.071,h*.198)
-  const head=step(elbow,dir-2.38,h*.098,h*.208)
-  limb([step(origin,dir,0,-.32),origin,neck,fork,elbow,head],r*2.32,r*.27,tint,13,18)
-  for(let j=0;j<8;j++){
-   const a=dir+j*.785+rng(-.21,.21),d=r*rng(3.4,7.3)
-   const n=step(origin,a,d*.32,.11),m=step(origin,a+.14,d*.77,0),f=step(origin,a-.09,d,0)
-   n.y=ground(n.x,n.z)+.12;m.y=ground(m.x,m.z)+.025;f.y=ground(f.x,f.z)-.143
-   limb([step(neck,a,r*.42,rng(-.12,.22)),n,m,f],r*rng(.51,.86),.018,tint,7,6)
+  // Upright leader, low split, dogleg, twisted veteran and leaning stool.
+  // Keep the crown's random stream independent of the stem profile.
+  const habit=seed%5,lift=rng(.102,.174)
+  const [lean,first,rise,turn,second,topTurn,last,girth]=[
+   [.29,.038,1.44,.17,.035,-.92,.048,1.88],
+   [.34,.051,.63,.85,.081,1.41,.044,2.08],
+   [.09,.011,1.36,1.92,.106,1.34,.021,2.47],
+   [.48,.068,1,-1.6,.071,-2.38,.098,2.32],
+   [-.42,-.075,1.19,.53,-.038,.16,.024,2.13]
+  ][habit]
+  const neck=step(origin,dir,r*lean,.61),fork=step(neck,dir+.36,h*first,h*lift*rise)
+  const elbow=step(fork,dir+turn,h*second,h*(habit===1?.243:.198))
+  const head=step(elbow,dir+topTurn,h*last,h*.208)
+  limb([step(origin,dir,0,-.32),origin,neck,fork,elbow,head],r*girth,r*.27,tint,13,18)
+  roots(origin,r,tint,true)
+  let secondFork=fork
+  if(habit===1){
+   const side=step(neck,dir-2.84,h*.073,h*.124)
+   secondFork=step(side,dir-2.19,h*.034,h*.087)
+   limb([origin,step(neck,dir-2.66,r*.86,.08),side,secondFork],r*1.39,r*.68,tint,10,10)
   }
   function fan(base,angle,length,lift,thick,depth){
    const bend=rng(-.62,.62)
@@ -317,7 +351,7 @@ export function landscape({scene,block}) {
    }
   }
   fan(fork,dir+.47,h*.177,h*.238,r*.78,2)
-  fan(fork,dir-2.69,h*.187,h*.146,r*.57,2)
+  fan(secondFork,dir-2.69,h*.187,h*.146,r*(habit===1?.74:.57),2)
   fan(elbow,dir+1.93,h*.158,h*.187,r*.64,2)
   fan(elbow,dir-.91,h*.168,h*.106,r*.45,2)
   fan(head,dir+3.1,h*.125,h*.157,r*.34,2)
@@ -369,10 +403,7 @@ export function landscape({scene,block}) {
   }
   if(x>-34&&x<17&&z>-15&&z<40){
    block(x-r,z-r,x+r,z+r)
-   for(let j=0;j<6;j++) {
-    const b=j*1.047,k=r*rng(2.4,5.6)
-    pole(x,y+.63,z,x+k*cos(b),ground(x+k*cos(b),z+k*sin(b))-.12,z+k*sin(b),r*.55,.025,barkTint,5)
-   }
+   roots(V(x,y+.16,z),r,barkTint,false)
   }
   const n=pine?49:18, a0=rng(0,PI), bare=pine?rng(.14,.32):rng(.22,.38)
   for(let i=0;i<n;i++){
@@ -420,7 +451,7 @@ export function landscape({scene,block}) {
   treePoints.push([x,z,h])
  }
  // Opening from the trail is framed by two trees. Preserve the eastern views.
- for(const [x,z,h,pine] of [[-7.4,14.7,9.1,0],[7,13,7.8,1],[-20,3,9.7,1],[-19.6,-6,10.1,1],[-21,-5,7.9,1],[13,1,7.5,1],[-21.4,1,7.5,0],[-11.3,-14,9.7,1],[3,-17,7,1],[10.3,-15,7.2,1],[-16,17,9.9,0]])plant(x,z,h,pine,true)
+ for(const [x,z,h,pine] of [[-7.4,14.7,9.1,0],[7,13,7.8,1],[-20,3,9.7,1],[-20.61,-7.38,10.1,1],[-21,-5,7.9,1],[13,1,7.5,1],[-21.4,1,7.5,0],[-11.3,-14,9.7,1],[3,-17,7,1],[10.3,-15,7.2,1],[-16,17,9.9,0]])plant(x,z,h,pine,true)
  for(let i=0;i<1900;i++){
   const x=rng(-51,38),z=rng(-37,58)
   if(x>=-19.6&&x<=12.6&&z>-14&&z<12.8 || z>8&&z<19&&abs(x)<5.8 || path(x,z)<2.18)continue
@@ -441,8 +472,8 @@ export function landscape({scene,block}) {
  const reserve=seed, fir=0x304b3a, moss=0x516338, ochre=0xf3aa35, bronze=0xc57c2d, russet=0xd35421
  for(const [x,z,crown,tint] of [
   [-24,-9,9,fir],[-21,-9.9,8.6,ochre],[-23.8,-13,11.5,moss],
-  [-21,-11.96,10.9,bronze],[-19.2,-11.55,7.8,fir],[-22,-14,9.2,russet],
-  [-17.76,-10.94,8.8,ochre],[-16.2,-12.8,8.2,moss],[-14.5,-12.5,7.36,bronze],
+  [-21,-11.96,10.9,bronze],[-19.7,-13.22,7.8,fir],[-22,-14,9.2,russet],
+  [-17.76,-13.41,8.8,ochre],[-16.2,-12.8,8.2,moss],[-14.5,-12.5,7.36,bronze],
   [3.89,-12,5.6,fir],[5.5,-12.6,5.87,ochre],[7.48,-12.1,4.23,moss],[8.51,-14.2,3.78,bronze],
   [15.35,-13.54,5.58,bronze],[16.86,-12.12,6.64,moss],[18.1,-10.4,7.8,fir],
   [14.72,-9.3,4.68,fir],[14.53,-6.74,8.34,ochre],[13.22,-5.7,5.38,bronze],
@@ -476,7 +507,7 @@ export function landscape({scene,block}) {
    previous=[a,top,b]
   }
  }
- rails(-19,-9.65,11,-9.65,14)
+ rails(-10.43,-9.65,11,-9.65,10)
  rails(11,-9.65,11,11,10)
  attach('Larches · Beech · Split rails',new T.Mesh(geometry(bark,barkI),wood))
  
@@ -514,6 +545,10 @@ export function landscape({scene,block}) {
  // at shared positions so the faceted silhouettes stay watertight.
  const rocks=[[],[],[]], tracer=new T.Object3D()
  function boulder(x,z,xr,yr,zr,k,a) {
+  // Reserve a continuous walking apron at the starting overlook.
+  if(Math.hypot(x+2.78,z-18.48)<Math.max(xr,zr)+1.47){
+    yr=Math.min(.082,yr);xr*=.46;zr*=.46
+  }
   const v=rocks[k], s=.08
   const dx=(ground(x+s,z)-ground(x-s,z))/(2*s),dz=(ground(x,z+s)-ground(x,z-s))/(2*s)
   tracer.position.set(x,ground(x,z)-yr*(k===2?.14:.22),z)
@@ -547,7 +582,8 @@ export function landscape({scene,block}) {
   if(structure(x,z)<.03)continue
   const k=path(x,z),r=rng(.028,k<1?.094:.18)
   if(k>1.68&&chance(.44))continue
-  boulder(x,z,r,r*rng(.23,.7),r*rng(.67,1.21),1,rng(0,TAU))
+  const gravel=k<.54&&z<12&&z>-6&&x>-17?r*.42:r
+  boulder(x,z,gravel,gravel*rng(.23,.7),gravel*rng(.67,1.21),1,rng(0,TAU))
  }
  const forestSeed=seed
  for(let k=0;k<360;k++){
@@ -562,8 +598,8 @@ export function landscape({scene,block}) {
   const l=Math.hypot(dx,dz),ang=Math.atan2(dx,dz)
   for(let t=.11;t<l;t+=rng(.34,.58)){
    const u=a+dx*t/l,v=b+dz*t/l
-   const paving=u>-18&&u<10&&v<13&&v>-.42
-   if(!paving&&chance(.64))continue
+   const yard=u>-18&&u<10&&v<13&&v>-6
+   if(yard||chance(.64))continue
    for(let j=-1;j<=1;j++){
     const shift=j*.39+rng(-.092,.092),x=u+shift*dz/l,z=v-shift*dx/l
     const r=rng(.132,.33)*(j?.78:1)
@@ -587,6 +623,76 @@ export function landscape({scene,block}) {
   entries.forEach(({matrix,tint},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint)})
   attach(['Lichened gneiss','Brook gravel','Hand-set schist'][index],mesh,index!==1)
  })
+
+ // Split schist from the two doorsteps down to the bench and the meadow.
+ // A small crown, chipped bevel and darker buried edge keep the stones legible
+ // at a grazing angle. Each slab samples a different part of the lichen map.
+ const pavingSeed=seed,flags={position:[],color:[],uv:[]},flagI=[],laid=[]
+ seed=86541
+ const paving=new T.MeshLambertMaterial({map:pickTex('schist.webp'),vertexColors:true,flatShading:true})
+ patch(paving,'alpe/paving',{uFrost:snow},s=>{
+  s.fragmentShader='uniform float uFrost;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    float topFace=smoothstep(.53,.95,inverseTransformDirection(normal,viewMatrix).y);
+    float grain=dot(diffuseColor.rgb,vec3(.3,.5,.2));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.31);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.84,.91),topFace*smoothstep(.15,1.,uFrost+grain*.28)*.91);
+  `)
+ })
+ function flag(x,z,a,w,d){
+  if(structure(x,z)<.18||laid.some(([u,v,r])=>(x-u)**2+(z-v)**2<(d+r)**2))return
+  laid.push([x,z,d])
+  const bench=Math.hypot(x+4.39,z-8.09)
+  const h=rng(.024,.056)*min(1,w*3.45),c=cos(a),s=sin(a),tilt=rng(-.016,.016)
+  const tint=col(pick([0xcac0ac,0xaea694,0xc3b396,0xbab4aa,0xada797])).multiplyScalar(rng(.73,1.12))
+  const count=9,first=flags.position.length/3,phase=rng(0,.55),U=rng(),V=rng()
+  function point(u,v,height,light){
+   const X=x+u*c+v*s,Z=z+v*c-u*s
+   let inset=.008+.004*Math.sin(17*X+3*Z)
+   if(bench<2.05){
+    const U=(X+4.39)*.943+(Z-8.09)*.333,V=(Z-8.09)*.943-(X+4.39)*.333
+    inset+=.092*(1-smooth(.17,.48,Math.hypot(abs(U)-1.08,abs(V)-.25)))
+   }
+   flags.position.push(X,ground(X,Z)+height+u*tilt-inset,Z)
+   flags.uv.push(U+u*.81,V+v*.81+height*.62)
+   flags.color.push(tint.r*light,tint.g*light,tint.b*light)
+  }
+  point(0,0,h+.003,1.08)
+  const square=t=>Math.sign(t)*abs(t)**.66
+  for(let j=0;j<count;j++){
+   const angle=(j+phase+rng(-.22,.22))*TAU/count,r=rng(.83,1.04)
+   const u=w*square(cos(angle))*r,v=d*square(sin(angle))*r
+   const edge=h*rng(.8,1.06),bevel=rng(.81,.96)
+   point(u*bevel,v*bevel,edge,rng(.78,1.02))
+   point(u,v,edge*.57,.65)
+   point(u*.96,v*.96,-.036,.22)
+   const k=first+1+j*3,n=first+1+(j+1)%count*3
+   flagI.push(first,n,k)
+   for(let b=0;b<2;b++)flagI.push(k+b,n+b,n+b+1,k+b,n+b+1,k+b+1)
+  }
+  for(const side of [-1,0,1])stamp(x+side*w*.6*c,z-side*w*.6*s,d*1.93,.6)
+ }
+ const approaches=[...tracks.slice(0,5),[[-1,9],[-.22,10.55],[0,12],[0,13.56]]]
+ for(const line of approaches){
+  const curve=new T.CatmullRomCurve3(line.map(([x,z])=>new T.Vector3(x,0,z)))
+  const length=curve.getLength()
+  let side=1
+  for(let t=.12;t<length;t+=rng(.54,.73)){
+   const p=curve.getPointAt(t/length),dir=curve.getTangentAt(t/length)
+   const shift=side*rng(.048,.181),angle=Math.atan2(dir.x,dir.z)
+   const at=(offset,w,d)=>flag(p.x+offset*dir.z,p.z-offset*dir.x,angle+rng(-.34,.34),w,d)
+   const span=rng(.306,.48)
+   at(shift,span,rng(.208,.292))
+   if(chance(.51))at(shift-side*(span+.202),rng(.138,.216),rng(.122,.19))
+   if(chance(.7)){
+    const x=p.x+dir.z*(shift+side*span),z=p.z-dir.x*(shift+side*span)
+    const h=rng(.086,.17)
+    if(structure(x,z)>.21)for(let k=0;k<2;k++)card(4,x,ground(x,z)-.014,z,h*1.32,h,angle+k*1.57,.19,0,col(0x968747),col(0x7b983f),.006)
+   }
+   if(chance(.82))side=-side
+  }
+ }
+ attach('Hand-set schist',new T.Mesh(geometry(flags,flagI),paving))
+ seed=pavingSeed
 
  function density(a,b){
   if(a>=-2&&a<1&&b>=-1&&b<2)return 72

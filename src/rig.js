@@ -1,3 +1,4 @@
+import {friction} from './sound.js'
 import {notebook} from './notebook.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -29,11 +30,13 @@ function woodgrain(){
 export function rig(settings){
  const {game,kind,title,sound,finish,cancel}=settings
  const {scene,camera,renderer}=game
+ const touch=friction(kind)
  const root=new T.Group();scene.add(root)
  const dispose=[],listeners=[],updates=[],tweens=new Set(),materials=new Set()
  let dead=false,step=null,count=0,gesture=null,elapsed=0,from,to,phase=0,nextStep=0
  const layer=document.createElement('div')
  layer.id='worksite'
+ layer.classList.toggle('freehand',!!settings.state.freehand)
  layer.innerHTML=`<div class="vignette"></div><header><small></small><h2></h2></header>
     <button type="button" aria-label="Leave work" class="leave">×</button>
     <svg class="line"><defs><marker id="tip" viewBox="0 0 8 10" refX="5" refY="5" markerWidth="5" markerHeight="6" orient="auto"><path d="M 0 0 L 8 5 L 0 10" fill="#ffe3a8"/></marker></defs><path marker-end="url(#tip)" d=""/></svg>
@@ -114,28 +117,51 @@ export function rig(settings){
    step(s){
      if(dead)return
      count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
-     el('small').textContent=(settings.detail?.split('·')[0]?.trim()||'CASA D’ALPE')+'   /   '+String(count).padStart(2,'0')+(r.total?' OF '+r.total:'')
+     el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+String(count).padStart(2,'0')+(r.total?' OF '+r.total:'')
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
      progress.style.width='0%';r.hint(step.hint);step.move?.(0);anchors();locate()
    },
    finish(...args){if(!dead)finish(...args)}
  }
- function set(p){
+ function set(p,delta){
    const s=step;if(!s)return
-   phase=clamp(p);s.move?.(phase)
+   if((s.mode==='place'||s.mode==='drag'||s.mode==='scrub'||s.mode==='turn')&&kind!=='coffee'&&kind!=='cook'){
+    const x=to?from.x+(to.x-from.x)*p:from.x
+    touch.slide(s.hint,Math.abs(phase-p),x/innerWidth*2-1,gesture?.pressure||.5,kind)
+   }
+   phase=clamp(p);s.move?.(phase,delta)
    progress.style.width=(phase*100)+'%'
    if(phase<.99999||s!==step)return
+   touch.stop()
    if(s.fx)sound(s.fx,.86)
    step=null;gesture=null;layer.classList.remove('held');locate()
    if(s.done)s.done();else r.finish()
  }
  function listen(on,name,fn){on.addEventListener(name,fn);listeners.push(()=>on.removeEventListener(name,fn))}
- function stop(){gesture=null;layer.classList.remove('held')}
+ function stop(){
+   touch.stop()
+   if(gesture&&step?.mode==='place'){
+    phase=0;progress.style.width='0%';step.move?.(0)
+    r.hint(step.hint)
+    renderer.shadowMap.needsUpdate=true
+   }
+   gesture=null;layer.classList.remove('held')
+ }
  function down(e){
    if(!step||gesture||e.target.closest('button'))return
    const x=e.clientX,y=e.clientY
+   if(step.choices){
+    const distance=p=>Math.hypot(x-p.x,y-p.y)
+    const closest=step.choices().map(q=>[q,distance(projected(q.from))]).sort((a,b)=>a[1]-b[1])[0]
+    if(closest&&closest[1]<Math.max(60,innerHeight*.166)){
+     step.choose(closest[0]);step.from=closest[0].from;step.to=closest[0].to
+     anchors();locate()
+     r.hint(closest[0].label)
+    }
+   }
    const dist=Math.hypot(x-from.x,y-from.y)
    let comfort=Math.max(44,(step.radius||74)*Math.min(1.4,innerHeight/720))
+   if(step.mode==='place')comfort=Math.max(comfort,innerHeight*.166)
    if(step.mode==='turn')comfort=Math.max(comfort,Math.min(innerWidth,innerHeight)*.35)
    if(dist>comfort){start.animate([{boxShadow:'0 0 0 16px #ffedbfab'},{boxShadow:'0 0 0 1px #fff2'}],{duration:470});return}
    layer.setPointerCapture(e.pointerId)
@@ -147,7 +173,23 @@ export function rig(settings){
    const g=gesture
    if(!step||!g||g.id!==e.pointerId)return
    const x=e.clientX,y=e.clientY
+   g.pressure=e.pressure||.5
    let p=phase
+   if(step.mode==='place'){
+     // Lift the grip into the camera plane at its current depth. Free motion
+     // follows both axes, even when moving away from the intended seat.
+     const u=from.x+x-g.x,w=from.y+y-g.y,dx=to.x-from.x,dy=to.y-from.y
+     const dist=Math.hypot(to.x-u,to.y-w),span=Math.hypot(dx,dy)
+     if(dist<Math.min(30,span*.14)){set(1);return}
+     const t=clamp(((u-from.x)*dx+(w-from.y)*dy)/(span*span))
+     const at=v(step.from).lerp(v(step.to),t)
+     const parent=step.parent||root
+     const clip=parent.localToWorld(at.clone()).project(camera)
+     const world=new T.Vector3(2*u/innerWidth-1,1-2*w/innerHeight,clip.z).unproject(camera)
+     const delta=parent.worldToLocal(world).sub(at)
+     g.lastX=x;g.lastY=y;g.distance=dist
+     set(Math.min(.958,t),delta);return
+   }
    if(step.mode==='turn'){
      const angle=Math.atan2(y-from.y,x-from.x),diff=angle-g.prev
      if(Math.hypot(x-from.x,y-from.y)>11)p+=Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff)))/(Math.PI*2*(step.turns||1))
@@ -163,11 +205,19 @@ export function rig(settings){
  }
  function up(e){
    if(gesture?.id!==e.pointerId)return
-   move(e);if(step?.mode==='drag'&&phase>.69)set(1);stop()
+   move(e)
+   if(step?.mode==='place'&&gesture?.distance<Math.min(56,.29*Math.hypot(to.x-from.x,to.y-from.y)))set(1)
+   if(step?.mode==='drag'&&phase>.69)set(1)
+   stop()
  }
  listen(layer,'pointerdown',down);listen(layer,'pointermove',move);listen(layer,'pointerup',up);listen(layer,'pointercancel',stop)
  listen(window,'blur',stop)
  listen(window,'keydown',e=>{
+   if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){
+    settings.state.freehand=layer.classList.toggle('freehand')
+    settings.save()
+    return
+   }
    if(!step||!['KeyE','Space','Enter'].includes(e.code)||e.repeat||gesture||e.target.tagName==='BUTTON')return
    e.preventDefault();layer.classList.add('held');gesture={key:e.code}
    if(step.mode==='tap')set(1)
@@ -190,7 +240,7 @@ export function rig(settings){
  }
  function close(){
    if(dead)return
-   dead=true
+   dead=true;touch.stop()
    for(const fn of listeners)fn()
    for(const fn of dispose.reverse())fn()
    root.traverse(o=>{
@@ -203,8 +253,12 @@ export function rig(settings){
  }
  try{
    const setup=kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep
+   if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6){
+    if(settings.id[0]==='A')r.hide(game.props.scaffold)
+    r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
+   }
    setup(r);tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead})}
+ return {tick,close,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead})}
 }
 

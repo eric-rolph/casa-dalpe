@@ -1,0 +1,47 @@
+"""Interrupt wool, an enamel cup and a loaded batten with the pointer still down."""
+from workshop import Visitor,sync_playwright,sys,Path
+with sync_playwright() as p:
+ v=Visitor(p,Path('rounds')/sys.argv[1]/'judge_packet'/'resumed',sys.argv[2] if len(sys.argv)>2 else None)
+ a=v.a
+ def at_bench():
+  if v.tele()['review']:v.key('Escape')
+  v.go('bench',mode='bench')
+ def ready(prev=0):
+  a.wait_for_function('i=>app.telemetry.work?.ready&&app.telemetry.work.step!==i',arg=prev,timeout=8500)
+  v.wait(430)
+  return v.tele()['work']
+ def cancel(id,needle):
+  before=v.tele()['repairs'][id];w=ready()
+  while needle not in w['hint']:
+   v.report.append([id,w]);v.use(w);w=ready(w['step'])
+  m=a.mouse
+  x,y=w['from']['x'],w['from']['y']
+  if w['mode']=='turn':
+   m.move(x+49,y);m.down();m.move(x,y+49,steps=8)
+  elif w['mode']=='hold':
+   m.move(x,y);m.down();a.wait_for_function('app.telemetry.work.phase>.28')
+  else:
+   m.move(x,y);m.down();m.move(.48*x+.52*w['to']['x'],.48*y+.52*w['to']['y'],steps=6)
+  assert 0<v.tele()['work']['phase']<1
+  v.snap(id+'-moving')
+  v.key('Escape');m.up();v.waitfor('walk')
+  assert not v.tele()['work'] and v.tele()['repairs'][id]==before
+  assert not a.locator('#worksite').count()
+  a.reload();a.wait_for_function('app?.ready');v.wait(770);v.start();at_bench();v.click('job:'+id)
+  new=ready();v.snap(id+'-resumed')
+  assert new['phase']==0 and new['hint']==w['hint'],(new,w)
+  v.operate(id,True)
+  assert v.tele()['repairs'][id]==before+1
+  print('PASS resumed',id,w['hint'],flush=True)
+ try:
+  v.start();at_bench();v.click('job:Bhome')
+  for i in range(3):
+   v.operate('joinery'+str(i));v.click('again')
+  cancel('Bhome','around the meadow sage')
+  at_bench();v.click('job:Bgutter');cancel('Bgutter','Tip a cup')
+  at_bench();v.click('job:Aroof');v.operate('starter');v.key('Escape')
+  v.key('Escape');v.click('settings');v.click('rack');v.key('Escape')
+  at_bench();v.click('job:Aroof');cancel('Aroof','batten down')
+  assert not v.errors
+  print('PASS checkpoints',v.errors)
+ finally:v.end()

@@ -13,10 +13,12 @@ export function groundContacts(scene){
   spot.addColorStop(1,'rgba(0,0,0,0)')
   ctx.fillStyle=spot;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- for(let [x,z,w,d] of [[-4,7.43,2.9,.86],[5,6,2.46,.98]]){
+ for(let [x,z,w,d] of [[5,6,2.46,.98]]){
   mark(x,z,w*.86,d*1.154,.64)
   for(let j of [-1,1])for(let k of [-1,1])mark(x+j*w*.371,z+k*d*.352,.231,.195,.82)
  }
+ mark(-4.39,8.09,2.27,1.04,.61,.34)
+ for(let j of [-1,1])for(let k of [-1,1])mark(-4.39+1.012*j-.102*k,8.09+.359*j+.28*k,.229,.194,.84)
  for(let j of [-1,1]){
   mark(5,6+j*.927,1.93,.421,.62)
   for(let k of [-1,1])mark(5+k*.94,6+j*.927,.24,.29,.86)
@@ -24,7 +26,7 @@ export function groundContacts(scene){
  for(let [x,z,w,d] of [[2.74,3,.93,.74],[-10,5,1.44,.68],[9,4,1.59,1.14],[6,1,3.31,3.21],[-7.16,6.63,1,.92],[-8.31,7.06,1,.95],[-8.12,6.02,1,.86],[2.63,-1.2,1.47,2.25],[-11.45,4,2.4,.83]])mark(x,z,w,d,.81)
  mark(-.79,6.045,1.22,.68,.64,-.46)
  for(let [u,w] of [[-.242,.33],[.242,.33],[0,-.62]])mark(-.79+.515*u-.857*w,6.045+.857*u+.515*w,.216,.149,.88)
- for(let [x,z,a] of [[-3,0,.64],[-14,-5,-.22]]){
+ for(let [x,z,a] of [[-3,0,.79],[-15,-8,-.22]]){
   for(let u=-4;u<=4;u+=.39)for(let w of [-2.66,2.66])mark(x+u*Math.cos(a)+w*Math.sin(a),z-u*Math.sin(a)+w*Math.cos(a),.55,.84,.49)
  }
  const map=new T.CanvasTexture(c)

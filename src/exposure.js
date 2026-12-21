@@ -1,6 +1,7 @@
 // Use the same sky exposure for the timber, tables, exterior masonry and tools.
 // Shelter volumes live in the two cabin frames and the canvas footprint.
-export function exposure(scene) {
+export function exposure(scene, cabins) {
+  const shelter=({x,z,angle})=>'enclosure(p,vec2('+x.toFixed(3)+','+z.toFixed(3)+'),'+angle.toFixed(4)+')'
   const wet={value:0},frost={value:0},seen=new Set()
   scene.traverse(object=>{
     if(!object.isMesh)return
@@ -30,7 +31,7 @@ export function exposure(scene) {
        `+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         if(yardWet+yardFrost>.002){
           vec3 p=yardPoint;
-          float dry=max(enclosure(p,vec2(-3.,0.),.64),enclosure(p,vec2(-14.,-5.),-.22));
+          float dry=max(${cabins.map(shelter).join(',')});
           dry=max(dry,1.-smoothstep(2.31,2.61,length(p.xz-vec2(6.,1.))));
           dry=max(dry,1.-smoothstep(.68,1.03,length(p.xz-vec2(2.74,3.))));
           dry=max(dry,1.-smoothstep(.46,.92,length(p.xz-vec2(5.05,6.13))));

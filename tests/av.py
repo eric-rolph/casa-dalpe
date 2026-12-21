@@ -77,6 +77,8 @@ def start(a):
                 stream.write(base64.b64decode(event["payload"]))
 
     def frame(event):
+        if state.get("stopping"):
+            return
         try:
             ts = event["metadata"]["timestamp"]
             if state["first"] is None:
@@ -93,7 +95,8 @@ def start(a):
             state["tick"] = tick
             state["frames"] += 1
         finally:
-            cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
+            if not state.get("stopping"):
+                cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
 
     try:
         cdp.on("Runtime.bindingCalled", packet)
@@ -120,7 +123,10 @@ def stop(a, path):
         folder = Path(directory)
         try:
             t0, end = a.evaluate(_FINISH)
+            state["stopping"] = True
             cdp.send("Page.stopScreencast")
+            # Finish any pending acknowledgement before detaching the session.
+            cdp.send("Runtime.evaluate", {"expression": "void 0"})
         finally:
             cdp.detach()
             timeline.close()

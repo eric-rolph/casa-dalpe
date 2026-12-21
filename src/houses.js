@@ -1,5 +1,6 @@
 // Dry-stacked beola, larch joinery and hand-cut lose. Units are metres.
 import * as T from 'three'
+import {bakeDryingRack} from './loft.js'
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
 const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]
 const mul=(a,k)=>a.map(v=>v*k)
@@ -15,8 +16,88 @@ function tint(c,k=1){
  return k===1?col:mul(col,k)
 }
 let textures={}
+// Woven twill in repeatable UV coordinates. Alternating two threads over and
+// under keeps the checks visible as the texture mipmaps away from the eye.
+export function weave(kind){
+ if(textures[kind])return textures[kind]
+ const n=512,bytes=new Uint8Array(n*n*4),linen=kind==='ticking'
+ const yarn=kind==='bracken'?[0x315858,0x183736,0x72928a,0xd2a153,0xf4d9a3,0x953e24]:
+   [0xaf442c,0x65252a,0xdb6c43,0xeeb864,0xffdfae,0x304c43]
+ const dyes=yarn.map(c=>[c>>16,c>>8&255,c&255])
+ const yarnAt=i=>{
+  const a=Math.abs(i%128-64)
+  return a<3?4:a<6?3:a<12?5:a<17?1:a<19?3:a<22?1:
+   a<37?0:a<43?2:a<45?4:a<51?1:a<53?3:0
+ }
+ let seed=591
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const q=4*(i+j*n),warp=((i+j)&3)<2
+  const a=dyes[yarnAt(i)],b=dyes[yarnAt(j)]
+  const speckle=((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5)*.19
+  const shine=1+speckle+.043*Math.sin((warp?i:j)*Math.PI*.5)
+  const border=i<8||i>503||j<9||j>502
+  const stitched=(i>=9&&i<12||i>499&&i<=502)&&j%9<5||
+    (j>=10&&j<13||j>498&&j<=501)&&i%9<5
+  for(let k=0;k<3;k++){
+   let dye=linen?(i%18<2?209:251):(warp?a[k]*.84+b[k]*.16:b[k]*.84+a[k]*.16)
+   if(!linen){
+    if(j<55)dye=(j>=34&&j<=38||j>=43&&j<46)?dyes[1][k]:dyes[4][k]
+    if(border)dye=dyes[1][k]
+    if(stitched)dye=dyes[4][k]
+   }
+   bytes[q+k]=Math.min(255,Math.round(dye*shine))
+  }
+  bytes[q+3]=255
+ }
+ const map=new T.DataTexture(bytes,n,n,T.RGBAFormat)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true
+ map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.needsUpdate=true
+ return textures[kind]=map
+}
+
+// A small shared atlas for the glaze, book tooling, leaf veins and petals.
+// The right edge stays white so the unpainted parts can use the same draw.
+function details(){
+ if(textures.details)return textures.details
+ const n=256,data=new Uint8Array(n*n*4)
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const u=i/n,v=(j%64)/64,p=4*(i+j*n),x=2*u-1
+  const fleck=Math.sin(i*81.27+j*4.75)*Math.sin(i*27.45-j*47.41)
+  let k=1
+  if(j<64){
+   const y=v+.008*Math.sin(23*u)
+   k=.79+.065*fleck+.05*Math.cos(y*76)
+   if(Math.abs(y-.34)<.028||Math.abs(y-.635)<.027)k=.38
+   if(Math.abs(y-.49-.073*Math.sin(u*Math.PI*16))<.031)k=1
+  }else if(j<128){
+   k=.59+.06*fleck
+   if(Math.abs(v-.18)<.031||Math.abs(v-.85)<.028||Math.abs(v-.77)<.012)k=1
+   if(Math.abs(Math.abs(x)+Math.abs(v-.62)*5-.42)<.12)k=.97
+  }else if(j<192){
+   const veins=Math.cos(35*v-8*Math.abs(x)+1.3*x*x)
+   k=.67+.09*fleck+.16*Math.max(0,veins)**5+.23*Math.exp(-x*x*145)
+  }else{
+   k=.54+.43*v+.085*Math.sin(24*x+6*v)+.034*fleck
+  }
+  if(i>=252)k=1
+  data[p]=data[p+1]=data[p+2]=Math.min(255,Math.round(255*k));data[p+3]=255
+ }
+ const map=new T.DataTexture(data,n,n)
+ map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter
+ map.generateMipmaps=true;map.needsUpdate=true
+ return textures.details=map
+}
 function material(name){
  let options={vertexColors:true,roughness:.88}
+ if(['ticking','madder','bracken'].includes(name)){
+  options.map=weave(name)
+  options.side=T.DoubleSide
+  options.roughness=.99
+ }
+ if(name==='botany'||name==='plain')options.map=details()
+ if(name==='plain')options.defines={CASA_PLAIN:1}
+ if(name==='botany')options.side=T.DoubleSide
  if(name==='glow')return new T.MeshBasicMaterial({vertexColors:true})
  if(name==='glass')return new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
  if(['larch','schist'].includes(name)){
@@ -38,7 +119,7 @@ function material(name){
 }
 // Every material / advancement track becomes one draw, regardless of stone count.
 class Batch {
- constructor(){this.p=[];this.c=[];this.uv=[];this.steps=[]}
+ constructor(){this.p=[];this.c=[];this.uv=[];this.steps=[];this.rounded=[]}
  tri(a,b,c,color,ua,va,ub,vb,uc,vc){
   this.p.push(...a,...b,...c)
   this.c.push(...color,...color,...color)
@@ -50,9 +131,27 @@ class Batch {
  }
  finish(group,mat,name){
   const geo=new T.BufferGeometry()
+  if(mat.map===textures.details&&mat.map){
+   for(let i=0;i<this.uv.length;i+=2){
+    if(this.uv[i]<0)this.uv[i]=-this.uv[i]
+    else{this.uv[i]=1;this.uv[i+1]=.5}
+   }
+  }
   for(const [key,arr,n] of [['position',this.p,3],['color',this.c,3],['uv',this.uv,2]])
    geo.setAttribute(key,new T.Float32BufferAttribute(arr,n))
   geo.computeVertexNormals()
+  for(const [offset,normals] of this.rounded)geo.attributes.normal.array.set(normals,offset)
+  // Average the shared grid normals without indexing the draw-range batches.
+  if(/\/(madder|bracken|ticking)$/.test(name)){
+   const normals=geo.attributes.normal,byCorner=new Map(),keys=[]
+   for(let i=0;i<normals.count;i++){
+    const key=this.p.slice(3*i,3*i+3).join(',')
+    const v=byCorner.get(key)||new T.Vector3()
+    byCorner.set(key,v.add(new T.Vector3().fromBufferAttribute(normals,i)))
+    keys.push(v)
+   }
+   keys.forEach((v,i)=>{v.normalize();normals.setXYZ(i,v.x,v.y,v.z)})
+  }
   this.c=this.p=this.uv=null
   const mesh=new T.Mesh(geo,mat)
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=!mat.isMeshBasicMaterial
@@ -430,18 +529,18 @@ export function house({scene,x,y,z,angle,id,block}){
   const cy=x=>3.295-.012*x
   for(let j=-5;j<=5;j++){
     const x=j*.836
-    bar(F(x,3.245,3.22),F(x,cy(x)-.101,3.591),.043,.045,coal,'iron')
-    bar(F(x,cy(x)-.101,3.591),F(x,cy(x)+.049,3.619),.045,.042,coal,'iron')
+    bar(F(x,3.245,3.22),F(x,cy(x)-.101,3.691),.043,.045,coal,'iron')
+    bar(F(x,cy(x)-.101,3.691),F(x,cy(x)+.049,3.719),.045,.042,coal,'iron')
   }
   for(let j=0;j<8;j++){
    if(side===1)phase('gutter',j+1)
    const a=-4.49+j*1.1225,b=a+1.123
    for(let k=0;k<7;k++){
-    const t=(k-3)*.443,off=-Math.cos(t)*.087,d=3.503+Math.sin(t)*.087
+    const t=(k-3)*.443,off=-Math.cos(t)*.087,d=3.603+Math.sin(t)*.087
     const c=side===1?tint(fresh,r(.75,1)):wood()
     bar(F(a,cy(a)+off,d),F(b,cy(b)+off,d),.046,.037,c,'larch',-1,[0,Math.cos(t),-side*Math.sin(t)])
    }
-   pole([b-.062,cy(b)-.09,3.399],[b-.062,cy(b)-.09,3.605],.019,coal,'iron',6)
+   pole([b-.062,cy(b)-.09,3.499],[b-.062,cy(b)-.09,3.705],.019,coal,'iron',6)
   }
   phase()
  }
@@ -574,10 +673,62 @@ export function house({scene,x,y,z,angle,id,block}){
  box(hx+.364,.799,-1.26,.051,.127,.054,brass,'iron')
  pole([hx,1.084,hz],[hx,4.647,hz],.243,coal,'iron',14)
  for(const h of [1.137,1.81,2.662,3.53,4.144])pole([hx,h,hz],[hx,h+.069,hz],.27,0x605447,'iron',14)
- function pot(x,y,z,s,c){
-  for(const [a,b,d] of [[0,.086,.24],[.077,.22,.278],[.213,.254,.239],[.253,.286,.21],[.279,.307,.24]])
-   pole([x,y+s*a,z],[x,y+s*b,z],d*s,c,'plain',12)
-   pole([x,y+s*.304,z],[x,y+s*.311,z],.204*s,0x261912,'plain',12)
+ const shelfFeet=Array.from({length:5},()=>new T.Vector3())
+ function pot(x,y,z,s,c,jar=-1){
+  // Twelve sectors of ten quads and two cap triangles = 792 vertices.
+  // The restoration rig takes pairs of jars directly from this buffer.
+  const buf=batch('plain'),waist=.135+.009*Math.sin(x*31+z*6),neck=.094+.012*Math.cos(x*7+z*9)
+  const pantry=jar>=0
+  const mouth=[.072,.082,.098,.061,.094][jar],belly=[.132,.142,.13,.137,.126][jar]
+  const shoulder=[.21,.182,.231,.177,.22][jar]
+  if(pantry)shelfFeet[jar].set(x,z,s)
+  // A rolled edge turns back inside the neck. The last ring is in shadow.
+  const profile=pantry?[[.089,0],[.103,.017],[belly-.013,.065],[belly,shoulder-.046],
+    [belly-.006,shoulder],[mouth,.26],[mouth+.013,.277],[mouth+.015,.298],
+    [mouth+.005,.311],[mouth-.014,.306],[mouth-.015,.245]]:
+    [[.092,0],[.106,.014],[.108,.031],[waist-.004,.093],[waist,.17],
+    [waist-.011,.225],[neck,.262],[neck,.284],[neck+.018,.292],[neck+.014,.31],[neck-.005,.31]]
+  const normals=[]
+  buf.rounded.push([buf.p.length,normals])
+  const ring=Array.from({length:12},(_,i)=>{
+   const a=i*Math.PI/6,sn=Math.sin(a),cs=Math.cos(a)
+   return profile.map(([rad,h],k)=>{
+    const [r0,y0]=profile[Math.max(k-1,0)],[r1,y1]=profile[Math.min(k+1,10)]
+    const p=[x+rad*s*sn,y+h*s,z+rad*s*cs],n=norm([sn*(y1-y0),r0-r1,cs*(y1-y0)])
+    if(!pantry)return {p,n}
+    const pool=.09*Math.sin(a*3+jar)+.065*Math.cos(a*5+jar*2+k*.84)
+    const level=[.23,.71,1.06,1.39,1.68,.85,1.1,1.54,1.63,.89,.25][k]
+    const color=tint(c,level*(1+pool))
+    return {p,n,color}
+   })
+  })
+  for(let i=0;i<12;i++){
+   const a=ring[i],b=ring[(i+1)%12]
+   for(let k=0;k<10;k++){
+    if(pantry){
+     // The clay foot and lip are left clear of the painted slip.
+     const band=k>0&&k<5,span=[.96,.72,.48,.6,.84][jar]
+     const v=j=>band?.008+.226*profile[j][1]/.31:.235
+     for(const [point,u,h] of [[a[k],i,k],[b[k],i+1,k],[b[k+1],i+1,k+1],
+          [a[k],i,k],[b[k+1],i+1,k+1],[a[k+1],i,k+1]]){
+      buf.p.push(...point.p)
+      buf.uv.push(-.009-span*u/12,v(h))
+      buf.c.push(...(k===7||k===8?plus(mul(point.color,.43),tint(0xffdfac),k===7?.36:.73):point.color))
+      normals.push(...point.n)
+     }
+     continue
+    }
+    const shade=k===0||k===7?tint(c,.48):k===1||k===8?tint(0xfce1aa,.76):tint(c,1.23)
+    const v=j=>.006+.234*profile[j][1]/.31
+    buf.face(a[k].p,b[k].p,b[k+1].p,a[k+1].p,shade,-.01-.08*i,v(k),-.08,v(k+1)-v(k))
+    normals.push(...a[k].n,...b[k].n,...b[k+1].n,...a[k].n,...b[k+1].n,...a[k+1].n)
+   }
+   buf.tri([x,y,z],b[0].p,a[0].p,tint(c,.6),0,0,0,0,0,0)
+   buf.tri([x,y+(pantry?.179:.28)*s,z],a[10].p,b[10].p,pantry?tint(c,.18):tint(0x2c190f),0,0,0,0,0,0)
+   normals.push(0,-1,0,0,-1,0,0,-1,0,0,1,0,0,1,0,0,1,0)
+  }
+  // Retain the twelve UV seed draws of the six original cylinders.
+  for(let i=0;i<12;i++)rand()
  }
  pot(hx+.175,1.105,-1.566,1.212,0x9b5a38)
  pole([hx+.175,1.478,-1.566],[hx+.175,1.501,-1.566],.289,0x99633b,'iron',18)
@@ -704,6 +855,7 @@ export function house({scene,x,y,z,angle,id,block}){
  for(let k=0;k<3;k++)pole([-1.231,1.943+k*.073,-2.175],[-1.231,2.016+k*.073,-2.175],.292,0xc79963,'plain',20)
  candle(-.979,1.943,-2.179)
  // Sprigs of thyme, yarrow and mountain savory, suspended from the rear wall.
+ if(A){
  pole([.812,2.654,-2.134],[2.89,2.654,-2.134],.042,old)
  for(let x of [.867,2.808])pole([x,2.654,-2.126],[x,2.654,-2.416],.046,coal,'iron')
  for(let x of [1.057,1.436,1.864,2.33,2.667]){
@@ -712,22 +864,94 @@ export function house({scene,x,y,z,angle,id,block}){
    const xx=x+r(-.109,.109),zz=z+r(-.076,.076),y=yy+r(-.072,.052)
    const stem=pick([0x6a6a35,0x637349,0x827940,0x688050])
    pole([x,2.626,z],[xx,y,zz],.009,stem,'plain',4)
-   for(let i=0;i<3;i++)bar([xx,y+.03*i,zz],[xx+r(-.05,.05),y-.051+.03*i,zz+r(-.05,.05)],.017,.043,stem,'plain',-1)
+   for(let i=0;i<3;i++){
+    const d=[r(-.065,.065),-.065,r(-.05,.05)]
+    blade([xx,y+.03*i,zz],d,norm(cross(Z,d)),Z,r(.013,.023),tint(stem,r(.86,1.23)))
+   }
    if(rand()<.56)pole([xx,y-.032,zz],[xx,y-.062,zz],.027,pick([0xe8d1a0,0xac7334,0x89678f]),'plain',6)
   }
   pole([x,2.588,z],[x,2.674,z],.042,pine)
+ }
  }
  // Rough-sawn cot fitted to the cottage's short wall.
  phase('home',1)
  table(2.981,.656,1.054,2.189,.407)
  block(2.423,-.516,3.562,1.796,{get visible(){return present>=1}})
  for(let j of [-1,1])box(2.981,.523,.656+1.067*j,1.062,.358,.068,old)
- box(2.981,.495,.656,1.016,.19,2.063,0xd2b794,'plain')
- for(let j=-3;j<=3;j++)box(2.981,.622,-.155+j*.054,.732-.009*j*j,.159-.009*j*j,.057,0xebd5ae,'plain')
- for(let j of [-1,1])box(2.981+.266*j,.697,-.155,.021,.017,.235,0xb06c3e,'plain')
- box(2.981,.604,.933,1.059,.138,1.438,0xa85035,'plain')
- box(2.981,.679,.271,1.069,.075,.214,0xdcb781,'plain')
- for(let j=0;j<5;j++)box(2.981,.676,1.293+.052*j,1.064,.014,.018,0xf4d799,'plain')
+ // Rounded caps, turned corner pegs and a narrow inset band above the wool.
+ // Keep them with the end boards, after the trestle and slat slices.
+ const cotSeed=seed
+ for(const end of [-1,1]){
+  const z=.656+1.067*end
+  box(2.981,.709,z,1.076,.031,.084,oak)
+  box(2.981,.681,z+.034*end,.964,.009,.006,pine)
+  for(const side of [-1,1]){
+   const x=2.981+.51*side
+   for(const [h,d] of [[.643,.073],[.718,.087],[.739,.069],[.756,.055]])
+    pole([x,h,z],[x,h+(h===.643?.08:.021),z],d,h===.739?pine:oak,'larch',12)
+  }
+ }
+ seed=cotSeed
+ // Quilted ticking and a loose, piped pillow. Surfaces run from side to
+ // side and over the end of the cushion, with small puckers near each seam.
+ const fabric=batch('ticking')
+ function clothGrid(buf,cols,rows,shape,shade,uv=(u,v)=>[u,v]){
+  const grid=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},
+   (_,i)=>({p:shape(i/cols,j/rows),uv:uv(i/cols,j/rows)})))
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   const a=grid[j][i],b=grid[j+1][i],c=grid[j+1][i+1],d=grid[j][i+1]
+   const col=shade((i+.5)/cols,(j+.5)/rows)
+   buf.tri(a.p,b.p,c.p,col,...a.uv,...b.uv,...c.uv)
+   buf.tri(a.p,c.p,d.p,col,...a.uv,...c.uv,...d.uv)
+  }
+ }
+ // Mattress sections are rounded where the fabric turns down over the frame.
+ const rounded=t=>Math.sign(t)*Math.abs(t)**.42
+ clothGrid(fabric,24,18,(u,v)=>{
+  const a=Math.PI*(u*2-1),x=rounded(Math.sin(a)),y=rounded(Math.cos(a))
+  return [2.981+x*.507,.493+y*(.094+.005*Math.sin(29*v+3*x)),.656+(v-.5)*2.055]
+ },u=>tint(0xf7dfc2,.79+.21*Math.cos(6.28*(u-.5))))
+ for(const side of [-1,1]){
+  clothGrid(fabric,28,16,(u,v)=>{
+   const x=2*u-1,z=2*v-1
+   const edge=(1-x*x)*(1-z*z),lift=Math.max(0,edge)**.46
+   const gathers=(Math.sin(42*x+z*1.44)+Math.sin(23*z+x*2.6))*(1-lift)*.008
+   return [2.978+x*(.393+.017*z*z)+.014*z,
+    .648-.026*z+gathers+side*(.006+lift*(side===1?.102:.084)),
+    -.129+z*(.197+.014*x*x)-.008*x]
+  },u=>{
+   const b=Math.abs(u-.5)
+   return tint(b>.357&&b<.390?(A?0xbd6042:0x58807d):0xfff1d9,side>0?1:.73)
+  },(u,v)=>[u*.68,v*.42])
+ }
+ // The woven wool lies over the ticking and turns down in a quarter circle.
+ // Continue the warp through the bend and into the folds of the hanging hem.
+ const cover=batch(A?'madder':'bracken')
+ function drape(u,v){
+  const dx=(u-.5)*1.577,side=Math.sign(dx),a=Math.abs(dx)
+  const t=Math.max(0,a-.447),angle=Math.min(Math.PI/2,t/.09)
+  const hang=Math.max(0,t-.09*Math.PI/2),fall=hang/.2
+  const wave=.015*Math.sin(24*v+dx*3)+.009*Math.sin(54*v-2.7*dx)
+  const shift=.008*Math.cos(dx*12)+.009*Math.sin(dx*6)
+  const fold=.028*Math.exp(-(((v-.055)/.055)**2))+.013*Math.exp(-(((v-.11)/.014)**2))
+  const x=side*(Math.min(.447,a)+Math.sin(angle)*.09+fall*(.014+wave))
+  const y=.642+.01*Math.sin(8*dx+17*v)+.006*Math.cos(10*v-17*dx)
+    +.007*Math.cos(dx*5)+fold-.09*(1-Math.cos(angle))-hang+.031*fall*Math.sin(8*v+side)
+  const z=.121+1.538*v+shift+fall*(.024*Math.sin(10*v)-.014)
+  return [2.981+x,y,z]
+ }
+ clothGrid(cover,34,44,drape,(u,v)=>tint(0xfffafa,1-.12*Math.abs(2*u-1)-.22*Math.exp(-(((v-.126)/.011)**2))))
+ // Rolled welt on the exposed ends of the blanket.
+ for(const end of [0,1]){
+  clothGrid(cover,34,5,(u,t)=>{
+   const p=drape(u,end),angle=t*Math.PI
+   p[2]+=(end?1:-1)*.009*Math.sin(angle)
+   p[1]-=.009*(1-Math.cos(angle))
+   return p
+  },()=>tint(0xffebd9),(u,v)=>[u,.002+v*.009])
+ }
+ // Preserve the deterministic random stream of the furniture after the bed.
+ for(let j=0;j<34;j++)rand()
  phase('home',2)
  for(let j=-1;j<=1;j++)box(.42,.12+j*.001,.319,2.581,.021,1.701-.072*(j+1),j===0?0xcf974e:0x753c2a,'plain',-1)
  for(let k of [-1,1])for(let j=0;j<26;j++)box(.4+1.308*k,.136,-.474+j*.063,.125,.017,.021,0xd7b077,'plain')
@@ -742,9 +966,23 @@ export function house({scene,x,y,z,angle,id,block}){
    for(let z of [1.167,2.639])bar([z,h-.226,-2.369],[z,h-.022,-2.099],.071,.064,wood())
  }
  phase('home',4)
- for(let i=0;i<5;i++)pot(1.209+i*.348,1.604,-2.189,r(.54,.938),pick([0x607266,0x96563e,0x9f8547]))
- for(let j=0;j<5;j++)box(1.226+j*.072,2.302,-2.181,.066,.313,.213,pick([0x9b4633,0x584f42,0x7d7356]),'plain')
+ const glazes=A?[0x557871,0xb46b45,0x556583,0xb99455,0x688466]:
+   [0xb75e46,0x438184,0xc09049,0x55709b,0xa65c3a]
+ for(let i=0;i<5;i++){
+  const size=r(.54,.938)
+  pot(1.209+i*.348,1.604,-2.189,size,tint(glazes[i],r(.95,1.14)),i)
+ }
+ if(A){
+ for(let j=0;j<5;j++){
+  const buf=batch('plain'),first=buf.p.length/3,x=1.226+j*.072,h=.315+.032*Math.sin(4.31*j)
+  box(x,2.143+h*.5,-2.181,.066,h,.213,pick([0x9b4633,0x584f42,0x7d7356]),'plain')
+  for(let i=first;i<buf.p.length/3;i++){
+   buf.uv[2*i]=-.49-(buf.p[i*3]-x)*14
+   buf.uv[2*i+1]=.258+(buf.p[i*3+1]-2.143)/h*.234
+  }
+ }
  candle(2.053,2.142,-2.161)
+ }else root.userData.dryingRack=bakeDryingRack({batch,pole,blade,r,tint})
  phase('home',5)
  // Fireplace surround and utensils
  box(hx,1.644,-2.183,1.212,.099,.272,old)
@@ -777,11 +1015,62 @@ export function house({scene,x,y,z,angle,id,block}){
   for(let k of [-1,1])box(i*2.38+.44*k,.928,3.019,.079,.093,.421,old)
  }
  phase('home',8)
- for(let i of [-1,1])for(let j=0;j<39;j++){
-   const x=i*2.38+r(-.547,.547)
-   const tip=[x+r(-.09,.09),r(1.249,1.492),r(3.052,3.28)]
-   pole([x,1.128,3.089],tip,.022,pick([0x6b853c,0x486b32,0x648345]),'plain',5)
-   if(rand()<.59)pole(tip,plus(tip,Y,.052),.076,pick([0xe9a55f,0xffe492,0xf6e8bf,0xae4b31]),'plain',6)
+ // Mixed clumps of Alpine daisies and geraniums, with low trailing leaves.
+ // Each blade has a raised midrib and a pair of differently lit surfaces.
+ function blade(o,dir,across,lift,width,col,petal=false,ivy=false){
+  const foliage=batch('botany')
+  const points=(u,v,h)=>plus(plus(plus(o,dir,u),across,v*width),lift,h*width)
+  const p=points(.49,0,.25)
+  const half=petal?[[.18,.4,.08],[.44,.86,.07],[.67,1,.17],[.87,.81,.36],[.98,.41,.51]]:
+    ivy?[[.015,.58,.08],[.18,.91,.03],[.35,.73,-.04],[.54,1,-.13],[.65,.42,-.18]]:
+    [[.14,.54,.07],[.31,.91,.06],[.49,.99,.03],[.71,.72,-.08],[.88,.35,-.24]]
+  const ring=[[0,0,0],...half,[1,0,petal?.46:-.43],...half.map(([u,v,h])=>[u*.975,-v,h-.045]).reverse()]
+  const uv=([u,v])=>[-.49-.475*v,(petal?.757:.507)+.234*u]
+  const rim=ring.map(v=>points(...v))
+  for(let i=0;i<ring.length;i++){
+   const j=(i+1)%ring.length
+   const light=(i<ring.length/2?1.33:1.14)*(petal?1.02:1.08)
+   foliage.tri(rim[i],rim[j],p,tint(col,light),...uv(ring[i]),...uv(ring[j]),...uv([.49,0]))
+  }
+ }
+ for(let side of [-1,1]){
+  const greens=[0x567a36,0x779849,0x37592f,0x749152,0x4e763b,0x8c9c49]
+  const flowers=A?[0xe74b34,0xff9672,0xffe4bb,0xe25035,0xf5aa3d]:[0xedbd58,0xfff5dc,0xb4ace5,0x9994d3,0xffefd2]
+  for(let j=0;j<34;j++){
+   const x=2.38*side-.544+1.088*(j+.5)/34,base=[x,1.14,r(3.04,3.17)]
+   const tip=[x+r(-.079,.079),r(1.249,1.478),r(3.053,3.291)]
+   const span=minus(tip,base)
+   pole(base,tip,r(.006,.011),pick(greens),'botany',5)
+   for(let k=0;k<5;k++){
+    const theta=r(0,6.28),a=Math.sin(theta),b=Math.cos(theta)
+    const p=plus(base,span,r(.1,.23)+.135*k)
+    const len=r(.065,.13)
+    blade(p,[a*len,r(.01,.088),b*len],[b,0,-a],Y,r(.021,.045),pick(greens))
+   }
+   if(j%4===0)continue
+   const normal=norm([r(-.67,.67),r(.12,1),r(.52,1)])
+   const u=norm(cross(Y,normal)),v=cross(normal,u)
+   const hue=flowers[Math.floor(j/3)%flowers.length],size=r(.039,.067)
+   const petals=j%3?(j%2?7:5):11
+   for(let k=0;k<petals;k++){
+    const a=k*2*Math.PI/petals+j
+    const radial=plus(mul(u,Math.cos(a)),v,Math.sin(a))
+    const length=size*r(.89,1.12)
+    blade(tip,plus(mul(radial,length),normal,r(-.009,.015)),cross(normal,radial),normal,
+     size*(petals===5?.62:petals===7?.47:.285),tint(hue,r(.85,1.19)),true)
+   }
+   pole(tip,plus(tip,normal,.018),size*.49,0xf5b534,'botany',7)
+  }
+  for(let j=0;j<14;j++){
+   const p=[2.38*side+r(-.56,.56),1.161,3.18]
+   const q=[p[0]+r(-.09,.09),r(.938,1.119),3.248]
+   pole(p,q,.009,0x597436,'botany',4)
+   for(let k=0;k<5;k++){
+    const a=plus(p,minus(q,p),.13+k*.2),d=k%2?1:-1
+    const dir=[d*r(.038,.071),r(-.064,.023),r(.024,.065)]
+    blade(a,dir,norm(cross(Z,dir)),Z,r(.022,.038),pick(greens),false,true)
+   }
+  }
  }
  phase()
 
@@ -820,7 +1109,7 @@ export function house({scene,x,y,z,angle,id,block}){
  const aoMap=new T.DataTexture(shadowPixels,sw,sh,T.RedFormat)
  aoMap.minFilter=aoMap.magFilter=T.LinearFilter
  aoMap.needsUpdate=true
- const snow={value:0}
+ const snow={value:0},stocked={value:0}
  const allMats={}
  const tracks=[]
  function snowcoat(mat){
@@ -828,9 +1117,17 @@ export function house({scene,x,y,z,angle,id,block}){
    mat.onBeforeCompile=shader=>{
     shader.uniforms.casaSnow=snow
     shader.uniforms.casaOcclusion={value:aoMap}
+    shader.uniforms.shelfFeet={value:shelfFeet}
+    shader.uniforms.shelfStocked=stocked
     shader.vertexShader='varying vec3 vCasaP; varying vec3 vCasaN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nvCasaP=position;vCasaN=normal;')
-    shader.fragmentShader='varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+     if(shelfStocked>.5 && abs(vCasaP.y-1.602)<.004 && vCasaN.y>.94 && vCasaP.z< -2.){
+       for(int i=0;i<5;i++){
+         float d=distance(vCasaP.xz,shelfFeet[i].xy)/shelfFeet[i].z;
+         diffuseColor.rgb*=mix(.18,1.,smoothstep(.074,.165,d));
+       }
+     }
      if(vCasaP.y < .45 && abs(vCasaP.x)<3.68 && abs(vCasaP.z)<2.46){
        vec2 locCasa=vCasaP.xz/vec2(8.,5.6)+vec2(.5);
        float footOcclusion=texture2D(casaOcclusion,locCasa).r;
@@ -838,6 +1135,12 @@ export function house({scene,x,y,z,angle,id,block}){
      }
      float revealEdge=smoothstep(.072,.411,vCasaP.y);
      diffuseColor.rgb*=mix(.51+.49*abs(vCasaN.y),1.,revealEdge);
+     // Soft bounce from the side window and the candle on the inner sill.
+     vec3 inset=vCasaP-vec3(3.54,1.32,.157);
+     float daylight=1.-smoothstep(.12,1.96,length(inset*vec3(.96,1.,.85)));
+     float wick=1.-smoothstep(.08,.89,length(inset));
+     float indoors=1.-smoothstep(3.51,3.83,vCasaP.x);
+     diffuseColor.rgb+=diffuseColor.rgb*indoors*(daylight*vec3(.23,.25,.27)+wick*wick*vec3(1.3,.48,.11));
      if(vCasaP.y>.89 && vCasaP.y<1.008 && vCasaP.z< -1.44 && vCasaP.x>.56){
        float bookDist=length(max(abs(vCasaP.xz-vec2(1.77,-1.82))-vec2(.215,.162),vec2(0.)));
        float lampDist=distance(vCasaP.xz,vec2(2.193,-1.871));
@@ -850,6 +1153,19 @@ export function house({scene,x,y,z,angle,id,block}){
      float settle = smoothstep(.18,.74,vCasaN.y)*exposed;
      float depth = smoothstep(0.,.85,casaSnow+diffuseColor.r*.26-.09);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.835,.895,.953)*(0.92+0.15*diffuseColor.r),settle*depth);
+    `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+     #if defined(USE_MAP) && defined(CASA_PLAIN)
+     if(vMapUv.y<.25 && vCasaP.y>1.604 && vCasaP.y<1.91 &&
+        vCasaP.z< -2.045 && vCasaP.z> -2.33 && vCasaP.x>.99 && vCasaP.x<2.77){
+       float glaze=fract((vCasaP.x-1.)*1.42);
+       roughnessFactor=.21+.14*glaze;
+       // A narrow reflection of the bright side window on the glazed shoulder.
+       vec3 ray=reflect(-normalize(vViewPosition),normal);
+       vec2 pane=(ray.xy-vec2(.68,.37))*vec2(8.,3.9);
+       float glint=max(0.,1.-dot(pane,pane))*smoothstep(.12,.58,ray.z);
+       totalEmissiveRadiance+=vec3(.39,.42,.44)*glint*glint;
+     }
+     #endif
     `)
    }
    return mat
@@ -860,6 +1176,7 @@ export function house({scene,x,y,z,angle,id,block}){
   const temporary=track==='scaffold'
   const mesh=b.finish(temporary?scaffold:root,mat,id+key)
   if(label==='glass')mesh.castShadow=false
+  if(track==='roof')mesh.userData.courses=b.steps
   if(track&&!temporary)tracks.push([track,b.steps,mesh.geometry])
  }
  const fire=new T.PointLight(0xff7a32,1.65,4.85,1.74)
@@ -869,6 +1186,7 @@ export function house({scene,x,y,z,angle,id,block}){
  let present=0
  function update(progression={},snowAmount=0,night=0){
    present=Math.round((progression.home||0)*8)
+   stocked.value=present>=4?1:0
    snow.value=Math.max(0,Math.min(1,snowAmount))
    scaffold.visible=!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
    for(const [name,cuts,geo] of tracks){

@@ -1,0 +1,30 @@
+"""Use the setting batten, reload with stones seated, then finish by hand."""
+from workshop import Visitor,sync_playwright,sys,Path
+with sync_playwright() as p:
+ v=Visitor(p,Path('rounds')/sys.argv[1]/'judge_packet'/'batten',sys.argv[2])
+ try:
+  v.start()
+  v.go('bench',mode='bench');v.click('job:Aroof');v.operate('starter')
+  v.click('again');v.wait(875)
+  full=v.tele()['work']['total']
+  v.key('Escape')
+  def toggle():
+   v.key('Escape');v.click('settings');v.click('rack');v.key('Escape')
+  toggle()
+  v.go('bench',mode='bench');v.click('job:Aroof');v.wait(740)
+  w=v.tele()['work'];v.snap('batten')
+  assert w['total']<full and 'batten' in w['hint'],w
+  v.use(w,True);v.wait(650)
+  count=len(v.tele()['slates']['Aroof'])
+  assert count in (2,3)
+  v.key('Escape');v.a.reload();v.a.wait_for_function('app?.ready');v.wait(730);v.start()
+  assert len(v.tele()['slates']['Aroof'])==count
+  toggle()
+  v.go('bench',mode='bench');v.click('job:Aroof');v.wait(720)
+  assert v.tele()['work']['total']==full-count
+  v.operate('by-hand');v.key('Escape')
+  toggle()
+  v.go('bench',mode='bench');v.click('job:Aroof');v.operate('third',True)
+  assert v.tele()['repairs']['Aroof']==3
+  print('PASS',full,w['total'],count,v.errors)
+ finally:v.end()

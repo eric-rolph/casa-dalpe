@@ -38,8 +38,17 @@ class Visitor:
     if slow:self.wait(30)
    m.up()
   elif w['mode']=='hold':
+   pour='Tip a cup' in w['hint']
+   if pour and a.locator('#worksite .contact').is_visible():self.key('g')
    move(x,y);m.down()
-   try:a.wait_for_function('s=>!app.telemetry.work?.ready||app.telemetry.work?.step!==s',arg=w['step'],timeout=6500)
+   try:
+    if 'Tip a cup' in w['hint']:
+     prefix=self.report[-1][0]
+     for u in (.22,.52,.81):
+      a.wait_for_function('u=>!app.telemetry.work||app.telemetry.work.phase>=u',arg=u,timeout=5500)
+      if not self.tele().get('work'):break
+      self.snap(prefix+'-pour-'+str(round(100*u)))
+    a.wait_for_function('s=>!app.telemetry.work?.ready||app.telemetry.work?.step!==s',arg=w['step'],timeout=6500)
    finally:m.up()
   elif w['mode']=='tap':
    move(x,y);delay();m.down();delay();m.up()
@@ -47,6 +56,9 @@ class Visitor:
    u,v=w['to']['x'],w['to']['y']
    move(x,y);m.down();delay()
    for n in range(math.ceil(w.get('passes') or 3) if w['mode']=='scrub' else 1):
+    if n==0 and ('Tuck the flowering' in w['hint'] or 'pack the soil' in w['hint']):
+     move((x+u)/2,(y+v)/2,steps=7)
+     self.snap(self.report[-1][0]+'-mid-'+str(w['step']))
     move(*( (x,y) if n%2 else (u,v)),steps=20 if slow else 5)
    m.up()
   else:raise AssertionError(w)
@@ -60,6 +72,7 @@ class Visitor:
    if not prev or slow:self.wait(395)
    elif snap:self.wait(107)
    w=self.tele()['work']
+   if not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
    if snap:self.snap(name+'-'+str(w['step']))
    self.report.append([name,w])
    if not w.get('ready'):raise RuntimeError(w)

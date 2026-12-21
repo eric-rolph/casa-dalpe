@@ -124,7 +124,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 #worksite button.leave{position:absolute;right:clamp(16px,3vw,58px);top:clamp(15px,4.3vh,54px);width:46px;height:46px;display:grid;place-items:center;padding:0;font:300 28px/1 Manrope,sans-serif}
 #worksite .contact,#worksite .landing{position:absolute;pointer-events:none;top:0;left:0;border-radius:50%;height:30px;width:30px;border:2px solid #fff3c0;box-shadow:0 1px 5px #24170580,0 0 0 5px #f6b6444d;background:#69401049}
 #worksite .contact:before{content:'';position:absolute;inset:32%;border-radius:50%;background:#ffefcb;box-shadow:0 0 8px #fcd176}
-#worksite[data-mode=turn] .contact{height:92px;width:92px;border:2px dashed #ffe7b8b5;background:transparent}
+#worksite[data-mode=turn] .contact{height:92px;width:92px;border:2px dashed #fff0cb;background:#4536251f;box-shadow:0 0 0 2px #2618056e,inset 0 0 0 2px #26180570,0 1px 10px #3117007a}
 #worksite[data-mode=turn] .contact:before{inset:auto;top:-4px;left:50%;width:10px;height:10px}
 #worksite .landing{border:1.5px dashed #fff9e6;box-shadow:0 0 8px #40260980;background:#41291230}
 #worksite.held .contact,#worksite.held .line{opacity:.35}
@@ -138,4 +138,6 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 #worksite .pencils button{font:700 14px Manrope,sans-serif}
 #worksite .pencils button:last-child{background:var(--ivory);color:var(--ink)}
 #worksite .pencils button[aria-pressed=true]{border:2px solid var(--gold);padding:9px 15px}
+#worksite.freehand :is(.line,.contact,.landing){display:none!important}
 
+#worksite[data-mode="hold"].held .contact{opacity:.15;transition:opacity .35s}

@@ -28,7 +28,7 @@ function strokes(r,n,fx,emit){
  return p=>{
   if(p-last<1/n&&p<1)return
   if(p===last)return
-  r.sound(fx,.55)
+  if(fx)r.sound(fx,.55)
   const count=Math.max(1,Math.ceil((p-last)*n))
   for(let i=1;i<=count;i++)emit?.(mix(last,p,i/count))
   last=p
@@ -101,7 +101,7 @@ function solar(r){
  r.rod(steel,[0,0,-.34],[0,0,0],.017,.017,pin)
  r.sphere(0xa04b27,[0,0,0],[.052,.052,.052],pin)
  r.box(iron,[1.106,-.096,0],[.06,.205,.085],.009,stand)
- const sound=strokes(r,7,'brush'),goal=-.689+cos((r.state.day-8)*PI/16)*.25
+ const sound=strokes(r,7,null),goal=-.689+cos((r.state.day-8)*PI/16)*.25
  const start=goal<-.69?-.39:-1.01
  // Releasing the pawl lets the weighted glass lean onto its stop.
  r.step({parent:frame,from:[-.96,0,.13],to:[1.09,0,.13],hint:'Sweep the leaves off the glass',move(p){
@@ -134,14 +134,61 @@ function solar(r){
  }})
 }
 
-function pipe(r){
- const {bucket,valve}=r.game.props
- r.hide(bucket);r.hide(valve)
- const base=r.group([-10,0,5]),wheel=r.group([0,1.345,-.284],base)
- r.total=3
- r.view([.69,1.94,1.27],[-.087,.954,-.037],43,base)
- r.light([-.25,1.32,.41],.34,1.75,base)
- const red=r.mat(0xb33820),brass=r.metal(0xd99e45),steel=r.metal(0x999a96)
+// The water and tin both sample the same valley panorama as the sky.
+function wetSurface(material,uniforms,tin=false){
+ material.customProgramCacheKey=()=>tin?'galvanized-tin':'spring-water'
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader='varying vec3 wetPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
+   'wetPoint=(modelMatrix*vec4(transformed,1.)).xyz;\n#include <project_vertex>')
+  shader.fragmentShader='varying vec3 wetPoint; uniform float wetTime, wetNight, wave; uniform sampler2D valley; uniform vec2 impact;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec2 delta=wetPoint.xz-impact;
+    float rad=length(delta),travel=rad*127.-wetTime*9.;
+    float ring=wave*cos(travel)*exp(-rad*4.);
+    vec2 wind=vec2(cos(39.*delta.y+wetTime*.83),sin(48.*delta.x+wetTime*1.07));
+    vec3 eye=normalize(wetPoint-cameraPosition);
+    vec3 wn=inverseTransformDirection(normal,viewMatrix);
+    ${tin?'':'wn=normalize(wn+vec3(.028*wind.x,0.,.038*wind.y)+.099*ring*vec3(delta.x,0.,delta.y)/max(.006,rad));'}
+    vec3 ray=reflect(eye,wn);
+    float az=atan(ray.x,-ray.z);
+    vec2 skyUV=vec2(1.-abs(mod(az/3.141593+.493,2.)-1.),clamp(.422+.67*asin(clamp(ray.y,-1.,1.)),.01,.99));
+    vec3 reflection=pow(texture2D(valley,skyUV).rgb,vec3(2.2))*(1.-.85*wetNight);
+    float edge=1.-abs(dot(eye,wn));
+    ${tin?`
+     float brushed=fract(sin(dot(floor(wetPoint.xy*vec2(620.,1320.)),vec2(12.31,78.01)))*1345.);
+     outgoingLight=outgoingLight*(.91+.11*brushed)+reflection*(.16+.16*edge);
+    `:`
+     float glint=pow(max(0.,dot(ray,normalize(vec3(-.46,.55,-.7)))),96.);
+     outgoingLight=mix(outgoingLight,reflection,.126+.57*edge*edge)+vec3(.87,.94,1.)*(glint*.42+.15*max(0.,ring))*(1.-.85*wetNight);
+    `}
+    #include <opaque_fragment>`)
+ }
+ return material
+}
+
+export function setupWater(props,scene){
+ const base=new T.Group()
+ base.name='Spring · brass valve and galvanized pail'
+ base.position.set(-10,0,5);scene.add(base)
+ const r={
+  group(p,parent){const o=new T.Group();o.position.set(...p);parent.add(o);return o},
+  mesh(geo,m,p,parent){
+   const o=new T.Mesh(geo,m);o.position.set(...p);parent.add(o)
+   o.castShadow=o.receiveShadow=true;return o
+  },
+  rod(m,a,b,ra,rb,parent,n=20){
+   const start=v(...a),end=v(...b)
+   const o=r.mesh(new T.CylinderGeometry(rb,ra,start.distanceTo(end),n),m,start.clone().lerp(end,.5).toArray(),parent)
+   o.quaternion.setFromUnitVectors(v(0,1,0),end.sub(start).normalize());return o
+  }
+ }
+ const uniforms={wetTime:{value:0},wetNight:{value:0},wave:{value:0},impact:{value:new T.Vector2(-10,5)},valley:{value:null}}
+ const metal=(color,metalness=.34,roughness=.37)=>new T.MeshStandardMaterial({color,metalness,roughness})
+ const wheel=r.group([0,1.345,-.284],base)
+ const red=metal(0xb33820,.12),brass=metal(0xd99e45),steel=metal(0xb9b7aa)
+ props.valve.visible=false
+ props.bucket.visible=false
+ if(props.stream)props.stream.visible=false
  hoop(r,red,[0,0,0],.137,.019,wheel)
  for(let i=0;i<3;i++){
   const a=i*PI/3,x=.134*cos(a),z=.134*sin(a)
@@ -149,19 +196,70 @@ function pipe(r){
  }
  r.rod(brass,[0,-.023,0],[0,.024,0],.031,.031,wheel,6)
  r.rod(brass,[.134,0,0],[.134,.073,0],.017,.014,wheel)
- r.sphere(red,[.134,.068,0],[.026,.031,.026],wheel)
+ r.mesh(new T.SphereGeometry(.027,16,12),red,[.134,.068,0],wheel)
+ for(const h of [1.089,1.158])hoop(r,brass,[0,h,0],.052,.008,base)
+ r.rod(metal(0x352218),[0,1.081,0],[0,1.086,0],.042,.042,base)
+ for(let i=0;i<3;i++)hoop(r,brass,[0,1.21,-.14+i*.019],.052,.005,base,0)
  const pail=r.group([-.48,.539,.045],base)
- const wall=steel.clone();wall.side=T.DoubleSide
- r.mesh(new T.CylinderGeometry(.202,.172,.329,32,1,true),wall,[0,.165,0],pail)
+ const wall=wetSurface(steel.clone(),uniforms,true);wall.side=T.DoubleSide
+ r.mesh(new T.CylinderGeometry(.202,.172,.329,48,1,true),wall,[0,.165,0],pail)
  r.rod(steel,[0,0,0],[0,.014,0],.175,.175,pail,32)
  for(const h of [.015,.049,.304,.329])hoop(r,steel,[0,h,0],.173+.09*h,.008,pail)
  for(const x of [-.2,.2])r.rod(brass,[x,.295,0],[x*1.086,.295,0],.017,.017,pail)
  const bail=r.group([0,.295,0],pail)
+ bail.name='Folding bail'
  tube(r,steel,[[-.213,0,0],[-.176,.13,0],[0,.214,0],[.176,.13,0],[.213,0,0]],.008,bail)
- r.rod(r.wood(),[-.086,.21,0],[.086,.21,0],.02,.02,bail)
+ const grip=metal(0x986337,0,.79)
+ r.rod(grip,[-.086,.21,0],[.086,.21,0],.021,.021,bail)
+ for(const s of [-1,1]){
+  r.rod(brass,[.077*s,.21,0],[.089*s,.21,0],.022,.022,bail)
+  r.rod(steel,[s*.19,.249,0],[s*.202,.309,0],.018,.018,pail)
+ }
+ const seam=.67
+ const side=(h,off=0)=>[(.173+.09*h+off)*sin(seam),h,(.173+.09*h+off)*cos(seam)]
+ r.rod(steel,side(.015),side(.328),.004,.004,pail)
+ for(let j=0;j<6;j++)r.mesh(new T.SphereGeometry(.006,8,6),brass,side(.067+.041*j,.003),pail)
+ const water=wetSurface(metal(0x4a9298,.08,.16),uniforms)
+ const surface=r.mesh(new T.CircleGeometry(.171,48).rotateX(-PI/2),water,[0,.02,0],pail)
+ surface.name='Spring water'
+ const bath=r.mesh(new T.PlaneGeometry(1.531,.598).rotateX(-PI/2),water,[0,.536,0],base)
+ bath.castShadow=surface.castShadow=false
+ const kit=props.spring={pail,wheel,uniforms,active:false,splash:false}
+ function reset(full){
+  pail.position.set(full?.292:-.48,.536,full?.071:.045)
+  bail.rotation.x=full?1.43:0
+  surface.position.y=full?.318:.02
+  surface.scale.setScalar(full?1.173:1)
+  wheel.rotation.y=0
+ }
+ reset(false)
+ let started=-10,last
+ return (state,t)=>{
+  uniforms.valley.value??=scene.children.find(o=>o.material?.uniforms?.art)?.material.uniforms.art.value
+  uniforms.wetTime.value=t;uniforms.wetNight.value=state.hour===3?1:0
+  if(kit.active){last=undefined;return}
+  const full=state.water===state.day
+  if(last!==full){reset(full);last=full}
+  if(kit.splash){kit.splash=false;started=t}
+  uniforms.impact.value.set(-10+pail.position.x,5+pail.position.z)
+  uniforms.wave.value=Math.exp(-1.35*(t-started))
+ }
+}
+
+function pipe(r){
+ const {spring}=r.game.props,{wheel,uniforms}=spring
+ const base=r.group([-10,0,5])
+ r.total=3
+ r.view([.69,1.94,1.27],[-.087,.954,-.037],43,base)
+ r.light([-.25,1.32,.41],.34,1.75,base)
+ spring.active=true
+ r.cleanup(()=>{spring.active=false;wheel.rotation.y=0})
+ const pail=spring.pail.clone()
+ pail.traverse(o=>{if(o.isMesh)o.userData.borrowed=true})
+ base.add(pail);r.hide(spring.pail)
+ const bail=pail.getObjectByName('Folding bail'),surface=pail.getObjectByName('Spring water')
+ surface.position.y=.02;surface.scale.setScalar(1)
  const water=r.mat(0x56baca,{roughness:.14,metalness:.08})
- const surface=r.rod(water,[0,-.011,0],[0,.001,0],.17,.17,pail,36)
- surface.position.y=.016
  const stream=r.rod(water,[0,-.5,0],[0,.5,0],.013,.024,base)
  const rings=Array.from({length:3},()=>hoop(r,0xc4eeec,[0,0,0],.133,.003,base))
  const beads=Array.from({length:15},()=>r.sphere(water,[0,0,0],[.006,.009,.006],base))
@@ -171,7 +269,9 @@ function pipe(r){
   const y=.56+height*.294,run=1.089-y
   stream.visible=flow>.01
   stream.position.set(0,y+run/2,0);stream.scale.set(flow,run,flow)
-  surface.position.y=y-.545;surface.scale.set(1+.161*height,1,1+.161*height)
+  surface.position.y=y-.536;surface.scale.setScalar(1+.173*height)
+  uniforms.impact.value.set(-10+pail.position.x,5+pail.position.z)
+  uniforms.wave.value=flow
   if(flow>.05&&t-last>.38){last=t;r.sound('water',.36+.49*flow)}
   rings.forEach((o,i)=>{
    o.visible=flow>.04
@@ -185,7 +285,7 @@ function pipe(r){
   })
  })
  r.step({parent:base,from:[-.48,1.044,.045],to:[0,1.044,0],hint:'Slide the pail under the spout',move(p){
-  pail.position.set(-.48*(1-p),.539+.044*sin(PI*p),.045*(1-p))
+  pail.position.set(-.48*(1-p),.536+.044*sin(PI*p),.045*(1-p))
   bail.rotation.x=ease(p/.72)*1.43
  },done(){
   r.sound('metal',.42)
@@ -198,7 +298,10 @@ function pipe(r){
      wheel.rotation.y=-5+5*p;flow=1-ease(p);height=.92+.08*p
     },done(){
      r.sound('metal',.57)
-     r.tween(.32,u=>{pail.position.z=.16*ease(u)},()=>r.finish())
+     r.tween(.43,u=>{
+      pail.position.set(.292*ease(u),.536,.071*ease(u))
+      uniforms.wave.value=sin(PI*u/2)
+     },()=>{spring.splash=true;r.finish()})
     }})
    })
   }})
@@ -411,7 +514,7 @@ function snow(r){
  function sweep(i){
   const angle=a0+sweepAngle*(i+.5)
   let furthest=0
-  const stroke=strokes(r,9,'brush',p=>{
+  const stroke=strokes(r,9,null,p=>{
    for(let j=-3;j<=3;j++){
     const a=angle+j*.054
     spray(point(a,p),2,.54,[.55*sin(a),-.21,.55*cos(a)])
@@ -455,7 +558,7 @@ function wicker(r,p){
 // Camp batches each material in planting order. Separate complete plants at
 // those boundaries, keeping their precise placement, cap shape and season.
 function shoots(r,patch,pos,kind,season){
- const fungi=kind===0, fans=fungi&&season===1
+ const fungi=kind===0, fans=fungi&&(season===1||/dryad/i.test(r.title))
  const src=fungi?patch.seasonal[season]:patch.fruits[kind]
  r.hide(src)
  const group=[],n=fans?4:6
@@ -543,7 +646,7 @@ function gather(r){
  const ripe=plants.sort((a,b)=>front.dot(b.grip)-front.dot(a.grip))
  r.total=ripe.length/2
  const turn=fungi||kind===1
- const hint=fungi?['Twist the caps free of the moss','Ease the oyster fans off the stump','Twist the morels free','Loosen the mushrooms with a turn'][season]:
+ const hint=fungi?(/dryad/i.test(r.title)?'Ease the speckled fans off the wood':/morels/i.test(r.title)?'Twist the morels free':/oyster/i.test(r.title)?'Turn the oyster fans off the stump':'Twist the caps free of the moss'):
   herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':kind===1?'Twist the fruit off the stem':'Draw the ripe berries into the basket'
  function pick(index){
   const pair=ripe.slice(index*2,index*2+2)
@@ -569,7 +672,7 @@ function gather(r){
     }
    })
   },done(){
-   r.sound(herb?'metal':'leaves',.72)
+   r.sound(herb?'snip':'leaves',.72)
    for(const {base} of pair)specks(base.toArray(),9,.63)
    const starts=pair.map(({g})=>g.position.clone())
    const toolStart=clippers?.position.clone()

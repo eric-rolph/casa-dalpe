@@ -1,15 +1,17 @@
+import {setupWater} from './utilities.js'
 import {exposure} from './exposure.js'
 import {firewood} from './firewood.js'
+import {wedges} from './masonry.js'
 import {groundContacts} from './contacts.js'
 import {guests} from './neighbors.js'
 import * as T from 'three'
 import {landscape,ground,trail} from './landscape.js'
-import {house} from './houses.js'
+import {house,weave} from './houses.js'
 import {camp} from './camp.js'
 import {climate,kinds,visitor} from './life.js'
 export {ground,trail}
 const clamp=T.MathUtils.clamp,V=T.Vector3,C=T.Color
-export const cabins=[{id:'A',x:-3,z:0,y:0,angle:.64},{id:'B',x:-14,z:-5,y:0,angle:-.22}]
+export const cabins=[{id:'A',x:-3,z:0,y:0,angle:.79},{id:'B',x:-15,z:-8,y:0,angle:-.22}]
 export const coords=(h,u,w)=>[h.x+u*Math.cos(h.angle)+w*Math.sin(h.angle),h.z+w*Math.cos(h.angle)-u*Math.sin(h.angle)]
 export function world(canvas,state){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.043,240)
@@ -20,7 +22,7 @@ export function world(canvas,state){
  const sun=new T.DirectionalLight(0xffdb99,2.9),skyFill=new T.HemisphereLight(0xfff5ed,0xc89978,1.45)
  sun.target.position.set(-3,0,2);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:1,far:105});sun.shadow.normalBias=.025;sun.shadow.bias=-.00017;sun.shadow.radius=2
  scene.add(sun,sun.target,skyFill);scene.fog=new T.FogExp2(0xffdfba,.016)
- const solids=[],spots=[]
+ const solids=[],spots=[],thickets=[]
  function block(x1,z1,x2,z2,h,owner){solids.push([Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),h,owner])}
  function blocked(x,z,rad=.245){
    if(x<-30||x>10.42||z<-9.36||z>35)return true
@@ -33,18 +35,48 @@ export function world(canvas,state){
    }return false
  }
  function spot(id,x,y,z,label,verb){spots.push({id,pos:new V(x,y,z),label,verb})}
- const wild=landscape({scene,block});groundContacts(scene)
+ const wild=landscape({scene,block(a,b,c,d){
+   block(a,b,c,d)
+   if(Math.abs(c-a-(d-b))<.0001&&(b>16||a< -19))thickets.push([(a+c)*.5,(b+d)*.5,(c-a)*.5])
+ }})
+ function crowded(x,z,margin){
+   if(z<14&&x>-17)return false
+   for(const [tx,tz,r] of thickets)if((tx-x)**2+(tz-z)**2<(r+margin)**2)return true
+   return false
+ }
+ groundContacts(scene)
  const houses=cabins.map(h=>{
    const place=(kind,u,y,w,label,verb)=>{let [x,z]=coords(h,u,w);spot(h.id+kind,x,y,z,label,verb)}
    place('wall',-1.46,1.11,3.04,'Stonework','Point the wall')
    place('roof',-.12,4.19,3.45,'Schist roof','Fit a course')
    place('beam',-3.08,2.32,4.28,'Timber frame','Set a beam')
-   place('gutter',2.87,3.14,3.42,'Larch gutter','Carve the channel')
+   place('gutter',2.87,3.14,3.64,'Larch gutter','Carve the channel')
    place('home',1.36,1.23,-.88,'Cabin joinery','Work on the interior')
    place('sketch',1.85,1.048,-1.88,'My notebook','Draw a plan');place('fire',-2.88,.82,-1.27,'Hearth','Tend the stove')
    place('entry',.05,1.36,2.82,h.id=='A'?'Casa del Sole':'Casa del Faggio','Inspect the cabin')
    return house({...h,scene,block:(a,b,c,d,owner)=>block(a,b,c,d,h,owner)})
  })
+ // A workday can end between any two stones. The preview and the final
+ // roof share positions and materials, including their snow shader.
+ const partial=cabins.map(({id})=>{
+   const source=scene.getObjectByName(id+'roof/schist'),overlay=new T.Group()
+   overlay.name='Inlaid '+id;source.parent.add(overlay)
+   const geo=new T.BufferGeometry(),indices=[]
+   for(const [name,attr] of Object.entries(source.geometry.attributes))geo.setAttribute(name,attr)
+   const m=new T.Mesh(geo,source.material)
+   m.castShadow=m.receiveShadow=true;overlay.add(m)
+   return ()=>{
+    const key=id+'roof',n=state.build[key],start=source.userData.courses[n]
+    indices.length=0
+    if(n<8)for(const stone of state.slates?.[key]||[]){
+     const first=stone*150+start,end=source.userData.courses[n+1]??source.geometry.attributes.position.count
+     if(first>=start&&first+150<=end)for(let i=0;i<150;i++)indices.push(first+i)
+    }
+    if(indices.length)geo.setIndex(indices)
+    m.visible=!!indices.length
+   }
+ })
+ const stonework=wedges(scene)
  const woodlot=firewood({scene,block,spot,ground})
  const props={}
  const campUpdate=camp({scene,block,ground,trail,spot,props})
@@ -62,7 +94,7 @@ export function world(canvas,state){
  cast(new T.TorusGeometry(.039,.009,8,19),0,.041);cast(new T.BoxGeometry(.018,.155,.02),0,-.064);cast(new T.BoxGeometry(.044,.021,.021),.02,-.125);cast(new T.BoxGeometry(.046,.017,.021),.02,-.088)
  cast(new T.CylinderGeometry(.017,.017,.22,10).rotateX(1.571),0,.067);lost.position.set(1.246,1.54,2.37)
  
- const weathered=exposure(scene)
+ const weathered=exposure(scene,cabins)
  const seated=guests(scene);spot('guest',5.55,1.055,6.67,'A caller','Sit together')
  const dome=new T.Mesh(new T.SphereGeometry(208,64,48),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:{art:{value:new T.TextureLoader().load('./assets/maira.png')},night:{value:0},air:{value:0},snow:{value:0},daylight:{value:0}},
@@ -71,7 +103,7 @@ export function world(canvas,state){
   float hash(vec2 p){return fract(sin(dot(p,vec2(43.492,13.45)))*24491.237);}
   void main(){
     vec3 d=normalize(dir);float yaw=atan(d.x,-d.z);float u=1.-abs(mod(yaw/3.141593+.493,2.)-1.);
-    float v=asin(d.y)*.975+.422;
+    float v=asin(d.y)*1.048+.539;
     vec3 rgb=texture2D(art,vec2(u,clamp(v,.005,.992))).rgb;
     rgb=mix(rgb,vec3(.445,.635,.805),smoothstep(.82,1.06,v));rgb=mix(rgb,vec3(.85,.78,.7),smoothstep(.17,-.16,v));
     rgb=mix(rgb,rgb*vec3(.89,1.,1.12),daylight*.76);
@@ -86,12 +118,13 @@ export function world(canvas,state){
    }`
  }))
  dome.renderOrder=-100;scene.add(dome)
+ const water=setupWater(props,scene)
  const radius=256,cv=document.createElement('canvas');cv.width=cv.height=radius;const ctx=cv.getContext('2d')
  const haze=ctx.createRadialGradient(128,128,0,128,128,128);haze.addColorStop(0,'#ffffffff');haze.addColorStop(.34,'#ffffff8c');haze.addColorStop(.7,'#ffffff27');haze.addColorStop(1,'#ffffff00');ctx.fillStyle=haze;ctx.fillRect(0,0,256,256)
  const puff=new T.CanvasTexture(cv),clouds=[]
  function cloud(x,y,z,w,h,type,offset){
   const sprite=new T.Sprite(new T.SpriteMaterial({map:puff,depthWrite:false,transparent:true,fog:false,color:0xffebd6}))
-  sprite.scale.set(w,h,1);scene.add(sprite);clouds.push({sprite,x,y,z,type,offset})
+  sprite.position.set(x,y,z);sprite.scale.set(w,h,1);scene.add(sprite);clouds.push({sprite,x,y,z,type,offset})
  }
  for(let i=0;i<42;i++){const a=i*2.4;cloud(Math.sin(a)*(35+i%25),.5+Math.cos(i*3)*3,Math.cos(a)*(38+i%19),30+i%22,6+i%6,0,i)}
  for(const [x,y,z] of [[2.32,2.64,2.74],[2.52,1.27,3.1]])for(let i=0;i<10;i++)cloud(x,y,z,.3,.3,x<2.5?1:2,i*.1)
@@ -106,24 +139,31 @@ export function world(canvas,state){
  const candles=[];scene.traverse(o=>{if(o.isPointLight&&o.power<6)candles.push(o)})
  let sky,night=0,season=0,snow=0,prev='',air=0,clay=false
  function preview(h,k,n){
+   if(k==='wall')stonework(h,n)
    houses[h==='A'?0:1](Object.fromEntries(kinds.map(name=>[name,(k===name?n:state.build[h+name])/8])),snow,night)
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.wood,state.gravel])
+  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.wood,state.gravel,state.slates,state.covers])
   if(prev==next)return
-  prev=next;weathered(sky);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
+  prev=next;partial.forEach(fn=>fn());weathered(sky);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
   let noon=sky.daylight
   scene.fog.color.set(0xffdfb8).lerp(new C(0xc1d3de),air).lerp(new C(0x51617e),night)
   scene.fog.density=.008+air*(sky.fog?.037:.014)
-  sun.position.set(5+noon*7,26+noon*13,34);sun.color.set(0xffd69a).lerp(new C(0xffeed2),noon).lerp(new C(0xb1caff),night)
+  sun.position.set(5+noon*7,26+noon*13,34);sun.color.set(0xffdcae).lerp(new C(0xffeed2),noon).lerp(new C(0xb1caff),night)
   sun.intensity=(3.55-noon*.34-night*2.54)*(1-air*.86)
-  skyFill.color.set(0xfff6ed).lerp(new C(0xb6cbec),.34+air*.48).lerp(new C(0x8db4ec),night)
-  skyFill.groundColor.set(0xc69b85).lerp(new C(0x854e3b),night)
+  skyFill.color.set(0xfff6ed).lerp(new C(0xb6cbec),.49+air*.38).lerp(new C(0x8db4ec),night)
+  skyFill.groundColor.set(0xb1a2a0).lerp(new C(0x854e3b),night)
   skyFill.intensity=1.42+air*.43-night*.81
   houses.forEach((fn,i)=>fn(Object.fromEntries(kinds.map(k=>[k,state.build[cabins[i].id+k]/8])),snow,night))
-  lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
+  for(const {id} of cabins){
+    stonework(id,state.build[id+'wall'])
+    const name=id==='A'?'madder':'bracken'
+    const cover=scene.getObjectByName(id+'home/'+name)
+    cover.material.map=weave(state.covers?.[id]||name)
+   }
+   lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
   renderer.shadowMap.needsUpdate=true
  }
  // Depth-dependent contact shading and a subtle photographic shoulder.
@@ -175,6 +215,7 @@ export function world(canvas,state){
   renderer.setPixelRatio(r);renderer.setSize(w,h,false);target.setSize(Math.floor(w*r),Math.floor(h*r));finish.uniforms.pixel.value.set(1/(w*r),1/(h*r));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  function render(t){
+  water(state,t)
   seated(state.day%2===1&&state.hour!==3?Math.floor(state.day/2)%3:-1,t);wild(season,snow,t);dome.position.copy(camera.position)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){
    s.visible=!clay
@@ -208,7 +249,7 @@ export function world(canvas,state){
   renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
- return {props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
 }
 
 

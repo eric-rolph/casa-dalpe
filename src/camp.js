@@ -75,7 +75,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  const context=pad.getContext('2d'),g=context.createRadialGradient(64,64,5,64,64,64)
  g.addColorStop(0,'#1f1207cd');g.addColorStop(.52,'#150e0788');g.addColorStop(1,'#25120900');context.fillStyle=g;context.fillRect(0,0,128,128)
  const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:new T.CanvasTexture(pad),opacity:.82})
- for(const [x,z,w,d] of [[6,1,6,5.8],[2.74,3,2.1,1.4],[9,4,3,2],[-.79,6.045,2.75,1.61],[-7.36,6.68,4,2.54],[-8.37,6.88,3,2.4],[-10,5,3.5,1.6],[-4,7.43,4.7,1.9],[5,6,4.6,2.6],[5,6.92,3.3,.98],[5,5.1,3.3,.98],[-3,0,13.5,10],[-14,-5,13.5,10],[2.9,-.76,3,4]]){
+ for(const [x,z,w,d] of [[6,1,6,5.8],[2.74,3,2.1,1.4],[9,4,3,2],[-.79,6.045,2.75,1.61],[-7.36,6.68,4,2.54],[-8.37,6.88,3,2.4],[-10,5,3.5,1.6],[-4.39,8.09,4.65,2.32],[5,6,4.6,2.6],[5,6.92,3.3,.98],[5,5.1,3.3,.98],[-3,0,13.5,10],[-15,-8,13.5,10],[2.9,-.76,3,4]]){
  const a=mesh(new T.PlaneGeometry(w,d),shadow,x,.016,z,-pi/2)
  }
  function glow(x,y,z,p=1){
@@ -111,31 +111,35 @@ export function camp({scene,block,ground,trail,spot,props}){
     cloth(linen,[edge(j,0),edge(j+1,0),edge(j+1,1),edge(j,1)])
     pole(rope,edge(j,1),edge(j+1,1),.009,.009,5)
   }
-  pole(seam,at(a,.003,3.733),at(a,2.369,1.219),.012);pole(dark,at(a,2.355,1.24),at(a,2.37,.125),.028)
+  pole(seam,at(a,.003,3.733),at(a,2.369,1.219),.012);pole(dark,at(a,2.29,1.19),at(a,2.332,.155),.028)
   if(i%2===1){pole(rope,at(a,2.4,1.16),at(a,3.06,.16),.012);pole(dark,at(a,3,0),at(a,3.1,.26),.037)}
   const [x,,z]=at((a+b)/2,2.30,0)
   block(x-.36,z-.36,x+.36,z+.36)
  }
- pole(dark,at(-pi/8,2.355,1.24),at(-pi/8,2.37,.125),.028)
+ pole(dark,at(-pi/8,2.29,1.19),at(-pi/8,2.332,.155),.028)
  pole(seam,at(-pi/8,.003,3.733),at(-pi/8,2.369,1.219),.012)
  cloth(linen,[at(-pi/8,2.36,1.22),[6,3.73,1],[6,2.36,3.34]])
  cloth(linen,[[6,2.36,3.34],[6,3.73,1],at(pi/8,2.36,1.22)])
  for(const s of [-1,1]){
    let a=s*pi/8
-   pole(dark,[6,2.384,3.342],[6+s*.95,.15,3.35],.046)
+   pole(dark,[6,2.30,3.279],[6+s*.95,.15,3.35],.046)
    
    // Gathered door folds, cinched to a leather tie at the midpoint.
    const fold=(u,t)=>{
-    let a=.5+.28*Math.abs(t-.5)*2
+    const spread=.008+.992*Math.min(1,t/.31)
     const gather=.45+Math.abs(t-.5)*1.64,pleat=Math.sin(6*pi*u+.67*t)
-    return [6+s*(.021+.937*t+gather*(u-.5)*.35+.052*Math.sin(pi*t)),2.37-2.211*t-.033*u*t,3.359+gather*(.058*pleat+.081*Math.sin(pi*u))+.052*Math.sin(t*2*pi)]
+    return [6+s*(.021+.937*t+gather*(u-.5)*.35*spread+.052*Math.sin(pi*t)),2.352-2.195*t-.033*u*t-.046*Math.sin(pi*u)*t*t,3.354+spread*(gather*(.058*pleat+.081*Math.sin(pi*u))+.052*Math.sin(t*2*pi))]
    }
    for(let a=0;a<10;a++)for(let i=0;i<22;i++)cloth(linen,[fold(i/22,a/10),fold((i+1)/22,a/10),fold((i+1)/22,(a+1)/10),fold(i/22,(a+1)/10)])
    for(let i=0;i<22;i++)pole(seam,fold(i/22,1),fold((i+1)/22,1),.009)
    for(let j=0;j<10;j++)pole(rope,fold(0,j/10),fold(0,(j+1)/10),.009)
-   for(let j=0;j<3;j++)mesh(new T.TorusGeometry(.115,.014,5,24),seam,6+s*.533,1.239+j*.024,3.367,pi/2,0,s*.38)
+   for(let j=0;j<3;j++)mesh(new T.TorusGeometry(.118,.014,8,32),seam,6+s*(.544-.01*j),1.227+j*.024,3.375,pi/2,-s*.37,0)
    cloth(linen,[[6,2.36,3.34],at(a,2.36,1.22),at(a,2.45,.15),[6+s*.95,.15,3.35]])
-   pole(seam,[6+s*.58,1.25,3.41],[6+s*.55,1.04,3.515],.014)
+   const tail=t=>[6+s*(.552-.054*Math.sin(pi*t)+.027*t),1.24-.187*t,3.485+.018*Math.sin(6*t)]
+   for(let j=0;j<7;j++)pole(seam,tail(j/7),tail((j+1)/7),.011)
+   const [tx,ty,tz]=tail(1)
+   mesh(new T.TorusGeometry(.017,.008,6,12),seam,tx,ty,tz,.21,.18)
+   for(let k=-2;k<=2;k++)pole(rope,[tx,ty-.01,tz],[tx+k*.009,ty-.057-.012*Math.sin(8*k+s),tz+.012*Math.cos(k)],.004)
  }
  pole(rope,[6,3.74,1],[6,2.365,3.34],.028);block(5.94,.94,6.06,1.06)
  box(dark,7.24,.29,1,1,.22,2.2);box(paper,7.24,.461,1,.906,.163,2.09,0,0,0,.083)
@@ -157,8 +161,8 @@ export function camp({scene,block,ground,trail,spot,props}){
     let u=pts.getX(i)*2,t=.5-pts.getY(i)
     const mid=Math.abs(u),edge=T.MathUtils.smoothstep(mid,.713,1)
     let x=.674*u-Math.sign(u)*.122*edge
-    let y=.643-.206*edge+.013*Math.sin(27*u+3*t)+.008*Math.sin(8*u+21*t)+.008*Math.cos(31*u-5*t)
-    y+=.032*Math.sin(t*8+3*u)*(1-edge)+.064*Math.exp(-((t-.091)**2)*340)
+    let y=.643-.206*edge+.013*Math.sin(22*u+8*t+1.7*Math.sin(9*t+5*u))+.008*Math.sin(8*u+21*t)+.008*Math.cos(31*u-5*t)
+    y+=.017*Math.sin(t*15-5*u+Math.sin(u*12))+.021*Math.sin(t*8+3*u)*(1-edge)+.064*Math.exp(-((t-.091)**2)*340)
     y-=.045*T.MathUtils.smoothstep(t,.951,1)
     pts.setXYZ(i,x+.013*Math.sin(44*t+5*u)*edge,y,.581+1.535*t+.031*Math.sin(4*u+t))
   }
@@ -210,6 +214,18 @@ export function camp({scene,block,ground,trail,spot,props}){
  batch().name='Range utensils'
  block(2.18,2.62,3.28,3.36)
  spot('coffee',2.51,1.26,3.21,'Stovetop espresso','Fill the moka pot');spot('cook',3.05,.97,3.24,'Enamel pot','Cook a meal')
+ // Rechargeable inspection lamp, clamped to the work table.
+ const led=standard(0xfff0cb,{emissive:0xfff2bb,emissiveIntensity:0})
+ const reading=new T.PointLight(0xffecc5,1.04,2.28,1.8)
+ reading.position.set(5.31,1.24,5.887)
+ scene.add(reading);props.reading=reading
+ box(enamel,5.59,.895,5.534,.109,.049,.118)
+ pole(brass,[5.59,.895,5.534],[5.54,1.345,5.54],.014)
+ pole(brass,[5.54,1.345,5.54],[5.31,1.423,5.887],.017)
+ for(const p of [[5.54,1.345,5.54],[5.31,1.423,5.887]])mesh(new T.SphereGeometry(.036,16,10),iron,...p)
+ cyl(enamel,5.31,1.377,5.887,.047,.086,.115,28)
+ cyl(brass,5.31,1.335,5.887,.117,.012,.12,28)
+ cyl(led,5.31,1.325,5.887,.104,.018,.102,28)
  // Picnic table and sketchbook
  function table(x,z,w,d,h){
    for(let j=0;j<5;j++)box(wood(),x,h-.048,z+(j-2)*d/5,w,.096,d/5-.009)
@@ -223,7 +239,7 @@ export function camp({scene,block,ground,trail,spot,props}){
     }
     for(const j of [-1,1])box(woods[1],x+i*w*.371,(h-.08)/2,z+j*d*.29,.122,h-.06,.117,.17*j)
    }
-   box(dark,x,.28,z,w*.78,.12,.09);block(x-w/2,z-d/2,x+w/2,z+d/2)
+   box(dark,x,.28,z,w*.78,.12,.09);if(x>0)block(x-w/2,z-d/2,x+w/2,z+d/2)
  }
  table(5,6,2.46,.98,.883)
  for(let s of [-1,1]){
@@ -264,7 +280,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  spot('sketch',5.12,1.02,6.26,'Sketchbook','Draw a plan');spot('weather',4.064,1.071,5.71,'Brass barometer','Read the forecast')
 
 
- table(-4,7.43,2.9,.86,.82)
+ batch();table(-4,7.43,2.9,.86,.82)
  {
   const tex=grain.clone();tex.center.set(.5,.5);tex.rotation=1.571;tex.repeat.set(2.5,1.1)
   pole(standard(0xb27d45,{map:tex,bumpMap:tex,bumpScale:.016}),[-5.35,1,7.316],[-2.62,1,7.316],.155,.19,20)
@@ -276,11 +292,20 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  for(let i=0;i<3;i++){
   let x=-4.38+i*.225
-  pole(iron,[x,.845,7.44],[x+.04,.845,7.609],.014);pole(woods[i],[x+.04,.845,7.609],[x+.09,.845,7.793],.025)
-  pole(brass,[x+.04,.845,7.609],[x+.043,.845,7.626],.027)
+  const heel=x+.02*i
+  pole(iron,[x,.845,7.48],[heel,.845,7.609],.012)
+  const width=[.067,.027,.045][i]
+  box(pewter,x,.842,7.477,width,.018,.089,0,.02*i,0,.003)
+  box(iron,x,.842,7.506,width*.95,.023,.035,0,.029*i,0,.004)
+  pole(woods[i],[heel,.849,7.602],[heel,.849,7.791-.029*i],.031,.023)
+  for(let p of [.608,.735-i*.021])pole(brass,[heel,.849,7+p],[heel,.849,7+p+.015],.031)
  }
  box(woods[1],-3.36,.887,7.644,.531,.044,.054,0,.11);box(dark,-3.58,.905,7.673,.129,.16,.285,0,.11)
- spot('bench',-4.02,1.194,7.647,'Carpenter’s bench','Choose a project')
+ const horses=batch(),bench={x:-4.39,z:8.09,angle:-.34}
+ for(const m of horses.children)m.geometry.translate(4,0,-7.43)
+ horses.position.set(bench.x,0,bench.z);horses.rotation.y=bench.angle
+ block(-1.45,-.43,1.45,.43,bench)
+ spot('bench',-4.47,1.194,8.28,'Carpenter’s bench','Choose a project')
  for(let [x,z] of [[-7.16,6.63],[-8.31,7.06],[-8.12,6.02]]){
    for(let i=0;i<4;i++) box(wood(),x,.092,z+(i-1.5)*.219,1.05,.159,.192)
    for(let i=0,h=.177;i<(x<-7.5?13:19);i++){
@@ -327,7 +352,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  batch()
  const birch=standard(0xd8c5a8,{map:grain})
  const darkbark=standard(0x534937)
- const plankX=[-3.86,-1.025]
+ const plankX=[-3.86,-1.588]
  for(const x of plankX)for(const z of [3.081,4.032]){
    box(dark,x,.054,z,.343,.108,.33)
    pole(birch,[x,.106,z],[x,3.65,z],.058,.074)
@@ -341,16 +366,16 @@ export function camp({scene,block,ground,trail,spot,props}){
    box(oak,x,1.974,3.56,.16,.163,1.46)
    pole(woods[3],[x,.434,3.081],[x,1.943,4.032],.061)
  }
- for(let i=0;i<6;i++)box(wood(),-2.45,2.092,3.128+i*.171,3.19,.093,.162)
- for(const z of [3.081,4.032])for(let y of [.382,1.892,3.19])pole(birch,[-4.006,y,z],[-.89,y,z],.049)
+ for(let i=0;i<6;i++)box(wood(),-2.724,2.092,3.128+i*.171,2.628,.093,.162)
+ for(const z of [3.081,4.032])for(let y of [.382,1.892,3.19])pole(birch,[-4.006,y,z],[-1.458,y,z],.049)
  for(const [i,x] of plankX.entries())pole(woods[2],[x,.406,4.104+i*.085],[plankX[1-i],1.89,4.104+i*.085],.046)
  for(let j=0;j<4;j++)box(slate[j],-3.43,2.171+j*.06,3.481,.608,.06,.558,0,rand()*.1)
- for(let x of [-1.89,-1.43])pole(wood(),[x,0,4.865],[x,2.632,4.014],.052)
- for(let j=1;j<9;j++)pole(oak,[-1.9,j*.295,4.865-j*.095],[-1.42,j*.295,4.865-j*.095],.039)
- const scaffold=batch();scaffold.rotation.y=.64;scaffold.position.set(-3,0,0)
- const hc={x:-3,z:0,angle:.64}
+ for(let x of [-2.86,-2.4])pole(wood(),[x,0,4.865],[x,2.632,4.014],.052)
+ for(let j=1;j<9;j++)pole(oak,[-2.87,j*.295,4.865-j*.095],[-2.39,j*.295,4.865-j*.095],.039)
+ const scaffold=batch();scaffold.rotation.y=.79;scaffold.position.set(-3,0,0)
+ const hc={x:-3,z:0,angle:.79}
  for(let x of plankX)for(let z of [3.081,4.032])block(x-.082,z-.082,x+.082,z+.082,hc,scaffold)
- block(-3.86,4.004,-1.02,4.21,hc,scaffold);block(-1.943,4.12,-1.386,4.864,hc,scaffold)
+ block(-3.86,4.004,-1.588,4.21,hc,scaffold);block(-2.913,4.12,-2.356,4.864,hc,scaffold)
  
  // spring trough
  let aqua=standard(0x70b9bb,{metalness:.08,roughness:.24})
@@ -360,8 +385,9 @@ export function camp({scene,block,ground,trail,spot,props}){
  cyl(brass,-10,1.268,4.716,.032,.167)
  batch()
  for(let j=0;j<4;j++)pole(red,[-10,1.344,4.716],[-10+Math.sin(j*pi/2)*.134,1.344,4.716+Math.cos(j*pi/2)*.134],.013)
- cyl(aqua,-10,.805,5,.017,.56);mesh(new T.TorusGeometry(.133,.02,8,22),red,-10,1.344,4.716,pi/2)
+ mesh(new T.TorusGeometry(.133,.02,8,22),red,-10,1.344,4.716,pi/2)
  const valve=batch()
+ cyl(aqua,-10,.805,5,.017,.56);const stream=batch();stream.visible=false
  block(-10.91,4.36,-9.12,5.41);spot('pipe',-10,1.28,5,'Spring water','Test the gravity pipe')
  for(let s of [-1,1]){box(dark,9+s*.74,.43,4,.09,.863,.104);box(wood(),9+s*.74,.063,4,.119,.091,1.73)}
  batch()
@@ -442,18 +468,28 @@ export function camp({scene,block,ground,trail,spot,props}){
     for(let j=0;j<6;j++){
       const theta=j*2.4,u=a+Math.cos(theta)*(.124+j*.042),w=b+Math.sin(theta)*(.129+j*.042),g=ground(u,w)
       const sc=.68+.41*Math.abs(Math.sin(i*j+theta))
-      if(season===1){
+      if(season===1||season===2&&i===6){
         if(j>3)continue
         cyl(dark,u,g+.084,w,.089,.198,.105,8)
         for(let f=0;f<4;f++){
           const e=theta+f*1.4,x=u+Math.cos(e)*.101,z=w+Math.sin(e)*.101
           const fan=mesh(new T.SphereGeometry(.129*sc,12,7),skin,x,g+.135+.031*f,z,0,-e,-.094*f)
           fan.scale.set(1.15,.24,.68)
+           if(season===2){
+            const foot=mesh(new T.SphereGeometry(.124*sc,14,8),stem,x,g+.126+.031*f,z,0,-e,-.094*f)
+            foot.scale.set(1.16,.21,.67)
+            for(let k=0;k<21;k++){
+             const rr=.88*Math.sqrt((k+.8)/21),a=k*2.4
+             const fleck=mesh(new T.SphereGeometry(.007*sc,5,3),woods[5],x,g+.135+.031*f,z,0,-e,-.094*f)
+             fleck.translateX(.139*rr*sc*Math.cos(a));fleck.translateZ(.08*rr*sc*Math.sin(a))
+             fleck.translateY(.03*sc*Math.sqrt(1-rr*rr));fleck.scale.set(1.23,.62,.59)
+            }
+           }
         }
       }else{
         const y=g+.142*sc
         cyl(stem,u,g+.076*sc,w,.034,.162*sc,.046,9)
-        if(season===2){
+        if(season===2&&i===0){
           const m=mesh(new T.DodecahedronGeometry(.073*sc,1),skin,u,y+.052*sc,w)
           m.scale.set(.94,1.64,1)
           for(let k=0;k<26;k++){
@@ -502,7 +538,7 @@ export function camp({scene,block,ground,trail,spot,props}){
     l.scale.set(1.23,1.09,.983)
  }
  const aggregate=batch()
- Object.assign(props,{panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
+ Object.assign(props,{stream,scaffold,panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
  
  return (s,night,snow)=>{
    scaffold.visible=['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
@@ -511,9 +547,13 @@ export function camp({scene,block,ground,trail,spot,props}){
    tea.visible=s.served===s.day&&infusion
    tart.visible=s.served===s.day&&baked
    serving.visible=s.served===s.day&&!infusion&&!baked
-   bucket.visible=s.water===s.day;aggregate.visible=(s.gravel||0)>0
+   bucket.visible=false;aggregate.visible=(s.gravel||0)>0
+   for(const m of cart.children)if(slate.includes(m.material))m.visible=!aggregate.visible
    panel.rotation.x=s.aligned===s.day?(-.689+Math.cos((s.day-8)*pi/16)*.25):-.78
-   linen.emissiveIntensity=.108+night*.176;lights.forEach(([l,p])=>l.intensity=p*(1+night*1.66+(s.aligned===s.day?1:0)))
+   linen.emissiveIntensity=.074+night*.137;lights.forEach(([l,p])=>l.intensity=p*(1+night*1.66+(s.aligned===s.day?1:0)))
+   const charged=s.aligned===s.day
+   reading.intensity=charged?.875*night:0
+   led.emissiveIntensity=charged?.39+2.7*night:0
    snowCap.visible=snow>.36&&s.cleared!==s.day
    patches.forEach(({bush,fruits,seasonal},i)=>{
     const herb=harvest[climate(s).index][i]

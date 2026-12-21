@@ -32,6 +32,6 @@ export const guide=`<p>Two stone houses stand open to the weather. Choose any jo
 <div><h3>Find your feet</h3><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Stride<br>Drag to look, or use the arrow keys. Hold <kbd>C</kbd> to crouch.</p>
 <p>Click a glowing point to walk over. Up close, aim at a tool and press <kbd>E</kbd>. Start walking to cancel a route.</p></div>
 <div><h3>Settle in</h3><p><kbd>J</kbd> Journal &nbsp; <kbd>T</kbd> Time & weather<br><kbd>H</kbd> Hide controls &nbsp; <kbd>Esc</kbd> Back</p>
-<p>Touch the gold ring. Follow the line, tap or turn the tool. You can also hold Space to guide a movement. Escape puts the tool down.</p></div></div>
+<p>Touch the gold ring. Follow the line, tap or turn the tool. Press <kbd>G</kbd> to hide or show the marks. Hold Space to guide a movement. Escape puts the tool down.</p></div></div>
 <p class="sub">On touch screens, use the left stick to walk and swipe to look. Tap a point, or choose a destination in the journal. Progress stays in this browser.</p>`
 
