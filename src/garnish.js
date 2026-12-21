@@ -40,7 +40,16 @@ export function topping(k,parent,id){
    bar(0x66923e,p,shift(p,a,.192),.003,.001,5)
    for(let i=0;i<7;i++)for(const side of [-1,1]){
     const angle=a+side*1.07,base=shift(p,a,.024*i+.018),l=(fern?.057:.036)*(1-i*.084)
-    ribbon(i%2?0x578837:0x7baa45,t=>shift(base,angle-.13*t,l*t),t=>(fern?.004:.009)*sin(PI*t),.003,6)
+    const stem=t=>shift(base,angle-side*.19*t,l*t,.003*sin(PI*t))
+    ribbon(i%2?0x578837:0x7baa45,stem,t=>(fern?.002:.009)*sin(PI*t),.002,6)
+    if(!fern)continue
+    // The pale thread-like divisions of dill fork from a darker rachis.
+    for(let j=0;j<4;j++)for(const s of [-1,1]){
+     const q=stem(.14+j*.215),dir=angle+s*(.86-.094*j)
+     const len=l*(.48-.063*j+.053*sin(i*3+j))
+     ribbon(j%2?0x88a943:0x628b36,t=>shift(q,dir-t*.22*s,len*t,.003*t),
+       t=>.00154*(1-t*t),.0011,4)
+    }
    }
   }
   function bread(rye=false){

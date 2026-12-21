@@ -6,6 +6,10 @@ import {melt} from './melt.js'
 import {bake} from './bread.js'
 import {salvage} from './salvage.js'
 import {wipe} from './pane.js'
+import {preserve} from './conserva.js'
+import {basinWork} from './basin.js'
+import {petCat} from './micio.js'
+import {buildBed} from './bedwork.js'
 import {outside} from './orto.js'
 import {friction} from './sound.js'
 import {notebook} from './notebook.js'
@@ -170,7 +174,7 @@ export function rig(settings){
      layer.classList.remove('magnetic','tugging')
      layer.classList.toggle('slate',!!step.rowKey)
      layer.classList.toggle('gliding',!!glide)
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',conserve:'The pantry shelf',basin:'The washstand',cat:'By the fire',bedwork:settings.title,draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
      layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
      if(step.grips)for(let i=1;i<step.choices().length;i++){
@@ -420,7 +424,7 @@ export function rig(settings){
     game.props.roofInUse=settings.id[0];game.shelter.sync()
     r.cleanup(()=>{delete game.props.roofInUse;game.shelter.sync()})
    }
-   const setup=({draw:drawWater,bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'||kind==='bowl'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
+   const setup=({conserve:preserve,cat:petCat,basin:basinWork,bedwork:buildBed,draw:drawWater,bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'||kind==='bowl'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
    if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))

@@ -1,3 +1,5 @@
+import {plots,byId,rowState,readBed} from './terraces.js'
+import {siteFrame} from './bedwork.js'
 import {supperGuest} from './supperGuest.js'
 import {simmer} from './simmer.js'
 import {topping} from './garnish.js'
@@ -16,13 +18,16 @@ import {tilth} from './tilth.js'
 import {irrigate} from './irrigation.js'
 import {patch,ripe,crops,suppers,broths,short,nights,families,racks,leafThrough,rootCrop,available,variety,rowOf,mature,picked as taken} from './seedling.js'
 export {patch,ripe,crops,suppers,gardenName} from './seedling.js'
-export const orto=[-7.42,9.54],hearth=[3.84,8.89]
+export const orto=byId.garden.at,hearth=[3.84,8.89]
 const earth=0x563d2a, zinc=0x667670, copper=0xb36135, ash=0x372e2c, flax=0xd8b777
 const pi=Math.PI,V=(...a)=>new T.Vector3(...a)
 const move=(o,p)=>{o.position.set(...p);return o}
 const fresh=()=>({prepared:false,count:0,fruit:-1,sown:null,picked:0})
 export function larder(s){
- return crops.map((_,i)=>i).filter(i=>i!==3&&s.pantry[crops[i]]>0).concat(3)
+ const stocked=crops.map((_,i)=>i).filter(i=>i!==3&&s.pantry[crops[i]]>0)
+ const first=stocked.indexOf(s.basinCrop)
+ if(first>0)stocked.unshift(...stocked.splice(first,1))
+ return stocked.concat(3)
 }
 
 // A single continuous skin. The grooves twist into the hollow at the stem,
@@ -65,7 +70,7 @@ function tomato(slot,random){
 
 // Bake the hundreds of little leaves, stones and knots into shared
 // materials. Only pieces handled independently need a separate transform.
-function kit(root){
+export function kit(root){
  const standard=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,side:T.DoubleSide})
  dressGarden(standard)
  let seed=56701
@@ -300,12 +305,12 @@ function frostCloth(k,root){
  }
  return {frame,spread,from:[0,y+.026,rear+.067],to:[0,y+.026,rear+.067+span]}
 }
-function makeBed(k,root){
+function makeBed(k,root,id='garden'){
  const {group,batch,noise,greens,crop}=k
  batch(root,({box,bar,put,arc})=>{
   for(const sign of [-1,1]){
    for(let i=0;i<3;i++){
-    const c=[0x985523,0xb37942,0xa56a36][i]
+    const c=(id==='springbed'?[0x375854,0x537572,0x49706b]:id==='sunbed'?[0x843e2c,0xb86a42,0xb15936]:[0x985523,0xb37942,0xa56a36])[i]
     box(c,[0,.066+.135*i,sign*.39],[1.66,.133,.053])
     box(c,[sign*.793,.066+.135*i,0],[.053,.133,.744])
     for(const edge of [-1,1])bar(ash,[edge*.7,.064+.135*i,sign*.41],[edge*.7,.064+.135*i,sign*.424],.011)
@@ -315,17 +320,17 @@ function makeBed(k,root){
     }
    }
    for(const s of [-1,1]){
-    const x=sign*.846,z=s*.39,h=s>0?.5:1.15
+    const x=sign*.846,z=s*.39,h=s>0?.5:id==='garden'?1.15:.603
     bar(0x87522c,[x,0,z],[x,h,z],.044,.037,8)
     bar(0xe2b681,[x,h,z],[x,h+.008,z],.036)
     for(let n=0;n<3;n++)put(new T.TorusGeometry(.045,.005,5,12),flax,[x,.357+.012*n,z],[pi/2,0,0])
    }
   }
-  for(let j=-3;j<=3;j++){
+  if(id==='garden')for(let j=-3;j<=3;j++){
    const x=j*.228
    bar(0x73562c,[x,.29,-.313],[x-.014,1.068+.073*noise(),-.4],.012,.007,7)
   }
-  for(let j=0;j<5;j++)arc(flax,[[-.855,.536+j*.134,-.369],[0,.498+j*.134,-.35],[.855,.536+j*.134,-.37]],.004)
+  if(id==='garden')for(let j=0;j<5;j++)arc(flax,[[-.855,.536+j*.134,-.369],[0,.498+j*.134,-.35],[.855,.536+j*.134,-.37]],.004)
   box(earth,[0,.269,0],[1.525,.04,.734])
  })
  const shelves=group()
@@ -380,7 +385,7 @@ function makeBed(k,root){
  })
  const cover=frostCloth(k,root)
  const soil=tilth(root,rowX)
- const edges=parterre(k,root)
+ const edges=parterre(k,root,id)
  // Keep a record of the actual cut vegetables in their physical positions.
  const basket=group()
  crate(k,basket)
@@ -415,7 +420,8 @@ function makeBed(k,root){
     const {plant}=plants[i],id=row[i],lost=taken(p,i)
     plant.visible=i<p.count
     pots[i].tray.visible=!show
-    pots[i].shoot.visible=true
+    pots[i].shoot.visible=p.sown==null
+    pots[i].shoot.parent.visible=p.sown==null
     marks[i]=(lost&&rootCrop(id))||(show&&!partial&&rootCrop(saved[i]))?1:p.prepared&&i>=p.count?.76:0
     if(!plant.visible)continue
     const {fruit,foliage}=plants[i].show(id)
@@ -627,7 +633,35 @@ export function homestead({scene,block,spot}){
  spot('garden',orto[0],.58,orto[1],'Kitchen garden','Tend the raised bed')
  spot('tripod',hearth[0],.87,hearth[1],'The tripod fire','Cook by the embers')
  const plot=makeBed(kit(bed),bed),fire=circleFire(kit(pit),pit,scene)
- return {bed,plot,fire,update(s,sky){plot.update(s,sky);fire.update(s)},tick(t){fire.tick(t);plot.tick(t)}}
+ const rows={garden:{plot,bed}}
+ for(const {at:[x,z],id,name} of plots.slice(1)){
+   block(x-.9,z-.46,x+.9,z+.74)
+   spot(id,x,.56,z,name,'Finish the raised bed')
+   const frame=base([x,z],name)
+   const k=kit(frame)
+   const timber=siteFrame(k,frame,id)
+   const bed=k.group()
+   rows[id]={bed,timber}
+ }
+ return {bed,plot,rows,fire,update(s,sky){
+   plot.update(s,sky);fire.update(s)
+   for(const {id} of plots.slice(1)){
+    const row=rows[id],slot=readBed(s,id)
+    row.timber.display(slot)
+    row.bed.visible=!!slot.built
+    if(slot.built){
+      row.plot??=makeBed(kit(row.bed),row.bed,id)
+      row.plot.update(slot,sky)
+    }
+   }
+ },tick(t){
+   fire.tick(t);plot.tick(t)
+   for(const {id} of plots.slice(1)){
+    const row=rows[id]
+    if(row.bed.visible)row.plot.tick(t)
+    row.timber.tick(t)
+   }
+ }}
 }
 function slide(o,a,b,p,d,h=.14){
  o.position.lerpVectors(V(...a),V(...b),p)
@@ -635,12 +669,14 @@ function slide(o,a,b,p,d,h=.14){
  if(d)o.position.add(d)
 }
 function garden(r){
- const s=r.state,p=s.patch??=fresh()
- const {plot}=r.game.places,k=kit(r.root)
- r.root.position.set(orto[0],0,orto[1])
- const look=()=>r.view([.035,1.96,1.821],[0,.406,.128],ripe(s)?40:44)
+ const s=r.state,row=rowState(s,r.id),p=row.patch??=fresh()
+ const {plot}=r.game.places.rows[r.id],k=kit(r.root)
+ const [x,z]=byId[r.id].at
+ const warm=r.id==='sunbed',ripening=i=>warm?1:nights(i)
+ r.root.position.set(x,0,z)
+ const look=()=>r.view([.035,1.96,1.821],[0,.406,.128],ripe(readBed(s,r.id))?40:44)
  look();if(!r.offsetCover)r.light([-.55,1.38,.7],.87,2.95)
- const update=()=>{plot.update(s,r.game.weather());r.save()}
+ const update=()=>{plot.update(readBed(s,r.id),r.game.weather());r.save()}
  const done=()=>r.tween(.48,null,()=>r.finish(p.fruit))
  if(r.ingredient==='cloth'||p.covered){
   const laying=!p.covered,cover=plot.cover
@@ -800,6 +836,7 @@ function garden(r){
      p.pickedIds.push(q.i);p.picked++
      // Credit each variety on the first lift, even in an old partial save.
      p.credited??=[]
+     s.recentRow=r.id
      s.grown??={}
      for(const slot of p.pickedIds){
        const id=variety(p,slot)
@@ -824,10 +861,10 @@ function garden(r){
   return
  }
  r.offset=(p.prepared?1:0)+p.count
- const auto=r.game.weather().rain||s.water===s.day&&s.melt!==s.day&&s.drawn!==s.day
+ const auto=r.id==='springbed'||r.game.weather().rain||s.water===s.day&&s.melt!==s.day&&s.drawn!==s.day
  r.total=(auto?4:5)-r.offset
  const labels=[],cache=new Map()
- let removeTray,changeTray,selected=[],page=s.tray??0
+ let removeTray,changeTray,selected=[],page=row.tray??0
  const toScreen=new T.Vector3()
  const labelAt=(j,point,label)=>{
    const b=labels[j]??document.createElement('div')
@@ -861,8 +898,19 @@ function garden(r){
   if(p.count===3){
    removeTray?.();labels.forEach(b=>b.remove());selected=[]
    for(const pot of plot.pots)pot.shoot.visible=false
-   const water=()=>{p.sown=s.day;p.moist=[1,1,1];update();done()}
-   if(auto){r.sound('water',.61);water()}
+   const water=()=>{
+     p.sown=s.day
+     if(warm)p.sheltered=true
+     p.moist=[1,1,1];update();done()
+   }
+   if(r.id==='springbed'){
+    r.hint('A little rain under every leaf')
+    const {timber}=r.game.places.rows[r.id]
+    timber.drops.visible=true
+    r.sound('water',.67)
+    r.tween(1.27,t=>plot.soil.wet([t,t,t]),water)
+   }
+   else if(auto){r.sound('water',.61);water()}
    else irrigate(r,k,plot,p,water)
    return
   }
@@ -871,7 +919,7 @@ function garden(r){
   function load(){
    display()
    choices=selected.map(({id,j,from,sprout})=>({
-    i:id,from,to,sprout,label:crops[id]+' · '+nights(id)+(nights(id)===1?' night':' nights'),
+    i:id,from,to,sprout,label:crops[id]+' · '+ripening(id)+(ripening(id)===1?' night':' nights'),
     move(t,d){slide(sprout,from,to,t,d,.244)}
    }))
    // The last variety stays nearest the player's hand for single rows.
@@ -880,11 +928,11 @@ function garden(r){
    current=choices[0]
   }
   load()
-  changeTray=i=>{page=s.tray=i;r.save();load();r.regrip(current)}
+  changeTray=i=>{page=row.tray=i;r.save();load();r.regrip(current)}
   if(!removeTray){
    removeTray=leafThrough(r,families,page,i=>racks[i],i=>changeTray(i))
    r.update(()=>{
-    selected.forEach(({id,j})=>labelAt(j,[rowX[j],.319,.727],short[id]+(innerWidth<630?'\n':'  ·  ')+nights(id)+(nights(id)===1?' night':' nights')))
+    selected.forEach(({id,j})=>labelAt(j,[rowX[j],.319,.727],short[id]+(innerWidth<630?'\n':'  ·  ')+ripening(id)+(ripening(id)===1?' night':' nights')))
    })
   }
   r.step({mode:'place',grips:true,choices:()=>choices,choose:q=>{current=q},
@@ -1116,10 +1164,10 @@ function stew(r){
 export function outside(r){
  if(r.kind==='bowl')return supperGuest(r,kit,topping)
  if(r.kind==='garden'){
-  const {plot}=r.game.places
+  const {plot}=r.game.places.rows[r.id]
   r.cleanup(()=>{
    plot.snow.scale.x=1;plot.snow.position.x=0
-   plot.update(r.state,r.game.weather())
+   plot.update(readBed(r.state,r.id),r.game.weather())
   })
   garden(r)
  }else stew(r)

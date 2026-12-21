@@ -78,7 +78,7 @@ export function cairns({scene,block}){
   }
   positions.push([point(1.099),angle])
   q.save();q.translate(0,256*k)
-  q.fillStyle='#83512e';q.fillRect(0,0,1024,256)
+  q.fillStyle='#663a20';q.fillRect(0,0,1024,256)
   for(let n=0;n<750;n++){
    const t=rand()*256
    q.fillStyle=rand()<.5?'#ffe6a323':'#21110831'
@@ -86,20 +86,25 @@ export function cairns({scene,block}){
   }
   q.fillStyle='#faf0d2';q.fillRect(28,28,177,200)
   q.fillStyle='#ad3321';q.fillRect(28,28,177,50);q.fillRect(28,178,177,50)
-  q.font='bold 74px Georgia';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#372c22';q.fillText('0'+(k+1),116,132)
-  q.font='bold 118px Georgia';q.fillStyle='#331e10';q.fillText(name,600,138,705)
-  q.fillStyle='#fff0c6';q.fillText(name,600,132,705)
+  q.font='bold 88px Georgia';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#372c22';q.fillText('0'+(k+1),116,132)
+  // Leave the route number and corners clear and give the name as much
+  // of the sign face as possible. Dark cut edges stay visible under fog.
+  q.font='bold 157px Georgia';q.lineJoin='round';q.lineWidth=11
+  q.strokeStyle='#361f12';q.strokeText(name,604,139,699)
+  q.fillStyle='#fff8db';q.fillText(name,604,131,699)
+  q.fillStyle='#ffde9a70';q.fillRect(0,0,1024,7)
+  q.fillStyle='#301a11a0';q.fillRect(0,249,1024,7)
   for(const u of [234,980])for(const v of [41,215]){
    q.fillStyle='#382016';q.beginPath();q.arc(u,v,10,0,Math.PI*2);q.fill()
    q.fillStyle='#b6a590';q.beginPath();q.arc(u-2,v-3,6,0,Math.PI*2);q.fill()
   }
   q.restore()
  }
- const paint=new T.CanvasTexture(atlas);paint.colorSpace=T.SRGBColorSpace;paint.anisotropy=4
+ const paint=new T.CanvasTexture(atlas);paint.colorSpace=T.SRGBColorSpace;paint.anisotropy=8
  const panels=[]
  positions.forEach(([p,a],k)=>{
   for(const sign of [-1,1]){
-  const g=new T.BoxGeometry(.69,.174,.046).toNonIndexed(),uv=g.attributes.uv
+  const g=new T.BoxGeometry(.865,.227,.05).toNonIndexed(),uv=g.attributes.uv
   for(let i=0;i<uv.count;i++){
    // The inner faces are unlettered even when seen around the other board.
    const label=sign===1?i>=24&&i<30:i>=30
@@ -108,7 +113,7 @@ export function cairns({scene,block}){
   g.translate(0,0,.068*sign);g.rotateY(a);g.translate(p.x,p.y,p.z);panels.push(g)
   }
  })
- for(const [list,options] of [[boards,{vertexColors:true}],[rocks,{vertexColors:true}],[panels,{map:paint,emissive:0xffe3c4,emissiveMap:paint,emissiveIntensity:.14}]]){
+ for(const [list,options] of [[boards,{vertexColors:true}],[rocks,{vertexColors:true}],[panels,{map:paint,emissive:0xffe3c4,emissiveMap:paint,emissiveIntensity:.23}]]){
   const geo=mergeGeometries(list),m=new T.Mesh(geo,new T.MeshStandardMaterial({roughness:.85,...options}))
   if(list===rocks){
    const material=m.material

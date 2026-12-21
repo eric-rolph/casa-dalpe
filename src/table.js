@@ -1,3 +1,6 @@
+import {picnicJar} from './conserva.js'
+import {relishes,broths} from './seedling.js'
+import {readBed} from './terraces.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {tableLoaf} from './bread.js'
@@ -31,13 +34,19 @@ export function shareResult(s){
  const i=today(s),name=neighbor(s)
  const memories=s.stories??=[0,0,0]
  const berry=s.spread?.berry
+ const preserve=s.spread?.jar
+ if(preserve!=null&&s.jars?.includes(preserve)){
+   s.jars.splice(s.jars.lastIndexOf(preserve),1)
+   s.sharedJars=(s.sharedJars||0)+1
+ }
  if(berry&&s.pantry[berry]>=1)s.pantry[berry]--
  s.sharedDay=s.day;s.sharedWith=i;s.shared=(s.shared||0)+1;s.loaves--
  const gift=['Chestnuts',null,'Mountain thyme'][i]
  if(gift)s.pantry[gift]=(s.pantry[gift]||0)+1
  else s.wood=(s.wood||0)+3
- const basket=s.lastBasket?.join(',')
- const fromGarden=basket&&basket!==s.basketTold&&gardenTalk[s.lastBasket[0]]
+ const latest=readBed(s,s.recentRow||'garden').lastBasket
+ const basket=latest?.join(',')
+ const fromGarden=preserve!=null?gardenTalk[preserve]:basket&&basket!==s.basketTold&&gardenTalk[latest[0]]
  if(fromGarden)s.basketTold=basket
  const line=fromGarden||notes[i][memories[i]++%3]
  s.lastStory={name,line,gift:gift||'Three larch logs',topping:s.spread?.name}
@@ -74,6 +83,8 @@ function topping(s,index){
  // Older saves remember a name and brush strokes, but no ingredient.
  // If the cook used the reserved fruit in between visits, keep the strokes.
  const honey={name:'Chestnut honey',color:'#c9760b',berry:null}
+ const jar=s.spread?.rows?s.spread.jar:s.jars?.at(-1)
+ if(jar!=null&&s.jars?.includes(jar))return {jar,name:relishes[jar],color:'#'+broths[jar].toString(16).padStart(6,'0')}
  if(s.spread?.rows){
    const fruit=flavors.find(([,name])=>name===s.spread.name)
    if(!fruit||!(s.pantry[fruit[0]]>=1))return honey
@@ -114,16 +125,22 @@ export function share(r){
    e.rotation.y=-a
  }
  const pot=r.group([-.227,0,.097])
- lathe(glaze,[[0,0],[.049,0],[.057,.012],[.057,.073],[.049,.086],[.052,.093],[.051,.098],[.045,.098],[.044,.087],[.048,.069],[0,.03]],pot)
- ring(cream,.05,.097,.0028,pot);ring(cream,.057,.059,.0013,pot);ring(cream,.057,.023,.001,pot)
+ const fromJar=data.jar!=null
+ const filling=fromJar?picnicJar(pot,data.jar):null
+ if(!fromJar){
+   lathe(glaze,[[0,0],[.049,0],[.057,.012],[.057,.073],[.049,.086],[.052,.093],[.051,.098],[.045,.098],[.044,.087],[.048,.069],[0,.03]],pot)
+   ring(cream,.05,.097,.0028,pot);ring(cream,.057,.059,.0013,pot);ring(cream,.057,.023,.001,pot)
+ }
+ const top=fromJar?.106:.083
  const sweet=r.mat(data.color,{roughness:.25})
- r.sphere(sweet,[0,.083,0],[.045,.009,.045],pot)
- const stem=r.rod(gold,[-.01,.088,0],[-.049,.15,-.032],.0034,.0047,pot)
+ const surfaceGroup=r.group([0,0,0],pot)
+ r.sphere(sweet,[0,top,0],[.043,.009,.043],surfaceGroup)
+ const stem=r.rod(gold,[-.01,top+.005,0],[-.049,top+.078,-.032],.0034,.0047,pot)
  stem.castShadow=false
  const seed=r.mat(0xffdb8b)
  for(let i=0;i<15;i++){
    const a=i*2.4,d=Math.sqrt(i/15)*.043
-   r.sphere(seed,[d*cos(a),.092-d*.048,d*sin(a)],[.0012,.0006,.0007],pot)
+   r.sphere(seed,[d*cos(a),top+.009-d*.048,d*sin(a)],[.0012,.0006,.0007],surfaceGroup)
  }
  const W=100,H=64
  const c=document.createElement('canvas');c.width=600;c.height=384
@@ -146,12 +163,13 @@ export function share(r){
   if(i)shape.lineTo(u,v);else shape.moveTo(u,v)
  }
  shape.closePath()
- const crust=r.mesh(new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.0035,bevelSize:.004,bevelSegments:3}),r.mat(0xad5222),[0,.019,0],plate)
+ const slice=r.group([0,0,0],plate)
+ const crust=r.mesh(new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.0035,bevelSize:.004,bevelSegments:3}),r.mat(0xad5222),[0,.019,0],slice)
  crust.rotation.x=-PI/2
  const face=new T.ShapeGeometry(shape)
  const pos=face.attributes.position,uv=face.attributes.uv
  for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getX(i)/.232,.5+pos.getY(i)/.148)
- const toast=r.mesh(face,r.mat(0xfff5e8,{map,bumpMap:map,bumpScale:.0018,roughness:.38}),[0,.04065,0],plate)
+ const toast=r.mesh(face,r.mat(0xfff5e8,{map,bumpMap:map,bumpScale:.0018,roughness:.38}),[0,.04065,0],slice)
  toast.rotation.x=-PI/2
  const knife=r.group()
  const blade=r.metal(0xded5c2)
@@ -167,7 +185,7 @@ export function share(r){
  const jp=jamGeo.attributes.position
  const tint=new T.Color(data.color)
  const surface=r.mat(tint,{roughness:.155,vertexColors:true,metalness:.034})
- const jam=r.mesh(jamGeo,surface,[0,.04038,0],plate);jam.rotation.x=-PI/2
+ const jam=r.mesh(jamGeo,surface,[0,.04038,0],slice);jam.rotation.x=-PI/2
  const rgb=new T.BufferAttribute(new Float32Array(jp.count*3),3)
  jamGeo.setAttribute('color',rgb)
  for(let i=0;i<jp.count;i++){
@@ -227,7 +245,14 @@ export function share(r){
    data.rows=out;s.spread=data;r.save()
  }
  function update(){
-  layer.querySelector('small').textContent=data.name+'  /  '+(data.berry?'1 × '+data.berry+' from the pantry':filled?'Spreading by hand':'A place for two')
+  // Derive the level from the same coverage mask that is saved on release.
+  if(filling){
+    const taken=Math.min(1,filled/(.78*valid))
+    filling.scale.y=.94*(1-.66*taken)
+    surfaceGroup.position.y=-.064*taken
+    stem.position.y=-.021*taken
+  }
+  layer.querySelector('small').textContent=data.name+'  /  '+(data.jar!=null?'From the garden shelf':data.berry?'1 × '+data.berry+' from the pantry':filled?'Spreading by hand':'A place for two')
   layer.querySelector('.track b').style.width=Math.min(100,100*filled/(.78*valid))+'%'
  }
  const caption='Spread the '+data.name.toLowerCase()+(matchMedia('(pointer:coarse)').matches?' on the bread':' · or hold Space')
@@ -240,7 +265,7 @@ export function share(r){
   const pt=root.localToWorld(V(x,.041,z+.113)).project(camera)
   return [(pt.x+1)*innerWidth*.5,(1-pt.y)*innerHeight*.5]
  }
- r.detailStatus=()=>active?{spread:true,served,flavor:data.name}:{mode:'spread',hint:caption,ready:true,flavor:data.name,coverage:filled/valid,paths:[-.045,0,.045].map(z=>[-.088,.088].map(x=>project(x,z)))}
+ r.detailStatus=()=>active?{spread:true,served,flavor:data.name,seconds:visit.seconds}:{mode:'spread',hint:caption,ready:true,flavor:data.name,coverage:filled/valid,level:filling?.scale.y,paths:[-.045,0,.045].map(z=>[-.088,.088].map(x=>project(x,z)))}
  function pass(){
    active=true;swish.stop();knife.visible=false
    // Let the soft spread settle into the edge of the slice.
@@ -260,9 +285,23 @@ export function share(r){
     move(t,d){visit.slide=t;plate.position.fromArray(foot).lerp(V(...end),t);if(d){plate.position.x+=d.x;plate.position.z+=d.z}},
     done(){
      r.earn();r.hint('A quiet moment with '+who)
-     // The mitten takes the rim, draws it in a little, then returns to the mug.
-     r.tween(2.55,u=>{
-      visit.seconds=2.55*u
+     // The same piece of bread, with the player's strokes, leaves the
+     // plate. Guide the mitten to the crust and the opposite edge to the lips.
+     visit.taste=(time,lips)=>{
+       const ease=(a,b)=>T.MathUtils.smoothstep(time,a,b)
+       const grab=ease(1.22,1.91)-ease(4.84,5.54)
+       const rise=ease(1.97,3.32)-ease(3.77,4.8)
+       if(grab<=0)return
+       const lift=plate.worldToLocal(lips)
+       slice.rotation.set(-.27*rise,-.41*rise,.13*rise,'YXZ')
+       const mouth=V(.002,.039,-.067).applyQuaternion(slice.quaternion)
+       slice.position.copy(lift).sub(mouth).multiplyScalar(rise)
+       slice.position.y+=.051*sin(PI*rise)
+       slice.position.x+=.048*sin(PI*rise)
+       return {grip:slice.localToWorld(V(.11,.046,.007)),grab,raise:rise}
+     }
+     r.tween(5.58,u=>{
+      visit.seconds=5.58*u
       const pull=T.MathUtils.smoothstep(visit.seconds,.8,1.19)
       plate.position.set(end[0]-.018*pull,0,end[2]-.049*pull)
       plate.rotation.y=.075*pull

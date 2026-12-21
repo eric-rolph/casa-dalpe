@@ -1,5 +1,8 @@
 import {restoreTint} from './oldStone.js'
 import {caller as arriving} from './life.js'
+import {conserva} from './conserva.js'
+import {washstand} from './basin.js'
+import {micio} from './micio.js'
 import {homestead} from './orto.js'
 import {cairns} from './waymarks.js'
 import {valley} from './valley.js'
@@ -121,6 +124,8 @@ export function world(canvas,state){
  const props={}
  const campUpdate=camp({scene,block,ground,trail,spot,props})
  const places=homestead({scene,block,spot})
+ const sink=washstand({scene,block,spot}),shelf=conserva({scene})
+ const cat=micio({scene,block,spot})
  const sketch=new T.Mesh(new T.PlaneGeometry(.894,.477),new T.MeshStandardMaterial({color:0xffecc8,side:T.DoubleSide}))
  sketch.position.set(-1.36,2.68,-2.333);sketch.visible=false;scene.getObjectByName('Baita B').add(sketch)
  function hang(url){
@@ -214,7 +219,7 @@ export function world(canvas,state){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder])
+  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
   if(prev==next)return
   prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky,state.patch?.prepared||!!state.lastBasket);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
@@ -233,7 +238,7 @@ export function world(canvas,state){
     const cover=scene.getObjectByName(id+'home/'+name)
     cover.material.map=weave(state.covers?.[id]||name)
    }
-   places.update(state,sky);lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
+   places.update(state,sky);sink.update(state);shelf.update(state);cat.update(state);lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
   renderer.shadowMap.needsUpdate=true
  }
  // Depth-dependent contact shading and a subtle photographic shoulder.
@@ -275,7 +280,7 @@ export function world(canvas,state){
  })
  finalScene.add(new T.Mesh(new T.PlaneGeometry(2,2),finish))
  const gray=new T.MeshStandardMaterial({color:0xaaaaaa,side:T.DoubleSide})
- function setClayMode(active){scene.traverse(o=>{if(o.isPointLight)o.visible=!active});scene.fog=new T.FogExp2(0xffdfb8,active?0:.016);
+ function setClayMode(active){scene.traverse(o=>{if(o.isPointLight||o.material?.userData?.contact)o.visible=!active});scene.fog=new T.FogExp2(0xffdfb8,active?0:.016);
    clay=active;wild.clay?.(active);scene.overrideMaterial=active?gray:null;dome.visible=!active;scene.background=active?new C(0xaaaeb0):null
    if(active){sun.color.set(0xffffff);skyFill.color.set(0xffffff);skyFill.groundColor.set(0xbebebe)}
    else{prev='';apply()}renderer.shadowMap.needsUpdate=true
@@ -285,7 +290,7 @@ export function world(canvas,state){
   renderer.setPixelRatio(r);renderer.setSize(w,h,false);target.setSize(Math.floor(w*r),Math.floor(h*r));finish.uniforms.pixel.value.set(1/(w*r),1/(h*r));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  function render(t){
-  places.tick(t);water(state,t)
+  places.tick(t);sink.tick(t);shelf.tick(t);cat.tick(t);water(state,t)
   const caller=props.tableInUse?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
   props.visitorAtTable=seated(caller,t)
   wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
@@ -323,5 +328,5 @@ export function world(canvas,state){
   renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
- return {places,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
 }

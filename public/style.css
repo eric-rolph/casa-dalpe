@@ -300,3 +300,38 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 
 #worksite .shelfName.recipe{max-width:14.8vh;text-align:center;font-size:clamp(11px,1.48vh,15px);white-space:normal;line-height:1.2}
 @media(max-width:670px){#worksite .shelfName{white-space:pre;text-align:center;line-height:1.18;font-size:10px;padding:2px 4px}#worksite .shelfName.recipe{max-width:17vw}}
+
+/* A look down the full length of the terrace. */
+#terraceView{z-index:18;cursor:grab;touch-action:none;background:linear-gradient(#0f201a82,transparent 21%,transparent 71%,#111f1870);color:var(--ivory)}
+#terraceView:active{cursor:grabbing}
+#terraceView header{position:absolute;top:4.6%;left:3.8%;text-shadow:0 2px 12px #14241e;pointer-events:none}
+#terraceView small{color:var(--gold)}
+#terraceView h2{font-size:clamp(28px,4vw,45px);margin-top:4px}
+#terraceView .pins button{flex-direction:column;gap:1px;position:absolute;left:0;top:0;min-height:0}
+#terraceView .pins span,#terraceView footer,#terraceView .lens,#terraceView .leaveGarden{background:#182e27ed;border:1px solid #ffe1ac50;box-shadow:0 4px 24px #1020174d;backdrop-filter:blur(10px)}
+#terraceView .pins span{font-size:12px;padding:8px 13px;border-radius:99px}
+#terraceView .pins i{height:12px;width:12px;border:2px solid #fff0c9;background:#354c3c;border-radius:50%;box-shadow:0 0 0 4px #172b2073}
+#terraceView .pins .ripe i{background:#ffb54e}
+#terraceView .pins .dot{padding:10px}
+#terraceView .dot span{display:none}
+#terraceView .dot i{height:18px;width:18px}
+#terraceView .selected span,#terraceView .pins button:hover span,#terraceView .visit{background:#ffdfa9;color:#233729}
+#terraceView footer{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:15px;border-radius:24px;padding:10px 15px}
+#terraceView .moves,#terraceView .choices{display:flex;align-items:center;justify-content:center;gap:12px}
+#terraceView section{text-align:center;width:clamp(255px,29vw,365px)}
+#terraceView section b{font:550 24px/1.12 var(--serif)}
+#terraceView section span{display:block;font-size:12px;color:#ffe8c3;margin-top:4px}
+#terraceView .moves button,#terraceView .lens button,#terraceView .leaveGarden{height:40px;width:40px;font:500 28px/1 var(--serif);border-radius:50%}
+#terraceView .moves button{border:1px solid #ffedcf50}
+#terraceView .lens{position:absolute;right:3.6%;top:41%;display:grid;padding:3px;border-radius:26px}
+#terraceView .leaveGarden{position:absolute;top:5%;right:3.6%}
+#terraceView .choices button{min-height:40px;white-space:nowrap;padding:0 15px;border-radius:24px;font-size:13px}
+@media(max-width:760px){
+ #terraceView header{top:3%;max-width:79%}
+ #terraceView .leaveGarden{top:3%}
+ #terraceView footer{flex-direction:column;gap:9px;bottom:max(12px,env(safe-area-inset-bottom));padding:10px;width:min(95vw,365px)}
+ #terraceView .moves{gap:6px;width:100%}
+ #terraceView section{width:auto;flex:1}
+ #terraceView .lens{right:2%}
+ #terraceView .pins span{font-size:11px}
+}

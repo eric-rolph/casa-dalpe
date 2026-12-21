@@ -302,6 +302,7 @@ export function landscape({scene,block,basketCenter}) {
  // Orient each spray by a local branch vector, and roll to shape a volume.
  function card(slot,x,y,z,w,h,azimuth,tilt,roll,autumn,summer,gust) {
   if(h<1.1&&y<.66){
+   if(x< -10.29&&x> -17.52&&z>8.17&&z<10.62)return
    if(Math.abs(x+7.42)<1.12&&Math.abs(z-9.64)<.91)return
    if(Math.hypot(x-3.84,z-8.89)<.97)return
   }
@@ -568,8 +569,11 @@ export function landscape({scene,block,basketCenter}) {
   card(pine?0:1,x+sx*top,y+h*(top-.15),z+sz*top,h*.27,h*.26,a0,.13,.4,autumn,summer,.106)
  }
  function plant(x,z,h,pine,detail){
-  tree(x,z,h,pine,detail)
-  treePoints.push([x,z,h])
+  // Leave the terrace sightline open. Keep the original spacing samples
+  // so the seeded forest beyond the garden stays in place.
+  const depth=x>-18&&x< -9.8&&z>10.1&&z<15.75?z+5.6:z
+  tree(x,depth,h,pine,detail)
+  treePoints.push([x,z,h,depth])
  }
  // Opening from the trail is framed by two trees. Preserve the eastern views.
  for(const [x,z,h,pine] of [[-7.4,14.7,9.1,0],[7,13,7.8,1],[-20,3,9.7,1],[-20.61,-7.38,10.1,1],[-21,-5,7.9,1],[13,1,7.5,1],[-21.4,1,7.5,0],[-11.3,-14,9.7,1],[3,-17,7,1],[10.3,-15,7.2,1],[-16,17,9.9,0]])plant(x,z,h,pine,true)
@@ -655,7 +659,7 @@ export function landscape({scene,block,basketCenter}) {
   }
   return max(factor,.32)
  }
- for(const [x,z,h] of treePoints){
+ for(const [x,,h,z] of treePoints){
   stamp(x,z,h*.33,.24)
   stamp(x,z,h*.084,.58)
  }
@@ -673,6 +677,7 @@ export function landscape({scene,block,basketCenter}) {
   const v=rocks[k], s=.08
   const dx=(ground(x+s,z)-ground(x-s,z))/(2*s),dz=(ground(x,z+s)-ground(x,z-s))/(2*s)
   tracer.position.set(x,ground(x,z)-yr*(k===2?.14:.22),z)
+  if(x>-17.47&&x< -12.83&&z>8.18&&z<10.34)tracer.position.y-=.36
   tracer.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-dx,1,-dz).normalize())
   tracer.rotateY(a)
   tracer.scale.set(xr,yr,zr)

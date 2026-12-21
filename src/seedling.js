@@ -4,6 +4,7 @@ export const suppers=['Tomato and bread soup','Carrots with mountain thyme','Rad
 export const broths=[0xb64419,0xd1842b,0x913a32,0xbf8a4b,0x992141,0xe2ba89,0x6a863a,0x784435,0xeda427,0x729233,0xe98217,0xddec92,0x9da64a]
 export const families=[[0,1,2],[4,5,6],[7,8,9],[10,11,12]]
 export const racks=['Cottage','Roots','Sun lovers','Late harvest']
+export const relishes=['Tomato and basil relish','Carrot and cumin spread','Sweet chicory chutney',null,'Beet and apple relish','Turnip and sage relish','Peppery radish spread','Smoked aubergine spread','Roasted pepper relish','Courgette and mint chutney','Pumpkin mostarda','Fennel and lemon relish','Leek and thyme spread']
 export const rootCrop=i=>[1,4,5,6,11,12].includes(i)
 export const seasonOf=[3,0,0,0,0,1,2,3,3,3,0,2,1]
 export const nights=i=>[5,7,8,10,12].includes(i)?2:1

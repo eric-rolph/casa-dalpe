@@ -9,11 +9,11 @@ function cord(put,c,points,r,steps=9){
  put(new T.TubeGeometry(path,steps,r,4),c)
 }
 
-function joinery({put,bar,box},random){
+function joinery({put,bar,box},random,tall){
  for(const s of [-1,1]){
   const x=s*.846
   // The five lines pass around both posts and finish in a short tail.
-  for(let row=0;row<5;row++){
+  if(tall)for(let row=0;row<5;row++){
    const y=.536+.134*row
    for(let i=0;i<2;i++)
     put(new T.TorusGeometry(.041-.0007*row,.0041,5,12),flax,[x,y+.007*i,-.39],[PI/2+.11*i,.1*s,0])
@@ -59,7 +59,7 @@ function joinery({put,bar,box},random){
  }
  // The hazel canes lean away from the bed while the rope sags in the
  // middle. A diagonal hitch stays in contact even at the widest crossing.
- for(let row=0;row<5;row++)for(let i=-3;i<=3;i++){
+ if(tall)for(let row=0;row<5;row++)for(let i=-3;i<=3;i++){
   const x=.228*i-.0037-.0023*row
   const f=Math.abs(x)/.855,b=f*f*(2-f)
   const y=.498+.134*row+.038*b,z=-.35-.019*b
@@ -166,7 +166,8 @@ function climbers({put,bar,oval},random){
  }
 }
 
-function companions({put,bar,oval},random,perches){
+function companions({put,bar,oval},random,perches,id){
+ const spring=id==='springbed',sun=id==='sunbed'
  for(const s of [-1,1]){
   // Short sage rosettes trail out over the side boards, keeping the
   // working side of the hazel runners free for the frost cloth.
@@ -180,16 +181,16 @@ function companions({put,bar,oval},random,perches){
     leaf(put,top?crown:offset(p,.011*s,.045,0),a,l,l*.21,top?random()*.63-.28:random()*.32-.22,
      random()-.5,[0x537448,0x71914c,0x4e7139,0x839b39,0x8caa62][n%5])
    }
-   const spike=s>0?j===2||j===5:j===1||j===4
+   const spike=sun?j===1:spring?j%2===0:s>0?j===2||j===5:j===1||j===4
    if(spike){
     // Blue-violet flower spikes, lighter towards the unopened tips.
     for(let b=-1;b<=1;b++){
-     const tip=offset(crown,.091*s+random()*.047,.142+random()*.105,.055*b)
+     const tip=offset(crown,.091*s+random()*.047,(spring?.202:.142)+random()*.105,.055*b)
      bar(0x64723f,crown,tip,.003,.0014,5)
      for(let n=0;n<9;n++){
       const f=n*.039,a=2.399*n
       const bud=tip.map((v,i)=>v*(1-f)+crown[i]*f)
-      put(new T.IcosahedronGeometry(.009),n<3?0xd2b5e7:n<6?0x9e83cc:0x71559d,
+      put(new T.IcosahedronGeometry(.009),spring?(n<3?0xc6e1fa:n<6?0x7493db:0x5452b5):n<3?0xd2b5e7:n<6?0x9e83cc:0x71559d,
        offset(bud,.006*cos(a),0,.006*sin(a)),[cos(a)*.55,0,sin(a)*.63],[.89,1.68,.92])
      }
     }
@@ -198,12 +199,12 @@ function companions({put,bar,oval},random,perches){
    for(let n=0;n<2;n++){
     const tip=offset(crown,s*(.016+.113*random()),.044+.084*random(),.053*n-.027)
     const tilt=.31+random()*.84,gold=(j+n+(s>0?1:0))%3!==1
-    const scale=(n?.031:.043)*(1+.19*sin(j*2.4+n+s))
+    const scale=(n?.031:.043)*(1+.19*sin(j*2.4+n+s))*(sun?1.32:spring?.8:1)
     bar(0x7a8b38,crown,tip,.003,.002,5)
     for(let d=0;d<11;d++){
      const a=d*tau/11+j
      petal(put,tip,a,scale*(.83+.23*random()),scale*.194,tilt,.09+.23*random(),
-      gold?(d%2?0xffb736:0xe88825):(d%2?0xfff0cb:0xfffaed))
+      sun?(gold?0xfc9826:d%2?0xed5222:0xcc3518):spring?(gold?0x8f99f5:0xffefea):gold?(d%2?0xffb736:0xe88825):(d%2?0xfff0cb:0xfffaed))
     }
     const center=offset(tip,0,.005*cos(tilt),.005*sin(tilt))
     oval(gold?0x994b1b:0xf9a92f,center,[.012,.008,.012],[tilt,0,0],7)
@@ -254,16 +255,17 @@ function pollinators(k,root,perches){
  return {swarm,tick}
 }
 
-export function parterre(k,root){
+export function parterre(k,root,id){
+ const tall=id==='garden'
  const perches=[]
- k.batch(root,b=>joinery(b,k.noise))
+ k.batch(root,b=>joinery(b,k.noise,tall))
  const foliage=k.batch(root,b=>{
-  climbers(b,k.noise)
-  companions(b,k.noise,perches)
+  if(tall)climbers(b,k.noise)
+  companions(b,k.noise,perches,id)
  })
  const caps=k.batch(root,({oval,bar})=>{
   for(const x of [-.846,.846])for(const z of [-.39,.39])
-   oval(0xe2eafa,[x,z>0?.506:1.156,z],[.044,.021,.043],[],8)
+   oval(0xe2eafa,[x,z>0?.506:tall?1.156:.611,z],[.044,.021,.043],[],8)
   for(const x of [-.793,.793])bar(0xe2eafa,[x,.399,-.361],[x,.399,.361],.024,.023,8)
  })
  const bees=pollinators(k,root,perches)

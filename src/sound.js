@@ -1,5 +1,6 @@
 // Only synthesized sources. Each strike has a transient, a material and a tail.
 let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,moon=false,muted=false,nextCall=0,master,events=[],bird=0
+export const soundBus=()=>dry
 let morning=false,nextHerd=Infinity
 const hits={}
 let raining=false

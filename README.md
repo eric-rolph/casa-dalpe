@@ -6,6 +6,32 @@
 
 Two stone houses need a roof. Your tent has a stove, dry bedding and a few candles. The calendar only moves when you decide to rest or change it. You can leave the rafters open through a whole winter and pick up in spring.
 
+## Life on the terrace
+
+Press **O** while walking, or choose **J → Garden view**. Drag to turn the view, use the wheel or pinch to zoom and select a pin to see how a bed is doing. The left and right arrows visit each station. Choose **Walk here** to go there on foot. **Home** or **All beds** brings the whole terrace back into view.
+
+![Garden, washstand and rain barrel](docs/garden-view.jpg)
+
+**Build a bed.** Start with **J → Sun bed**. Fit the front boards, drive the pegs, tip the barrow, draw the rake through the compost and seat the slate. Its warmth brings even a slow crop on in one night. For **Spring bed**, fit the copper feed instead and the spring will water the row. Each bed remembers your progress between visits. The original Kitchen garden and the two new beds hold nine plants together.
+
+| The warm bed | The spring washstand |
+| --- | --- |
+| ![A tray of sun-loving seedlings](docs/sunbed.jpg) | ![An aubergine ready to rinse](docs/spring-wash.jpg) |
+
+**Put up a jar.** Pick your vegetables and visit **J → Spring washstand**. Fit the enamel bowl and brass tap, then move a vegetable under the stream. Choose what to rinse if you have a mixed harvest. Teresa brings a carrot if your basket is empty. A clean vegetable can go straight to the fire or into one of twelve preserves.
+
+Slice the vegetable, rock the knife back to dice it, slide the pieces off the board into a jar and pour from the copper pan. Twist the checked lid into place and lift the jar onto the shelf. The three newest jars sit above the washstand. See **J → Pantry** for the full stock.
+
+**Bake a loaf** and share a slice at the table. Spread the contents of the newest jar with the flat of the knife. You can leave partway through. Your marks stay on the bread, and the jar stays in the pantry until you hand over the plate.
+
+| Carrot and cumin spread | A quiet moment at camp |
+| --- | --- |
+| ![The open jar beside a slice of bread](docs/relish.jpg) | ![Micio on the wool cushion](docs/micio.jpg) |
+
+**Sit with Micio.** Find the ginger cat by the fire or open **J → Micio the cat**. Hold and stroke his ears or back. He leans into your hand, blinks and purrs. Holding **Space** works too. Stay as long as you like.
+
+**Look through the sketchbook.** Open **J → Sketches → Roof from the path**. Use **Notes**, then **Closer**, to inspect each page. Switch back to draw, erase, undo or save.
+
 ## The kitchen garden
 
 Press **J** and choose **Kitchen garden**. You can plant in every season. Try a mixed row of aubergine, pepper and courgette on the **Sun lovers** tray. Leave it uncovered. After one night you can make courgette and mint soup while the other two plants grow. Sleep again for roasted pepper soup or smoky aubergine stew.
@@ -40,7 +66,7 @@ Press **J** and choose **Kitchen garden**. You can plant in every season. Try a 
 
 Try one of these little journeys. Everything starts in the **J** journal. Each task can wait while you try another.
 
-**A loaf for two.** Gather rose hips on the autumn trail. Choose **Bake a loaf**, fold the dough, cover it with linen and make the first cut on either side. That cut shapes the loaf you'll take out of the coals. Choose **Share with Teresa** on the first day. Use the flat of the knife to spread the jelly and slide the plate across. The next time you pass the stove, look in the pantry for her chestnuts. If you have never picked berries, there is chestnut honey.
+**A loaf for two.** Gather rose hips on the autumn trail. Choose **Bake a loaf**, fold the dough, cover it with linen and make the first cut on either side. That cut shapes the loaf you'll take out of the coals. Choose **Share with Teresa** on the first day. Use the flat of the knife to spread the jelly and slide the plate across. The next time you pass the stove, look in the pantry for her chestnuts. A garden preserve takes priority over berries. Chestnut honey is always available when the shelf and berry basket are empty.
 
 | At the fire | A visitor at the table |
 | --- | --- |
@@ -58,7 +84,7 @@ Try one of these little journeys. Everything starts in the **J** journal. Each t
 
 **Leave your mark.** Wipe a small opening in the fogged pane at **Clean the window**. Stop partway and return later. At **Wildflower meadow**, hold and draw sweeps of color, turn the view and undo a stroke. On the trail, sweep over a whole cluster of berries in one motion.
 
-Read the [designer’s viewing notebook](docs/film-study.md) for the moments that inspired this update and three ideas for a later build.
+Read the [designer’s viewing notebook](docs/film-study.md) for the moments that inspired the garden, water supply and washstand.
 
 ## First morning
 
@@ -72,6 +98,7 @@ Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide
 | Drag, arrow keys or swipe | Look |
 | E or click | Use the nearest object |
 | J | Open the journal, find a task or choose a destination |
+| O | Inspect the garden, washstand and rain barrel from above |
 | L | Mark a find, the garden, hearth, camp or bench on the map |
 | V | Take out or put away the camera |
 | B | Swap between a setting batten and individual slates during roofing |
@@ -91,7 +118,7 @@ The first photograph is worth taking before laying a single stone. Press **V** t
 
 ## On the mountain
 
-Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 60 stove recipes, four tripod suppers, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
+Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 60 stove recipes, 13 tripod suppers, 12 preserves, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
 
 When both houses are restored, choose **Walk to the overlook** after the last repair or from the projects page in your journal. You can turn back at any point.
 
@@ -178,6 +205,10 @@ After following the setup below, run a single scene with one of these commands. 
 
 ```sh
 python tests/terrace.py local http://127.0.0.1:51632/ early
+python tests/gardenLife.py local http://127.0.0.1:51632/ gardenlife
+python tests/gardenLife.py local http://127.0.0.1:51632/ picnic
+python tests/gardenLife.py local http://127.0.0.1:51632/ beds
+python tests/gardenLife.py local http://127.0.0.1:51632/ survey
 python tests/cistern.py local http://127.0.0.1:51632/
 python tests/field.py local http://127.0.0.1:51632/ preserve
 python tests/hands.py local http://127.0.0.1:51632/ wild
@@ -245,6 +276,6 @@ The raised bed and the fire came from revisiting [the kitchen garden](https://ww
 
 ## Reviewing builds
 
-Read the [kitchen garden review](docs/reviews/kitchen-garden.md) and the [previous comparison](docs/reviews/before-snow.md). See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [archived reports from earlier builds](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. For the archived r50 build only, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
+Read the [terrace review](docs/reviews/terrace.md), the [kitchen garden review](docs/reviews/kitchen-garden.md) and the [previous comparison](docs/reviews/before-snow.md). See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [archived reports from earlier builds](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. For the archived r50 build only, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
 
 This is a playable prototype. The mountain backdrop is painted, with drifting layers of mist. Neighbors are fictional. Foraged items and meals are part of the game world.

@@ -1,3 +1,4 @@
+import {leafGeometry} from './notebook.js'
 import {doorFold,doorLeg,sideCloth,legRadius,yoke,canopy} from './doorway.js'
 import {harvest,climate} from './life.js'
 import {texture} from './houses.js'
@@ -164,8 +165,17 @@ export function camp({scene,block,ground,trail,spot,props}){
    obj.material=sawn.get(m)
    const g=obj.geometry,{position:p,normal:n}=g.attributes,c=[]
    const patina=.925+.092*Math.cos(variation*4.55)
+   // Cut adjacent boards from different heights on the grain map. Offset
+   // the ends as well, so matching knots cannot repeat across a seam.
+   const boardIndex=((Math.round(variation)%5)+5)%5
+   const band=[.33,.47,.615,.758,.912][boardIndex]
    for(let i=0;i<p.count;i++){
      const end=p.getX(i)/w,side=p.getZ(i)/d
+     if(top&&Math.abs(n.getY(i))>.8){
+       const u=(boardIndex%2?1:-1)*end
+       const start=[.524,.456,.496,.561,.432][boardIndex]
+       g.attributes.uv.setXY(i,start+u*(.758+.061*Math.cos(variation)),band+side*.124+.014*u)
+     }
      const brightness=patina*(.68+.34*Math.max(0,n.getY(i)))*(1+.082*side+.12*end)
      const corner=Math.abs(n.getX(i)*n.getZ(i))+Math.abs(n.getY(i)*n.getZ(i))
      const wear=corner*.29*(1+.53*Math.sin(variation+end*8))
@@ -194,21 +204,47 @@ export function camp({scene,block,ground,trail,spot,props}){
  const frosted=standard(0xf7d398,{roughness:.15,metalness:.10,opacity:.25,transparent:true,depthWrite:false,side:T.DoubleSide})
  const wick=new T.MeshBasicMaterial({color:0xffbd40})
  const lampCandle=standard(0xebcc95,{emissive:0xffae29,emissiveIntensity:.16})
+ const burnished=standard(0xba7b37,{roughness:.31,metalness:.36})
+ const stoveBlack=standard(0x343b3b,{roughness:.3,metalness:.27})
+ const glint=new T.MeshBasicMaterial({color:0xffefc6,opacity:.53,transparent:true,depthWrite:false})
  const lantern=(x,y,z)=>{
-  cyl(iron,x,y+.024,z,.097,.048);cyl(frosted,x,y+.143,z,.071,.184,.068,20)
+  const profile=(m,points)=>mesh(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),48),m,x,y,z)
+  const rim=(m,r,h,w)=>mesh(new T.TorusGeometry(r,w,8,44),m,x,y+h,z,pi/2)
+  profile(stoveBlack,[[0,.001],[.089,.001],[.096,.005],[.097,.012],[.087,.017],[.086,.033],[.096,.04],[.089,.048],[0,.048]])
+  rim(burnished,.091,.013,.003);rim(brass,.086,.037,.002)
+  profile(frosted,[[.064,.047],[.071,.061],[.075,.083],[.074,.128],[.069,.181],[.063,.209],[.064,.228]])
   cyl(lampCandle,x,y+.076,z,.039,.064)
   cyl(black,x,y+.111,z,.004,.016)
-  const flame=mesh(new T.LatheGeometry([new T.Vector2(.002,0),new T.Vector2(.024,.013),new T.Vector2(.025,.033),new T.Vector2(.012,.061),new T.Vector2(.001,.089)],14),wick,x,y+.112,z)
+  const flame=mesh(new T.LatheGeometry([new T.Vector2(.002,0),new T.Vector2(.024,.013),new T.Vector2(.025,.033),new T.Vector2(.012,.061),new T.Vector2(.001,.089)],22),wick,x,y+.112,z)
   flame.rotation.z=-.12
-  cyl(wax,x,y+.146,z,.002,.057,.012)
-  cyl(brass,x,y+.051,z,.078,.008)
-  cyl(brass,x,y+.223,z,.08,.012)
-  cyl(iron,x,y+.258,z,.037,.075,.114);cyl(brass,x,y+.31,z,.04,.04)
-  for(let a=0;a<4;a++)cyl(iron,x+.078*Math.cos(a*pi/2),y+.15,z+.078*Math.sin(a*pi/2),.007,.23)
-  mesh(new T.TorusGeometry(.095,.008,8,22,pi),iron,x,y+.286,z)
+  const heart=mesh(new T.SphereGeometry(.012,12,10),wax,x+.002,y+.142,z)
+  heart.scale.set(.76,1.66,.85);heart.rotation.z=-.14
+  rim(brass,.075,.051,.005);rim(brass,.074,.219,.006)
+  profile(stoveBlack,[[0,.219],[.106,.219],[.112,.222],[.112,.227],[.089,.241],[.067,.259],[.054,.28],[.052,.29],[.033,.295],[.033,.314],[0,.314]])
+  rim(burnished,.109,.225,.004);rim(brass,.054,.28,.0026)
+  for(let i=0;i<14;i++){
+    const a=i*tau/14
+    const vent=mesh(new T.SphereGeometry(.005,8,6),black,x+.034*Math.cos(a),y+.305,z+.034*Math.sin(a))
+    vent.scale.y=1.52
+  }
+  cyl(burnished,x,y+.321,z,.013,.013,.047,36)
+  rim(brass,.044,.316,.003)
+  cyl(stoveBlack,x,y+.33,z,.012,.009,.014,24)
+  for(let j=0;j<4;j++){
+    const a=.41+j*pi/2,c=Math.cos(a),d=Math.sin(a)
+    pole(stoveBlack,[x+.082*c,y+.043,z+.082*d],[x+.076*c,y+.223,z+.076*d],.005,.006)
+    for(const h of [.055,.215])cyl(burnished,x+.079*c,y+h,z+.079*d,.008,.011)
+    // Paired vertical reflections following the curved glass chimney.
+    for(const delta of [0,.089]){
+     const points=[[.074,.078],[.075,.114],[.073,.146],[.066,.198]].map(([r,h])=>v(x+r*Math.cos(a+.59+delta),y+h,z+r*Math.sin(a+.59+delta)))
+     mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),10,delta?.0007:.002,5),glint)
+    }
+  }
+  mesh(new T.TorusGeometry(.095,.006,8,36,pi),iron,x,y+.293,z)
   for(let side of [-1,1]){
-    pole(iron,[x+side*.095,y+.29,z],[x+side*.095,y+.229,z],.008)
-    pole(brass,[x+side*.07,y+.231,z],[x+side*.108,y+.231,z],.016)
+    pole(iron,[x+side*.095,y+.294,z],[x+side*.095,y+.229,z],.006)
+    pole(brass,[x+side*.074,y+.231,z],[x+side*.102,y+.231,z],.013)
+    pole(black,[x+side*.101,y+.231,z],[x+side*.108,y+.231,z],.006,.006,6)
   }
  }
  const lights=[]
@@ -216,6 +252,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  const context=pad.getContext('2d'),g=context.createRadialGradient(64,64,5,64,64,64)
  g.addColorStop(0,'#1f1207cd');g.addColorStop(.52,'#150e0788');g.addColorStop(1,'#25120900');context.fillStyle=g;context.fillRect(0,0,128,128)
  const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:new T.CanvasTexture(pad),opacity:.82})
+ shadow.userData.contact=true
  for(const [x,z,w,d] of [[6,1,6,5.8],[2.74,3,2.1,1.4],[8.63,4,3,2],[-.79,6.045,2.75,1.61],[-7.36,6.68,4,2.54],[-8.37,6.88,3,2.4],[-10,5,3.5,1.6],[-4.39,8.09,4.65,2.32],[5,6,4.6,2.6],[5,6.92,3.3,.98],[5,5.1,3.3,.98],[-3,0,13.5,10],[-15,-8,13.5,10],[2.9,-.76,3,4]]){
  const a=mesh(new T.PlaneGeometry(w,d),shadow,x,.016,z,-pi/2)
  }
@@ -474,13 +511,18 @@ export function camp({scene,block,ground,trail,spot,props}){
  function stacked(x,z,len,n){
    for(let row=0;row<n;row++)for(let i=0;i<n-row;i++){
     let dx=x+(i-(n-row-1)/2)*.205,h=.107+row*.178,front=z+len/2+rand()*.139
-    const broad=.103+.003*Math.sin(i*7+row)
+    const broad=.099+.008*Math.sin(i*7.43+row*2.1)
     pole(woods[(i+row)%2?5:3],[dx,h,z-len/2],[dx,h,front],broad,broad+.002,10+i%4);
     for(let band=0;band<3;band++){
       const o=band*2.4+row
       pole(woods[5],[dx+.102*Math.cos(o),h+.102*Math.sin(o),front],[dx+.104*Math.cos(o+.05),h+.104*Math.sin(o+.05),front-len*.85],.004,.006,4)
     }
-    pole(woods[1+Math.floor(rand()*3)],[dx,h,front],[dx,h,front+.009],.076+rand()*.014,.09,11);let a=rand()*tau;pole(woods[5],[dx,h,front+.01],[dx+.07*Math.cos(a),h+.07*Math.sin(a),front+.01],.001,.004,4)
+    const center=dx+.005*Math.cos(row+i*3.2)
+    const disc=pole(woods[1+Math.floor(rand()*3)],[center,h,front],[center,h,front+.009],broad*(.73+rand()*.136),broad*.88,9+(i*5+row)%7)
+    disc.scale.x=.97+.076*Math.sin(2.7*row+i*2)
+    const a=rand()*tau,crack=(angle,f,l)=>pole(pitchShadow,[center+f*Math.cos(angle),h+f*Math.sin(angle),front+.0094],[center+l*Math.cos(angle+.08),h+l*Math.sin(angle+.08),front+.0094],.0025,.00066,4)
+    crack(a,broad*.78,broad*(.27+.19*Math.cos(a*2)))
+    if((row+i)%3)crack(a+1.8,broad*.74,broad*.49)
    }block(x-n*.101,z-len/2,x+n*.101,z+len/2)
  }
  stacked(2.49,-1.63,1.52,8);stacked(2.91,-.18,.98,6);spot('fire',2.8,.79,.28,'Larch woodpile','Lay a fire')
@@ -530,8 +572,13 @@ export function camp({scene,block,ground,trail,spot,props}){
  cyl(brass,5.59,.766,5.54,.01,.054)
  pole(iron,[5.56,.742,5.54],[5.62,.742,5.54],.005)
  cyl(brass,5.59,.921,5.534,.027,.009)
- pole(brass,[5.59,.895,5.534],[5.54,1.345,5.54],.014)
- pole(brass,[5.54,1.345,5.54],[5.31,1.423,5.887],.017)
+ pole(burnished,[5.59,.895,5.534],[5.54,1.345,5.54],.014,.014,28)
+ for(const h of [.935,.951,1.269,1.277]){
+  const x=5.59-.05*(h-.895)/.45
+  pole(stoveBlack,[x,h,5.539],[x-.0006,h+.005,5.539],.017,.017,20)
+ }
+ pole(burnished,[5.54,1.345,5.54],[5.31,1.423,5.887],.017,.017,28)
+ pole(brass,[5.54,1.36,5.54],[5.31,1.438,5.887],.003,.003,12)
  // A braided lead loops beneath the arm, with pivots pinned across it.
  mesh(new T.TubeGeometry(new T.CatmullRomCurve3([
   v(5.56,.912,5.534),v(5.517,1.168,5.538),v(5.54,1.332,5.54),
@@ -539,10 +586,24 @@ export function camp({scene,block,ground,trail,spot,props}){
  ]),28,.004,6),black)
  for(const [x,y,z] of [[5.54,1.345,5.54],[5.31,1.423,5.887]]){
    const cross=t=>[x+.834*t,y,z+.552*t]
-   pole(iron,cross(-.026),cross(.026),.034,.034,20)
+   pole(stoveBlack,cross(-.026),cross(.026),.032,.032,32)
+   const ball=mesh(new T.SphereGeometry(.034,24,16),stoveBlack,x,y,z)
+   ball.scale.y=1.04
+   for(const offset of [-.018,.018]){
+     const ring=mesh(new T.TorusGeometry(.032,.0035,8,36),burnished,...cross(offset))
+     ring.quaternion.setFromUnitVectors(v(0,0,1),v(.834,0,.552).normalize())
+   }
+   for(let i=-3;i<=3;i++){
+     const t=i*.43,dy=.032*Math.cos(t),d=.032*Math.sin(t)
+     const tooth=u=>[x+.834*u-.552*d,y+dy,z+.552*u+.834*d]
+     pole(pewter,tooth(-.009),tooth(.009),.0012,.0012,6)
+   }
    for(const s of [-1,1]){
      pole(brass,cross(s*.025),cross(s*.03),.024,.022,18)
      pole(black,cross(s*.03),cross(s*.036),.011,.011,6)
+     pole(pewter,cross(s*.036),cross(s*.038),.006,.006,18)
+     const [a,b,c]=cross(s*.0385)
+     pole(black,[a-.002,b-.004,c+.003],[a+.002,b+.004,c-.003],.0013)
    }
  }
  // Spun green enamel with a curled lip, brushed highlights and small
@@ -559,6 +620,8 @@ export function camp({scene,block,ground,trail,spot,props}){
    points.setXYZ(i,x*(1+crease),h,z*(1+crease))
    const rub=.5+.5*Math.sin(33*a+451*h)*Math.sin(7*a+165*h)
    const tint=new T.Color(h<.015&&rub>.866?0xd9b47d:0x468781)
+   const streak=Math.max(0,Math.cos(3*a+.26))**42
+   tint.lerp(new T.Color(0xa4d7c1),streak*(h>.01?.27:.51))
    tint.multiplyScalar((.55+2.7*h+.3*rub+.45*flute)*(1+.31*Math.cos(a*3-1)))
    shades.push(tint.r,tint.g,tint.b)
  }
@@ -606,14 +669,27 @@ export function camp({scene,block,ground,trail,spot,props}){
   block(3.86,5.87+s*.927,6.14,6.13+s*.927)
  }
  batch()
+ const edgeOfPage=standard(0xcbb58e)
  for(const i of [-1,1]){
   box(dark,5+i*.148,.897,6.13,.307,.03,.42,0,0,i*.05)
   box(paper,5+i*.142,.924,6.13,.28,.022,.4,0,0,i*.05)
   for(let j=0;j<12;j++)rand()
+  for(let j=0;j<5;j++){
+   box(j%2?edgeOfPage:paper,5+i*.142,.919+j*.003,6.13,.281+.001*Math.cos(j),.0012,.401+.002*Math.sin(j),0,0,i*.05,.0004)
+  }
   const page=document.createElement('canvas');page.width=488;page.height=680
   const ink=page.getContext('2d');ink.fillStyle='#fcf0d4';ink.fillRect(0,0,488,680)
-  ink.fillStyle='#493822';ink.font='italic 45px Georgia';ink.fillText(i<0?'Valle Maira':'Casa del Sole',43,77)
-  ink.font='italic 26px Georgia'
+  const wash=ink.createLinearGradient(0,0,0,680)
+  wash.addColorStop(0,'#be883722');wash.addColorStop(.45,'#ffd89f0a');wash.addColorStop(1,'#aa71202b')
+  ink.fillStyle=wash;ink.fillRect(0,0,488,680)
+  for(let j=0;j<600;j++){
+    ink.fillStyle=j%3?'#60351012':'#fffef359'
+    ink.fillRect((j*73.9)%488,(j*j*.733)%680,1.5,1)
+  }
+  ink.fillStyle='#994128';ink.fillRect(43,95,398,2)
+  ink.font='italic 19px Georgia';ink.fillText(i<0?'14':'15',234,655)
+  ink.fillStyle='#382b1f';ink.font='italic 47px Georgia';ink.fillText(i<0?'Valle Maira':'Casa del Sole',43,77)
+  ink.font='italic 30px Georgia'
   const lines=i<0?['La pietra tiene il sole','anche dopo il tramonto.','','Lungo il sentiero,','le prime castagne.','','Una tazza di caffè','prima di salire al tetto.']:['Le misure del tetto','Rovere  ·  4,2 m','Larice  ·  6 travi']
   lines.forEach((line,n)=>{ink.save();ink.translate(48+Math.sin(n*7)*4,149+49*n);ink.rotate(.011*Math.cos(n*5));ink.fillText(line,0,0);ink.restore()})
   ink.strokeStyle='#6a4b35';ink.lineWidth=3
@@ -624,18 +700,40 @@ export function camp({scene,block,ground,trail,spot,props}){
    for(const [x,y] of [[68,459],[244,473],[404,403]])line(x,y,x,y+138)
    line(68,597,244,611);line(244,611,404,541);line(244,504,404,434)
   }else{
-   for(let n=0;n<5;n++)line(56+76*n,598-46*(n%2),132+76*n,552+46*(n%2))
+   for(const [j,col] of ['#b38954','#7e7157','#51482d'].entries()){
+    ink.beginPath()
+    for(let x=48;x<443;x++){
+     const h=x*.021+j*1.4
+     const y=554+j*25+19*Math.sin(h)+12*Math.sin(2.8*h)+3*Math.sin(13*h)+1.3*Math.cos(65*h)
+     ink.lineTo(x,y)
+    }
+    ink.strokeStyle=col;ink.lineWidth=2.3;ink.stroke()
+   }
   }
   const tx=new T.CanvasTexture(page);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4
-  const leaf=mesh(new T.PlaneGeometry(.276,.39),standard(0xfffff6,{map:tx}),5+i*.142,.936,6.13)
+  const leaf=mesh(leafGeometry(.276,.39,i),standard(0xfffff6,{map:tx,vertexColors:true}),5+i*.142,.936,6.13)
+  for(let n=1;n<=4;n++){
+    const g=leafGeometry(.276+n*.00083,.39+n*.002,i)
+    const a=g.attributes.position
+    for(let j=0;j<a.count;j++)a.setZ(j,a.getZ(j)*(1-.21*n))
+    g.computeVertexNormals()
+    g.deleteAttribute('color') // Same untextured batch as the fore-edge strips.
+    mesh(g,n%2?paper:edgeOfPage,5+i*.142,.936-n*.0008,6.13).rotation.set(-pi/2,0,i*.05,'ZXY')
+  }
   leaf.rotation.order='ZXY';leaf.rotation.set(-pi/2,0,i*.05)
 
  }
+ box(red,5.014,.92,6.326,.014,.0016,.132,-.052,-.12,0,.0005)
+ // Close shadows stay under the pencil and travel with the notebook batch.
+ const graphite=mesh(new T.PlaneGeometry(.033,.322),shadow,5.424,.886,6.161)
+ graphite.rotation.set(-pi/2,.313,0,'YXZ')
+ mesh(new T.PlaneGeometry(.73,.538),shadow,5,.887,6.13,-pi/2)
  pole(red,[5.39,.897,6.06],[5.46,.897,6.276],.009,.009,6)
  pole(woods[4],[5.39,.897,6.06],[5.383,.897,6.038],.002,.009,6)
  pole(black,[5.383,.897,6.038],[5.3815,.897,6.033],.0006,.002,6)
  pole(brass,[5.455,.897,6.261],[5.46,.897,6.276],.0094,.0094,8)
  batch().name='Old notebook'
+ mesh(new T.PlaneGeometry(.361,.361),shadow,5.9,.886,5.73,-pi/2)
  cup(4.2,.883,6.276,enamel);lantern(5.9,.883,5.73);glow(5.9,1.042,5.73,.25)
  box(oak,4.064,.946,5.736,.315,.088,.276);cyl(iron,4.064,1.034,5.736,.127,.105)
  cyl(pewter,4.064,1.093,5.736,.101,.013);pole(black,[4.064,1.11,5.736],[4.008,1.11,5.8],.009)
