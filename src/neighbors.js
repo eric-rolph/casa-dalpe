@@ -392,10 +392,12 @@ function build(which){
   if(y>.04)c.multiplyScalar(.96-(y-.04)*3.8)
   return c
  },56)
+ const lipsAt=positions.length/3
  const smile=man?-.075:-.074
  const crease=man?0xa1583f:0xb76447
  line(lip,.0028,pt(-.037,smile+.013),pt(-.024,smile+.004),pt(0,smile),pt(.021,smile+.003),pt(.037,smile+.011))
  line(0xcf7458,.0036,pt(-.014,smile-.003),pt(0,smile-.005),pt(.017,smile-.002))
+ const lipsEnd=positions.length/3
  for(let s of [-1,1]){
    egg(skin,s*.118,-.026,.001,.022,.035,.023,s*.17)
    egg(0xcd785b,s*.128,-.028,-.013,.009,.024,.007)
@@ -529,7 +531,22 @@ function build(which){
  const head=finish('Neighbor · '+['Teresa','Aldo','Viola'][which])
  head.position.set(0,man?1.304:1.276,-.122)
  g.position.set(5.55,0,6.927)
- return {g,head,torso,body,receive}
+ // Pucker only the lip curves. Follow the cheek contour as the smile
+ // narrows and relax back to the original, unmodified vertices after sipping.
+ const face=head.geometry.attributes.position
+ const rest=face.array.slice(lipsAt*3,lipsEnd*3)
+ let expression=0
+ function sip(t){
+  if(t===expression)return
+  expression=t
+  for(let i=lipsAt;i<lipsEnd;i++){
+   const j=3*(i-lipsAt),x=rest[j],y=rest[j+1],z=rest[j+2]
+   const f=x*(1-.63*t),h=y-.011*t*(x/.037)**2
+   face.setXYZ(i,f,h,z+contour(f,h)-contour(x,y)-.006*t)
+  }
+  face.needsUpdate=true
+ }
+ return {g,head,torso,body,receive,sip}
 }
 export function guests(scene){
  const people=[]
@@ -573,7 +590,8 @@ export function guests(scene){
    }
    p.head.position.set(-.39*lean,(index===1?1.304:1.276)+breath*.0033-.32*lean,-.122-lean)
    p.head.rotation.set(pitch,yaw,roll,'YXZ')
-   const spoon=visit?.taste?.(sec,p.head.localToWorld(V(0,-.086,index===1?-.154:-.143)))
+   p.sip(visit?.taste?ease(3.07,3.38)-ease(3.77,4.11):0)
+   const spoon=visit?.taste?.(sec,p.head.localToWorld(V(0,-.078,index===1?-.153:-.139)))
    p.receive(lift,reach,ease(.8,1.19),spoon)
    return p.g.visible?index:null
  }

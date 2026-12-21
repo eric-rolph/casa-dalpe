@@ -137,6 +137,7 @@ with sync_playwright() as pw:
   assert v.tele()['pantry'][names[first]]==0
   assert not v.errors and not v.tele()['errors'],v.errors
   v.wait(625);v.click('go:bowl');v.waitfor('work');ready();snap('guest')
+  assert not w()['secondAtHearth']
   v.use(w(),True);watch('app.telemetry.work?.served')
   if not film or case=='early':
    for moment,label in [(2.43,'spoon'),(3.37,'taste'),(5.5,'story')]:

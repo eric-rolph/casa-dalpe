@@ -56,10 +56,13 @@ export function supperGuest(r,kit,topping){
  const id=recipe(s),k=kit(root)
  const visit=scene.userData.breadVisit={slide:0,seconds:-1,soup:true}
  game.props.sharing=index
+ const {second}=game.places.fire
+ second.visible=false
+ r.cleanup(()=>{second.visible=s.bowlsDay!==s.day})
  r.cleanup(()=>{delete game.props.sharing;delete scene.userData.breadVisit})
  r.hide(scene.getObjectByName('Old notebook'))
  root.position.set(5.26,.883,6.02);root.rotation.y=PI
- r.view([.076,.565,.646],[.033,.068,-.026],46,root,.001)
+ r.view([.324,.539,.696],[.032,.095,-.055],43,root,.001)
  r.light([-.23,.52,.31],.5,1.56)
  const start=[.065,0,.133],end=[.050,0,-.218]
  const bowl=r.group(start),glaze=0x527571,cream=0xffebb9
@@ -148,7 +151,7 @@ export function supperGuest(r,kit,topping){
  r.update(t=>{steam.material.uniforms.age.value=t})
  let served=false
  r.total=1
- r.detailStatus=()=>({visitor:index,guest:who,supper:s.supper,served,supperTime:visit.seconds})
+ r.detailStatus=()=>({visitor:index,guest:who,supper:s.supper,served,supperTime:visit.seconds,secondAtHearth:second.visible})
  r.step({mode:'place',from:[start[0],.08,start[2]],to:[end[0],.08,end[2]],
    hint:'Slide the bowl across to '+who,fx:'bowl',
    move(t,d){

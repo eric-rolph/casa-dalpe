@@ -41,13 +41,27 @@ The r68 review reached 7.5/10 overall, with art 7.5, interaction feedback 7, var
 
 In r69 and r70, the changes followed four more observations from that review. The guest's mitten obscured the spoon, so the wrist turns out and the memory appears after the taste. The first pepper was yellow a day early, so its skin now ripens from green. The hooked blade met a courgette below the stem, and the tool now follows the neck. The harvest banner now excludes the early crop after cooking, matching the visible crate.
 
+## The last handoff
+
+The sequence critic scored r70 at 8/10. A second visual reviewer put the property in the 8 to 9 range. Both spotted a duplicated serving. The teal bowl still sat by the fire when it reached the table. This was easy to miss when concentrating on the guest.
+
+In r71, the teal crock, spoon, soup and garnish disappear from the stool as a set during the handoff. Walking away before serving returns the portion. The wrist turns out and the guest's lips narrow around the first spoonful. The leaves bend under a pull or a twist. The prompt for two remaining fruits describes rolling them off the vine, and the counter reflects that visit.
+
+| First morning | Second morning |
+| --- | --- |
+| ![A hooked knife at the courgette stem](../courgette.jpg) | ![The cooked courgette no longer appears on the crate label](../second-harvest.jpg) |
+| First taste | A memory of beetroot |
+| ![Teresa brings her spoon to her lips](../spoonful.jpg) | ![The spoon is back on the table](../beet-soup.jpg) |
+
+The remaining visual notes concerned trail sign lettering, the flat notebook pages, the stream from the tap and the shapes of the stones around the fire. Useful follow-ups include adding a closer reading position, individual leaf edges in the book, a broken stream where water strikes the jug and a wider range of stone silhouettes.
+
 ## What we checked
 
 The candidate builds were exercised with browser input. The tests read telemetry to verify the results. They covered all four trays, mixing trays, watering part of a row and reloading, rolling the cloth, early picking, winter snowmelt, rain collection and the handoff at the picnic table. Two r67 tests timed out while multiple browsers were competing for the GPU. Both passed individually after the test driver waited for rendered frames before gripping an object and allowed extra time for the serving animation. A narrow layout was checked in a 390 × 844 browser viewport. There was no physical phone playtest.
 
 - In the Sun lovers row, making courgette soup on the first day leaves the other two plants in place. Picking them on the following day does not credit a second courgette.
 - Repairing a cabin gutter, switching to rain and reloading gives a single fill. Drawing a jug and reloading preserves the new level.
-- The route and geometry check found no invalid positions among 813 meshes in the sampled scene.
+- The route and geometry check found no invalid positions among 815 meshes in the sampled scene.
 
 To reproduce a route, run `npm run dev` and pass the local URL as the second argument to `python tests/terrace.py review <url> early`. Other cases include `0`, `1`, `2`, `3`, `mixed`, `winter`, `phone` and `barrel`. Run `python tests/cistern.py review <url>` for the roof and barrel. The browser tests use Python, Playwright and Edge.
 

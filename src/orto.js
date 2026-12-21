@@ -542,11 +542,14 @@ function circleFire(k,root,scene){
    for(let side of [-1,1]){
     const small=main.clone()
     small.position.set(.87*side,-.159,0)
-    small.scale.setScalar(.41);meal.add(small)
+    small.scale.setScalar(.41)
+    if(side>0){small.position.y+=.734;small.userData.recipe=id;second.add(small)}
+    else meal.add(small)
    }
    finishes.set(id,meal)
   }
   for(const [key,meal] of finishes)meal.visible=key===id
+  for(const child of second.children)if(child.userData.recipe!=null)child.visible=child.userData.recipe===id
  }
  const lit=group()
  const flames=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
@@ -581,21 +584,24 @@ function circleFire(k,root,scene){
  const points=new T.BufferAttribute(new Float32Array(16*3),3)
  sparks.setAttribute('position',points)
  const motes=new T.Points(sparks,new T.PointsMaterial({size:.011,color:0xffca66}));motes.frustumCulled=false;lit.add(motes)
- const serve=group()
- batch(serve,({pot,bar,oval})=>{
-  for(const x of [-.87,.87]){
+ // Keep the guest's crock, spoon, broth and garnish together when the
+ // serving leaves the right stool. The other portion stays by the hearth.
+ const serve=group(),second=group([0,0,0],serve)
+ for(const x of [-.87,.87]){
+  batch(x>0?second:serve,({pot,bar})=>{
    pot(x>0?0x55736f:0xc8824e,x,0,.49,.14,.102,.53)
-
    bar(flax,[x,.548,0],[x+.126,.698,-.051],.01)
-  }
- })
+  })
+ }
  const liquid=batch(serve,({bar})=>{
-  for(const x of [-.87,.87])bar(0xffffff,[x,.56,0],[x,.574,0],.114)
+  bar(0xffffff,[-.87,.56,0],[-.87,.574,0],.114)
   bar(0xffffff,[0,.683,0],[0,.733,0],.263,.268,42)
  })
  liquid.material=new T.MeshStandardMaterial({roughness:.28})
- return {root,lit,pot,soup,serve,update(s){
+ batch(second,({bar})=>bar(0xffffff,[.87,.56,0],[.87,.574,0],.114)).material=liquid.material
+ return {root,lit,pot,soup,serve,second,update(s){
    lit.visible=serve.visible=s.feast===s.day
+   second.visible=s.bowlsDay!==s.day
    soup.visible=lit.visible
    if(lit.visible)dress(Math.max(0,suppers.indexOf(s.supper)))
    liquid.material.color.set(broths[suppers.indexOf(s.supper)]??0xb16b29)
@@ -670,6 +676,8 @@ function garden(r){
    const start=V(...plantedAt(i)).add(V(...fruitAt[id])).toArray()
    move(o,start);o.rotation.set(0,0,0)
    const root=rootCrop(id),cut=id===2||id===9||id===10
+   const resetLeaves=()=>{foliage.rotation.z=0;foliage.scale.y=1}
+   r.cleanup(resetLeaves)
    // A small hooked pruning blade follows the cut across the crown. The
    // direction follows the hand so either end of the bed is accessible.
    const hook=cut?k.group(start):null
@@ -707,6 +715,8 @@ function garden(r){
      const flex=Math.sin(pi*t)
      // A little give before the soil breaks, and a recoil in the bent stem.
      const strain=(root?.096:cut?.024:.056)*flex
+     foliage.rotation.z=(side||1)*(root?.21:cut?-.14:-.32)*flex
+     foliage.scale.y=1+(root?.24:cut?-.12:.13)*flex
      o.scale.set(1-strain,1+strain,1-strain)
      o.position.y+=(root?.054:.041)*t+(root?.063:.04)*t**4
      if(root)o.position.x+=.013*Math.sin(8*t)*flex
@@ -718,6 +728,7 @@ function garden(r){
       if(cut)o.position.y-=.024*t
      }
     },move(t,d){
+     resetLeaves()
      o.scale.setScalar(1)
      slide(o,start,this.to,t,d,root?.286:.208)
      const sway=Math.sin(t*pi)
@@ -754,7 +765,7 @@ function garden(r){
     o.rotation.set(j+t*5,a,t*7)
    }))
   }
-  r.offset=p.picked
+  r.offset=0
   r.total=harvest.length+(r.offsetCover||0)
   const collect=()=>{
    let pulled=false,loose=false,q=harvest[0]
@@ -771,7 +782,10 @@ function garden(r){
    }
    r.step({mode:'place',from:q.from,to:q.to,grips:true,
     choices:()=>harvest,choose:item=>{q=item},
-    hint:harvest.length===1?q.label:harvest.every(o=>o.root)?'Lift a ripe root or drag it into the crate':'Pull up roots · sweep fruit sideways · or drag to the crate',
+    hint:harvest.length===1?q.label:harvest.every(o=>o.root)?'Lift a ripe root or drag it into the crate':
+     harvest.every(o=>!o.root&&!o.cut)?'Roll fruit sideways or drag it into the crate':
+     harvest.every(o=>!o.root)?'Sweep sideways across the stem or drag into the crate':
+     'Pull up roots · sweep fruit sideways · or drag to the crate',
     sideways:()=>!q.root,
     tug(t,side){q.flex(t,side);if(t>=1){loose=true;lift(true)}},
     move(t,d){
