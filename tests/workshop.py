@@ -86,7 +86,7 @@ class Visitor:
    # Read screen coordinates only after the camera has stopped moving.
    self.a.wait_for_function('app.telemetry.work?.settled',timeout=6000)
    w=self.tele()['work']
-   if w['mode']!='sweep' and not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
+   if w['mode']!='sweep' and not prev and not self.a.locator('#worksite .contact').first.is_visible():self.key('g')
    if snap:self.snap(name+'-'+str(w['step']))
    self.report.append([name,w])
    if not w.get('ready'):raise RuntimeError(w)

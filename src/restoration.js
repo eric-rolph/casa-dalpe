@@ -2,6 +2,12 @@
 // non-indexed, vertex-coloured batch that will take its place when we commit.
 import {prepareJoint,schistChock,schistSurface,pointing,aggregate,seams,jointProfile} from './masonry.js'
 import {pointingTool,pointLime} from './pointer.js'
+import {tieSlings} from './haul.js'
+import {shaftHand,pouringGrip,supportRim} from './toolHands.js'
+import {rainShoe} from './spout.js'
+import {chiselIron,campEnamel,malletHead} from './enamel.js'
+import {screwProp,honedBlade,drawknifeIron} from './toolMetal.js'
+import {tampSoil} from './windowSoil.js'
 import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
 import {weatherSlate} from './oldStone.js'
@@ -15,6 +21,24 @@ const sat=u=>Math.max(0,Math.min(1,u))
 const ease=u=>u*u*(3-2*u)
 const wave=u=>Math.sin(Math.PI*u)
 const sweep=(u,n)=>1-Math.abs((u*n%2)-1)
+
+// Lift clear first, then lower the grip past the bottom of the frame.
+function putAway(r,tool,pass,seconds=.31){
+ const start=tool.position.clone(),rest=tool.quaternion.clone()
+ const local=p=>tool.parent.worldToLocal(r.camera.localToWorld(p))
+ const end=local(V(.17,-.53,-.27))
+ const lift=local(V(0,.076,.083)).sub(local(V()))
+ const axis=local(V(1,0,0)).sub(local(V())).normalize()
+ // When taking a tool off the work the fist stays closed on the handle.
+ // Only a hand leaving an installed part opens before retreating.
+ const fingers=(tool.userData.handles||[]).filter(h=>h.release)
+ r.tween(seconds,t=>{
+   const u=ease(t)
+   for(let i=0;i<fingers.length;i++)fingers[i].open=ease(sat((t-.095*i)/.39))
+   tool.position.lerpVectors(start,end,u*u).addScaledVector(lift,wave(u))
+   tool.quaternion.setFromAxisAngle(axis,.39*u).multiply(rest)
+ },()=>{tool.visible=false;pass()})
+}
 
 const BAR=84, FLAT=36, SLATE=150, POT=792
 
@@ -53,7 +77,28 @@ export function setup(r){
   return group
  }
  const stages=[]
- function step(spec,enter,exit){stages.push({spec,enter,exit})}
+ function step(spec,enter,exit){
+   // A quick flick can request the whole stroke between two frames.
+   // Limit the speed of a loaded edge, then finish the last few cm
+   // before passing the tool on. A slow hand still drives it directly.
+   if(spec.strokeTime&&r.afterPose){
+     const {move,done,strokeTime}=spec
+     let target=0,at=0,finish
+     spec.move=p=>{target=p;if(at===0&&target===0)move(0)}
+     spec.done=pass=>{target=1;finish=pass}
+     r.update((_,dt)=>{
+       if(at!==target){
+         at=T.MathUtils.clamp(target,at-dt/strokeTime,at+dt/strokeTime)
+         move(at)
+       }
+       if(at===1&&finish){
+         const pass=finish;finish=null
+         if(done)done(pass);else pass()
+       }
+     })
+   }
+   stages.push({spec,enter,exit})
+ }
  function next(){
   if(!stages.length){
    if(r.to>r.level+1){
@@ -71,12 +116,15 @@ export function setup(r){
   }
   const {spec,enter,exit}=stages.shift()
   enter?.()
-  const {done,...params}=spec
-  r.step({parent:site,...params,done(){
+  const {done,settleView,...params}=spec
+  // Do not advertise a movable pickup until it is under the pointer.
+  if(settleView)r.tween(settleView,()=>{},present)
+  else present()
+  function present(){r.step({parent:site,...params,done(){
    const pass=()=>{exit?.();next()}
    if(done)done(pass)
    else pass()
-  }})
+  }})}
  }
  // A drag picks the model up at the actual grip. Its resting transform is
  // identity, so the final frame matches the static cabin down to the last peg.
@@ -101,27 +149,36 @@ export function setup(r){
 
 // Mallet face sits at local z=0 at impact. The handle projects out to one
 // side, leaving the contact patch visible even in the narrow gable shots.
-function strike({r,step,site},at,normal,hint,fx,hit,scale=1,after){
+function strike({r,step,site},at,normal,hint,fx,hit,scale=1,after,beam=null){
  const base=r.group(at,site),tool=r.group([0,0,0],base)
  base.quaternion.setFromUnitVectors(V(0,0,1),pt(normal).normalize())
  base.scale.setScalar(scale)
+ if(beam&&beam.side*beam.z<0)base.rotateZ(Math.PI)
  const oak=r.wood(0xaf753e),face=r.wood(0x754025),brass=r.metal(0xb78146)
- r.box(oak,[0,0,.088],[.103,.11,.151],.012,tool)
- for(const z of [.01,.17])r.box(face,[0,0,z],[.102,.108,.02],.006,tool)
- for(const z of [.032,.144])r.box(brass,[0,0,z],[.106,.113,.012],.003,tool)
- r.rod(face,[-.062,0,.09],[.395,-.089,.121],.019,.027,tool)
- r.rod(oak,[.177,-.046,.106],[.384,-.087,.12],.031,.033,tool)
- r.rod(brass,[.178,-.046,.106],[.199,-.051,.108],.033,.033,tool)
+ malletHead(r,tool,oak,face,brass)
+ shaftHand(r,tool,[.292,-.069,.114],[.207,-.041,.014],.064,beam?-beam.side*beam.z:1,'Mallet')
  base.visible=false
- step({hint,mode:'tap',from:at,done(pass){
+ step({hint,mode:'tap',from:beam?()=>site.worldToLocal(tool.localToWorld(V(0,0,.089))):at,settleView:beam?.25:0,done(pass){
   let struck=false
-  r.tween(.38,p=>{
+  r.tween(.46,p=>{
    if(!struck&&p>=.42){struck=true;r.sound(fx,.97);hit?.()}
-   const swing=p<.42?1-(p/.42)**2:.46*ease((p-.42)/.58)
+   const recover=(p-.42)/.58
+   const swing=p<.42?1-(p/.42)**2:.39*ease(recover)+.21*Math.sin(Math.PI*recover*2.7)*Math.exp(-recover*5)
    tool.position.z=swing*.156
+   tool.position.y=.016*wave(sat(swing))
    tool.rotation.y=swing*.45
-  },()=>{base.visible=false;if(after)after(pass);else pass()})
- }},()=>{base.visible=true;tool.position.z=.156;tool.rotation.y=.45},()=>{base.visible=false})
+   tool.rotation.z=-.08*wave(sat(swing))
+  },()=>putAway(r,base,()=>{if(after)after(pass);else pass()},.25))
+ }},()=>{
+   if(beam){
+     const {x,y,z}=pt(at)
+     r.view([x+.694*beam.side,y-.516,z-.794*beam.z],[x+.118*beam.side,y-.035,z-.157*beam.z],51,site,.24)
+   }
+   base.visible=true;tool.position.z=.156;tool.rotation.y=.45
+ },()=>{
+   base.visible=false
+   if(beam)r.view([beam.x+beam.side*.65,2.37,beam.z*.21],beam.target,54,site,.24)
+ })
 }
 
 function roof(w){
@@ -208,6 +265,9 @@ function roof(w){
  }
  if(!r.state.rack)r.offset=bedded.length
  const groups=[]
+ // A resumed rack is already trued. On a new section only the first
+ // uneven full load needs correcting, never every two or three lifts.
+ let trued=bedded.length>0
  let reserve=recording?r.state.stock||0:0
  for(const [index,stone] of all.entries()){
   stone.index=index
@@ -228,7 +288,9 @@ function roof(w){
  const eye=aim.clone().addScaledVector(out,1.63).addScaledVector(up,-.95)
  eye.x+=id==='A'?.22:-.22
  const origin=aim.clone().addScaledVector(up,.28).addScaledVector(out,.112)
- const rest=row.length&&(!r.state.rack||row.length===1)?r.group(origin,site):null
+ const teach=r.state.rack==null&&(course>0||bedded.length>=3)
+ const useBatten=r.state.rack||teach
+ const rest=row.length&&(!useBatten||row.length===1)?r.group(origin,site):null
  if(rest){
   rest.name='Slate staging trestle'
   rest.rotation.x=slope
@@ -296,7 +358,7 @@ function roof(w){
  // A larch batten can carry two or three neighbours at once.
  // Align with the finished seam before lifting. Resumed, partial courses still
  // only include the missing stones.
- if(r.state.rack&&row.length>1){
+ if(useBatten&&row.length>1){
   const center=aim.clone().addScaledVector(up,-.214).addScaledVector(out,.085)
   const approach=(course+r.level)%4,reach=[.235,-.31,.096,-.185][approach]
   const lift=up.clone().multiplyScalar([.43,.36,.55,.455][approach]).addScaledVector(out,.148)
@@ -311,20 +373,36 @@ function roof(w){
    r.rod(nut,[side*(span/2-.05),.022,0],[side*(span/2-.05),.036,0],.014,.014,jig)
   }
   r.rod(oak,[-.14,.098,0],[.14,.098,0],.023,.023,jig)
+  shaftHand(r,jig,[.006,.098,0],[1,0,0],.047,1,'Setting batten')
   const grip=center.clone().addScaledVector(out,.098)
-  // An experienced hand keeps the batten square through a straight
-  // run. Recheck the first crooked load and the change of direction.
-  const square=(approach===2||approach===3)&&(r.level<3||course===0||approach===2&&course<4)
+  const imbalance=row[0].width-row.at(-1).width
+  const square=!trued&&Math.abs(imbalance)>.052&&(course>0||r.level>1)
+  if(square)trued=true
   const orientation=jig.quaternion.clone()
+  let guiding=false
+  const marks=[]
+  r.update(()=>{for(const o of marks)o.visible=guiding&&!r.state.freehand})
   const loaded=()=>{
+   if(teach&&r.state.rack==null){
+    r.state.rack=true
+    r.battenReady?.()
+    r.save()
+   }
    if(course)focus()
+   // Each stone in the sling gets a separate chalk contour at its seat.
+   for(const stone of row){
+     trace(stone,true)
+     const mark=r.mesh(outline.geometry.clone(),outline.material,[0,0,0],site)
+     marks.push(mark)
+   }
+   marking=false;guiding=true
    jig.visible=true
    for(const {m} of row){m.quaternion.identity();m.position.copy(lift)}
    jig.position.copy(center).add(lift)
   }
   if(square){
    step({mode:'turn',turns:.28,surface:'batten',from:offset(grip,lift),hint:'Turn the batten parallel to the eaves',fx:'wood',move(p){
-    const q=new T.Quaternion().setFromAxisAngle(out,(1-p)*Math.sign(reach)*.38)
+    const q=new T.Quaternion().setFromAxisAngle(out,(1-p)*Math.sign(imbalance)*.32)
     jig.quaternion.copy(q).multiply(orientation)
     for(const {m} of row){
      m.quaternion.copy(q)
@@ -355,7 +433,10 @@ function roof(w){
    jig.quaternion.copy(rot).multiply(orientation)
   }
   step({mode:'place',surface:'batten',grips:true,choices:()=>grips,choose:g=>side=g.side,
-   from:offset(grip,lift),to:grip,hint:'Lower both ends together or lead with either leather grip',
+   from:offset(grip,lift),to:grip,hint:!course?'Lower both ends together or lead with either leather grip':[
+    'Keep the batten level above the seam','Seat the left edge or lower both ends',
+    'Lower the row into its chalk outline','Follow the chalk along the rise'
+   ][approach],
    move(p,delta){
     const d=lift.clone().multiplyScalar(1-p).addScaledVector(out,.063*wave(p))
     if(delta)d.add(delta)
@@ -363,6 +444,7 @@ function roof(w){
     if(p===1)for(const {m} of row)m.geometry.setDrawRange(0,SLATE)
    },
    done(pass){
+    guiding=false
     const order=[...row].sort((a,b)=>(b.c.x-a.c.x)*side)
     const contact=(stone,v)=>{
      seat(stone)
@@ -491,14 +573,21 @@ function beam(w){
  piece("iron",0,count("iron"),tie)
  const side=[1,-1,1,-1,-1,-1,1,-1][r.level],z=[1,1,1,-1,1,-1,1,-1][r.level]
  const target=[x,3.43,z*1.76]
- view([x+side*.65,2.37,z*.21],target,54)
+ r.view([x+side*.65,2.37,z*.21],target,54,site)
+ // Keep the source behind the shoulder. The prop is drawn across the
+ // old light position on removal and would clip to white at short range.
+ r.light([x+side*1.03,2.58,-z*.37],1.59,4.8,site)
  const rest=bundle(['larch',BAR,2*BAR]),front=bundle(['larch',3*BAR,2*BAR])
  const near=z>0?front:rest,far=z>0?rest:front
  far.visible=false
  if(w.id==='B')faggioLift(w,tie,x,z,side)
- else step({hint:'Hoist the tie up the iron guides',mode:'place',from:[x,2.84,z*1.87],to:[x,3.46,z*1.87],fx:'wood',
-  move(p){tie.position.set(0,-.62*(1-p),0)}
- })
+ else {
+   const hitch=tieSlings(r,site,tie,x,z,side)
+   step({hint:'Guide the sling up the iron rails',mode:'place',from:[x,2.681,z*1.398],to:[x,3.301,z*1.398],fx:'wood',
+    move(p){tie.position.set(0,-.62*(1-p),0);hitch.move()},
+    done:pass=>putAway(r,hitch.hand,pass,.41)
+   },()=>hitch.show(true),()=>hitch.show(false))
+ }
  const joint=V(x+side*.074,3.45,z*(side>0?1.62:2.11))
 
  // A temporary screw prop bears the load while the shoulder is cut.
@@ -508,64 +597,151 @@ function beam(w){
  if(sag){
   const timber=r.wood(0xa77b52),iron=r.metal(0x59514b)
   r.box(timber,[0,-1.867,0],[.137,2.672,.137],.009,post)
-  r.rod(iron,[0,-.62,0],[0,-.023,0],.039,.039,screw)
-  for(let j=0;j<12;j++)r.rod(iron,[0,-.173-.023*j,0],[0,-.183-.023*j,0],.05,.05,screw)
-  r.box(timber,[0,.023,0],[.242,.105,.291],.006,screw)
   const lever=r.group([0,-.381,0],screw)
+  const thread=screwProp(r,screw,post,lever)
+  r.box(timber,[0,.023,0],[.242,.105,.291],.006,screw)
   r.rod(iron,[-.248,0,0],[.248,0,0],.016,.016,lever)
   for(let j of [-1,1])r.rod(timber,[.21*j,0,0],[.284*j,0,0],.029,.029,lever)
-  step({from:[x,2.93,z*1.23],mode:'turn',turns:.88,hint:'Turn the jack until the prop supports the tie',fx:'wood',move(p){
-    // Close the initial 68 mm clearance before the tie takes the load.
+  const knuckle=r.group([side*.246,0,0],lever)
+  const grip=shaftHand(r,knuckle,[0,0,0],[1,0,0],.058,-side*z,'Jack')
+  // Split the loaded turn into three pulls. A short dwell arrests the
+  // screw while the open hand arcs around the post to the other end.
+  let demand=0,cursor=0,finish=null,running=false
+  function jack(p,exchange){
     screw.position.y=.113*(p-1)
-    lever.rotation.y=p*5.53
+    thread.rotation.y=lever.rotation.y=p*5.53
+    const free=wave(exchange)
+    knuckle.position.set(side*.246*(1-2*exchange),.078*free,-.283*z*free*Math.cos(lever.rotation.y))
+    knuckle.position.x-=.283*z*free*Math.sin(lever.rotation.y)
+    knuckle.rotation.y=-exchange*Math.PI
+    if(grip)grip.open=Math.min(1,free*1.7)
+    // Slide the tommy bar through its collar at the west gable. Each end
+    // retracts as it approaches the wall, leaving 6 mm at the ferrule.
+    if(w.id==='B'&&r.level===0){
+     const a=lever.rotation.y,slide=.119*Math.cos(a)
+     lever.position.set(slide*Math.cos(a),-.381,-slide*Math.sin(a))
+    }
     tie.position.y=Math.max(-.045,screw.position.y)
-  }},()=>{post.visible=true})
+  }
+  function guide(u){
+   const a=sat((u-.19)/.16),b=sat((u-.716)/.16)
+   // The motion of the hand consumes time but no travel at the jack.
+   jack(sat((u-.16*(a+b))/.68),ease(a)-ease(b))
+  }
+  r.update((elapsed,dt)=>{
+    if(!running)return
+    cursor=Math.min(demand,cursor+Math.min(.032,dt*.58))
+    guide(cursor)
+    if(cursor===1&&finish){
+     const pass=finish
+     running=false;finish=null
+     putAway(r,knuckle,pass,.39)
+    }
+  })
+  step({from:[x,2.93,z*1.23],mode:'turn',turns:.88,hint:'Turn the jack until the prop supports the tie',fx:'wood',
+    move(p){
+      demand=p
+      if(!grip)jack(p,0)
+    },
+    done(pass){if(grip)finish=pass;else pass()}
+  },()=>{post.visible=true;running=true;guide(0)})
  }
  post.visible=false
  const chisel=r.group(joint,site)
  chisel.rotation.y=side*Math.PI/2
  chisel.rotation.x=.22
  const steel=r.metal(0x817f72),grip=r.wood(0x9b4d2b),ring=r.metal(0xb9843f)
- r.box(steel,[0,0,.078],[.081,.018,.154],.003,chisel)
- r.box(0xe4d8bf,[0,0,.007],[.081,.009,.014],.002,chisel)
+ chiselIron(r,chisel,honedBlade(r))
  r.rod(steel,[0,0,.123],[0,0,.204],.018,.014,chisel)
  r.rod(grip,[0,0,.194],[0,0,.362],.033,.043,chisel)
  for(const z of [.192,.345])r.rod(ring,[0,0,z],[0,0,z+.021],z>.3?.044:.036,z>.3?.044:.036,chisel)
+ shaftHand(r,chisel,[0,0,.274],[0,0,1],.071,-side*z,'Chisel')
  const shavings=[]
  for(let i=0;i<11;i++){
-  const bit=r.box(0xe2af71,joint,[.022,.011,.031+.008*(i%4)],.002,site)
+  const curl=[]
+  for(let k=0;k<10;k++){
+   const a=k*.41+.19*i
+   curl.push(V(.012*Math.cos(a),.012*Math.sin(a),k*.0011))
+  }
+  const bit=r.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(curl),16,.003,4,false),0xe8bf84,joint,site)
+  bit.scale.set(1,.54,1.33)
   bit.visible=false;shavings.push(bit)
  }
  chisel.visible=false
  let last=0
  const crosscut=w.id==='B'?r.level%3!==0:r.level%3===2
- step({hint:crosscut?'Draw the chisel down the scored shoulder':'Hold to pare the shoulder for the brace',mode:crosscut?'scrub':'hold',passes:2,from:joint,to:crosscut?offset(joint,[0,-.32,0]):undefined,seconds:1.07,
+ step({settleView:.62,done:pass=>putAway(r,chisel,pass,.4),hint:crosscut?'Draw the chisel down the scored shoulder':'Hold to pare the shoulder for the brace',mode:crosscut?'scrub':'hold',passes:2,from:()=>chisel.position,to:crosscut?offset(joint,[0,-.32,0]):undefined,seconds:1.07,
   move(p){
-   const beat=p*4
+   const beat=p*4+(w.id==='A'?.052:-.121)*Math.sin(3*Math.PI*p)
    chisel.position.y=joint.y+.073-p*.126
    chisel.position.x=joint.x+side*.08*(1-sat((beat%1)*1.4))
    chisel.rotation.z=.39+.18*wave(beat)
-   const hit=Math.floor(beat+.35)
-   if(hit>last){r.sound('chisel',.63);last=hit}
+   const hit=Math.floor(beat+.31)
+   if(hit>last){
+    r.sound('chisel',hit===4?.78:.56+.094*Math.sin(hit*4.3+r.level),{pan:-side*z*.25})
+    last=hit
+   }
    shavings.forEach((bit,i)=>{
-    const a=sat((p-.12-i*.065)*4)
+    const a=sat((p-.103-i*.071)*4.85)
     bit.visible=a>0&&a<1
-    bit.position.copy(joint).add(V(side*(.025+.192*a),.04+.049*wave(a)-a*a*.43,(i%3-1)*.17*a))
+    bit.position.copy(joint).add(V(side*(.015+.163*a),.069-.009*i+.045*wave(a)-a*a*.37,(i%3-1)*.13*a))
     bit.rotation.set(i+a*6,4*a,i)
    })
   }
- },()=>{chisel.visible=true},()=>{chisel.visible=false;shavings.forEach(o=>o.visible=false)})
- fit(near,'Slide the braces under the purlin',[side*.149,-.557,-z*.021],[x,3.81,z*1.74],
-  'wood',.02,pass=>{far.visible=true;r.tween(.27,t=>{far.position.y=(ease(t)-1)*.29},pass)})
- strike(w,[joint.x+side*.05,joint.y,joint.z],[side,0,0],'Tap the heel of the brace home','wood',null,1.23)
- if(sag)step({from:[x,2.9,z*1.23],to:[x+.6*side,2.52,z*.82],hint:'Lower the prop and draw it out',fx:'wood',move(p){
-   const pull=ease(sat((p-.28)/.72)),tilt=.172*pull
-   screw.position.y=-.113*ease(sat(p/.28))
-   // Rotate around the foot, keeping the outside corner on the stone floor.
-   post.position.set(x+side*(3.203*Math.sin(tilt)+.055*pull),
-    .107+3.203*Math.cos(tilt)+.0685*Math.sin(tilt),z*(1.23-.41*pull))
-   post.rotation.z=-side*tilt
- }},null,()=>post.visible=false)
+ },()=>{
+   // Wait for the cut to the shoulder before bringing the iron up.
+   // The wide shot includes the entire below-frame pickup position.
+   r.tween(.61,t=>{
+     if(t<.39)return
+     if(!chisel.visible)r.hint?.(crosscut?'Draw the chisel down the scored shoulder':'Hold to pare the shoulder for the brace')
+     chisel.visible=true
+     const u=1-ease(sat((t-.39)/.61))
+     chisel.position.copy(joint).add(V(side*(.08+.101*u),.073-.724*u,-z*.21*u))
+     chisel.rotation.z=.39+.24*u
+   })
+   r.view([joint.x+side*.192,3.204,joint.z-z*.664],[joint.x+side*.158,3.398,joint.z],51,site,.23)
+ },()=>{
+   chisel.visible=false;shavings.forEach(o=>o.visible=false)
+   r.view([x+side*.65,2.37,z*.21],target,54,site,.23)
+ })
+ const braceGrip=r.group([x+.076,3.707,z*1.588],near)
+ shaftHand(r,braceGrip,[0,0,0],[0,.901,-z*.107],.082,-side*z,'Brace')
+ fit(near,'Slide the braces under the purlin',[side*.149,-.557,-z*.021],[x+.076,3.707,z*1.588],
+  'wood',.02,pass=>{
+   far.visible=true;r.tween(.27,t=>{far.position.y=(ease(t)-1)*.29})
+   putAway(r,braceGrip,pass,.39)
+  })
+ strike(w,[joint.x+side*.05,joint.y,joint.z],[side,0,0],'Tap the heel of the brace home','wood',null,1.12,null,{side,z,x,target})
+ const propGrip=r.group([0,-.381,0],screw)
+ propGrip.visible=false
+ shaftHand(r,propGrip,[0,0,0],[0,1,0],.081,-side*z,'Prop')
+ if(sag){
+   // Keep the foot planted in depth. A pull towards the eye would bring
+   // the screw through the near plane as it passes shoulder height.
+   let demand=0,pull=0,leave=null
+   function lean(angle){
+     post.position.set(x+side*3.203*Math.sin(angle),
+       .107+3.203*Math.cos(angle)+.0685*Math.sin(angle),z*1.23)
+     post.rotation.z=-side*angle
+   }
+   function draw(p){
+     screw.position.y=-.113*ease(sat(p/.28))
+     lean(.209*ease(sat((p-.28)/.72)))
+   }
+   r.update((_,dt)=>{
+     if(!propGrip.visible||!r.afterPose)return
+     if(pull<demand){pull=Math.min(demand,pull+Math.min(.045,dt*1.51));draw(pull)}
+     if(pull===1&&leave){
+       const pass=leave
+       leave=null
+       r.tween(.82,t=>lean(.209+.77*ease(t)),pass)
+     }
+   })
+   step({from:[x,2.9,z*1.23],to:[x+.56*side,2.72,z*1.23],hint:'Lower the prop and draw it out',fx:'wood',
+     move(p){demand=p;if(!r.afterPose)draw(p)},
+     done(pass){if(!r.afterPose)pass();else{demand=1;leave=pass}}
+   },()=>propGrip.visible=true,()=>post.visible=false)
+ }
 }
 
 
@@ -580,8 +756,9 @@ function wall(w){
  if(face===2)r.hide(r.scene.getObjectByName('Side scaffold '+id))
  const dir=r.level%2? -1:1
  const at=jointProfile(r.level,r.scene.getObjectByName('Baita '+id))
- const standoff=Math.max(.64,2.03*reach)
- view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent)
+ const standoff=Math.max(.79,2.29*reach)
+ const wallEye=[x+.039,y+(y>3?-.116:.152),standoff]
+ view(wallEye,[x,y,.006],56,parent)
  const handle=r.wood(0x984f2f),metal=r.metal(0x696359),brass=r.metal(0xc48c48)
  const stone=schistSurface(r.scene,id),map=aggregate()
  const pasteSurface={map,bumpMap:map,bumpScale:.0017}
@@ -591,6 +768,8 @@ function wall(w){
  r.rod(brass,[0,0,.161],[0,0,.191],.023,.028,scraper)
  r.rod(handle,[0,0,.187],[0,0,.329],.031,.036,scraper)
  r.sphere(handle,[0,0,.329],[.036,.036,.03],scraper)
+ shaftHand(r,scraper,[0,0,.257],[0,0,1],.066,-dir,'Scraper')
+ scraper.visible=false
  const grit=Array.from({length:id==='A'?22:0},(_,i)=>{
   const stone=r.mesh(new T.DodecahedronGeometry(.006+.002*(i%4)),i%2?0x9f8c6b:0xc9ac87,at(i/22),parent)
   stone.visible=false
@@ -657,13 +836,14 @@ function wall(w){
   r.box(tin,[0,.017,0],[.072,.07,.014],.004,hoe)
   r.rod(brass,[0,.044,0],[0,.125,0],.008,.012,hoe)
   r.rod(handle,[0,.119,0],[0,.26,0],.021,.025,hoe)
-  hoe.rotation.z=-.72
+  hoe.rotation.z=-.49
+  shaftHand(r,hoe,[0,.193,0],[0,1,0],.047,1,'Lime mixer')
   const fresh=r.state.water===r.state.day
-  step({parent:mortar,mode:'turn',turns:fresh?.77:1.4,from:[0,.098,0],hint:fresh?'Fold the spring water through the lime':'Stir the grit into the lime until smooth',fx:'mortar',
+  step({parent:mortar,mode:'turn',done:pass=>putAway(r,hoe,pass),turns:fresh?.77:1.4,from:[0,.098,0],hint:fresh?'Fold the spring water through the lime':'Stir the grit into the lime until smooth',fx:'mortar',
     move(p){
       const a=p*Math.PI*(fresh?1.54:2.8)
       hoe.position.set(.108*Math.cos(a),.098,.108*Math.sin(a))
-      hoe.rotation.y=-a
+      hoe.rotation.set(.18*Math.sin(a),-.11*Math.sin(a+.41),-.41-.22*Math.cos(a))
       fold(p,a)
       cream.color.setHex(0xc6b295).lerp(new T.Color(0xb8a889),p)
       sand.color.setHex(0xb79c76).lerp(cream.color,p)
@@ -673,7 +853,7 @@ function wall(w){
       })
     }
   },()=>r.view([x+.186*scale,mixingY+.536*scale,.821*scale+.229],[x,mixingY+.032*scale,.304*scale+.18],48,parent),
-    ()=>{bowl.visible=false;r.view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent,.001)})
+    ()=>{bowl.visible=false;r.view(wallEye,[x,y,.006],56,parent,.001)})
  }
  if(job===2||job===3){
    const loose=r.mesh(schistChock(reach,at,.47),r.mat(0x897f73,stone),at(.47,.003),parent)
@@ -685,20 +865,27 @@ function wall(w){
      r.rod(brass,[0,-k*.057,.183],[0,-k*.061,.19],.019,.0195,pinch)
      r.sphere(handle,[0,-k*.061,.19],[.0188,.0188,.012],pinch)
    }
-   pinch.rotation.y=.52
-   step({parent,mode:'place',from:at(.47,.003),to:at(.83,.247).add(V(0,-standoff*.14,0)),hint:'Pull the cracked wedge clear with the pincers',fx:'stone',
+   const pin=r.metal(0xb2814c)
+   r.rod(pin,[-.026,0,.078],[.026,0,.078],.014,.014,pinch,20)
+   for(const k of [-1,1]){
+    r.rod(metal,[0,k*.018,-.045],[0,k*.009,-.063],.012,.008,pinch)
+    r.sphere(pin,[.026*k,0,.078],[.006,.012,.012],pinch)
+   }
+   shaftHand(r,pinch,[0,0,.142],[0,0,1],.082,1,'Pincers')
+   pinch.rotation.y=.99
+   step({parent,mode:'place',done:pass=>{pinch.attach(loose);putAway(r,pinch,pass)},from:at(.47,.003),to:at(.83,.247).add(V(0,-standoff*.14,0)),hint:'Pull the cracked wedge clear with the pincers',fx:'stone',
     move(p,delta){
       loose.position.lerpVectors(at(.47,.003),at(.83,.247),p);loose.position.y-=standoff*.14*p
       if(delta)loose.position.add(delta)
       loose.rotation.y=p*.46
-      pinch.rotation.y=.52+p*.46
+      pinch.rotation.y=.99+p*.27
       pinch.position.copy(loose.position).add(V(.045*Math.sin(pinch.rotation.y),0,.025+.045*Math.cos(pinch.rotation.y)))
     }
    },null,()=>{loose.visible=pinch.visible=false})
  }
  let passNo=0
  if(id==='B')prepareJoint(w,parent,at,standoff,dir,scraper)
- else step({parent,hint:job===1?'Rake out the deep bed beneath the sill':job===2?'Clean both sides of the open socket':job===3?'Scour the damp channel back to dry stone':job===4?'Key the old lime with the scraper':'Scrape back and forth along the loose joint',mode:'scrub',passes:gritPasses,from:at(0),to:at(1),
+ else step({parent,done:pass=>putAway(r,scraper,pass),hint:job===1?'Rake out the deep bed beneath the sill':job===2?'Clean both sides of the open socket':job===3?'Scour the damp channel back to dry stone':job===4?'Key the old lime with the scraper':'Scrape back and forth along the loose joint',mode:'scrub',passes:gritPasses,from:at(0),to:at(1),
   move(p){
    const t=sweep(p,gritPasses)
    scraper.position.copy(at(t,.021))
@@ -712,11 +899,12 @@ function wall(w){
     chip.rotation.set(u*11+i,3*u,i)
    })
   }
- },null,()=>{scraper.visible=false;grit.forEach(o=>o.visible=false)})
+ },()=>{scraper.visible=true},()=>{scraper.visible=false;grit.forEach(o=>o.visible=false)})
  const {trowel,wet}=pointingTool(r,parent,handle,metal,brass,map,pasteSurface)
+ shaftHand(r,trowel,[0,.052,.306],[0,0,1],.06,1,'Trowel')
  trowel.visible=false
  const lay=pointing(r,parent,at,reach,dir,job)
- step({parent,hint:'Draw the trowel across to press in fresh lime',from:at(0),to:at(1),fx:'mortar',
+ step({parent,strokeTime:.58,hint:'Draw the trowel across to press in fresh lime',from:at(0),to:at(1),fx:'mortar',
   move(p){
    pointLime(trowel,wet,at,p,dir,r.level,false)
    lay(p)
@@ -738,7 +926,7 @@ function wall(w){
     }
    },()=>{flake.visible=true;trowel.visible=false},()=>{trowel.visible=true})
  }
- step({parent,hint:job===3?'Strike a slope so the rain drains away':job===1||job===2?'Pack the edges around the chock':'Pull the edge back to smooth the seam',from:at(1),to:at(0),fx:'mortar',
+ step({parent,strokeTime:.49,done:pass=>putAway(r,trowel,pass),hint:job===3?'Strike a slope so the rain drains away':job===1||job===2?'Pack the edges around the chock':'Pull the edge back to smooth the seam',from:at(1),to:at(0),fx:'mortar',
   move(p){
    pointLime(trowel,wet,at,p,dir,r.level,true)
    lay(1-p,true)
@@ -754,8 +942,9 @@ function gutter(w){
  const trough=r.group([0,0,0],site)
  trough.add(back,lip)
  const side=r.level%2?1:-1
- view([x+.178*side,y+.475,4.848],[x,y-.127,3.73],47)
- const hold=V(0,-.236,.32)
+ const seatView=()=>r.view([x+.178*side,y+.475,4.848],[x,y-.127,3.73],47,site,.32)
+ view([x+.66*side,y+.493,4.358],[x+.025*side,y-.246,4.155],57)
+ const hold=V(0,-.236,.57)
  trough.position.copy(hold)
  // A single bent edge runs tangent to the seven flat stave faces.
  // The cutting profile is swept across the steel and relieved behind
@@ -793,7 +982,7 @@ function gutter(w){
   vertices.setY(i,y-.012*x+(.0255-x*side)*.041)
  }
  steel.computeVertexNormals()
- const toolFace=r.mesh(steel,iron,[0,0,0],tool)
+ const toolFace=r.mesh(steel,drawknifeIron(r,steel,side),[0,0,0],tool)
  toolFace.name='Hollow drawknife'
  // Turn the beech and rolled brass on one spindle. Start the ferrule
  // beyond the full width of the forged wing, leaving only the tang inside.
@@ -819,6 +1008,7 @@ function gutter(w){
   r.rod(iron,[0,-.024,0],[0,.008,0],.009,.011,spindle,24)
   r.mesh(collar,brass,[0,0,0],spindle)
   r.mesh(handle,beech,[0,0,0],spindle)
+  shaftHand(r,spindle,[0,.068,0],[0,1,0],.047,-k*side,'Drawknife')
  }
  const curls=[]
  for(let i=0;i<9;i++){
@@ -828,31 +1018,59 @@ function gutter(w){
  const passes=r.level%2?3:2
  const testFlow=(w.id==='B'?[0,3,5,7]:[1,4,7]).includes(r.level)
  const seated=testFlow&&r.state.spillways?.[r.id]===r.level
+ // Once the two cuts at the eaves have been learned the straight
+ // sections come pre-hollowed. Only joints at a change of pitch need paring.
+ const straight=r.state.activity?.gutter>=2&&[2,3,5,6].includes(r.level)
+ const liftingHands=r.group([x,y,3.603],trough)
+ liftingHands.visible=false
+ for(const k of [-1,1])supportRim(r,liftingHands,k*.361,k)
+ function lowerHands(pass){
+   r.tween(.62,t=>{
+     liftingHands.userData.unhook=ease(sat(t/.27))
+     const u=ease(sat((t-.16)/.84))
+     liftingHands.position.z=3.603+.457*u
+     liftingHands.position.y=y-.39*u*u
+   },()=>{liftingHands.visible=false;pass()})
+ }
  if(seated)r.offset=4
  if(!seated){
- step({hint:'Shave the hollow with the drawknife',mode:'scrub',passes,from:near,to:far,
+ if(straight){
+   tool.visible=false;trough.position.z=.32;seatView()
+ }else step({strokeTime:.84*passes,done(pass){
+   // Break contact with a vertical lift before retracting along
+   // the axis of the cut. The edge stays above the two rims.
+   r.tween(.57,t=>{
+     const u=ease(sat((t-.24)/.76))
+     tool.position.copy(near).add(V(.49*side*u,.109*ease(sat(t/.41))+.026*u,0))
+     tool.rotation.z=side*.12*u
+   },pass)
+ },hint:'Shave the hollow with the drawknife',mode:'scrub',passes,from:near,to:far,
   move(p){
-   const u=sweep(p,passes)
+   const u=ease(sweep(p,passes))
    tool.position.copy(mix(near,far,u))
    curls.forEach((curl,i)=>{
     const t=sat((p-.09*i-.026)*4.1)
     curl.visible=t>0&&t<1
-    curl.position.copy(mix(near,far,sweep((.09*i+.026)*passes,1))).add(V(.05*t,.122*wave(t)-.187*t*t,.152*t))
+    curl.position.copy(mix(near,far,ease(sweep((.09*i+.026)*passes,1)))).add(V(.05*t,.122*wave(t)-.187*t*t,.152*t))
     curl.rotation.set(t*5,2*t,i+t)
    })
   }
- },null,()=>{tool.visible=false;curls.forEach(o=>o.visible=false)})
- step({hint:r.level?'Lift the trough to meet the last length':'Slide the trough onto the iron saddles',
-  from:offset([x,y-.044,3.678],hold),to:[x,y-.044,3.678],fx:'wood',
+ },null,()=>{
+   tool.visible=false;curls.forEach(o=>o.visible=false)
+   seatView()
+   r.tween(.31,p=>{trough.position.z=.57-.25*ease(p)})
+ })
+ step({settleView:.33,strokeTime:.74,done:lowerHands,hint:straight?'Seat the pre-cut length on the iron saddles':r.level?'Lift the trough to meet the last length':'Slide the trough onto the iron saddles',
+  from:offset([x,y-.044,3.678],[0,-.236,.32]),to:[x,y-.044,3.678],fx:'wood',
   move(p){
    // Lift clear outboard of the saddles, slide in under the eaves and
    // settle onto the flat seats. The stops are still off the brackets.
    const lift=ease(sat(p/.43)),slide=ease(sat((p-.43)/.49)),drop=ease(sat((p-.92)/.08))
-   trough.position.set(0,hold.y*(1-lift)+.003*(lift-drop),hold.z*(1-slide))
+   trough.position.set(0,hold.y*(1-lift)+.003*(lift-drop),.32*(1-slide))
   }
- })
+ },()=>{liftingHands.visible=true})
  }else{
-  trough.position.set(0,0,0);tool.visible=false
+  trough.position.set(0,0,0);tool.visible=false;seatView()
  }
  const hooks=[]
  for(let n=-5;n<=5;n++){
@@ -874,8 +1092,16 @@ function gutter(w){
  }
 
  if(testFlow){
-   const water=r.mat(0x92c5cf,{emissive:0x5a8091,emissiveIntensity:.20,metalness:.08,roughness:.13,transparent:true,opacity:.265,depthWrite:false,side:T.DoubleSide})
-   const mug=r.group([x-.297,y+.132,3.797],site),tin=r.metal(0x638181)
+   const water=r.mat(0xbedae1,{metalness:.035,roughness:.15,transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide})
+   water.forceSinglePass=true
+   water.onBeforeCompile=s=>{
+     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+       float reflection=1.-abs(dot(normal,normalize(vViewPosition)));
+       diffuseColor.a=.089+.28*pow(reflection,3.);
+       outgoingLight=min(outgoingLight,vec3(.43,.52,.58))+vec3(.3,.48,.57)*pow(reflection,5.);
+       #include <opaque_fragment>`)
+   }
+   const mug=r.group([x-.297,y+.132,3.797],site),tin=campEnamel(r)
    // The roof's furthest point is z=3.604. The enamel cup rotates about
    // local X. Even its full diagonal remains clear of the final roof.
    const body=r.mesh(new T.CylinderGeometry(.078,.069,.132,32,1,true),tin,[0,-.005,0],mug)
@@ -894,8 +1120,9 @@ function gutter(w){
     const mount=handle.getPoint(u)
     r.sphere(tin,mount,[.006,.014,.013],mug)
    }
+   pouringGrip(r,mug)
    const spill=r.group([0,0,0],site)
-   const foam=r.mat(0xd6f4f2,{emissive:0x6aa9b4,emissiveIntensity:.43})
+   const foam=r.mat(0xe4faf9,{emissive:0x87b5c2,emissiveIntensity:.16,transparent:true,opacity:.55,depthWrite:false})
    // A swept cross-section narrows from the cup, spreads along the hollow
    // and rolls over the outlet. The same strip carries two fine glints.
    const n=112,ring=12,path=[],verts=new T.BufferAttribute(new Float32Array((n+1)*ring*3),3)
@@ -912,17 +1139,18 @@ function gutter(w){
    surface.setAttribute('position',verts);surface.setIndex(indices)
    const ribbon=r.mesh(surface,water,[0,0,0],spill)
    ribbon.frustumCulled=false
-   const wet=r.box(r.mat(0x432a18,{roughness:.18,transparent:true,opacity:.46,depthWrite:false}),[0,0,0],[.854,.002,.039],0,spill)
-   wet.rotation.z=-.012
-   wet.renderOrder=-1
+   const mask=back.material.userData.casaSurface.runoff
+   mask.drying=0
+   const wet=mask.value
+   r.cleanup(()=>{if(wet.z>.3)mask.drying=performance.now()})
    const frame=path.map((at,i)=>{
     const forward=path[Math.min(n,i+1)].clone().sub(path[Math.max(i-1,0)]).normalize()
     const broad=V().crossVectors(forward,V(0,0,1)).normalize()
     return [broad,V().crossVectors(forward,broad).normalize()]
    })
    const glints=Array.from({length:16},()=>r.sphere(foam,[0,0,0],[.016,.0013,.0016],spill))
-   const falling=Array.from({length:19},(_,i)=>r.sphere(i%4?water:foam,[0,0,0],[.003,.008,.004],spill))
-   const spray=Array.from({length:12},()=>r.sphere(foam,[0,0,0],[.005,.009,.006],spill))
+   const falling=Array.from({length:13},(_,i)=>r.sphere(i%3?water:foam,[0,0,0],[.002,.007,.003],spill))
+   const spray=Array.from({length:9},()=>r.sphere(foam,[0,0,0],[.001,.003,.001],spill))
    spill.visible=false
    // Slide a removable copper shoe beneath the outlet. The two ears
    // carry blue enamel for the barrel and leaf green for the garden.
@@ -931,21 +1159,10 @@ function gutter(w){
    shoe.visible=false
    let selected
    if(divert){
-     const copper=r.metal(0xb87552)
+     r.hide(r.scene.getObjectByName('Fitted rain shoe'))
      const paths=[-1,1].map(side=>{
-       const enamel=r.mat(side<0?0x27728b:0x518037)
        const branch=r.group([0,0,0],shoe)
-       const runner=r.group([0,0,0],branch)
-       runner.rotation.z=-side*.24
-       r.box(copper,[side*.107,0,0],[.221,.012,.091],.004,runner)
-       for(const z of [-.05,.05]){
-         r.box(copper,[side*.107,.017,z],[.223,.049,.009],.004,runner)
-         r.rod(foot,[-.003*side,.042,z],[.22*side,.042,z],.0045,.0045,runner,12)
-         for(const u of [.024,.153])r.rod(foot,[u*side,.018,z*.995],[u*side,.018,z*1.135],.006,.005,runner,12)
-       }
-       r.rod(foot,[.19*side,.07,.073],[.19*side,.083,.073],.011,.008,runner,16)
-       r.rod(enamel,[side*.19,.024,.045],[side*.19,.065,.073],.018,.025,runner,14)
-       r.sphere(enamel,[side*.19,.062,.073],[.033,.018,.033],runner)
+       const runner=rainShoe(branch,side)
        const stream=r.box(water,[0,.012,0],[.218,.008,.048],.003,runner)
        stream.visible=false
        const to=V(x+.796+(side-1)*.2,y-.133,3.676)
@@ -953,7 +1170,7 @@ function gutter(w){
        return {side,branch,stream,from,to,label:side<0?'Left · Fill the rain barrel':'Right · Water the garden'}
      })
      selected=paths[0]
-     step({mode:'place',grips:true,from:selected.from,to:selected.to,choices:()=>paths,choose:q=>selected=q,
+     step({mode:'place',grips:true,equalGrips:true,settleView:.18,from:selected.from,to:selected.to,choices:()=>paths,choose:q=>selected=q,
        hint:'Fit a spout · left for the barrel, right for the garden',fx:'metal',
        move(p){
          for(const q of paths){
@@ -968,20 +1185,22 @@ function gutter(w){
      })
    }
    const flow=runoff()
+   let landed=false
    r.cleanup(flow.stop)
    mug.visible=false
-   step({hint:'Tip a cup at the high end and follow the fall',from:[x-.297,y+.132,3.797],mode:'hold',seconds:2.26,
+   step({done:pass=>putAway(r,mug,pass,.34),settleView:divert?.18:0,hint:'Tip a cup at the high end and follow the fall',from:[x-.297,y+.132,3.797],mode:'hold',seconds:2.26,
     move(p){
      mug.rotation.x=-1.44*ease(sat(p/.19))*(1-ease(sat((p-.61)/.34)))
      fill.position.y=.035-.095*sat((p-.16)/.38)
      fill.visible=p<.56
      flow.move(p)
      const front=(p-.123)*2.51,tail=(p-.594)*2.51
+     if(divert&&front>1.04&&!landed){
+       landed=true
+       r.sound(selected.side<0?'water':'sprinkle',.51,{pan:selected.side*.55})
+     }
      const length=sat((front-.25)/.61)**2
-     wet.visible=length>0
-     wet.scale.x=Math.max(.001,length)
-     const u=-.297+.427*length
-     wet.position.set(x+u,y-.060-.012*u,3.603)
+     wet.set(x-.297,.858*length,sat((front-.21)*9))
      const lip=V(0,.06,-.078).applyQuaternion(mug.quaternion).add(mug.position)
      for(let j=0;j<28;j++){
       const k=j/28
@@ -1012,11 +1231,11 @@ function gutter(w){
        selected.stream.position.x=selected.side*.109*fill
      }
      falling.forEach((o,i)=>{
-      const q=(p*9+i*.511)%1
+      const q=(p*(5.5+.84*Math.sin(i*26))+i*.381966)%1
       o.visible=front>.907+.13*q&&tail<.907+.13*q
       o.position.set(x+.591+q*(.032+.03*Math.sin(i*29)),y-.098-.22*q*(q+.12),3.603+(.006+q*.022)*Math.sin(i*34))
       if(divert)o.position.set(x+.596+selected.side*(.21+.04*q),y-.21-.16*q*q,3.603+.012*Math.sin(i*34))
-      o.scale.setScalar(.004+.0018*Math.sin(i*11));o.scale.y*=1.3+1.7*q
+      o.scale.setScalar((.0041+.0011*Math.sin(i*11))*(1-.37*q));o.scale.y*=1.3+3.7*q
      })
      glints.forEach((o,i)=>{
       const t=(p*1.42+i*.131)%1
@@ -1027,9 +1246,10 @@ function gutter(w){
       o.scale.x=.003+.012*wave((t-.3)/.54)
      })
      spray.forEach((o,i)=>{
-      const t=(p*6+i/12)%1
+      const t=(p*(5+Math.sin(i))+i*.618)%1
       o.visible=p>.23&&p<.675
-      o.position.set(x-.297+.117*t*Math.sin(i*19),y-.023+.045*wave(t),3.603+.04*Math.cos(i*28)*t)
+      o.position.set(x-.297+(.062+.036*Math.cos(i))*t*Math.sin(i*19),y-.042+(.019+.023*Math.cos(i*4))*wave(t),3.603+.029*Math.cos(i*28)*t)
+      o.scale.setScalar(.0024*wave(t));o.scale.y*=1.65
      })
     }
    },()=>{
@@ -1293,30 +1513,22 @@ function planters(w){
   bed.geometry.setDrawRange(0,n)
   cursor+=n
   bed.visible=false
-  const half=count('plain')/2
-  const soil=piece('plain',sign<0?0:half,half)
-  const dirt=soil.geometry.attributes.position,packed=dirt.array.slice()
-  // Unroll a loose ridge across the hollow box on the outward stroke.
-  // Press it down behind the tamper on the return stroke.
+  const half=count('loam')/2
+  const soil=piece('loam',sign<0?0:half,half)
+  const compact=tampSoil(soil.geometry,x)
   function settle(p){
     const edge=x-.54+1.08*sweep(p,2)
-    soil.geometry.setDrawRange(0,72*Math.min(64,Math.ceil(p*128)))
-    for(let i=0;i<dirt.count;i++){
-      const u=dirt.getX(i),z=dirt.getZ(i)
-      const loose=p<.5?sat((edge-u+.07)*14):sat((edge-u-.01)*14)*sat((1-p)*27)
-      const ridge=.023+.006*Math.sin(u*88+z*56)+.006*Math.cos(z*94-u*160)
-      dirt.setY(i,packed[i*3+1]+loose*ridge)
-    }
-    dirt.needsUpdate=true
-    tamp.position.set(edge,1.162+.027*sat((.5-p)*20),3.242)
-    tamp.rotation.z=.052*Math.sin(4*Math.PI*p)
+    tamp.position.set(edge,compact(p,edge),3.242)
+    tamp.rotation.z=.026*Math.sin(4*Math.PI*p)
   }
   soil.visible=false
   const tamp=r.group([0,0,0],site)
   r.box(r.wood(0x92502c),[0,0,0],[.152,.037,.18],.012,tamp)
-  r.rod(r.wood(0xd39156),[0,.01,0],[0,.142,.035],.024,.038,tamp)
+  r.rod(r.wood(0xb7804a),[0,.01,0],[0,.162,.035],.024,.036,tamp)
+  r.rod(r.metal(0x9e7a54),[0,.022,.003],[0,.039,.007],.029,.029,tamp)
+  shaftHand(r,tamp,[0,.102,.021],[0,.152,.035],.063,1,'Tamper')
   tamp.visible=false
-  step({hint:'Rub back and forth to pack the soil',mode:'scrub',passes:2,from:[x-.54,1.16,3.26],to:[x+.54,1.16,3.26],fx:'gravel',
+  step({done:pass=>putAway(r,tamp,pass),hint:'Rub back and forth to pack the soil',mode:'scrub',passes:2,from:[x-.54,1.16,3.26],to:[x+.54,1.16,3.26],fx:'gravel',
    move:settle
   },()=>{soil.visible=tamp.visible=true},()=>{tamp.visible=false})
   fit(bed,'Tuck the flowering herbs into the soil',[.113,.312,.097],[x,1.311,3.317],'leaves',.02,after)
@@ -1343,6 +1555,9 @@ function faggioLift({r,site,step},tie,x,z,side){
  for(let j=-4;j<=4;j++)r.mesh(new T.TorusGeometry(.091,.011,6,24),hemp,[j*.02,0,0],wheel).rotation.y=Math.PI/2
  r.rod(iron,[side*.12,0,0],[side*.12,-.183,0],.018,.018,wheel)
  r.rod(oak,[side*.12,-.183,0],[side*.253,-.183,0],.027,.023,wheel)
+ const crankPalm=r.group([side*.188,-.183,0],wheel)
+ crankPalm.visible=false
+ shaftHand(r,crankPalm,[0,0,0],[1,0,0],.052,-side*z,'Winch')
  r.rod(oak,[side*.189,-3.123,0],[side*.189,.843,0],.056,.049,hoist)
  r.box(oak,[side*.183,.823,.037],[.63,.068,.253],.009,hoist)
  // Two grooved sheaves carry the line in a plane clear of the mast.
@@ -1397,31 +1612,48 @@ function faggioLift({r,site,step},tie,x,z,side){
  r.sphere(oak,[0,eye,0],[.016,.021,.016],sling)
  const rope=cord([0,0,lineZ],[0,1,lineZ])
  const hand=[x,2.84,z*1.9],seat=[x,3.46,z*1.9],handle=[x+side*.49,3.13,z*1.65]
- let tooth=0
+ let tooth=0,lastClick=-Infinity,lastCreak=-Infinity
  function raise(p){
-  const next=Math.floor(p*(r.state.winch?21:5))
-  if(next>tooth)r.sound(r.state.winch?'tooth':'strain',r.state.winch?.41:.53)
-  tooth=next
+  const angle=p*.62/.091
+  const next=r.state.winch?Math.floor(angle*18/(2*Math.PI)):Math.floor(p*5)
+  const now=performance.now()
+  if(next>tooth&&p<.973){
+   if(r.state.winch&&now-lastClick>=62){r.sound('tooth',.28);lastClick=now}
+   if(now-lastCreak>=441){r.sound('strain',r.state.winch?.28:.42);lastCreak=now}
+  }
+  tooth=Math.max(next,tooth)
   tie.position.set(0,-.62*(1-p),0)
   // The shoes take the lateral load. Only vertical travel is possible.
-  wheel.rotation.x=p*.62/.091
+  wheel.rotation.x=angle
+  crankPalm.rotation.x=-angle+.124*Math.sin(angle)
   sling.position.y=3.479-3.23+tie.position.y
   const h=.662-sling.position.y-eye
   rope.scale.y=h;rope.position.y=.662-h/2
  }
  if(r.state.winch==null){
    const choices=[{from:handle,label:'Use a hand winch',winch:true},{from:hand,label:'Lift the timber by hand',winch:false}]
-   step({mode:'tap',from:handle,grips:true,choices:()=>choices,choose:c=>r.state.winch=c.winch,
-    hint:'Choose for this loft · touch the winch or the timber',fx:'wood',
+   step({mode:'tap',from:handle,grips:true,equalGrips:true,choices:()=>choices,choose:c=>r.state.winch=c.winch,
+    hint:'Choose for this loft · touch the winch or the timber',
     done(pass){r.state.winch??=true;r.save();pass()}
    },()=>{hoist.visible=true;raise(0)})
  }
- const lift={move:raise,fx:'wood'}
+ const hitch=tieSlings(r,site,tie,x,z,side)
+ const lift={move(p){raise(p);hitch.move()},fx:'wood',done(pass){
+   if(!r.state.winch){putAway(r,hitch.hand,pass,.41);return}
+   putAway(r,crankPalm,pass,.39)
+ }}
  step(lift,()=>{
   const crank=r.state.winch
-  hoist.visible=crank
+  hitch.show(!crank)
+  crankPalm.visible=hoist.visible=crank
+  if(crank){
+    r.view([x+side*1.02,2.68,z*.79],[x+side*.315,3.184,z*1.59],55,site,.24)
+  }
   Object.assign(lift,crank?{mode:'turn',turns:1.09,from:handle,hint:'Wind the drum to raise the sling'}:
    {mode:'place',from:hand,to:seat,hint:'Lift the timber up the iron guides'})
   raise(0)
- },()=>{hoist.visible=false})
+ },()=>{
+  hoist.visible=false;hitch.show(false)
+  if(r.state.winch)r.view([x+side*.65,2.37,z*.21],[x,3.43,z*1.76],54,site,.19)
+ })
 }

@@ -1,5 +1,9 @@
 // Dry-stacked beola, larch joinery and hand-cut lose. Units are metres.
 import * as T from 'three'
+import {ironFinish,dressBar} from './toolMetal.js'
+import {workshopSpout} from './spout.js'
+import {fillWindowBox} from './windowSoil.js'
+import {dressGarden,paintGarden} from './new-texture.js'
 import {bakeDryingRack} from './loft.js'
 import {furnish,windowDress} from './interiors.js'
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
@@ -61,27 +65,49 @@ export function weave(kind){
 // The right edge stays white so the unpainted parts can use the same draw.
 function details(){
  if(textures.details)return textures.details
- const n=256,data=new Uint8Array(n*n*4)
+ const n=512,data=new Uint8Array(n*n*4)
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const u=i/n,v=(j%64)/64,p=4*(i+j*n),x=2*u-1
+  const u=i/n,v=(j%128)/128,p=4*(i+j*n),x=2*u-1
   const fleck=Math.sin(i*81.27+j*4.75)*Math.sin(i*27.45-j*47.41)
   let k=1
-  if(j<64){
+  if(j<128){
    const y=v+.008*Math.sin(23*u)
    k=.79+.065*fleck+.05*Math.cos(y*76)
    if(Math.abs(y-.34)<.028||Math.abs(y-.635)<.027)k=.38
    if(Math.abs(y-.49-.073*Math.sin(u*Math.PI*16))<.031)k=1
-  }else if(j<128){
+  }else if(j<256){
    k=.59+.06*fleck
    if(Math.abs(v-.18)<.031||Math.abs(v-.85)<.028||Math.abs(v-.77)<.012)k=1
    if(Math.abs(Math.abs(x)+Math.abs(v-.62)*5-.42)<.12)k=.97
-  }else if(j<192){
-   const veins=Math.cos(35*v-8*Math.abs(x)+1.3*x*x)
-   k=.67+.09*fleck+.16*Math.max(0,veins)**5+.23*Math.exp(-x*x*145)
+  }else if(j<384){
+   const rib=Math.abs(x+.025*Math.sin(v*8)*Math.sin(v*Math.PI))
+   const veins=Math.cos(34*v-10.3*rib+2.7*x*x+.44*Math.sin(v*19)+.48*x)
+   const net=Math.max(0,Math.cos(76*v+18*rib+1.3*Math.sin(rib*11)))**4
+   // Broad pigment under each fine stroke keeps the veins readable in the mips.
+   k=.53+.07*fleck+.29*Math.max(0,veins)**4+.065*net+.42*Math.exp(-rib*rib*295)+.09*v
+   const edge=Math.min(1,Math.max(0,(rib-.42)*1.7))+v**5
+   data[p]=Math.min(255,255*k*(.92+.34*edge))
+   data[p+1]=Math.min(255,255*k*(1.02+.06*edge))
+   data[p+2]=Math.min(255,255*k*(.98-.27*edge))
+   data[p+3]=255
+   if(i<504)continue
+  }else if(i<58&&j<425){
+   // Staggered florets fit in the unused corner beside the petal bases.
+   const a=(i-29)/23,b=(j-405)/17,d=Math.hypot(a,b),row=Math.round(d*4)
+   const bead=Math.cos(Math.atan2(b,a)*Math.max(1,row*5)+row*2.4)*.5+.5
+   const pollen=bead*(.5+.5*Math.cos(8*Math.PI*d))
+   const gold=Math.exp(-32*(d-.63)**2)
+   data[p]=255*Math.min(1,.46+.27*gold+.39*pollen+.06*fleck)
+   data[p+1]=255*Math.min(1,.21+.42*gold+.47*pollen+.04*fleck)
+   data[p+2]=255*(.14+.45*pollen)
+   data[p+3]=255
+   continue
   }else{
-   k=.54+.43*v+.085*Math.sin(24*x+6*v)+.034*fleck
+   const ray=x/(.44+.66*v)
+   k=.42+.47*v+.068*Math.sin(24*ray+3*v)+.048*Math.sin(51*ray)+.047*fleck+
+     .1*Math.exp(-x*x*8)
   }
-  if(i>=252)k=1
+  if(i>=504)k=1
   data[p]=data[p+1]=data[p+2]=Math.min(255,Math.round(255*k));data[p+3]=255
  }
  const map=new T.DataTexture(data,n,n)
@@ -109,6 +135,7 @@ function material(name){
  if(name==='botany'||name==='plain')options.map=details()
  if(name==='plain')options.defines={CASA_PLAIN:1}
  if(name==='botany')options.side=T.DoubleSide
+ if(name==='loam')return dressGarden(new T.MeshStandardMaterial({...options,roughness:.97}))
  if(name==='glow')return new T.MeshBasicMaterial({vertexColors:true})
  if(name==='glass'){
    const mat=new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
@@ -133,10 +160,17 @@ function material(name){
   options.normalScale=new T.Vector2(scale,scale)
   options.defines=larch?{CASA_LARCH:1}:{CASA_STONE:1}
   const mat=new T.MeshStandardMaterial(options)
-  mat.userData.casaSurface={wet:{value:0}}
+  const runoff={value:new T.Vector3()}
+  mat.userData.casaSurface={wet:{value:0},runoff}
+  if(larch)mat.onBeforeRender=()=>{
+   if(!runoff.drying)return
+   const t=(performance.now()-runoff.drying)/1000
+   runoff.value.z=1-T.MathUtils.smoothstep(t,1.6,11)
+   if(t>=11)runoff.drying=0
+  }
   return mat
  }
- if(name==='iron')Object.assign(options,{metalness:.38,roughness:.55})
+ if(name==='iron')Object.assign(options,ironFinish())
  return new T.MeshStandardMaterial(options)
 }
 // Every material / advancement track becomes one draw, regardless of stone count.
@@ -164,7 +198,7 @@ class Batch {
   geo.computeVertexNormals()
   for(const [offset,normals] of this.rounded)geo.attributes.normal.array.set(normals,offset)
   // Average the shared grid normals without indexing the draw-range batches.
-  if(/\/(madder|bracken|ticking)$/.test(name)){
+  if(/\/(madder|bracken|ticking|loam)$/.test(name)){
    const normals=geo.attributes.normal,byCorner=new Map(),keys=[]
    for(let i=0;i<normals.count;i++){
     const key=this.p.slice(3*i,3*i+3).join(',')
@@ -174,6 +208,7 @@ class Batch {
    }
    keys.forEach((v,i)=>{v.normalize();normals.setXYZ(i,v.x,v.y,v.z)})
   }
+  if(name.endsWith('/loam'))paintGarden(geo,0x764527,[0,0,0],1)
   this.c=this.p=this.uv=null
   const mesh=new T.Mesh(geo,mat)
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=!mat.isMeshBasicMaterial
@@ -236,12 +271,15 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
       cut(lo[0],lo[j],lo[i]);cut(hi[0],hi[i],hi[j])
       continue
      }
-    const a=timber?-4+(s-.5)*.86*ih:s,b=timber?(m-.5)*.86*iw:m
+    // Encode a growth history for each baulk outside its local UVs.
+    const age=Math.floor(m*13)
+    const a=timber?-4-age*2+(s-.5)*1.36*ih:s,b=timber?(m-.5)*1.48*iw:m
     const x=a+corners[0][0],y=b+corners[0][1]
     buf.tri(lo[0],lo[j],lo[i],col,x,y,a+b1[0],b+b1[1],a+b0[0],b+b0[1])
     buf.tri(hi[0],hi[i],hi[j],col,x,y,a+b0[0],b+b0[1],a+b1[0],b+b1[1])
    }
   }
+  if(type==='iron')dressBar(buf,a,b,corners.length,sides)
  }
  function box(x,y,z,w,h,d,c,type='larch',s=0){
   if(h>w&&h>d)bar(F(x,y-h/2,z),F(x,y+h/2,z),w,d,c,type,s,minus(F(0,0,1),F()))
@@ -261,6 +299,22 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   const rough=()=>r(-.071,.072)*l
   const ring=[[-a+cw(),-b+rough()],[a-cw(),-b+rough()],[a+rough(),-b+ch()],[a+rough(),b-ch()],[a-cw(),b+rough()],[-a+cw(),b+rough()],[-a+rough(),b-ch()],[-a+rough(),-b+ch()]]
   const outer=tile?[ring[0],ring[1],ring[2],[a-l*(.035+.133*t),b-.08*l*s],[-a+l*(.047+.15*s),b-.068*l*t],ring[7]]:ring
+  // Slate cleaves into diagonal heel cuts and blunt noses. Drive their
+  // asymmetry from the existing UV seeds so no later layout draw shifts.
+  if(tile){
+   const right=s>.5
+   const heel=(left,p,q)=>{
+    const chipped=left!==right&&t>.42
+    const toe=left?0:1,corner=left?5:2,sign=left?-1:1
+    const run=l*(chipped?.34+.34*p:.06+.34*p)
+    const lift=l*(chipped?.15+.42*q:.095+.23*q)
+    const slope=l*(left?s-.5:.5-s)*.165
+    outer[toe]=[sign*(a-run),-b+slope+.12*(ring[toe][1]+b)]
+    outer[corner]=[sign*(a-l*(.011+.037*q)),-b+slope+lift]
+   }
+   heel(true,(s*7.18+t)%1,(t*4.14+s)%1)
+   heel(false,(t*9.42+s)%1,(s*6.71+t)%1)
+  }
   const back=[],mid=[],top=[],uv=[]
   const warp=(u,v)=>{
    if(!bed)return y+v
@@ -274,11 +328,15 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
    const i=mid.length,k=r(-.35,.35)*bev
    const spall=(i+Math.floor(t*outer.length))%outer.length
    const width=bev*(cut===0?.34:cut===1?1.08:spall<2?1.66:.58)*(1+.27*Math.sin(i*2.7+s*51))
-   const f=u*(1-width/a),g=v*(1-width/b)
+   // Vary the chamfer by the local fracture. Preserve the planar back
+   // throughout so the staged pieces sit flush on their leather shoes.
+   const loss=tile?Math.min(.022,width*(spall===0?1.52:.56+.3*t)):width
+   const f=u*(1-loss/a),g=v*(1-loss/b)
+   const plane=tile?(.007*(s-.5)+.007*(.5-t)*u/a-.005*v/b):0
    back.push(F(x+u,warp(u,v),z-d/2))
-   mid.push(F(x+u,warp(u,v),z+d/2-width*(cut===1?.56:.92)+k))
-   top.push(F(x+f,warp(f,g),z+d/2+k))
-   uv.push(tile?[u0+f*.49,t+g*.95+f*(s-.5)*.24]:[s+f*.63,t+g*.63])
+   mid.push(F(x+u,warp(u,v),z+d/2-loss*(cut===1?.56:.92)+k+plane))
+   top.push(F(x+f,warp(f,g),z+d/2+k+plane))
+   uv.push(tile?[u0+f*(.77+.22*s)-g*(s-.5)*.87,t+g*1.13+f*(s-.5)*.87]:[s+f*.63,t+g*.63])
   }
   const col=tint(c),shade=tint(c,.59),side=tint(c,tile?.56:.79)
   // Expose a second cleavage plane along the rough lower edge of each lose.
@@ -308,7 +366,9 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      buf.tri(mid[i],split[j],mid[j],side,u0,v1,u1,vm,u1,v1)
     }
    }else buf.face(back[i],back[j],mid[j],mid[i],side,u0,t,len*.56,d*.63)
-   buf.face(mid[i],mid[j],top[j],top[i],tile?tint(col,1.16):col,u0,t,len*.56,bev*.76)
+   const freshBreak=tile&&i<2&&t>.39
+   const arris=tile?tint(col,freshBreak?1.56+.28*s:1.04+.26*t):col
+   buf.face(mid[i],mid[j],top[j],top[i],arris,u0,t,len*.56,bev*.76)
    if(i>0&&j){
     buf.tri(top[0],top[i],top[j],col,...uv[0],...uv[i],...uv[j])
     buf.tri(back[0],back[j],back[i],shade,...uv[0],...uv[j],...uv[i])
@@ -759,7 +819,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   pole([-.811,h-.086,2.336],[-.811,h+.086,2.336],.062,coal,'iron')
   box(-.811,h,2.377,.086,.103,.098,coal,'iron')
  }
- // Guide faces sit at ±2.248. The stone and the wall plate remain behind them.
+ // Guide faces sit at Â±2.248. The stone and the wall plate remain behind them.
  for(let j=0;j<8;j++)for(const s of [-1,1]){
   const at=-3.341+.835*j
   box(at,3.152,s*2.332,.255,.996,.168,old)
@@ -1154,7 +1214,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  table(-3.146,.73,.651,1.725,.638)
  phase()
  block(-3.496,-.176,-2.766,1.611,{get visible(){return present>=6}})
- // Repoussé copperware at the hearth.
+ // RepoussÃ© copperware at the hearth.
  pole([-3.375,2.026,-.826],[-3.375,2.026,.674],.036,coal,'iron')
  for(let z of [-.81,.651])pole([-3.635,2.026,z],[-3.371,2.026,z],.043,coal,'iron')
  for(let j=0;j<3;j++){
@@ -1202,34 +1262,49 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   for(let k of [-1,1])box(i*2.38+.44*k,.928,3.0965,.079,.093,.576,old)
  }
  phase('home',8)
- for(const side of [-1,1]){
-  const dirt=batch('plain')
-  const sample=(i,j)=>{
-   const x=i/64,z=j/12,noise=Math.sin(i*5.834+j*8.143+side)*Math.cos(j*3.423+i*7.14)
-   return [side*2.38+(x-.5)*1.166,1.128+.012*Math.sin(z*Math.PI)+noise*.005,3.242+(z-.5)*.201]
-  }
-  for(let i=0;i<64;i++)for(let j=0;j<12;j++){
-   const depth=1-.27*(j===0||j===11||i===0||i===63?1:0)
-   const tone=.97+.23*Math.sin(i*8.337+j*5.37)+.17*Math.sin(i*27.05-j*2.42)
-   dirt.face(sample(i,j),sample(i,j+1),sample(i+1,j+1),sample(i+1,j),tint(0x583725,depth*tone),0,0,1,1)
-  }
- }
+ for(const side of [-1,1])fillWindowBox(batch('loam'),side,tint)
  // Mixed clumps of Alpine daisies and geraniums, with low trailing leaves.
  // Each blade has a raised midrib and a pair of differently lit surfaces.
  function blade(o,dir,across,lift,width,col,petal=false,ivy=false){
   const foliage=batch('botany')
   const points=(u,v,h)=>plus(plus(plus(o,dir,u),across,v*width),lift,h*width)
-  const p=points(.49,0,.25)
+  const p=points(.49,0,petal?.25:.16)
   const half=petal?[[.18,.4,.08],[.44,.86,.07],[.67,1,.17],[.87,.81,.36],[.98,.41,.51]]:
     ivy?[[.015,.58,.08],[.18,.91,.03],[.35,.73,-.04],[.54,1,-.13],[.65,.42,-.18]]:
     [[.14,.54,.07],[.31,.91,.06],[.49,.99,.03],[.71,.72,-.08],[.88,.35,-.24]]
   const ring=[[0,0,0],...half,[1,0,petal?.46:-.43],...half.map(([u,v,h])=>[u*.975,-v,h-.045]).reverse()]
   const uv=([u,v])=>[-.49-.475*v,(petal?.757:.507)+.234*u]
   const rim=ring.map(v=>points(...v))
+  // Smooth the fan inside this blade only. Petals sharing a stem keep
+  // separate normals even where they meet at the base of the cup.
+  const planted=track==='home'&&step===8
+  const faces=planted&&rim.map((q,i)=>norm(cross(minus(q,p),minus(rim[(i+1)%rim.length],p))))
+  const axis=planted&&norm(faces.reduce((a,b)=>plus(a,b)))
+  const smooth=planted&&faces.map((n,i)=>norm(plus(n,faces[(i+faces.length-1)%faces.length])))
+  const normals=[],offset=foliage.p.length
   for(let i=0;i<ring.length;i++){
    const j=(i+1)%ring.length
-   const light=(i<ring.length/2?1.33:1.14)*(petal?1.02:1.08)
+   const light=planted?(petal?1.16:1.42):(i<ring.length/2?1.33:1.14)*(petal?1.02:1.08)
    foliage.tri(rim[i],rim[j],p,tint(col,light),...uv(ring[i]),...uv(ring[j]),...uv([.49,0]))
+   if(planted)normals.push(...smooth[i],...smooth[j],...axis)
+  }
+  if(planted)foliage.rounded.push([offset,normals])
+ }
+ // Use the former centre pole's two UV draws for radius and pollen colour.
+ function heart(tip,u,v,normal,size,fold){
+  const buf=batch('botany'),radius=size*r(.195,.263),gold=tint(0xffc64b,r(.99,1.32))
+  const at=frame(tip,u,v,normal),height=size*(.295+.085*fold)
+  const ring=(scale,h)=>Array.from({length:12},(_,i)=>{
+   const a=i*Math.PI/6,x=Math.cos(a)*scale,y=Math.sin(a)*scale
+   return [at(x*radius,y*radius,h),-(29+x*23)/512,(405+y*17)/512]
+  })
+  const base=ring(1,0),top=ring(.82,height*.82),center=at(0,0,height)
+  const side=tint(gold,.79)
+  for(let i=0;i<12;i++){
+   const j=(i+1)%12,[a,s,t]=base[i],[b,q,w]=base[j],[c,f,g]=top[j],[d,h,k]=top[i]
+   buf.tri(a,b,c,side,s,t,q,w,f,g)
+   buf.tri(a,c,d,side,s,t,f,g,h,k)
+   buf.tri(d,c,center,gold,h,k,f,g,-29/512,405/512)
   }
  }
  for(let side of [-1,1]){
@@ -1247,25 +1322,33 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
     blade(p,[a*len,r(.01,.088),b*len],[b,0,-a],Y,r(.021,.045),pick(greens))
    }
    if(j%4===0)continue
-   const normal=norm([r(-.67,.67),r(.12,1),r(.52,1)])
+   // Sunward open faces alternate with nodding, still cupped flowers.
+   const turn=j*2.39996+side*1.7+(A?0:1.1),fold=(.5+.5*Math.sin(turn))**2
+   const normal=norm([r(-.67,.67)+.28*Math.cos(turn),r(.12,1)+.39*Math.sin(turn*1.7),r(.52,1)])
    const u=norm(cross(Y,normal)),v=cross(normal,u)
-   const hue=flowers[Math.floor(j/3)%flowers.length],size=r(.039,.067)
+   const dye=tint(flowers[Math.floor(j/3)%flowers.length]),size=r(.039,.067)
+   const hue=plus(dye,minus(tint(A?0xffc49d:0xd4c8ff),dye),.075+.073*Math.sin(turn*1.4))
    const petals=j%3?(j%2?7:5):11
    for(let k=0;k<petals;k++){
     const a=k*2*Math.PI/petals+j
     const radial=plus(mul(u,Math.cos(a)),v,Math.sin(a))
-    const length=size*r(.89,1.12)
-    blade(tip,plus(mul(radial,length),normal,r(-.009,.015)),cross(normal,radial),normal,
-     size*(petals===5?.62:petals===7?.47:.285),tint(hue,r(.85,1.19)),true)
+    const length=size*r(.89,1.12)*(1-.33*fold)
+    blade(tip,plus(mul(radial,length),normal,r(-.009,.015)+size*(.56*fold-.065)),cross(normal,radial),normal,
+     size*(petals===5?.58:petals===7?.43:.273)*(1-.27*fold),tint(hue,r(.83,1.16)),true)
    }
-   pole(tip,plus(tip,normal,.018),size*.49,0xf5b534,'botany',7)
+   heart(tip,u,v,normal,size,fold)
   }
   for(let j=0;j<14;j++){
-   const p=[2.38*side+r(-.56,.56),1.161,3.335]
+   const p=[2.38*side+r(-.56,.56),1.165,3.335]
    const q=[p[0]+r(-.09,.09),r(.938,1.119),3.403]
-   pole(p,q,.009,0x597436,'botany',4)
+   const rootSeed=seed
+   pole([p[0]-.013,1.122,3.299],p,.008,0x597436,'botany',5)
+   const crest=[p[0]+.008,1.164,3.378]
+   pole(p,crest,.009,0x597436,'botany',5)
+   seed=rootSeed
+   pole(crest,q,.009,0x597436,'botany',5)
    for(let k=0;k<5;k++){
-    const a=plus(p,minus(q,p),.13+k*.2),d=k%2?1:-1
+    const a=plus(crest,minus(q,crest),.13+k*.2),d=k%2?1:-1
     const dir=[d*r(.038,.071),r(-.064,.023),r(.024,.065)]
     blade(a,dir,norm(cross(Z,dir)),Z,r(.022,.038),pick(greens),false,true)
    }
@@ -1474,15 +1557,20 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  const tracks=[],assembly=[]
  function snowcoat(mat){
    // Local coordinates avoid snow under the eaves and on indoor objects.
+   const baseShader=mat.onBeforeCompile
    mat.onBeforeCompile=shader=>{
+    baseShader.call(mat,shader)
     shader.uniforms.casaSnow=snow
-    if(mat.userData.casaSurface)shader.uniforms.casaRain=mat.userData.casaSurface.wet
+    if(mat.userData.casaSurface){
+     shader.uniforms.casaRain=mat.userData.casaSurface.wet
+     shader.uniforms.troughFilm=mat.userData.casaSurface.runoff
+    }
     shader.uniforms.casaOcclusion={value:aoMap}
     shader.uniforms.shelfFeet={value:shelfFeet}
     shader.uniforms.shelfStocked=stocked
     shader.vertexShader='varying vec3 vCasaP; varying vec3 vCasaN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nvCasaP=position;vCasaN=normal;')
-    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow,casaRain; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow,casaRain; uniform vec3 troughFilm; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
      #if defined(CASA_STONE) || defined(CASA_LARCH)
      vec2 facade=abs(vCasaP.xz)-vec2(4.,2.8);
      float outside=smoothstep(-.115,-.025,max(facade.x,facade.y));
@@ -1497,7 +1585,8 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
        float lichen=smoothstep(.011,.088,sampledDiffuseColor.g-sampledDiffuseColor.r);
        float colony=mix(.99*outside*(1.-smoothstep(.71,2.12,vCasaP.y)),.45,sheet);
        float mineral=dot(sampledDiffuseColor.rgb,vec3(.23,.62,.15))+.14*lichen;
-       float grit=texture2D(map,vMapUv.yx*2.93).r;
+       vec3 fines=texture2D(map,vMapUv.yx*2.93).rgb;
+       float grit=fines.r;
        vec3 chalk=vec3(mineral)*(.86+.25*grit);
        chalk*=mix(vec3(1.),vec3(.82,.915,1.065),sheet);
        diffuseColor.rgb=mix(chalk,sampledDiffuseColor.rgb,colony*lichen);
@@ -1506,19 +1595,36 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
          float bed=vMapUv.y*19.+vMapUv.x*2.7+.76*grainCasa+.25*grit;
          float band=fract(bed),fade=1.-smoothstep(.21,.74,fwidth(bed));
          relief=(smoothstep(.52,.83,band)-smoothstep(.83,1.,band)-.24)*fade;
-         diffuseColor.rgb*=1.+.31*relief;
+         // Measure the uphill distance in the undeformed roof frame.
+         // The weathering follows a stone from trestle to finished roof.
+         float plane=dot(vec2(vCasaP.y-5.52,-abs(vCasaP.z)),vec2(.687,1.))/1.21327;
+         float depthToLap=abs(fract(1.247-plane/.2544+.036*grit)-.5);
+         float sheltered=(1.-smoothstep(.075,.3,depthToLap))*
+           (1.-smoothstep(.12,.61,fwidth(plane)*3.93));
+         float spore=lichen+.81*smoothstep(.021,.103,fines.g-fines.r);
+         float mottled=smoothstep(.28,.91,spore+.31*sheltered+.45*(grit-.49));
+         float readable=1.-smoothstep(3.5,15.,length(vViewPosition));
+         float moss=mottled*(.28+.44*sheltered)*(.38+.62*readable);
+         vec3 sage=vec3(.76,.81,.372)*(.55+.41*grit+.17*grainCasa);
+         diffuseColor.rgb=mix(diffuseColor.rgb,sage,moss);
+         diffuseColor.rgb*=(1.+.39*relief)*(.9+.23*grit-.19*sheltered);
        }
      #else
        if(vMapUv.x<0.){
          crosscut=1.;
-         vec2 radial=vMapUv+vec2(4.,0.);
-         float radius=length(radial);
-         float cycle=radius*145.+.38*sin(radius*84.)+.19*sin(dot(radial,vec2(113.,57.)))+.13*grainCasa;
+         float age=floor((-vMapUv.x-3.)*.5);
+         vec2 radial=vMapUv+vec2(4.+age*2.,0.);
+         float tilt=age*.97+.21;
+         vec2 plane=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*radial;
+         float radius=length(plane*vec2(1.08,.92))+.0011*(grainCasa-.42);
+         float cycle=radius*(113.+23.*sin(age*4.3))+.32*sin(radius*78.)+.22*sin(dot(plane,vec2(85.,53.)))+.12*grainCasa;
          float contrast=1.-smoothstep(.28,1.02,fwidth(cycle));
          float latewood=pow(.5+.5*cos(6.2831853*cycle),3.);
-         float spoke=abs(radial.y+.51*radial.x+.0015*grainCasa);
-         float check=(1.-smoothstep(.0003,.0016+fwidth(spoke),spoke))*smoothstep(.024,.069,radius);
-         diffuseColor.rgb=vec3(.84,.75,.64)*(.83+.22*grainCasa+contrast*(.18-.64*latewood))*(1.-.74*check);
+         float spoke=abs(plane.y+.51*plane.x+.003*grainCasa+.0013*sin(plane.x*127.));
+         float check=(1.-smoothstep(.0003,.0017+fwidth(spoke),spoke))*smoothstep(.012,.053,radius);
+         float saw=plane.x*419.+.28*grainCasa;
+         float score=(1.-smoothstep(.26,.79,fwidth(saw)))*sin(6.283*saw);
+         diffuseColor.rgb=vec3(.81,.757,.672)*(.83+.24*grainCasa+contrast*(.134-.443*latewood)-.053*score)*(1.-.65*check);
        }else{
          // Scattered knots and fine drying checks, aligned to each rail.
          vec2 grid=vMapUv*vec2(3.7,13.2);
@@ -1537,6 +1643,11 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      float film=casaRain*max(reach,lip)*(.46+.54*smoothstep(.13,.78,grainCasa));
      #endif
      #include <color_fragment>
+     #ifdef CASA_LARCH
+       float silvering=max(smoothstep(4.15,4.49,abs(vCasaP.x)),.68*outside*(1.-smoothstep(1.6,2.8,vCasaP.y)));
+       float ash=dot(diffuseColor.rgb,vec3(.24,.58,.18));
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.06,1.,.89)*ash,.51*silvering);
+     #endif
      if(shelfStocked>.5 && abs(vCasaP.y-1.602)<.004 && vCasaN.y>.94 && vCasaP.z< -2.){
        for(int i=0;i<5;i++){
          float d=distance(vCasaP.xz,shelfFeet[i].xy)/shelfFeet[i].z;
@@ -1574,13 +1685,31 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      #if defined(CASA_STONE) || defined(CASA_LARCH)
        #ifdef CASA_STONE
          normal=normalize(mix(normal,nonPerturbedNormal,.43*sheet)+tbn[1]*relief*.19);
-         roughnessFactor=mix(.974,.575+grainCasa*.15,sheet);
+         roughnessFactor=mix(.974,.568+grainCasa*.15+.11*lichen,sheet);
        #else
          normal=normalize(mix(normal,nonPerturbedNormal,.89*crosscut));
          roughnessFactor=.89-.16*grainCasa+.09*crosscut;
        #endif
        float glance=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
        float wetFilm=film*(1.-settle*depth);
+       #ifdef CASA_LARCH
+        if(troughFilm.z>0. && abs(vCasaP.y+.012*vCasaP.x-3.24)<.046 && vCasaN.y>.42){
+         float u=vCasaP.x-troughFilm.x;
+         float w=abs(vCasaP.z-3.603);
+         vec2 wickUV=vec2(u*.61,(vCasaP.z-3.603)*6.7);
+         float wick=texture2D(map,wickUV+vec2(.34,.71)).r;
+         float edge=.045+.042*(wick-.43)+.018*(grainCasa-.51)+.019*(1.-smoothstep(.0,.13,abs(u)));
+         float trail=smoothstep(-.052,-.017,u)*(1.-smoothstep(troughFilm.y-.033,troughFilm.y+.005,u));
+         float coat=troughFilm.z*trail*(1.-smoothstep(edge-.006,edge+.006,w));
+         wetFilm=max(wetFilm,coat*.79);
+         roughnessFactor=mix(roughnessFactor,.27+.14*wick,coat);
+         diffuseColor.rgb*=1.-.51*coat;
+         float rim=1.-smoothstep(.001,.004,abs(w-edge*.85));
+         float roll=1.-smoothstep(.003,.017,abs(u-troughFilm.y+.013));
+         float reflection=coat*(.084*glance+.19*rim*wick+.48*roll);
+         totalEmissiveRadiance+=vec3(.54,.80,1.)*reflection;
+        }
+       #endif
        diffuseColor.rgb*=1.-wetFilm*(.43+.16*sheet);
        roughnessFactor=mix(roughnessFactor,.17+.15*(1.-sheet),wetFilm);
        totalEmissiveRadiance+=vec3(.074,.097,.123)*wetFilm*glance*glance*(.57+.43*sheet);
@@ -1627,6 +1756,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  fire.position.set(hx+.325,.826,-1.005);root.add(fire)
  const lamp=new T.PointLight(0xffb456,1.5,1.31,1.73)
  lamp.position.set(2.191,1.285,-1.448);root.add(lamp)
+ const rainClip=id==='B'?workshopSpout(root,state):null
  let present=0
  function update(progression={},snowAmount=0,night=0){
    present=Math.round((progression.home||0)*8)
@@ -1646,6 +1776,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
     else if(key==='shop')obj.visible=built&&!!state?.farm
     else obj.visible=built
    }
+   rainClip?.(built,progression.gutter)
    scaffold.visible=built&&!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
    for(const [name,cuts,geo] of tracks){
     const reached=Math.round(8*Math.max(0,Math.min(1,progression[name==='creels'?'beam':name]||0)))

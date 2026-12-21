@@ -1,0 +1,34 @@
+{
+  "round_id": "r140",
+  "critic": "gameplay",
+  "reviewer": "r140_play",
+  "candidate_sha256": "31cb66960d36ea711d6c16e970f03311027e13c30d21d47c8c65893b4b3ef07e",
+  "score": 7.7,
+  "evidence": [
+    "Weakest section is tactile continuity. In hands/hands.webm the two-handed trough lift at 8.6\u20139.5s gives way to an iron stop sliding up without a hand at 11.00\u201311.16s. The copper spout floats into the fitting at 13.28\u201313.44s. The wrist track covers the trough and mallet, with no Bgutter step 3 samples or tracked grip on the moving spout.",
+    "In espresso/quick/quick.webm at 10.72\u201311.80s the hand releases the mill drawer, the moka top rises toward the camera unsupported and the cut lands on a fully assembled pot on the stove. This skips seating the two halves, one of the most recognizable parts of making a moka.",
+    "In hands/hands.webm at 5.8\u20138.3s the drawknife makes a short rasp then moves back across the wood over almost bare ambience. hands/input-log.json records one knifeScrape at 5.87s for a two-pass action. The four audible chisel strikes at 20.6\u201321.5s and water at 15\u201316.4s give much stronger feedback.",
+    "The moka sputter and narrow pour at 12\u201317s in espresso/quick/quick.webm are distinct. Walking with a steaming cup and draining it in three sips at 20\u201331s makes an excellent quiet reward. espresso/quick/input-log.json shows key, cup and button inputs and zero liquid at empty.",
+    "thresholds-winter.webm at 8\u201312s and 29\u201333s shifts from crunchy snow to softer indoor footfalls and crackling fire. The guided walk spends several seconds pointed mainly at snow and passes very close to a branch at 14.68s.",
+    "hands/Bbeam-1.jpg offers a loft method choice. hands/hands.webm at 18.6\u201324.7s and 25.6\u201338.4s shows the sling versus winch and jack. spillway/barrel/input-log.json and spillway/garden/input-log.json preserve distinct runoff choices on reload. The useful crop benefit is explained after fitting in spillway/garden/done.jpg.",
+    "batten/input-log.json shows 17 consecutive place steps in by-hand before the first tap. The alternative batten changes the rhythm with alignment and grouped placement. campaign/Ahome1-1.jpg through Ahome1-7.jpg and Bhome1-1.jpg through Bhome1-7.jpg repeat the same bed assembly, down to the blanket pull. The wool choice personalizes the result.",
+    "founding/input-log.json retains seated stone 2 and the same two remaining choices across both clear-3 and heat-1 interruptions. orto/input-log.json tracks ripe tomatoes into the pantry and then into supper. orto/two-bowls.jpg shows the meal and visitor.",
+    "together/solved.jpg, seal.jpg, duet.jpg and house.jpg connect a solved path to a stamped painting with two strokes on the wall. together/phone-toast.jpg and beech/narrow.jpg keep the paired cups and fruit legible in portrait. campaign/return-view.jpg and completed.jpg show both finished roofs.",
+    "campaign/input-log.json contains 430 gesture records across six modes, including 194 placements. All ten repair counters reach eight by waking-A. Seven of eight Ahome and Bhome pairs have the same sequence of input modes, with the herb drying rack in Bhome4 a welcome exception."
+  ],
+  "fixes": [
+    "Add a visible pinch or supporting grip during the stop and spout drags, then grip the moka handle, seat the upper chamber and give it a short tightening turn before the stove cut. Preserve direct control and the view of the socket.",
+    "Tie wood friction to blade speed and contact. Sustain a light rasp while cutting, soften it on the return, vary the next bite and stop immediately on release.",
+    "Give the second cottage a different furnishing decision. Let the player reuse the first bed design or fit a foldaway bunk under the eaves with hinges, latch and a test fold. Keep the blanket choice."
+  ],
+  "verify": [
+    "Capture slow and fast placements plus a mid-drag release at 60 fps. Check fingers stay on the moving part until it seats or drops back, including both outlets and the moka.",
+    "Record isolated and mixed drawknife strokes with a stop and reversal. Each cutting pass should be audible against wind and each pause should fall quiet.",
+    "Play the two furnishing paths back to back, reload and inspect each interior. Verify the chosen furniture remains usable and either path advances restoration exactly once."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Capture review only. Live input latency, recovery from bad drops, physical multi-touch and unassisted first-time play remain unverified.",
+    "The outlet reloads establish saved choices. I did not see a matched rainy-night garden growth comparison."
+  ]
+}

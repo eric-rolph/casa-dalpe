@@ -13,7 +13,7 @@ export function stage(scene,update,id,level,crank=true,kind='beam'){
  const mat=color=>new T.MeshBasicMaterial({color})
  let step
  setup({
-  scene,level,id:id+kind,kind,state:{build:{[id+kind]:level},winch:crank},
+  scene,level,id:id+kind,kind,state:{rack:false,build:{[id+kind]:level},winch:crank},
   camera:new T.PerspectiveCamera(),hide(o){if(o)o.visible=false},refreshCount(){},
   game:{preview(h,k,n){assert.equal(h,id);update({[k]:n/8})}},
   update(tick){tick(0)},cleanup(){},view(){},light(){},sound(){},save(){},finish(){},step(s){step=s},

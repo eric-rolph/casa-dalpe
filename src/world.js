@@ -224,7 +224,7 @@ export function world(canvas,state,{clearTable=false}={}){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.farm,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
+  sky=climate(state);let next=JSON.stringify([sky,state.farm,state.build,state.runoff,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
   if(prev==next)return
   const farm=state.farm
   if(farm){

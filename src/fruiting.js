@@ -118,10 +118,16 @@ function hips(crop,joint,a){
    }
  }
 }
+// Sky reflected by the waxy upper cheek, with a dark wine underside.
+// Paint the existing rings so the picked berries keep the same bounds.
+function lingonSkin(y,angle){
+ const glint=.76*y+.65*Math.sqrt(Math.max(0,1-y*y))*cos(angle-.93)
+ return glint>.94?0xffd3b5:glint>.78?0xff7851:y>.12?0xff352b:y>-.6?0xe31a30:0x8a1635
+}
 export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  const stone=orchard[name],rose=name==='Rose hips',needle=name==='Juniper',straw=name==='Wild strawberry'
  const elder=name.startsWith('Elder'),rowan=name==='Rowan berries',cherry=name==='Cherries',currant=name==='Redcurrants'
- const rubus=name==='Blackberries'||name==='Raspberries',bil=name==='Bilberries',low=bil||name==='Lingonberries'
+ const rubus=name==='Blackberries'||name==='Raspberries',bil=name==='Bilberries',lingon=name==='Lingonberries',low=bil||lingon
  const [shape,h,leaf]=shrub[name]||[stone[4]==='quince'?'oval':'cherry',0,0x759136]
  const high=stone||rowan||elder||cherry||name==='Hawthorn berries'||name==='Sloes'
  const H=(high?.42:straw?.104:low?.174:.299)*(.81+rand()*.47)
@@ -129,6 +135,12 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  const heel=high?root:p
  const mid=lerp(heel,joint,.6)
  mid[1]+=high?.135:.022
+ if(lingon){
+   // Bow the lower shoot without shifting its root or the picking point.
+   mid[0]+=.027*cos(1.7*a)
+   mid[2]+=.031*sin(1.7*a)
+   mid[1]+=.019*sin(2.2*a)
+ }
  const stalk=bil?0x61843a:straw?0x88943c:rubus?0x834731:wood
  stand.rod(heel,mid,high?.013:.0042,stalk,high?.006:.003)
  stand.rod(mid,joint,high?.006:.003,stalk,.0023)
@@ -137,7 +149,7 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
    const compound=elder||rubus||rowan
    const len=(straw?.072:compound?.058:needle?.038:low?.034:.085)*scale
    const wide=straw||currant||name.startsWith('Hawthorn')?.48:needle?.052:rowan?.21:.34
-   const hue=(snow&&!needle&&!low)?0xa16a2e:leaf
+   const hue=lingon?(sin(angle)>.1?0x6f974e:0x41715b):(snow&&!needle&&!low)?0xa16a2e:leaf
    if(compound||straw){
      const n=elder?2:rowan?5:1
      const end=tip(from,angle,n*len*.47,len*.36)
@@ -162,7 +174,7 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
    // Leave the upper fork clear of the hanging hips.
    const t=(j+.38)/count*(rose?.769:1),b=a+2.39*j+i
    const base=straw?p:t<.61?lerp(heel,mid,t/.61):lerp(mid,joint,(t-.61)/.39)
-   const to=tip(base,b,straw?.051:high?.048:.018,straw?.055:.023)
+   const to=tip(base,b,straw?.051:high?.048:lingon?.041-.018*t:.018,straw?.055:lingon?.011+.007*sin(b):.023)
    stand.rod(base,to,.0017,straw?green:stalk,.001)
    if((bil||needle)&&j>=count-5&&j%2===0){
      const q=tip(base,b+.28,needle?.014:.019,needle?.008:-.013)
@@ -241,7 +253,7 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
      rake(crop,tip(q,0,0,.017),b,.015,6,green,'bay',.27,.001)
    }else{
      const radius=low||needle?.009:cherry?.014:.011
-     crop.bulb(q,radius,radius,h,12,9,'',b)
+     crop.bulb(q,radius,radius,lingon?lingonSkin:h,12,9,'',b)
      if(!cherry){
        const end=tip(q,0,0,-radius*.94)
        crop.bulb(end,radius*.32,.0019,0x472727,7,4)

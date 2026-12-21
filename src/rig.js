@@ -67,7 +67,7 @@ export function rig(settings){
  let lightCount=0
  const touch=friction(kind)
  const root=new T.Group();scene.add(root)
- const dispose=[],listeners=[],updates=[],tweens=new Set(),materials=new Set()
+ const dispose=[],listeners=[],updates=[],poses=[],tweens=new Set(),materials=new Set()
  let dead=false,step=null,count=0,gesture=null,elapsed=0,from,to,phase=0,nextStep=0
  let glide=null,lens=null
  const layer=document.createElement('div')
@@ -184,6 +184,15 @@ export function rig(settings){
    },
    cleanup(fn){dispose.push(fn)},
    update(fn){updates.push(fn)},
+   afterPose(fn){poses.push(fn)},
+   battenReady(){
+     const toggle=el('.switchTool')
+     toggle.innerHTML='<kbd>B</kbd>By hand'
+     toggle.title='Lay single slates'
+     toggle.classList.remove('battenTip')
+     r.hide(game.props.scaffold)
+     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
+   },
    hide(o){if(!o)return;const was=o.visible;o.visible=false;dispose.push(()=>o.visible=was)},
    tween(seconds,move,done){tweens.add({when:elapsed,seconds:Math.max(.001,seconds),move,done})},
    hint(t){
@@ -457,7 +466,9 @@ export function rig(settings){
    }
    if(step&&gesture&&(gesture.key||step.mode==='hold'||step.mode==='pour'&&elapsed>gesture.autoAt))set(phase+dt/(step.seconds||.86))
    if(dead)return
-   frameCamera(elapsed);lens?.(dt);locate()
+   frameCamera(elapsed)
+   for(const pose of poses)pose(dt,!!gesture||!step,phase)
+   lens?.(dt);locate()
    if((gesture||tweens.size||elapsed<.35)&&elapsed-nextStep>.053){renderer.shadowMap.needsUpdate=true;nextStep=elapsed}
  }
  function close(){
@@ -499,5 +510,5 @@ export function rig(settings){
    if(kind==='gather'||r.inspectBed)lens=handLens(r,()=>gesture||tweens.size?null:r.berryReport?.().from||(r.lensHeight&&step?projected(v(step.from).add(new T.Vector3(0,r.lensHeight,0))):from))
    if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,kind,interior:kind==='treenail'?'B':settings.indoor?'A':kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,plated:!!r.mealReady,settled:!shot||elapsed>=shot.when+shot.duration,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
+ return {tick,close,kind,interior:kind==='treenail'?'B':settings.indoor?'A':kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,grips:r.grips?.filter(g=>g.active),mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,plated:!!r.mealReady,settled:!shot||elapsed>=shot.when+shot.duration,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
 }

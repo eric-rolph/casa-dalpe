@@ -1,0 +1,27 @@
+{
+  "round_id": "r140",
+  "critic": "textures",
+  "reviewer": "r140_materials",
+  "candidate_sha256": "31cb66960d36ea711d6c16e970f03311027e13c30d21d47c8c65893b4b3ef07e",
+  "score": 6.5,
+  "evidence": [
+    "In terrain/overlook.jpg and terrain/pass.jpg the grey slate, warm cut timbers and darker old shutters separate well at a distance. The canvas and fresh planks look cleaner and brighter than the creased cloth and weathered wood in reference.png.",
+    "hands/Awall-3.jpg and hands/Awall-done.jpg show lime filling the joints between cracked, moss-stained stones. In hands/Bgutter-2.jpg the slate faces have varied mineral color but the straight bevels make the lower edges look machined.",
+    "In founding/axe.jpg the trunk has rough bark, distinct growth rings and radial splits. In founding/camp-1-step-2.jpg the platform repeats a sequence of colored stripes with little change in grain. The adjacent slat ends in campaign/Ahome1-2.jpg show a repeated concentric ring motif.",
+    "The weakest close-ups are founding/camp-3-step-1.jpg and founding/camp-3-step-3.jpg. The red wool and pillow piping resolve clearly, but a nearly featureless mattress dominates the foreground, then the lantern glass reads as parallel white bars and its candle as a solid yellow cylinder.",
+    "In hands/Bgutter-pour-52.jpg and campaign/Agutter5-pour-52.jpg the knitted cuffs and worn enamel rim hold up well. The cup base has long horizontal streaks and the water reads as a flat grey strip with white dashes.",
+    "espresso/quick/brew-3.jpg and espresso/quick/brew-6.jpg show fine grounds and a convincing brushed-aluminium highlight on the moka pot. The floral glaze in espresso/quick/holding.jpg and residue rings in espresso/quick/empty.jpg make the cup feel used."
+  ],
+  "fixes": [
+    "Finish the founding camp close-ups first. Carry the subtle pillow weave onto the mattress with edge seams and pressure folds. Give the lantern glass a soft curved reflection, the vent a soot gradient and the wax a shallow melted lip.",
+    "Break the regular color cycle on the platform. Vary grain offsets, knot spacing and ring centers per plank at consistent scale, with slight darkening around nail heads and along joints.",
+    "Give the enamel cup base separate circular texture coordinates and vary the wear around its foot. In the gutter, keep grain visible through the water and break up the grey strip with a narrow wet edge and reflected sky."
+  ],
+  "verify": [
+    "Recapture founding/camp-3-step-1.jpg through founding/camp-3-step-3.jpg at gameplay size. Check that the sheet reads as linen before covering it and that the unlit candle, glass and metal have distinct surfaces.",
+    "Compare founding/camp-1-step-2.jpg with campaign/Ahome1-2.jpg and terrain/boards.jpg. Look for repeating plank sequences or adjacent, identical ring patterns on cut ends.",
+    "Compare hands/Bgutter-pour-22.jpg, hands/Bgutter-pour-52.jpg and hands/Bgutter-pour-81.jpg. Inspect the base as the cup tips and check that grain remains visible through the stream and darkens behind it."
+  ],
+  "hard_flags": [],
+  "missing_checks": []
+}

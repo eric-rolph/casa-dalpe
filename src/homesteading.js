@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {honedBlade,bladeUV} from './toolMetal.js'
+import {shaftHand} from './toolHands.js'
 import {layHearth} from './fireRing.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {texture,weave} from './houses.js'
@@ -86,13 +88,13 @@ export function homesteading(r){
    }
    const skin=new T.CylinderGeometry(d*taper,d,len,36,11)
    const {position:pts,uv}=skin.attributes
-   const phase=a[0]*13+b[2]*17
+   const phase=a[0]*13+b[2]*17+cutIndex*1.327
    for(let i=0;i<pts.count;i++){
      const x=pts.getX(i),z=pts.getZ(i),u=pts.getY(i)/len+.5
      const angle=Math.atan2(z,x)
      const crease=1+.023*sin(11*angle+phase+u*.6)+.022*sin(4*angle+u*2)+.018*sin(u*12+angle*2)
      pts.setXYZ(i,x*crease+.041*d*sin(PI*u),pts.getY(i),z*crease+.054*d*sin(u*tau))
-     if(m===bark)uv.setXY(i,phase+uv.getX(i)*tau*d,uv.getY(i)*len)
+     if(m===bark)uv.setXY(i,phase+uv.getX(i)*tau*d,uv.getY(i)*len+.293*cutIndex)
      else uv.setXY(i,uv.getY(i),uv.getX(i))
    }
    skin.computeVertexNormals()
@@ -103,12 +105,12 @@ export function homesteading(r){
      const disk=new T.CircleGeometry(w,36),uv=disk.attributes.uv,n=cutIndex++%4
      const x=608+192*(n%2),yc=608+192*(n>>1)
      for(let i=0;i<uv.count;i++)uv.setXY(i,(x+(uv.getX(i)-.5)*182)/1024,1-(yc+(uv.getY(i)-.5)*182)/1024)
-     disk.rotateX(-s*PI/2)
+     disk.rotateZ(phase*1.37+.18*s);disk.rotateX(-s*PI/2)
      mesh(disk,cuts,[0,y+.0005*s,0],q)
    }
    if(m===bark&&d>.07){
      for(let j=0;j<3;j++){
-       const h=.173+.303*j,a=phase+2.06*j
+       const h=.16+.298*j+.083*sin(phase*3+j*7),a=phase+2.06*j+.41*cos(j+phase)
        const knot=group([d*sin(a)*.86,h*len,d*cos(a)*.86],q)
        knot.rotation.y=a
        sphere(rind,O,[.207*d,.31*d,.26*d],knot)
@@ -310,25 +312,81 @@ export function homesteading(r){
    skin.rotateX(-PI/2)
    const {position,uv}=skin.attributes
    const tint=new Float32Array(position.count*4)
+   function overlap(x,z){
+     const d=Math.hypot(x/1.57,z/1.19),edge=.87+.051*sin(x*14+z*8)+.046*cos(z*28-x*3)
+     return 1-smooth(d,.37,edge)
+   }
+   const local=V(O)
+   function surface(x,z){
+     const weight=overlap(x,z)
+     local.set(x,0,z).applyQuaternion(root.quaternion)
+     const ground=r.ground(origin.x+local.x,origin.z+local.z)-root.position.y
+     return Math.max(.004+ground,(ground+.012)*(1-weight)+weight*(-.006+.004*sin(z*22+x*29)))
+   }
    for(let i=0;i<position.count;i++){
      const x=position.getX(i),z=position.getZ(i)
-     const d=Math.hypot(x/1.57,z/1.19),edge=.87+.051*sin(x*14+z*8)+.046*cos(z*28-x*3)
-     const weight=1-smooth(d,.37,edge)
-     const ground=r.ground(origin.x+x,origin.z+z)-root.position.y
-     const height=Math.max(.004+ground,(ground+.012)*(1-weight)+weight*(-.006+.004*sin(z*22+x*29)))
-     position.setY(i,height)
+     const weight=overlap(x,z)
+     position.setY(i,surface(x,z))
      uv.setXY(i,x*.52,z*.52)
-     tint.set([1,.95,.87,weight*(.89+.09*sin(z*61+x*22))],4*i)
+     const foot=id==='clear'&&n===2?1-smooth(Math.hypot(x+.471,z),.25,.39):0
+     const shade=1-.85*foot
+     tint.set([shade,.95*shade,.87*shade,Math.max(foot,weight*(.89+.09*sin(z*61+x*22)))],4*i)
    }
    skin.computeVertexNormals()
    skin.setAttribute('color',new T.BufferAttribute(tint,4))
    mesh(skin,mat(0xb9a78f,{map:natural('forrest_ground_01'),roughness:1,vertexColors:true,transparent:true,depthWrite:false}),O,root).receiveShadow=true
    gravel(frame,1.32,.93,100)
-   for(let j=0;j<14;j++){
-     const a=j/14*tau
-     const q=group([1.1*sin(a),-.025,.84*cos(a)],frame)
-     q.rotation.z=sin(a)*.66;sprig(q,range(.12,.27),green[j%5],j%4===0?petals[2]:false)
+   // Root little islands of bent grass and windfall at the edge of
+   // the clearing. Keep their seed independent of the hand-placed props.
+   const before=seed
+   seed+=701*n+1943
+   const points=[],rgb=[]
+   function triangle(a,b,c,tone,base){
+     points.push(...a,...b,...c)
+     for(const k of [base,.82,1])rgb.push(tone.r*k,tone.g*k,tone.b*k)
    }
+   for(const [cx,cz,count] of [[-1.07,-.39,16],[-.58,-.87,11],[.64,-.73,20],[1.05,.32,10],[-1.18,.28,6]]){
+     const color=new T.Color([0x8b963c,0x797e39,0xa0993e,0xa95521,0x517234][Math.floor(rand()*5)])
+     for(let j=0;j<count;j++){
+       const x=cx+range(-.26,.26),z=cz+range(-.13,.13)
+       if(Math.abs(x)<.84&&Math.abs(z)<.68)continue
+       const y=surface(x,z)-.009,h=range(.033,.145),a=range(0,tau)
+       if(!j||j===4){
+         const q=group([x,y,z],frame)
+         q.rotation.set(range(-.4,.4),a,range(-.3,.3))
+         sprig(q,h*1.47,green[j%5],j?false:petals[2])
+       }
+       for(let k=0;k<5;k++){
+         const b=a+k*2.4,len=h*range(.6,1.15),w=range(.002,.006)
+         const dx=sin(b),dz=cos(b),reach=range(.18,.95)*len
+         const l=[x-w*dz,y,z+w*dx],r=[x+w*dz,y,z-w*dx]
+         const m=[x+dx*.33*reach,y+len*.65,z+dz*.33*reach]
+         const f=[m[0]+w*dz,m[1],m[2]-w*dx]
+         const tip=[x+dx*reach,y+len,z+dz*reach]
+         triangle(l,r,m,color,.28);triangle(m,r,f,color,.88);triangle(m,f,tip,color,.72)
+       }
+     }
+     for(let j=0;j<7;j++){
+       const x=cx+range(-.32,.32),z=cz+range(-.184,.184),a=range(0,tau),l=range(.021,.056)
+       const v=(u,w,h)=>{
+         const xx=x+l*(u*sin(a)+w*cos(a)),zz=z+l*(u*cos(a)-w*sin(a))
+         return [xx,surface(xx,zz)+h,zz]
+       }
+       const col=new T.Color([0xb97925,0x774421,0xb69742,0x945029][j%4])
+       const stem=v(-1,0,.008),tip=v(1,0,.014),vein=v(0,0,.007)
+       for(const side of [-1,1]){
+         const rim=v(-.11,side*.55,range(.01,.022))
+         triangle(stem,vein,rim,col,.55);triangle(vein,tip,rim,col,.68)
+       }
+     }
+   }
+   const fringe=new T.BufferGeometry()
+   fringe.setAttribute('position',new T.Float32BufferAttribute(points,3))
+   fringe.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+   fringe.computeVertexNormals()
+   mesh(fringe,mat(0xffffff,{vertexColors:true,side:T.DoubleSide,roughness:1}),O,frame)
+   seed=before
+   for(let j=0;j<14;j++)rand()
  }
  function clear(){
    look(n===1?[.34,1.571,.975]:[.18,1.17,1.45],[0,.17,0],43)
@@ -470,7 +528,7 @@ export function homesteading(r){
      const eye=new T.Path()
      eye.absarc(-.404,.001,.006,0,tau,true)
      blade.holes.push(eye)
-     plate(blade,.0028,.00035,steel)
+     bladeUV(plate(blade,.0028,.00035,honedBlade(r)).geometry)
      const grip=new T.Shape()
      grip.moveTo(.083,-.039)
      grip.lineTo(.083,.051)
@@ -496,6 +554,8 @@ export function homesteading(r){
      }
      bind(saw)
      saw.name='Branch saw'
+     // Fit the sloping rear rail of the D handle after the rigid parts are merged.
+     shaftHand(r,saw,[.203,.006,0],[-.18,1,0],.048,1,'Branch saw grip')
      root.attach(limb)
      const start=limb.position.clone(),orient=limb.quaternion.clone()
      const fallen=new T.Quaternion().setFromUnitVectors(V(Y),V([-.965,0,.262]).normalize())
@@ -1153,14 +1213,16 @@ export function homesteading(r){
    // a tensioning lever folded behind the hand.
    tube(saw,pine,[[0,.002,-.364],[0,.212,-.31],[0,.259,-.25],
      [0,.28,0],[0,.27,.253],[0,.234,.318],[0,.006,.374]],.014)
-   box(steel,[0,.003,0],[.0024,.035,.746],.0008,saw)
+   const edge=honedBlade(r)
+   bladeUV(box(edge,[0,.003,0],[.0024,.035,.746],.0008,saw).geometry,true)
    for(let i=0;i<68;i++){
      const s=i%2?1:-1
      const shape=new T.Shape()
      shape.moveTo(-.0052,0);shape.lineTo(.0017*s,-.0105);shape.lineTo(.0052,0);shape.closePath()
      const tooth=new T.ExtrudeGeometry(shape,{depth:.0018,bevelEnabled:false})
      tooth.translate(0,0,-.0009);tooth.rotateY(PI/2)
-     mesh(tooth,i%2?steel:iron,[s*.00061,-.013,-.345+i*.0103],saw).rotation.z=s*.052
+     bladeUV(tooth,true,-.345+i*.0103)
+     mesh(tooth,edge,[s*.00061,-.013,-.345+i*.0103],saw).rotation.z=s*.052
    }
    for(const s of [-1,1]){
      const end=s<0?-.364:.374

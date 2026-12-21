@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {moka} from './moka.js'
+import {shaftHand} from './toolHands.js'
 import {mokaHand} from './sleeve.js'
 import {recordedMotion} from './sound.js'
 import {alpenPot} from './alpenPot.js'
@@ -275,8 +276,11 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    box(walnut,[0,.022,.055*s],[.128,.047,.007],.002,bin)
  }
  box(wood,[0,.024,.06],[.159,.077,.014],.005,bin)
- rod(brass,[0,.029,.061],[0,.029,.082],.007,.007,bin)
- sphere(brass,[0,.029,.083],[.014,.014,.01],bin)
+ for(const k of [-1,1])rod(brass,[k*.046,.029,.061],[k*.046,.029,.121],.006,.006,bin)
+ rod(walnut,[-.053,.029,.118],[.053,.029,.118],.019,.019,bin,18)
+ const drawGrip=group([0,.029,.118],bin)
+ drawGrip.visible=false
+ shaftHand(r,drawGrip,[0,0,0],[1,0,0],.041,-1,'Mill drawer')
  const pile=groundCoffee(r)
  const dose=pile(bin,false),filled=pile(base,true)
  lathe(mill,brass,[[0,.172],[.046,.172],[.052,.181],[.082,.214],[.09,.25],[.086,.25],[.078,.216],[.046,.187],[0,.187]])
@@ -294,18 +298,26 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
  tube(crank,steel,[[0,0,0],[.04,0,0],[.074,.021,0],[.126,.021,0]],.008)
  rod(brass,[.126,.011,0],[.126,.064,0],.008,.008,crank)
  sphere(walnut,[.126,.057,0],[.024,.029,.024],crank)
+ const turning=group([.126,.053,0],crank)
+ shaftHand(r,turning,[0,0,0],[0,1,0],.046,1,'Coffee mill')
  const grind=sync('coffee',13),clack=sync('metal',4,.37)
  r.view([.029,.735,.608],[0,.138,.006],44,table)
  r.step({parent:mill,brief:'Turn to grind',hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
    move(p){
      crank.rotation.y=-TAU*p*2
+     turning.rotation.y=-crank.rotation.y
      beans.rotation.y=TAU*p
      beans.position.y=.237-.067*p
      beans.scale.setScalar(1-.69*p)
      dose.visible=p>.015
      dose.scale.y=.001+.999*p
      grind(p)
-   },done:transfer})
+   },done(){
+    r.tween(.31,p=>{
+      turning.position.x=.126+.244*smooth(p)
+      turning.position.y=.053+.093*sin(p*PI)
+    },()=>{turning.visible=false;transfer()})
+   }})
  function transfer(){
    r.view([.013,.706,.393],[0,.095,.038],43,table)
    const trickle=sync('coffee',3)
@@ -315,6 +327,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    r.cleanup(()=>bits.dispose())
    const chip=new T.Object3D()
    surface.attach(bin)
+   drawGrip.visible=true
    const start=bin.position.clone()
    r.step({parent:surface,brief:'Fill the filter',hint:'Slide the drawer over the filter',from:[-.153,.068,.112],to:[.116,.134,.093],fx:'wood',
      move(p){
@@ -345,7 +358,10 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
        trickle(tilt)
      },done(){
        sound('metal',.31)
-       r.tween(.35,u=>{bin.position.copy(V(.033,.224,.093)).lerp(start,smooth(u));bin.position.y+=.092*sin(PI*u);bin.rotation.z=-1.07*(1-u)},seal)
+       r.tween(.35,u=>{bin.position.copy(V(.033,.224,.093)).lerp(start,smooth(u));bin.position.y+=.092*sin(PI*u);bin.rotation.z=-1.07*(1-u)},()=>{
+         r.tween(.29,p=>{drawGrip.position.z=.118+.12*p;drawGrip.position.x=-.241*smooth(p)},
+          ()=>{drawGrip.visible=false;seal()})
+       })
      }})
  }
  function seal(){

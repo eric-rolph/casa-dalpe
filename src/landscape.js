@@ -166,9 +166,9 @@ export function landscape({scene,block,basketCenter}) {
  patch(turf,'alpe/turf',{uRain:rain,uFrost:snow,uSpring:green,footfall:{value:diffuse('rock_path')},moss:{value:diffuse('aerial_grass_rock')}},s=>{
   // The compressed path stays low enough to show the schist. Carry the
   // depth field to the fragment pass for self-shading beside the raised lip.
-  const banks='varying vec3 snowProfile; uniform float uFrost;\n'
-  s.vertexShader=banks+'attribute vec3 bank;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    snowProfile=bank;
+  const banks='varying vec3 snowProfile,rootLocal; uniform float uFrost;\n'
+  s.vertexShader=banks+'attribute vec3 bank,rootFrame;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    snowProfile=bank;rootLocal=rootFrame;
     transformed.y+=bank.y*uFrost;
   `)
   s.fragmentShader=banks+'uniform sampler2D footfall,moss; uniform float uRain,uSpring;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
@@ -193,21 +193,50 @@ export function landscape({scene,block,basketCenter}) {
     soil*=mix(vec3(1.),vec3(.59,.63,.67),uRain*(.49+.51*runoff));
     vec2 tread=vMapUv/.33;
     float worn=sin(dot(tread,vec2(2.57,-1.7)))*.18+sin(tread.x*1.4+2.1*tread.y)*.16;
-    float track=snowProfile.x+.073*worn+.10*(grass.g-.16);
-    float rut=(1.-smoothstep(.052,.175,abs(track-.41)))*smoothstep(.04,.31,pasture.g+grass.g*.47+.37*worn);
+    // Use low-frequency, world-locked relief for the pressed tread.
+    // Albedo flecks stay in the colour pass: differentiating a high-
+    // frequency colour field turns each texel into a sharp little wall.
+    float track=snowProfile.x+.19*worn+.038*sin(7.5*tread.x-4.3*tread.y);
+    float span=abs(track-.397);
+    float lipWidth=.198+.087*worn;
+    float drift=.63+.31*sin(.79*tread.x+1.1*tread.y)+.23*worn;
+    float rut=(1.-smoothstep(.021,lipWidth,span))*drift;
+    float edge=(1.-smoothstep(.014,.117,abs(span-lipWidth)))*drift;
     float crystals=(grit.r+.53*fibre.r-.24)*nearGround;
-    float compression=clamp(.84*foot+.31*rut,0.,1.);
+    // Keep the pressed snow continuous through canopy shadow. Old leaf
+    // litter can break up the edge but should never draw a second trail.
+    float trodden=1.-smoothstep(.31,.97,track+.16*worn);
+    float shoulder=1.-smoothstep(.04,.33,abs(track-1.02));
+    float compression=clamp(trodden*(.81+.16*foot)+.22*rut,0.,1.);
     float thaw=clamp(.4-grass.g-dust.r*.58,0.,.4);
     float frost=smoothstep(.06,.94,uFrost*(1.45+worn*foot)+
-      (pasture.g-.13)*.83-compression*(.31+thaw+.17*rut)-.15*snowProfile.z);
-    vec3 snowpack=vec3(.74,.808,.85)*(.86+pasture.g*.49+dust.r*.33+crystals*.26);
-    snowpack=mix(snowpack,snowpack*vec3(.46,.56,.68)+dust*.21,compression);
-    snowpack*=1.-.16*rut-.18*snowProfile.z;
-    soil*=mix(vec3(1.),vec3(1.21,1.13,.98),foot*.94);
+      (pasture.g-.13)*.83-compression*(.31+thaw+.11*rut)-.15*snowProfile.z);
+    vec3 snowpack=vec3(.74,.808,.85)*(.86+pasture.g*.49+dust.r*.33+crystals*.23);
+    snowpack=mix(snowpack,snowpack*vec3(.35,.405,.48)+dust*.29,compression);
+    snowpack*=1.-.18*rut+.084*edge+.089*shoulder-.18*snowProfile.z;
+    // Match the six spiral planting positions in wildPatch. Because the
+    // field lives on the terrain itself, snow cannot clip the contact.
+    float basin=0.,roots=0.,collar=0.;
+    if(rootLocal.z<.91){
+      vec2 ray=vec2(1.,0.);
+      float nearest=1.;
+      for(int i=0;i<6;++i){
+        vec2 toStem=rootLocal.xy-ray*(.126+.039*float(i));
+        nearest=min(nearest,dot(toStem,toStem));
+        ray=mat2(-.73739372,.67546318,-.67546318,-.73739372)*ray;
+      }
+      float reach=sqrt(nearest);
+      float fringe=.023*sin(17.*tread.x+12.*tread.y)+.03*worn;
+      basin=1.-smoothstep(.055,.575,length(rootLocal.xy)+fringe);
+      roots=1.-smoothstep(.003,.092,reach+.23*fringe);
+      collar=1.-smoothstep(.01,.067,abs(reach-.117+.78*fringe));
+    }
+    snowpack*=1.-.12*basin-.43*roots+.105*collar;
+    soil*=mix(vec3(1.),vec3(1.21,1.13,.98),foot*.94)*(1.-.33*basin)*(1.-.47*roots);
     diffuseColor.rgb=mix(soil,snowpack,frost)*vColor.b;
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    float alpeRelief=mix(dot(soil,vec3(.3,.5,.2))*.013,
-      snowProfile.y+crystals*.0035-.016*rut+.009*worn+.008*grass.g,frost);
+    float ridge=-.014*roots+.004*collar-.012*rut+.004*edge+.011*worn+.019*shoulder;
+    float alpeRelief=mix(dot(soil,vec3(.3,.5,.2))*.013,snowProfile.y+ridge,frost);
     vec3 gx=dFdx(vViewPosition),gy=dFdy(vViewPosition);
     vec3 sx=cross(gy,normal),sy=cross(normal,gx);
     float det=dot(gx,sx);
@@ -368,11 +397,20 @@ export function landscape({scene,block,basketCenter}) {
   if(slot===4){
    const cluster=sin(117*x+131*z+azimuth*27)
    h*=.93+.225*cluster
-   tilt+=.17*sin(51*x-79*z)
+   // The two sprays bend with the same swathe, but break at different
+   // angles. Keep the seed stream and the original crown clearance.
+   const swathe=sin(2.17*x+.83*z+sin(2.76*z-.79*x))
+   azimuth+=.42*cluster+.26*swathe
+   tilt+=.13*sin(51*x-79*z)+.32*swathe*sin(azimuth+.81)
    w*=.93-.135*cluster
-   roll+=.26*sin(37*z-x*23+azimuth)
+   roll+=.21*sin(37*z-x*23+azimuth)
   }
   if(y<2.62&&structure(x,z)<.09+Math.hypot(.54*w,h)&&h<3.9)return
+  // Mix narrow seed stems and shorter, broader fans on the same atlas.
+  const fine=slot===4?smooth(-.62,.63,sin(5*x-2*z)+.77*cos(3*azimuth+z)):0
+  w*=1-.43*fine
+  if(slot===4)h*=.82+.18*fine
+  const bend=slot===4?h*(.19+.18*fine)*sin(3.3*x+1.2*z+azimuth):0
   const span=(x>=-32&&x<32&&z>=-32&&z<48)?16:42
   const key=span*1e4+Math.floor(x/span)*512+Math.floor(z/span)
   batch=clumps.get(key)
@@ -380,7 +418,7 @@ export function landscape({scene,block,basketCenter}) {
   const g=batch.attrs,n=g.position.length/3
   const a=cos(azimuth),b=sin(azimuth),t=cos(tilt),p=sin(tilt),s=sin(roll),c=cos(roll)
   const wx=(c*a+s*b*t)*w*.5, wy=-s*p*w*.5, wz=(-c*b+s*a*t)*w*.5
-  const dx=p*b*h,dy=t*h,dz=p*a*h
+  const dx=p*b*h+a*bend,dy=t*h-abs(bend)*.32,dz=p*a*h-b*bend
   if(inHouse(x,y,z)||inHouse(x+dx,y+dy,z+dz)||
      inHouse(x+dx*.5,y+dy*.5,z+dz*.5,.12)||[-1,1].some(s=>
       inHouse(x+s*wx,y+s*wy,z+s*wz)||inHouse(x+dx+s*wx,y+dy+s*wy,z+dz+s*wz)))return
@@ -389,7 +427,8 @@ export function landscape({scene,block,basketCenter}) {
   const floor=slot<4?.75:.94
   g.position.push(x-wx,y-wy,z-wz,x+wx,y+wy,z+wz,x+wx+dx,y+wy+dy,z+wz+dz,x-wx+dx,y-wy+dy,z-wz+dz)
   const foot=slot<2?.014:.010
-  g.uv.push(u+.003,v+foot,u+.247,v+foot,u+.247,v+.494,u+.003,v+.494)
+  const left=slot===4&&bend<0?.247:.003,right=.25-left
+  g.uv.push(u+left,v+foot,u+right,v+foot,u+right,v+.494,u+left,v+.494)
   g.flex.push(0,0,gust,gust)
   for(let k=0;k<4;k++){
    const j=k>1?1:floor
@@ -420,7 +459,8 @@ export function landscape({scene,block,basketCenter}) {
    const nx=-s*a+c*b*t,ny=-c*p,nz=s*b+c*a*t
    for(let j=0;j<3;j++){
     const f=j*.5,r=bow*(j===1?1.36:.43)
-    g.position.push(x+f*dx+nx*r,y+f*dy+ny*r,z+f*dz+nz*r)
+    const curl=j===1?bend*.32:0
+    g.position.push(x+f*dx+nx*r-a*curl,y+f*dy+ny*r+abs(curl)*.52,z+f*dz+nz*r+b*curl)
     g.uv.push(u+.125,v+foot+(.494-foot)*f)
     g.flex.push(gust*f)
     g.normal.push(p*b*side,1,p*a*side)
@@ -852,8 +892,10 @@ export function landscape({scene,block,basketCenter}) {
   const roll=()=>((gritSeed=Math.imul(gritSeed,1664525)+1013904223>>>0)/4294967296)
   const slope=smooth(.08,.91,mottling(x*1.21,z*1.78))
   const proud=.012+.57*h-.007*slope
+  // Retain every paving centre, vary the exposed part of each split face.
+  const drift=roll()*TAU,cut=roll()**2,shoulder=.76+.24*roll(),toe=.81+.19*roll()
   const contour=[]
-  function point(u,v,y,light){
+  function point(u,v,y,light,moss=0){
    const X=x+u*c+v*s,Z=z+v*c-u*s
    if(bench<2.05){
     const A=(X+4.39)*.943+(Z-8.09)*.333,B=(Z-8.09)*.943-(X+4.39)*.333
@@ -861,14 +903,15 @@ export function landscape({scene,block,basketCenter}) {
    }
    flags.position.push(X,pastureAt(X,Z)+y+u*tilt,Z)
    flags.uv.push(U+u*1.06,V+v*1.06+y*.72)
-   flags.color.push(tint.r*light,tint.g*light,tint.b*light)
+   flags.color.push(tint.r*light*(1-.52*moss),tint.g*light*(1+.16*moss),tint.b*light*(1-.67*moss))
   }
   point(0,0,proud+.004,1.09)
   const square=t=>Math.sign(t)*abs(t)**.66
   const outline=[]
   for(let j=0;j<count;j++){
    const angle=(j+phase+rng(-.22,.22))*TAU/count,r=rng(.83,1.04)
-   const u=w*square(cos(angle))*r,v=d*square(sin(angle))*r
+   const bite=1-.28*cut*Math.pow(max(0,cos(angle-drift)),4)
+   const u=w*square(cos(angle))*r*shoulder*bite,v=d*square(sin(angle))*r*toe*bite
    outline.push([u,v,proud*rng(.8,1.06),rng(.81,.96),rng(.78,1.02)])
   }
   // A thin, recessed fracture follows the shoulder of the stone. Split
@@ -885,12 +928,16 @@ export function landscape({scene,block,basketCenter}) {
   }
   for(let j=0;j<corners.length;j++){
    const [u,v,height,bevel,light]=corners[j]
-   const rim=height-.004*sin(12*(x+u)+3*(z+v))
-   point(u*.60,v*.60,.54*proud+.46*rim,.97+.12*light)
-   point(u*bevel,v*bevel,rim,light)
-   point(u*.982,v*.982,rim*.65,.76*light)
-   point(u,v,min(rim*.45,.010),.44)
-   point(u*.98,v*.98,-.032,.18)
+   // Let dirt swallow one shoulder on the lower flags. Olive lichen
+   // follows that damp lip, leaving the worn crown clear.
+   const bury=smooth(-.07,.92,cos(Math.atan2(v,u)-drift))*(.22+.78*cut)
+   const moss=bury*smooth(-.46,.47,mottling(4*(x+u),4*(z+v)))
+   const rim=height-.004*sin(12*(x+u)+3*(z+v))-.061*bury
+   point(u*.60,v*.60,.54*proud+.46*rim,.97+.12*light,moss*.51)
+   point(u*bevel,v*bevel,rim,light,moss)
+   point(u*.982,v*.982,min(rim-.001,rim*.65),.80*light,moss)
+   point(u,v,min(rim-.002,rim*.45,.010),.57,moss)
+   point(u*.98,v*.98,min(-.043,rim-.008),.18)
    contour.push([x+u*c+v*s,z+v*c-u*s])
    const k=first+1+j*5,n=first+1+(j+1)%corners.length*5
    flagI.push(first,n,k)
@@ -899,20 +946,21 @@ export function landscape({scene,block,basketCenter}) {
   outlines[runs.length-1].push(contour)
   // Short fans of broken slate collect against one or two sides. Their
   // shoulders emerge from the actual pasture triangles, with buried roots.
-  const fans=w>.25?2:1
+  const fans=w>.25?3:2
   for(let f=0;f<fans;f++){
    const corner=Math.floor(roll()*corners.length)
-   const count=3+Math.floor(roll()*5)
+   const count=4+Math.floor(roll()*7)
    for(let k=0;k<count;k++){
     const j=(corner+Math.floor(roll()*3))%corners.length
     const [a,b]=corners[j],[e,g]=corners[(j+1)%corners.length]
     const t=roll(),u=a+(e-a)*t,v=b+(g-b)*t
-    const r=.012+.027*roll()**2,scale=1+(r+.008+.115*roll()**2)/Math.hypot(u,v)
+    // Nest a few chips into the bevel, keeping the rest scattered.
+    const r=.013+.046*roll()**2,scale=1+(k<3?r*.42+.038*roll()**2:r+.156*roll()**2)/Math.hypot(u,v)
     const X=x+(u*c+v*s)*scale,Z=z+(v*c-u*s)*scale
     if(structure(X,Z)<.18||bench<1.8)continue
     const y=pastureAt(X,Z),angle=roll()*TAU
     const radius=r*(.53+.39*roll()),rise=r*(.32+.31*roll())
-    const light=.43+.57*roll(),base=flags.position.length/3
+    const light=.41+.68*roll(),base=flags.position.length/3
     function chip(px,pz,dy,m){
      flags.position.push(X+px,y+dy,Z+pz)
      flags.uv.push(U+u+px*2,V+v+pz*2)
@@ -927,8 +975,8 @@ export function landscape({scene,block,basketCenter}) {
      const j=base+1+m*2,n=base+1+((m+1)%5)*2
      flagI.push(base,n,j,j,n,n+1,j,n+1,j+1)
     }
-    if(k===0&&path(X,Z)>.34){
-     const h=.059+.059*roll()
+    if(k<2&&path(X,Z)>.35&&roll()<.71){
+     const h=.068+.091*roll()
      for(let b=0;b<2;b++)card(4,X,y-.019,Z,h*1.42,h,angle+1.57*b,.27,0,col(0xa59957),col(0x799644),.003)
     }
    }
@@ -990,7 +1038,7 @@ export function landscape({scene,block,basketCenter}) {
 
  function terrain(a,b) {
   const x0=a*16,z0=b*16,steps=density(a,b)
-  const g={position:[],color:[],uv:[],bank:[]},indices=[],stride=steps+1
+  const g={position:[],color:[],uv:[],bank:[],rootFrame:[]},indices=[],stride=steps+1
   for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){
    const x=x0+16*i/steps,z=z0+16*j/steps
    const y=nodeY(a,b,i,j,steps,x,z,x0,z0)
@@ -1004,7 +1052,17 @@ export function landscape({scene,block,basketCenter}) {
    // Taper before the outer tessellation seam and protect door sills,
    // pitched canvas, and the low-growing plants at each gathering site.
    const envelope=smooth(0,1,min(x+32,16-x,z+16,32-z))
-   const clearance=smooth(.02,.74,mask)*smooth(.25,.83,opening(x,z))
+   let nearest=4,u=0,v=0
+   for(let k=0;k<gatheringSites.length;k++){
+    const at=gatheringSites[k],dx=x-at[0],dz=z-at[1],q=dx*dx+dz*dz
+    if(q>=nearest)continue
+    nearest=q
+    const c=cos(.932*k),s=sin(.932*k)
+    u=dx*c+dz*s;v=dz*c-dx*s
+   }
+   const radius=sqrt(nearest)
+   g.rootFrame.push(u,v,radius)
+   const clearance=smooth(.02,.74,mask)*smooth(.25,.83,radius)
    const lip=1-smooth(.06,.64,abs(p-1.01-.17*mottling(x,z)))
    const swell=.7+.21*sin(3*x+z*1.8)+.19*mottling(x*2,z*1.37)
    const height=envelope*clearance*(.037*smooth(.42,1.38,p)+.082*lip)*swell

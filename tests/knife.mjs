@@ -4,6 +4,22 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import {house} from '../src/houses.js'
 import {stage} from './stage.mjs'
+import {troughPads} from '../src/toolHands.js'
+
+// Test the actual curved pad mesh against all seven outer stave faces.
+// 87 mm to their axes, 37 mm deep, 46 mm wide.
+for(const pad of troughPads()){
+ const p=pad.attributes.position
+ let gap=Infinity
+ for(let i=0;i<p.count;i++)for(let k=-3;k<=3;k++){
+   const y=p.getY(i),z=p.getZ(i),a=k*.443
+   const cross=Math.abs(y*Math.sin(a)+z*Math.cos(a))
+   const d=z*Math.sin(a)-y*Math.cos(a)
+   if(cross<.023&&d>0)gap=Math.min(gap,d-.1055)
+ }
+ assert.ok(gap>=-.0002&&gap<.004,'finger to stave '+gap)
+ pad.dispose()
+}
 T.TextureLoader.prototype.load=()=>new T.Texture()
 const results=[]
 for(const id of ['A','B']){
@@ -29,7 +45,9 @@ for(const id of ['A','B']){
   assert.equal(openEdges,0)
   // Ray from inside the channel along the inward normal reversed.
   // Compare each of seven edge tangencies with a real hit on a stave.
-  for(const m of trough.children)m.material.side=T.DoubleSide
+  const staves=trough.children.filter(m=>m.isMesh)
+  assert.equal(staves.length,2,'both timber halves are present alongside the hand rig')
+  for(const m of staves)m.material.side=T.DoubleSide
   site.updateMatrixWorld(true)
   let worst=0
   const ray=new T.Raycaster()
@@ -41,7 +59,7 @@ for(const id of ['A','B']){
     const edge=front.reduce((u,v)=>Math.abs(u.z-.0685*dir.z)<Math.abs(v.z-.0685*dir.z)?u:v)
     const t=center.clone().add(edge)
     ray.set(t.clone().addScaledVector(dir,-.018),dir)
-    const hit=ray.intersectObjects(trough.children,false)[0]
+    const hit=ray.intersectObjects(staves,false)[0]
     assert.ok(hit)
     worst=Math.max(worst,Math.abs(.018-hit.distance))
    }

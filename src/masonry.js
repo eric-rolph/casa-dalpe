@@ -199,14 +199,14 @@ function jointGeometry(at,reach,dir,job,finished=false){
   for(let j=0;j<=rows;j++){
    const k=i*(rows+1)+j,t=2*j/rows-1,d=Math.abs(t)
    const chip=noise(i,t>0?5:9)-.5
-   const spread=.016+bulk*.58+.004*seat+.0019*Math.sin(43*x+t*1.8)+.003*chip
+   const spread=.022+bulk*.71+.005*seat+.0021*Math.sin(43*x+t*1.8)+.004*chip
    const h=t*spread*(.08+.92*end)
    const speck=noise(i,j)-.5
    const run=Math.sin(32*t+1.5*Math.sin(x*37))+.6*Math.cos(t*13+x*18)
-   const rim=d**5,graze=(.00087*run+.00115*speck)*(1-.52*rim)
-   const z=surface+.009+bulk*.29-.030*rim-.022*(1-end)-.009*seat*(1-d*d)
+   const rim=d**6,graze=(.00087*run+.00115*speck)*(1-.52*rim)
+   const z=surface+.007+bulk*.41-.032*rim-.022*(1-end)-.009*seat*(1-d*d)
    if(!finished)wet.push(x,center+h,z+.003*(1-d*d)+graze)
-   dry.push(x,center+h*.94,z-.008*(1-rim)+.42*graze+(job===3?-.24*h:0))
+   dry.push(x,center+h*1.048,z-.0095*(1-rim)+.23*graze+(job===3?-.24*h:0))
    uv.push(x*6.4,(center+h)*6.4)
    const shade=(.96+.15*speck+.054*run+bulk*15)*(1-.52*rim)*(1-.31*(1-end))
    tints.push(shade,shade*.985,shade*.95)

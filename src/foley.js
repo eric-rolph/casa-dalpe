@@ -138,7 +138,7 @@ export function foley(ac,bus){
    case 'hammer':case 'pin':return play('hammer',.245,.97,.57)
    case 'chisel':case 'chiselHit':return play('hammer',.215,1.18,.24,0,.078,.31)
    case 'saw':return play('sawStroke',.156,1,.29)
-   case 'tooth':return play('timber',.106,1.17,.127,0,.065,.26)
+   case 'tooth':return play('clink',.056,1.23,.078,0,.061,.16)
    case 'pluck':return play('leaves',.09,1.23,.098,-1,.062,.2)
    case 'chop':return play('chop',.221,1,.31)
    case 'floor':{
@@ -184,7 +184,8 @@ export function foley(ac,bus){
     return result
    }
    case 'kitchenTaste':return c?.form==='tea'?play('sip',.122,1.13,.83):play('clink',.121,.94,.24,0,.21,.43)
-   case 'water':case 'sprinkle':return play('pour',.235,.99,.59,-1,.292,.18)
+   case 'sprinkle':return play('pour',.156,1.29,.31,-1,.192,.15,3020)
+   case 'water':return play('pour',.235,.99,.59,-1,.292,.18)
    case 'coffee':return play('gravel',.161,1.25,.151,-1,.081,.18,5300)
    case 'stir':return play(task==='tripod'?'soupStir':'stir',.182,1,.32,-1,.168,.2)
    case 'simmer':return play(task==='melt'||task==='conserve'?'boil':'simmer',.221,.96,.91,-1,.61,.15)

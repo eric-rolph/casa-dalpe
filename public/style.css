@@ -114,8 +114,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 /* Live work at the homestead */
 #worksite{position:fixed;inset:0;z-index:18;touch-action:none;cursor:grab;isolation:isolate;overflow:hidden}
 #worksite.held{cursor:grabbing}
-#worksite .vignette{position:absolute;inset:0;background:linear-gradient(166deg,rgba(9,15,12,.69),transparent 30%),linear-gradient(0deg,rgba(16,20,13,.34),transparent 20%);pointer-events:none;animation:arrive .28s ease-out}
-@keyframes arrive{from{background-color:rgba(13,18,14,.74)}to{background-color:transparent}}
+#worksite .vignette{position:absolute;inset:0;background:linear-gradient(166deg,rgba(9,15,12,.69),transparent 30%),linear-gradient(0deg,rgba(16,20,13,.34),transparent 20%);pointer-events:none}
 #worksite header{position:absolute;top:clamp(15px,4.3vh,54px);left:clamp(20px,3vw,60px);pointer-events:none;text-shadow:0 2px 12px #12120ec9;max-width:76vw}
 #worksite header small{display:block;letter-spacing:.17em;color:var(--gold);font-weight:800;text-transform:uppercase;font-size:clamp(10px,1.48vh,14px)}
 #worksite h2{font:500 clamp(27px,4.6vh,52px)/1.1 var(--serif);margin:6px 0 0;letter-spacing:-.024em}

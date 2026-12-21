@@ -4,7 +4,9 @@ with sync_playwright() as p:
  v=Visitor(p,Path('rounds')/sys.argv[1]/'judge_packet'/'batten',sys.argv[2])
  try:
   v.start()
-  v.go('bench',mode='bench');v.click('job:Aroof');v.operate('starter')
+  v.go('bench',mode='bench');v.click('job:Aroof');v.operate('starter',True)
+  early=[w for k,w in v.report if k=='starter']
+  assert 'slate' in early[0]['hint'].lower() and any(any(c.get('label')=='Lower the whole row evenly' for c in (w.get('choices') or [])) for w in early[:6]), early[:6]
   v.click('again');v.wait(875)
   batten=v.tele()['work']
   assert batten['mode']=='place' and len(batten['choices'])==3,batten
@@ -29,6 +31,9 @@ with sync_playwright() as p:
   v.operate('by-hand');v.key('Escape')
   toggle()
   v.go('bench',mode='bench');v.click('job:Aroof');v.operate('third',True)
+  for name in ('starter','third'):
+   turns=[w for k,w in v.report if k==name and 'parallel to the eaves' in w['hint']]
+   assert len(turns)<=1,(name,turns)
   assert v.tele()['repairs']['Aroof']==3
   assert w['total']==batten['total']
   print('PASS',full,w['total'],count,v.errors)

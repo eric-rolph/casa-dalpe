@@ -34,7 +34,9 @@ for(const id of ['A','B']){
   const first=stage(scene,update,id,level,false,'gutter'),site=first.parent
   const pin=site.children.find(o=>o.userData.borrowed)
   const trough=site.children.find(o=>o.children.some(c=>c.userData.borrowed))
-  const wood=envelope(trough.children)
+  const staves=trough.children.filter(m=>m.isMesh)
+  assert.equal(staves.length,2,'both timber halves are present alongside the hand rig')
+  const wood=envelope(staves)
   assert.ok(lastStop<wood.min.x,'previous stops outside lift path')
   first.move(1);first.done()
   const lift=first.current()

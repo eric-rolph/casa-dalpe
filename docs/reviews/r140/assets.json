@@ -1,0 +1,28 @@
+{
+  "round_id": "r140",
+  "critic": "assets",
+  "reviewer": "r140_assets",
+  "candidate_sha256": "31cb66960d36ea711d6c16e970f03311027e13c30d21d47c8c65893b4b3ef07e",
+  "score": 6.5,
+  "evidence": [
+    "First-person tool changes and hand placement are the weakest section. At 8.20 s in hands/hands.webm both hands grip the drawknife. At 8.24 s the blade has vanished and the left hand has jumped to the near end of the trough in the same camera view. At 11.04–11.16 s the iron stop slides into place without either hand.",
+    "campaign/Awall8-5.jpg shows the right sleeve spanning the frame diagonally, hiding the business end of the tool under the start marker. Most of the grip is beyond the left edge beside the roof timber. The same occlusion obscures the working edge in campaign/Awall4-4.jpg. In hands/Abeam-3.jpg only a sliver of finger shows around the brace.",
+    "hands/wrist-track.json reports a maximum active gap of 2.9964e-7 across 2,578 active entries. In hands/hands.webm at 9.80–10.40 s the palms support the trough then withdraw after it seats. The wrist data alone cannot establish finger contact or continuity between tools.",
+    "espresso/quick/quick.webm at 11.56–11.72 s shows the moka top lifting without a hand, followed by a cut to the assembled brewer. At 15.80–16.40 s the grip, tilted pot, stream and rising coffee clearly communicate the pour. The straight, similarly rounded fingertips in espresso/quick/brew-6.jpg make the grasp look stiff.",
+    "Against reference.png, terrain/overlook.jpg preserves the relationship between the exposed roof, work platforms, tent and stacked materials. Rope lashings in terrain/stone.jpg, the woven basket in founding/clear-3-clay.jpg and checked coverlet in campaign/Ahome1-done.jpg reward close inspection. The repeated clipped corners and uniform thickness of the roof slates in hands/Bgutter-pour-52.jpg stand out beside this finer work."
+  ],
+  "fixes": [
+    "Animate tool exchanges through contact and release. Lower the drawknife out of view, open the fingers, then reach under the trough. Give the iron stop a pinching hand and the moka top a visible grip and short seating twist.",
+    "Repose the wall finish stroke from below or swap working hands near the left edge. Keep the wrist clear of the roof timber, show the leading blade against the mortar, and stagger individual finger curls around narrow handles.",
+    "Vary the exposed slate edges with small chips, uneven bevel depths and a few thinner split profiles. Preserve the overlap and working clearance above the gutter."
+  ],
+  "verify": [
+    "Step through the drawknife handoff, iron stop insertion and moka assembly at 25 fps. Check adjacent frames for uninterrupted hand travel, supported parts and a visible release before a tool leaves the shot.",
+    "Capture the start, midpoint and end of the window and gable finishing strokes with markers hidden. The blade, contact point and handle should remain visible without the arm passing through timber. Check the same views with markers on.",
+    "Compare a low eaves view with the overhead pour view. Check that adjacent slate silhouettes differ, courses overlap and no edge cuts through the trough."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Founding and campaign actions were assessed from stills. Continuous movement in those sequences and contact on the occluded side of each grip remain unverified."
+  ]
+}

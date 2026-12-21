@@ -5,7 +5,7 @@ import {climate} from './life.js'
 import {texture} from './houses.js'
 import {moka} from './moka.js'
 import {espressoCup} from './kitchen.js'
-import {gatheringSites,pastureAt} from './landscape.js'
+import {gatheringSites} from './landscape.js'
 import {wildPatch} from './woodland.js'
 import {cookware} from './patina.js'
 import * as T from 'three'
@@ -1157,41 +1157,12 @@ export function camp({scene,block,ground,trail,spot,props}){
  spot('solar',8.63,.972,4.346,'Solar array','Tilt towards the sun')
  const herbs=standard(0x6b882b)
  const patches=[]
- const rootMap=painted(64,q=>{
-   const fade=q.createRadialGradient(32,32,0,32,32,28)
-   fade.addColorStop(0,'#150e05b3');fade.addColorStop(.43,'#21180462');fade.addColorStop(1,'#25170500')
-   q.fillStyle=fade;q.fillRect(0,0,64,64)
- })
- rootMap.wrapS=rootMap.wrapT=T.ClampToEdgeWrapping
- const litterShade=new T.MeshBasicMaterial({map:rootMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
- const contacts=[]
- function rootShade(x,z,r){
-   // Match the pasture's vertices and diagonal, even on a steep bank.
-   // Place each small contact within the texture instead of offsetting the grid.
-   const cell=16/72,i=Math.floor((x-r)/cell),k=Math.floor((z-r)/cell)
-   const nx=Math.ceil((x+r)/cell)-i,nz=Math.ceil((z+r)/cell)-k
-   const geo=new T.PlaneGeometry(1,1,nx,nz)
-   const {position:p,uv}=geo.attributes
-   for(let j=0;j<p.count;j++){
-     const u=(i+j%(nx+1))*cell,w=(k+Math.floor(j/(nx+1)))*cell
-     p.setXYZ(j,u,pastureAt(u,w)+.0025,w)
-     uv.setXY(j,.5+(u-x)/(2*r),.5+(w-z)/(2*r))
-   }
-   geo.computeVertexNormals()
-   contacts.push(geo)
- }
+ // Gathering contacts are shaded directly in the pasture, including snow.
  for(let i=0;i<14;i++){
   const [a,b]=gatheringSites[i],h=ground(a,b)
   spot('pick'+i,a,h+.356,b,'','Gather')
-  rootShade(a,b,.56)
-  for(let j=0;j<6;j++){
-    const angle=j*2.4+i*.932,d=.126+j*.039
-    rootShade(a+Math.cos(angle)*d,b+Math.sin(angle)*d,.115)
-  }
   patches.push(wildPatch(scene,i,a,b))
  }
- mesh(mergeGeometries(contacts),litterShade)
- contacts.forEach(g=>g.dispose())
  batch()
  cyl(enamel,4.477,.949,5.954,.16,.118,.088,24);cyl(brass,4.477,1.008,5.954,.146,.006,.146,24)
  for(let i=0;i<9;i++)mesh(new T.DodecahedronGeometry(.023),i%3===0?herbs:paper,4.477+(rand()-.5)*.18,1.018,5.954+(rand()-.5)*.18)

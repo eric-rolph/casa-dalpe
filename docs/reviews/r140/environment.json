@@ -1,0 +1,30 @@
+{
+  "round_id": "r140",
+  "critic": "environment",
+  "reviewer": "r140_env",
+  "candidate_sha256": "31cb66960d36ea711d6c16e970f03311027e13c30d21d47c8c65893b4b3ef07e",
+  "score": 6.6,
+  "evidence": [
+    "reference.png and terrain/overlook.jpg share a strong focal triangle of exposed rafters, second stone cabin and canvas tent. The peach sky, cool peaks and mist give the camp depth. The bright bird and red berries pull attention toward the bottom left, and the larches beside the tent form a more uniform orange row than the reference.",
+    "founding/arrival.jpg and founding/heat-1.jpg expose the opposite slope. Individual gold and dark trees read as isolated triangular marks in the fog, especially above the right fence in heat-1. The reference groups the forest around rock shelves and gullies.",
+    "terrain/trail.jpg uses dappled light and a dipping path to draw the eye into the beeches. At gathering distance in beech/first.jpg and beech/hip.jpg, the serrated leaves, veins and red hips have character, but the surrounding leaf litter forms hard angular cutouts against blurry soil.",
+    "thresholds-winter/i-faggi.jpg and thresholds-winter/A-approach.jpg are the weakest views. Nearly uninterrupted blue snow exposes faceted white rocks, six widely separated berry stems and a few crisp leaf shapes. The snow barely changes around those edges, undermining the sense of depth.",
+    "campaign/Awall5-done.jpg and campaign/Aroof-mid.jpg show mineral variation, lichen and deep slate overlaps. Long runs of straight masonry joints and repeated clipped corners give the old walls and tiles a machined finish, especially beside the clean new timber in terrain/stone.jpg.",
+    "thresholds-winter/B-approach.jpg and thresholds-winter/B-door.jpg make shelter inviting through the shift from cool moonlight to separate pools of stove and desk light. The tool rack in B-door and red-trimmed curtains in thresholds-winter/A-door.jpg distinguish the two interiors.",
+    "thresholds-winter.webm at about 14.7 to 15.1 seconds shows the automatic walk to the lingonberries passing through low branches. A dark fork crosses the reticle and briefly fills the view. The path is visible again immediately afterward."
+  ],
+  "fixes": [
+    "Start at the berry patch. Blend fine soil, grit and moss into the tread edge, curl and partially bury the larger fallen leaves, then build shallow snow lips, depressions and contact shade around stems, roots and rocks in winter.",
+    "Move the low fork beside the lingonberry route clear of eye level. Break the even row behind the tent with varied crown widths and grouped trees, and connect the distant forest with exposed rock bands that follow the slope.",
+    "Split a few long courses into uneven local fieldstones, tuck small packing stones into wide joints, chip selected slate edges and collect weathering at sills and the foot of each wall. Keep the freshly repaired portions cleaner."
+  ],
+  "verify": [
+    "Recapture beech/first.jpg, beech/hip.jpg and thresholds-winter/i-faggi.jpg at desktop and narrow widths. Check that leaf edges sit in the ground, snow wraps the stones and the berries stay easy to find.",
+    "Replay the walk shown in thresholds-winter.webm from 13 to 17 seconds and check that branches clear the camera. Compare terrain/overlook.jpg and founding/heat-1.jpg for varied crowns and continuity of the forest through the fog.",
+    "Compare campaign/Awall5-done.jpg, campaign/Aroof-mid.jpg and terrain/stone.jpg at native size. Look for irregular old stonework while preserving legible fresh pointing, rafters and slate overlaps."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The captures reviewed show autumn golden hour and winter moonrise. Spring, summer and daylight winter conditions remain unverified."
+  ]
+}

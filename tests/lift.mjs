@@ -13,6 +13,22 @@ const close=(a,b,label)=>assert.ok(Math.abs(a-b)<1e-6,`${label}: ${a} != ${b}`)
 const xGap=(a,b)=>Math.max(a.min.x-b.max.x,b.min.x-a.max.x)
 const zFace=(b,s)=>s>0?b.max.z:-b.min.z
 
+// Bound the two gable walls by the innermost vertex of every stone triangle
+// overlapping the crank's vertical travel and its full 410 mm swing radius.
+function crankWalls(scene,id,z){
+ const a=scene.getObjectByName(id+'/schist').geometry.attributes.position
+ const box=new T.Box3()
+ let west=-Infinity,east=Infinity
+ for(let i=0;i<a.count;i+=3){
+  box.setFromArray(a.array.subarray(i*3,i*3+9))
+  if(box.max.y<2.78||box.min.y>2.97||box.max.z<z-.41||box.min.z>z+.41)continue
+  if(box.max.x<-3)west=Math.max(west,box.max.x)
+  if(box.min.x>3)east=Math.min(east,box.min.x)
+ }
+ assert.ok(Number.isFinite(east-west),'missing gable masonry')
+ return {west,east}
+}
+
 // Static larch and iron are separate non-indexed batches. Find the first
 // guide by its bottom corner, then walk all 16 pairs of wood/iron ranges.
 function fixtures(scene,id){
@@ -148,16 +164,21 @@ for(const id of ['A','B']){
    const head=post.children[0].children.find(c=>Math.abs((c.geometry?.parameters.width??0)-.242)<1e-5)
    const rest=bounds(base).min.y
    close(rest,.107,'floor support')
-   let gap=0
+   const lever=post.children[0].children.find(c=>c.isGroup&&Math.abs(c.position.y+.381)<1e-6)
+   const {west,east}=crankWalls(scene,id,post.position.z)
+   let gap=0,wallGap=Infinity
    for(let i=0;i<=100;i++){
     lift.move(i/100);post.updateWorldMatrix(true,true)
+    const bar=bounds(lever)
+    wallGap=Math.min(wallGap,bar.min.x-west,east-bar.max.x)
     const clearance=beam.min.y+tie.position.y-bounds(head).max.y
     close(bounds(base).min.y,rest,'prop foot drift')
     close(clearance,Math.max(.068-.113*i/100,0),'screw head clearance')
     if(i>60)gap=Math.max(gap,Math.abs(clearance))
    }
    close(tie.position.y,0,'tie after jack stroke')
-   jack={strokeSamples:101,baseAbovePlank:mm(rest-.107),maxLoadedGap:mm(gap)}
+   assert.ok(wallGap>.005,`${id} track ${level+1} jack wall margin ${mm(wallGap)} mm`)
+   jack={strokeSamples:101,baseAbovePlank:mm(rest-.107),maxLoadedGap:mm(gap),minBarToGables:mm(wallGap)}
   }
   tracks.push({jack,track:level+1,x:mm(x),timber:size.toArray().map(mm),minimumGaps:min,
    ...(rig&&{maxAbsSlingContactError:Number((separation*1000).toPrecision(5))})})

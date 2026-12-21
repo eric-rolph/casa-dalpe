@@ -267,6 +267,8 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 
 ## Testing
 
+See the [materials and motion review](docs/craft-review.md) for the workbench walkthrough, panel scores and outstanding defects. The handwork replay checks the two lifting grips, sleeve attachment and the transfer from the screw prop to the chisel. Add `--film` to capture the replay with sound using FFmpeg. The spillway replay follows both spout choices through a reload.
+
 After following the setup below, run a single scene with one of these commands. The terrace test takes a tray number from 0 to 3 or one of `mixed`, `early`, `phone`, `winter`, `barrel` and `rain`. The field scenarios include `bread`, `mark`, `share`, `preserve`, `salvage`, `reuse`, `model`, `phone`, `tarpA`, `tarpB`, `rain`, `melt` and `gardenwater`. The hands scenarios include `glass`, `stone`, `fruit`, `wild`, `roots` and `exit`.
 
 ```sh
@@ -317,6 +319,8 @@ python tests/photo.py local http://127.0.0.1:51632/
 python tests/masonry.py local http://127.0.0.1:51632/
 python tests/consequences.py local
 python tests/batten.py local http://127.0.0.1:51632/
+python tests/handwork.py local "http://127.0.0.1:51632/?review"
+python tests/spillway.py local "http://127.0.0.1:51632/?review"
 python tests/tour.py local
 python tests/screens.py local
 python tests/guides.py local

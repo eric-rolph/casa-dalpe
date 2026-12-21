@@ -48,6 +48,7 @@ def check_route(v, index, route):
         t = v.tele()
         assert t['storage'] and t['repairs']['Bgutter'] == 1, (stage, t['repairs'])
         assert t.get('runoff') == route, (stage, route, t.get('runoff'))
+        assert t['outlet'] == route.title() + ' spout', (stage, route, t['outlet'])
         assert not v.errors and not t['errors'], (v.errors, t['errors'])
     print('PASS', route, 'after flow test and reload', flush=True)
 
