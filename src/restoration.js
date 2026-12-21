@@ -1,6 +1,6 @@
 // Work in the cabin's coordinates. Each moving assembly is a slice of the same
 // non-indexed, vertex-coloured batch that will take its place when we commit.
-import {schistChock} from './masonry.js'
+import {prepareJoint,schistChock} from './masonry.js'
 import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
 import {weave} from './houses.js'
@@ -158,13 +158,37 @@ function roof(w){
   else last.push(stone)
  }
  if(!groups.length)groups.push([])
+ const larch=r.wood(0xa96b39),hide=r.mat(0x67412c),peg=r.metal(0x735033)
  for(const [course,row] of groups.entries()){
  const patch=row.length?row:[all.at(-1)]
  const aim=patch.reduce((a,s)=>a.add(s.c),V()).divideScalar(patch.length).addScaledVector(up,.214)
  const eye=aim.clone().addScaledVector(out,1.63).addScaledVector(up,-.95)
  eye.x+=id==='A'?.22:-.22
+ const origin=aim.clone().addScaledVector(up,.28).addScaledVector(out,.112)
+ const rest=row.length&&(!r.state.rack||row.length===1)?r.group(origin,site):null
+ if(rest){
+  rest.name='Slate staging trestle'
+  rest.rotation.x=slope
+  rest.visible=false
+  // The feet straddle a real cross batten, including the short final
+  // interval at the ridge. Local +Z runs down the pitch.
+  const ridge=V(0,5.52,0),rise=3.354/Math.cos(slope),spacing=rise/16
+  const run=origin.clone().sub(ridge).dot(up)
+  const line=Math.min(15,Math.max(0,2*Math.round(((run+rise)/spacing-.382)/2)))
+  const z=run+rise-(line+.382)*spacing
+  const foot=.212-origin.clone().sub(ridge).dot(out)
+  const span=.51+.533*(row.length-1)
+  r.box(larch,[0,-.082,.111],[span,.06,.094],.005,rest)
+  for(const side of [-1,1]){
+   const x=side*(span/2-.067)
+   r.box(larch,[x,(-.11+foot)/2,z],[.066,-.11-foot,.065],.004,rest)
+   r.box(larch,[x,-.124,(z+.111)/2],[.064,.03,Math.abs(z-.111)+.083],.004,rest)
+   r.rod(peg,[x,-.091,.153],[x,-.091,.162],.009,.009,rest)
+  }
+ }
  const focus=()=>{
   r.view(eye,aim,51,site,.001)
+  if(rest)rest.visible=true
   for(const {m} of row)m.visible=true
  }
  if(!course){focus();r.light(eye,1.26,4,site)}
@@ -173,12 +197,25 @@ function roof(w){
  row.sort((a,b)=>b.width-a.width)
  const order=row.length===3?[1,0,2]:row.length===1?[0]:[1,0],loose=[]
  row.forEach(({m,c},i)=>{
-  const tray=aim.clone().addScaledVector(up,.28).addScaledVector(out,.112)
+  const tray=origin.clone()
   tray.x+=(order[i]-(row.length-1)/2)*.533
   const d=tray.clone().sub(c)
   const weight=sat((row[i].width-.29)/.235)
   const bank=(order[i]-.82)*.10
   const face=c.clone().addScaledVector(out,.047)
+  if(rest){
+   // Measure only the exposed slab, skipping the installed bedding.
+   // The back is planar with a 1:0.11 tuck under the next course.
+   const pos=m.geometry.attributes.position,point=V()
+   const normal=out.clone().addScaledVector(up,.11)
+   let back=Infinity
+   for(let j=FLAT;j<pos.count;j++)back=Math.min(back,point.fromBufferAttribute(pos,j).sub(c).dot(normal))
+   const shoe=r.group([tray.x-origin.x,back,0],rest)
+   shoe.rotation.set(-Math.atan(.11),bank,0,'YXZ')
+   const width=row[i].width*.55
+   r.box(larch,[0,-.035,0],[width,.054,.303],.005,shoe)
+   r.box(hide,[0,-.005,0],[width+.006,.01,.311],.003,shoe)
+  }
   m.visible=!course;m.geometry.setDrawRange(FLAT,SLATE-FLAT)
   function set(p){
    const q=1-p
@@ -293,7 +330,17 @@ function roof(w){
   let current
   const action={mode:'place',choices:()=>loose,choose:s=>current=s,
    hint:row.length===1?'Fit the edge stone into the course':n===0?(course===1?'Set one stone or use the batten for up to three':'Lift any loose slate and match it to the course'):n===row.length-1?'Close this gap between the stones':'Choose the next stone to bed',
-   move(p,delta){current.set(p);if(delta)current.m.position.add(delta)},
+   move(p,delta){
+    current.set(p)
+    if(delta)current.m.position.add(delta)
+    // Leave the trestle under all waiting pieces. A missed drag returns
+    // it to the batten together with the last stone.
+    if(loose.length===1){
+     const retreat=ease(sat((p-.22)/.66))
+     rest.position.copy(origin).addScaledVector(out,.12*retreat).addScaledVector(up,1.75*retreat*retreat)
+     rest.visible=retreat<1
+    }
+   },
    done(pass){
     loose.splice(loose.indexOf(current),1)
     const tile=row[current.i]
@@ -475,7 +522,7 @@ function wall(w){
  r.rod(brass,[0,0,.161],[0,0,.191],.023,.028,scraper)
  r.rod(handle,[0,0,.187],[0,0,.329],.031,.036,scraper)
  r.sphere(handle,[0,0,.329],[.036,.036,.03],scraper)
- const grit=Array.from({length:22},(_,i)=>{
+ const grit=Array.from({length:id==='A'?22:0},(_,i)=>{
   const stone=r.mesh(new T.DodecahedronGeometry(.006+.002*(i%4)),i%2?0x9f8c6b:0xc9ac87,at(i/22),parent)
   stone.visible=false
   return stone
@@ -577,7 +624,8 @@ function wall(w){
    },null,()=>{loose.visible=pinch.visible=false})
  }
  let passNo=0
- step({parent,hint:job===1?'Rake out the deep bed beneath the sill':job===2?'Clean both sides of the open socket':job===3?'Scour the damp channel back to dry stone':job===4?'Key the old lime with the scraper':'Scrape back and forth along the loose joint',mode:'scrub',passes:gritPasses,from:at(0),to:at(1),
+ if(id==='B')prepareJoint(w,parent,at,standoff,dir,scraper)
+ else step({parent,hint:job===1?'Rake out the deep bed beneath the sill':job===2?'Clean both sides of the open socket':job===3?'Scour the damp channel back to dry stone':job===4?'Key the old lime with the scraper':'Scrape back and forth along the loose joint',mode:'scrub',passes:gritPasses,from:at(0),to:at(1),
   move(p){
    const t=sweep(p,gritPasses)
    scraper.position.copy(at(t,.021))
@@ -715,10 +763,30 @@ function gutter(w){
  steel.computeVertexNormals()
  const toolFace=r.mesh(steel,iron,[0,0,0],tool)
  toolFace.name='Hollow drawknife'
+ // Turn the beech and rolled brass on one spindle. Start the ferrule
+ // beyond the full width of the forged wing, leaving only the tang inside.
+ const brass=r.metal(0xc59a58)
+ function turn(points){
+  const geo=new T.LatheGeometry(points.map(([h,d])=>new T.Vector2(d*.001,h*.001)),32)
+  // One triangle per sector at each pole. Run the grain along the shaft.
+  const n=points.length,uv=geo.attributes.uv
+  geo.setIndex(Array.from(geo.index.array).filter((_,i)=>{
+   const j=Math.floor(i/3)%(2*(n-1))
+   return j!==0&&j!==2*n-3
+  }))
+  for(let i=0;i<uv.count;i++)uv.setXY(i,points[i%n][0]/128,1-uv.getX(i))
+  return geo
+ }
+ const collar=turn([[0,0],[0,19],[.6,21],[2,22],[4,22],[5,21.5],[6,22],
+  [16,22],[17,21.5],[18,22],[20,22],[21,21],[21,0]])
+ const handle=turn([[21,0],[21,20],[23,20],[32,19],[46,20],[68,23],[88,25],
+  [99,27.5],[104,28],[108,27],[112,24],[115,18],[117,10],[117.5,0]])
  for(const k of [-1,1]){
-  r.rod(iron,[0,.095,k*.132],[0,.102,k*.166],.009,.011,tool)
-  r.rod(beech,[0,.102,k*.147],[0,.122,k*.269],.02,.028,tool)
-  r.rod(r.metal(0xc59a58),[0,.102,k*.147],[0,.104,k*.168],.021,.022,tool)
+  const spindle=r.group([0,.101,k*.157],tool)
+  spindle.quaternion.setFromUnitVectors(V(0,1,0),V(0,.183,k).normalize())
+  r.rod(iron,[0,-.024,0],[0,.008,0],.009,.011,spindle,24)
+  r.mesh(collar,brass,[0,0,0],spindle)
+  r.mesh(handle,beech,[0,0,0],spindle)
  }
  const curls=[]
  for(let i=0;i<9;i++){

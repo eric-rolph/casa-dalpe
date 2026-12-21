@@ -140,12 +140,13 @@ function build(which){
   line(warm,.035,[-.068,1.126,-.199],[-.087,1.023,-.226],[-.074,.94,-.214],[-.096,.884,-.218])
   for(let j=0;j<9;j++)rod(wool,[-.127+j*.007,.885,-.22],[-.136+j*.007,.84+rand()*.017,-.22],.003)
  }
+ const torso=finish('Neighbor · wool overcoat')
  // Mug foot is flush with the tabletop. The split rim encloses a dark brew.
  let a=.09,z=-.637
  rod(0x1f3531,[a,.883,z],[a,1.009,z],.052,.064,24);ring(flax,a,1.01,z,.064,.064,.004)
  rod(0x381a0e,[a,1.009,z],[a,1.011,z],.061,.061,22)
  line(0x203f3b,.008,[a,.983,z-.061],[a,.964,z-.105],[a,.923,z-.107],[a,.917,z-.055])
- const torso=finish('Neighbor · wool overcoat and tea')
+ finish('Neighbor · cup at rest')
 
  // A gently tapered cheek profile, using the same surface to lay in facial features.
  const cheeks=[

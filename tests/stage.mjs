@@ -14,6 +14,7 @@ export function stage(scene,update,id,level,crank=true,kind='beam'){
  let step
  setup({
   scene,level,id:id+kind,kind,state:{build:{[id+kind]:level},winch:crank},
+  camera:new T.PerspectiveCamera(),hide(o){if(o)o.visible=false},refreshCount(){},
   game:{preview(h,k,n){assert.equal(h,id);update({[k]:n/8})}},
   cleanup(){},view(){},light(){},sound(){},save(){},finish(){},step(s){step=s},
   mesh,mat,tween(duration,tick,done){tick?.(1);done?.()},wood:mat,metal:mat,

@@ -50,3 +50,30 @@ export function exposure(scene, cabins) {
   })
   return sky=>{wet.value=sky.rain?1:0;frost.value=sky.snow}
 }
+
+// Worksite props are created after the yard traversal. Only their rain-time
+// wood materials use this program. Leave the wicker foot and lining dry.
+export function wetWood(materials,basketY=null){
+  const caneBase={value:[basketY??0,basketY===null?0:1]}
+  for(const m of materials){
+    m.customProgramCacheKey=()=>'wet-work-wood'
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.caneBase=caneBase
+      const share='varying vec4 woodSite;\n'
+      shader.vertexShader=share+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+        woodSite=vec4((modelMatrix*vec4(transformed,1.)).xyz,
+                      inverseTransformDirection(transformedNormal,viewMatrix).y);
+      `)
+      shader.fragmentShader=share+'uniform vec2 caneBase;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        vec3 p=woodSite.xyz;
+        float height=p.y-caneBase.x;
+        float reach=mix(1.,smoothstep(.032,.125,height)*(.68+.32*smoothstep(.12,.23,height)),caneBase.y);
+        float upper=smoothstep(-.32,.71,woodSite.w);
+        float patches=.5+.28*sin(37.*p.x+2.*sin(61.*p.z))+.22*sin(137.*p.z+53.*p.y+sin(84.*p.x));
+        float film=reach*upper*(.68+.23*patches+.09*smoothstep(.36,.81,sampledDiffuseColor.g));
+        diffuseColor.rgb*=1.-film*vec3(.56,.63,.69);
+        roughnessFactor=mix(roughnessFactor,.17,film);
+      `)
+    }
+  }
+}

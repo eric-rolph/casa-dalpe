@@ -1,0 +1,63 @@
+{
+  "approachesUnchanged": 44,
+  "method": "Match each B stage to any A stage in the same trade by the complete ordered (input mode, prompt) list. Different prompt text can score as different even with the same inputs.",
+  "r44": {
+    "matchingBStages": {
+      "home": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8
+      ],
+      "wall": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "gutter": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "beam": [],
+      "roof": []
+    },
+    "total": 21
+  },
+  "r45": {
+    "matchingBStages": {
+      "home": [
+        1,
+        2,
+        5,
+        6,
+        7,
+        8
+      ],
+      "wall": [],
+      "gutter": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "beam": [],
+      "roof": []
+    },
+    "total": 13
+  }
+}

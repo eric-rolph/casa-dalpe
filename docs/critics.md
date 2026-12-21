@@ -16,12 +16,15 @@ $url = ([uri](Resolve-Path $build).Path).AbsoluteUri
 py -3.13 tests/panel.py --digest --candidate $build
 node tests/geometry.mjs > "$folder/judge_packet/geometry.json"
 node tests/lift.mjs > "$folder/judge_packet/lift-audit.json"
+node tests/slate.mjs > "$folder/judge_packet/slate-audit.json"
 node tests/cot.mjs > "$folder/judge_packet/cot-audit.json"
 node tests/bearing.mjs > "$folder/judge_packet/bearing.json"
 node tests/knife.mjs > "$folder/judge_packet/knife.json"
 node tests/gutter.mjs > "$folder/judge_packet/gutter.json"
 node tests/fans.mjs > "$folder/judge_packet/fans.json"
 py -3.13 tests/visits.py $round $url
+py -3.13 tests/cues.py $round $url
+py -3.13 tests/masonry.py $round $url
 py -3.13 tests/weather.py $round $url
 py -3.13 tests/pacing.py $round $url
 py -3.13 tests/touch.py $round $url
@@ -38,6 +41,8 @@ py -3.13 tests/winch.py $round $url --all
 py -3.13 tests/herbs.py $round $url 3
 py -3.13 tests/explore.py $round $url
 py -3.13 tests/thresholds.py $round $url
+py -3.13 tests/thresholds.py $round $url winter
+py -3.13 tests/thresholds.py $round $url spring
 py -3.13 tests/campaign3d.py $round $url
 ```
 

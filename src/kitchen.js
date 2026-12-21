@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {climate} from './life.js'
+import {wetWood} from './exposure.js'
 
 const {sin,cos,PI}=Math, TAU=2*PI, V=(...a)=>new T.Vector3(...a)
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -127,10 +129,13 @@ export function setup(r){
    return a=>heat=a
  }
  function board(p){
-   box(walnut,[0,.013,0],[.597,.026,.405],.012,p)
+   // The mill also uses walnut, so give the wet tray its own edge material.
+   const rain=climate(r.state).rain,edge=rain?r.wood(0x8b4f2a):walnut
+   if(rain)wetWood([maple,edge])
+   box(edge,[0,.013,0],[.597,.026,.405],.012,p)
    box(maple,[0,.025,0],[.589,.012,.398],.006,p)
    for(let s of [-1,1]){
-     for(let j of [0,1])box(walnut,[s*(.254-.01*j),.031,0],[j?.003:.007,.001,.391],.0004,p)
+     for(let j of [0,1])box(edge,[s*(.254-.01*j),.031,0],[j?.003:.007,.001,.391],.0004,p)
      box(brass,[s*.29,.018,0],[.019,.015,.066],.004,p)
    }
    shadow(p,0,.001,0,.291,.191)

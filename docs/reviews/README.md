@@ -18,10 +18,13 @@ Four AI reviewers evaluated each build on a ten-point scale using captured gamep
 | [r42](r42/) | 7.6 | 8.6 | 7.4 | 8.1 | 1 |
 | [r43](r43/) | 8.3 | 7.8 | 7.3 | 7.4 | 1 |
 | [r44](r44/) | 7.8 | 7.8 | 8.6 | 7.8 | 0 |
+| [r45](r45/) | 8.4 | 7.8 | 6.9 | 6.9 | 0 |
 
 The review remains open. A 10 requires demonstrated quality across all sections. No average can offset a missing check or structural issue. See the [review method](../critics.md) for the criteria and validation command.
 
 ## How the findings changed the game
+
+See the [playthrough measurements and image comparisons](../checks/README.md) for frame timing, repair variety, slate contact and the blind image reviews.
 
 - **r31** established a baseline. The reviewers wanted more navigable depth, more control over the work and more convincing surfaces at arm’s length.
 - **r32** added a marked loop through the beech trees, the map and seasonal bearings, a distant hamlet and multiple ways to lower a batten of slates. The first trials exposed missed placements and a prescribed sequence at the drying rack.
@@ -37,6 +40,7 @@ The review remains open. A 10 requires demonstrated quality across all sections.
 - **r42** lets the trough slide onto open saddles before you drive the stops into place. The movement now has its own clearance test. A cut in the bank levels the turn at Il Gomito. The Le Rocce boards carry lettering on the outer faces only. Later roof courses need fewer repeated alignment gestures.
 - **r43** replaces the segmented drawknife with one continuous curved blade. Its edge follows the fall of all seven stave faces. The game now reserves two lights for the tools and prepares the wood and metal shaders during loading. Finishing the first course by hand introduces the setting batten.
 - **r44** clears the visitor and cup from the shared table while you cook, brew coffee or draw. Their return is checked after each use. The gutter end grain shares a single center. You wake facing the blanket you chose.
+- **r45** gives Casa del Faggio eight wall repairs with beech roots, rusted rings or moss at the joints. There is a temporary support for loose slates, continuous ferrules on the drawknife and a rain response on the work board and basket. Visitors keep their cups on the table as they breathe. Shorter branch tips carry small leaf sprays. The pathfinder now checks nearby obstacles within a grid and keeps separate clearances for each route.
 
 ## Review limitations
 

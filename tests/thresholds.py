@@ -91,8 +91,25 @@ def sweep(v, name, hour):
     print(name, 'full rotation', flush=True)
 
 
-def walk(v):
+def walk(v, season='autumn'):
     v.start()
+    if season!='autumn':
+        for i in range(1 if season=='winter' else 2):
+            v.key('t')
+            v.click('next')
+            v.wait(1350)
+        v.key('t')
+        v.click('hour:3' if season=='winter' else 'hour:1')
+        v.wait(1350)
+        v.key('t')
+        v.a.locator('details > summary:visible').first.click()
+        v.click('weather:Clear skies' if season=='winter' else 'weather:Light rain')
+        v.wait(1350)
+        t=v.tele()
+        if season=='winter':
+            assert t['sky']['index']==1 and t['sky']['night']==1
+        else:
+            assert t['sky']['index']==2 and t['sky']['rain']
     route(v, 'pick2')
     v.waitfor('work')
     v.key('Escape')
@@ -103,6 +120,9 @@ def walk(v):
     v.snap('i-faggi')
     visit(v, 'A', .79)
     visit(v, 'B', -.22)
+    if season!='autumn':
+        assert not v.errors and not v.tele()['errors']
+        return
     route(v, 'pick2')
     p = until(v, 'p.z >= 15')
     assert p['route'] == 'pick2' and not p['location'], p
@@ -117,14 +137,17 @@ def walk(v):
 
 if __name__ == '__main__':
     out = Path('rounds') / sys.argv[1] / 'judge_packet'
+    season=sys.argv[3] if len(sys.argv)>3 else 'autumn'
+    assert season in ('autumn','winter','spring')
+    folder='thresholds' if season=='autumn' else 'thresholds-'+season
     with sync_playwright() as pw:
-        visitor = Visitor(pw, out / 'thresholds', sys.argv[2])
+        visitor = Visitor(pw, out / folder, sys.argv[2])
         try:
             av.start(visitor.a)
             try:
-                walk(visitor)
+                walk(visitor,season)
             finally:
-                av.stop(visitor.a, out / 'thresholds.webm')
+                av.stop(visitor.a, out / (folder+'.webm'))
         finally:
             visitor.end()
     print('PASS', flush=True)

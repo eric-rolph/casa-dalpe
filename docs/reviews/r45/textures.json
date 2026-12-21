@@ -1,0 +1,34 @@
+{
+  "round_id": "r45",
+  "critic": "textures",
+  "candidate_sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
+  "reviewer": "Surface45",
+  "score": 6.9,
+  "evidence": [
+    "Compared overlook, stone, camp, trail and interior JPGs with their -clay pairs. Only overlook has a direct reference per targets/manifest.json. Combined lighting and material scores in that order are 4, 3, 3, 3 and 4 out of 5.",
+    "overlook.jpg against targets/overlook.png captures warm autumn light and a layered blue valley. The reference roof shows individually broken pale lips and deep overlaps. Here the close values and regular grey bands merge into a grid. The ochre paths are unusually smooth at both houses.",
+    "stone.jpg and interior.jpg show good grain direction on braces and floorboards and convincing dappled light. The bright circular end grain repeats on the stacked firewood. The book spines and pantry labels remain flat beside the desk and stone.",
+    "campaign/Awall2-3.jpg is the weakest close-up. Six pale peaked dabs have smooth faces and a uniform rhythm. The brown chock is almost featureless beside the veined wall. campaign/Awall8-4.jpg repeats the pale scalloped seam. This breaks the illusion of working lime and rock.",
+    "inspection-clean/Agutter-normal-090.jpg and -135.jpg show a moving band of reflection on the knife and grain aligned with the trough. The steel, ferrules and hooks look spotless. inspection-clean/Aroof-normal-045.jpg and -225.jpg show soft horizontal bedding on slate faces with little layering on their dark edges. The matching clay views retain most of the edge definition.",
+    "workshop.webm at 20–35 s shows slate faces tracking their pieces during placement. At 29.32–29.52 s two plain brown pads stand out against detailed grain. At 12–18 s the moka pot and stove have large uninterrupted areas of white and black. campaign/Agutter8-pour-81.jpg shows a clear enamel highlight but the water reads as a pale opaque stripe on dry wood.",
+    "weather/input-log.json records matched poses. In weather/Agutter-dry.jpg and Agutter-rain.jpg the central slate darkens while its lip catches a localized glint. The 95th percentile of 8-bit grayscale at x 510–624, y 187–203 rises from 122 to 226. The coffee-dry/rain pair mostly softens the moka reflection. The pick6-dry/rain pair retains readable basket weaving but the stumps remain smooth brown with little bark relief.",
+    "camp.jpg and bedroll.jpg show excellent hem and blanket stitching. The rug stripes and broad canvas panels read much smoother than the blanket. campaign/Ahome1-6.jpg preserves plaid scale across folded edges. workshop.webm at 64 s retains the pattern over the footboard.",
+    "trail.jpg and hike.webm at 20–35 s show a soft dirt base edged with distinct clusters of sharp, blocky grass. At 24.00–24.20 s the red mushroom caps and pale stems have very broad flat shading next to the vegetation. The season and trail spring, summer and winter triptychs keep paths legible through fog, sun and snow. winter-night.jpg preserves warm transmitted light in the tent."
+  ],
+  "fixes": [
+    "1. Join wet lime into a continuous trowelled bed with variable thickness, fine aggregate, damp contact at the stone edges and streaks left by the tool. Give the chock the wall's mineral texture at matching scale.",
+    "2. Add irregular cleavage lines extending around slate edges and vary the width and brightness of chipped lips per piece. Deepen contact at overlaps. Texture the exposed support pads and vary the ring spacing and center on individual log ends.",
+    "3. Separate honed steel, blackened iron, painted enamel and cast aluminium with distinct roughness, worn contact points and reflected surroundings. Let the trough grain show through the pour and leave a narrow dark wet track behind it.",
+    "4. Give exposed bark, fungi and tent fabric distinct fine relief and moisture response. Blend grass roots into granular soil, vary clump scale and filter thin leaf edges at distance."
+  ],
+  "verify": [
+    "Replay Awall2 and Awall8 through placement at the original framing. Check for a connected gritty bed with no regular row of smooth pointed dabs and a veined chock that remains readable after setting.",
+    "Repeat the eight roof and drawknife angles in clay and color, then replay workshop at 20–35 s. Require continuous edge striations around corners, anchored grain and no flashing edges. Individual overlaps should stay legible in the 1280-wide overlook.",
+    "Repeat all three matched weather shots and the gutter pour at 22, 52 and 81 percent. Check that highlights follow the curved metal and exposed wet surfaces, protected recesses stay dull and grain remains visible through moving water.",
+    "Capture lossless native-resolution slow pans over the trail, tent and both houses in sun and rain. Scrub consecutive frames for crawling grass, broken plaid, moving grain or visible texture seams."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The compressed 25 fps WebM samples do not settle subtle native-resolution shimmer. No matching close material rotation in both rain and sun or equivalent close campaign material sequence for house B was available."
+  ]
+}

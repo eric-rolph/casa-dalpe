@@ -277,7 +277,7 @@ export function landscape({scene,block,basketCenter}) {
   bark.position.push(X,Y,Z);bark.color.push(tint.r,tint.g,tint.b);bark.uv.push(.25,.58)
  }
  // Separate random stream so adding forks never moves the crown or shifts paths.
- function twigs(base,angle,length,r,tint,detail){
+ function twigs(base,angle,length,r,tint,detail,fall,spring){
   const saved=seed
   const a=angle+rng(-.62,.62),rise=length*rng(.44,1.41)
   const dx=cos(a)*length,dz=sin(a)*length
@@ -287,6 +287,13 @@ export function landscape({scene,block,basketCenter}) {
    const t=.35+j*.242,b=a+(j%2?-1:1)*rng(.64,1.36),l=length*rng(.34,.68)
    const X=x+t*dx,Y=y+t*rise,Z=z+t*dz
    shoot(X,Y,Z,X+l*cos(b),Y+l*rng(.52,1.87),Z+l*sin(b),r*(.55-.09*j),tint)
+    // The tips just above the walker need leaves even when the main
+    // branch is edge-on. Short, offset shoots also break up the crown.
+    if(fall){
+     const w=Math.min(.44,length*.79)
+     card(1,X,Y,Z,w*1.14,w,PI*.5-b,.91+.3*j,1.28-j,fall,spring,.037)
+     card(1,X,Y,Z,w*.91,w*.84,PI*.5-b+.57,.68,-.44-j,fall,spring,.033)
+    }
   }
   seed=saved
  }
@@ -521,9 +528,12 @@ export function landscape({scene,block,basketCenter}) {
      const size=h*rng(.14,.28)
      if(hero||j%2===0){
       const base=hero?arm.getPointAt(d/stem):new T.Vector3(X+d*ux,Y+d*uy,Z+d*uz)
-      twigs(base,PI*.5-a,size*.64,h*(hero?.0034:.0028),barkTint,hero)
+      const close=hero||x>-29&&x<8&&z>10&&z<35
+      twigs(base,PI*.5-a,size*(close?.38:.64),h*(close?.00185:.0028),barkTint,hero,close&&fall,spring)
      }
-     card(1,X+d*ux,Y+d*uy,Z+d*uz,size*1.32,size,a,b,rng(-PI,PI),fall,spring,.09)
+     const offshoot=hero?arm.getPointAt(d/stem):V(X+d*ux,Y+d*uy,Z+d*uz)
+     const span=hero?size*.8:size
+     card(1,offshoot.x,offshoot.y,offshoot.z,span*1.32,span,a,b,rng(-PI,PI),fall,spring,.09)
     }
    }
   }

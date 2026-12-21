@@ -1,0 +1,38 @@
+{
+  "round_id": "r45",
+  "critic": "environment",
+  "candidate_sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
+  "reviewer": "Space45",
+  "score": 7.8,
+  "evidence": [
+    "targets/manifest.json supplies one direct view. Against targets/overlook.png the five color and clay pairs score 4/5 overlook, 4/5 stone, 4/5 camp, 4/5 trail and 3/5 interior. The last four assess art direction at inferred poses.",
+    "overlook.jpg and overlook-clay.jpg preserve the exposed rafters, left scaffold, lower slate stacks and right tent. The main house spans about 38% of the screen width versus roughly 51% in the painting. More level ground and a larger second facade dilute the roof silhouette. Foreground grasses, boulders and the steep meadow lip in the painting give a stronger sense of height.",
+    "stone.jpg and stone-clay.jpg show convincingly planted scaffold feet and readable shadows below the eaves. The wheelbarrow and ladder overlap at the lower center. camp.jpg and camp-clay.jpg retain a legible entry, tied canvas and bed depth. The tall clean tent on a circular platform feels more permanent than the low shelter in the painting.",
+    "trail.jpg and trail-clay.jpg frame I Faggi between trunks. In hike.webm at 20-35 s the numbered posts, rock beside Le Rocce and opening beyond Il Gomito orient the walker. The valley remains continuous through the sampled turn at 28-31 s. At 26.52 s and in foot/saddle.jpg the nearly spherical fruit and flat leaf shapes on the bank stand out at eye level.",
+    "foot/map.jpg, foot/bend0.jpg through foot/bend10.jpg, foot/patch.jpg, foot/gather-done.jpg and foot/home.jpg trace a readable return to the bench. At the fourth and sixth bend captures the steep grass bank and trees obscure much of the route. harvest-1.jpg through harvest-done.jpg show the fungi clearing while the wood stays in place.",
+    "weather/Agutter-dry.jpg and weather/Agutter-rain.jpg show a clear change in slate sheen and shadow directionality. The coffee and pick6 pairs lose sunlight but the tabletop and trail show little local pooling or splatter. The lamp remains readable.",
+    "season-spring.jpg, season-summer.jpg and season-winter.jpg maintain roof and valley silhouettes. The winter approach becomes a smooth dark ribbon around evenly exposed stones. In trail-winter.jpg, faceted pale rocks and angular bare branches break the softer treatment of trail-spring.jpg and trail-summer.jpg.",
+    "gold.jpg, night.jpg, firelight.jpg and winter-night.jpg retain layered ridges and separate lamp, stove and tent lighting. The winter window glow guides the approach, though the orange wash on the interior side flattens the exterior view in thresholds-winter.webm at 29.72-30.20 s and thresholds-winter/B-inside.jpg.",
+    "thresholds-spring.webm at 22-32.28 s and 38-49.76 s and thresholds-winter.webm at 20-30.28 s and 36-47.76 s show continuous entry into A and B. Quarter-second doorway samples show no confirmed wall clipping or missing floor. The largest adjacent-frame brightness changes at spring 21.08 and 36.40 s and winter 34.72 s coincide with journal dismissal.",
+    "interior.jpg and interior-clay.jpg have convincing rafter shadows and a strong desk light. The weakest views are spring 32.00 and 49.52 s. Both cabins repeat the stove at left, paired shelves, curtained rear window, right desk, stool and wide bare floor. Different jars and wall hangings are hard to distinguish from the door.",
+    "thresholds.webm shows B's autumn exit at 39-41 s followed by daylight and moonrise turns at 53.8-68.2 and 69.8-84.2 s. No visible ridge split or whole-object pop in sampled frames. The uphill sector is screened by trees. thresholds/input-log.json confirms two fixed-position turns of 6.28318 radians each. Phase correlation on the lower two thirds of each 000 and 360 image pair in thresholds/ gives under 0.06 px endpoint displacement at 1280 by 720.",
+    "All three thresholds input logs, foot/input-log.json and weather/input-log.json report empty errors. geometry-audit.json lists zero bad or degenerate elements in either cabin."
+  ],
+  "fixes": [
+    "Give B a distinct silhouette from the doorway. Put its work surface under the side window, group drying herbs above a long low preparation bench and leave the stove route clear. Keep A's writing nook and cookware.",
+    "Separate the outward glow from the inward window tint at night. Retain cool exterior silhouettes and faint oblique reflections from the desk lantern.",
+    "At the overlook move the framing closer to the open roof and recover the uneven meadow edge with clustered stones, dry grasses and flowers. Preserve the gap to the tent and the visible route to B.",
+    "Break up the uniform winter trail border with windward snow lips, partial coverage of stones and compressed tracks at the steps. Vary wetness by shelter and drainage at the worktable and trail. Refine the nearest bare forks, leaf silhouettes and fruit clusters at the saddle."
+  ],
+  "verify": [
+    "Replay I Faggi to A to B in spring rain and winter moonlight, including exits and a slow sideways approach. Check each frame near the jambs for floor gaps, precipitation crossing covered space and whole-object pops. Expect both logs to end inside B with empty errors.",
+    "Compare unlabeled clay frames from each threshold. Each cabin should be identifiable by its furniture outline alone. At moonrise, the same outside tree or ridge should remain visible through a window from two positions as the exterior glow stays readable.",
+    "Register the gold view against targets/overlook.png. Aim for the main roof and scaffold to occupy roughly half the frame width while the tent, rear cabin, trail and slate stacks stay distinct.",
+    "Replay hike.webm's 20-35 s route across all four seasons with a slow skyline sweep. Check for an unbroken ridge, continuous sight of the path or next post, stone edges at varied snow depths and no floating fruit. Compare matched dry and rainy surfaces for visible sheltered and exposed areas."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence was recorded. I did not control the camera or test lateral collision against either jamb. The complete doorway circuit during active snowfall remains unobserved. Full skyline turns were recorded in autumn only.",
+    "Only the overlook has a direct reference target. The other four comparisons cannot establish exact composition."
+  ]
+}

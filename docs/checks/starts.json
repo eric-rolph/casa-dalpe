@@ -1,0 +1,288 @@
+{
+  "method": "Fresh Edge profiles on the same computer without screencast. Each route includes the journal, guided walk, first gutter and its four gestures. These are requestAnimationFrame intervals.",
+  "r44": [
+    {
+      "entryMaxMs": 91.0,
+      "maximumMs": 381.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 115.2
+        },
+        {
+          "when": "journal",
+          "ms": 60.6
+        },
+        {
+          "when": "walk",
+          "ms": 381.9
+        },
+        {
+          "when": "work",
+          "ms": 90.9
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 91.0,
+      "maximumMs": 418.2,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 121.2
+        },
+        {
+          "when": "journal",
+          "ms": 72.7
+        },
+        {
+          "when": "walk",
+          "ms": 418.2
+        },
+        {
+          "when": "work",
+          "ms": 96.9
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 103.1,
+      "maximumMs": 436.3,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 109.1
+        },
+        {
+          "when": "journal",
+          "ms": 78.8
+        },
+        {
+          "when": "walk",
+          "ms": 436.3
+        },
+        {
+          "when": "work",
+          "ms": 91
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 90.9,
+      "maximumMs": 412.1,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 109
+        },
+        {
+          "when": "journal",
+          "ms": 60.6
+        },
+        {
+          "when": "walk",
+          "ms": 412.1
+        },
+        {
+          "when": "work",
+          "ms": 96.9
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 103.1,
+      "maximumMs": 418.0,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 115.2
+        },
+        {
+          "when": "journal",
+          "ms": 66.7
+        },
+        {
+          "when": "walk",
+          "ms": 418
+        },
+        {
+          "when": "work",
+          "ms": 97
+        }
+      ]
+    }
+  ],
+  "r45": [
+    {
+      "entryMaxMs": 78.8,
+      "maximumMs": 96.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 96.9
+        },
+        {
+          "when": "journal",
+          "ms": 54.6
+        },
+        {
+          "when": "work",
+          "ms": 78.8
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 78.8,
+      "maximumMs": 91.0,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 91
+        },
+        {
+          "when": "work",
+          "ms": 72.7
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 90.9,
+      "maximumMs": 84.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 84.9
+        },
+        {
+          "when": "journal",
+          "ms": 54.4
+        },
+        {
+          "when": "work",
+          "ms": 78.9
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 78.9,
+      "maximumMs": 90.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 90.9
+        },
+        {
+          "when": "journal",
+          "ms": 54.6
+        },
+        {
+          "when": "work",
+          "ms": 78.7
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 72.7,
+      "maximumMs": 84.8,
+      "p95Ms": 6.1,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 84.8
+        },
+        {
+          "when": "work",
+          "ms": 78.8
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 84.7,
+      "maximumMs": 84.9,
+      "p95Ms": 6.1,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 84.9
+        },
+        {
+          "when": "work",
+          "ms": 72.7
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 84.8,
+      "maximumMs": 103.0,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 103
+        },
+        {
+          "when": "work",
+          "ms": 72.7
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 72.8,
+      "maximumMs": 90.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 90.9
+        },
+        {
+          "when": "work",
+          "ms": 72.7
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 84.9,
+      "maximumMs": 97.1,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 97.1
+        },
+        {
+          "when": "journal",
+          "ms": 60.6
+        },
+        {
+          "when": "work",
+          "ms": 72.8
+        }
+      ]
+    },
+    {
+      "entryMaxMs": 78.8,
+      "maximumMs": 90.9,
+      "p95Ms": 6.2,
+      "stalls": [
+        {
+          "when": "journal",
+          "ms": 90.9
+        },
+        {
+          "when": "work",
+          "ms": 72.7
+        }
+      ]
+    }
+  ]
+}

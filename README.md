@@ -38,7 +38,13 @@ Press **L** to take the long way home. Follow the seven numbered landmarks aroun
 
 ![A field map of the two cabins and the beech loop](docs/map.jpg)
 
-Lift any loose slate on the battens. Check its width and fit it into its own gap, then tap the high edge flush. Each of the 179 missing slates saves individually. You can leave a course half done through winter. Press **B** to move two or three neighbouring slates together. Lower the middle grip for an even landing, or lead with either leather cuff to roll the load onto the roof. The counter records each stone as it lands. You can switch tools partway through a course. Turn the batten to square it with the eaves when it comes in at an angle. On alternating courses, slip a copper keeper beneath the edge and tap it closed. Draw the graduated rule up the third and seventh courses to check the alignment. At the wall you might need to rake out a seam, pull a cracked wedge with pincers, mix lime or bed a flat stone.
+Lift any loose slate from the temporary trestle. Check its width and fit it into its own gap, then tap the high edge flush. Each of the 179 missing slates saves individually. You can leave a course half done through winter. Press **B** to move two or three neighbouring slates together. Lower the middle grip for an even landing, or lead with either leather cuff to roll the load onto the roof. The counter records each stone as it lands. You can switch tools partway through a course. Turn the batten to square it with the eaves when it comes in at an angle. On alternating courses, slip a copper keeper beneath the edge and tap it closed. Draw the graduated rule up the third and seventh courses to check the alignment. At the wall you might need to rake out a seam, pull a cracked wedge with pincers, mix lime or bed a flat stone.
+
+In Casa del Faggio, roots have pushed in between the stones. Pull out the shoots, wind the old iron eyes out of the wall and scrape the moss from the seams before adding fresh mortar.
+
+| Roots under the sill | Removing a shutter eye |
+| --- | --- |
+| ![A beech seedling in the seam](docs/roots.jpg) | ![Turning the rusty eye with a lever](docs/iron.jpg) |
 
 At the first beam in Casa del Faggio, touch the timber to lift by hand or choose the winch and turn its drum. This sets the lifting method for the remaining beams in that house. Some tie beams need a screw prop while you cut the shoulder.
 
@@ -106,12 +112,15 @@ With the local server running, use a separate shell with Python, Playwright, Mic
 ```sh
 node tests/geometry.mjs
 node tests/lift.mjs
+node tests/slate.mjs
 node tests/cot.mjs
 node tests/bearing.mjs
 node tests/gutter.mjs
 node tests/knife.mjs
 node tests/fans.mjs
 python tests/campaign3d.py local
+python tests/cues.py local http://127.0.0.1:51632/
+python tests/masonry.py local http://127.0.0.1:51632/
 python tests/consequences.py local
 python tests/batten.py local http://127.0.0.1:51632/
 python tests/tour.py local
@@ -131,6 +140,8 @@ python tests/weather.py local http://127.0.0.1:51632/
 python tests/pacing.py local http://127.0.0.1:51632/
 python tests/inspect_work.py local http://127.0.0.1:51632/
 python tests/thresholds.py local http://127.0.0.1:51632/
+python tests/thresholds.py local http://127.0.0.1:51632/ winter
+python tests/thresholds.py local http://127.0.0.1:51632/ spring
 ```
 
 The inspection test compiles a second local bundle under the test directory to photograph an active tool from eight angles. Those camera positions are for model inspection. The original view remains in the normal playthrough. For timing, run the pacing test separately without recording. It measures browser frame intervals during entry, the first gutter job and four settled views.
@@ -139,8 +150,10 @@ The resume test interrupts a partly tied bundle, a tipped cup and a loaded batte
 
 The bearing check samples all 44 rain gutter supports against the actual timber. The gutter test replays each lift and stop motion at 201 positions per stroke. The knife test casts rays against all seven faces of the channel at 101 positions on the stroke. The fungi test checks both ends of 240 stems against the stumps and mushroom caps at rest. The visitor check starts and cancels three activities on each caller’s day and verifies the table is clear before the visit resumes. The weather check revisits the gutter, coffee pot and spring gathering site in clear weather and rain. The cot check tests slat bearing, counts open edges and measures bedding clearance throughout the insertion stroke. The touch test uses an emulated landscape phone to drag a loaded batten and resume the same course. The lift check samples the beam, shoes, trusses and winch along the intended motion at 1% intervals. It also tries off-axis hand drags, checks both feet against the floorboards and measures the jack pad as it takes up the load. It checks mesh bounds in cabin space. The winch and contact tests add pointer input and interruptions. The trail tests walk the beech loop and both thresholds. For isolated sound checks, install NumPy alongside Playwright. Run `python tests/foley.py --channel msedge --out rounds/foley` or `python tests/audition.py rounds/audition`. The isolated audio tests use simulated gestures.
 
+The slate test casts rays through the trestle pads to all 179 loose slates, checks both feet of the trestle and cancels each placement before seating. The cues test timestamps five placements and the corresponding audio scheduling calls. The masonry test plays the first three joints of Casa del Faggio and checks the saved progress after reloading.
+
 ## Reviewing builds
 
-See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [latest reports](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. After `npm run offline`, run `python tests/panel.py docs/reviews/r44 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
+See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [latest reports](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. After `npm run offline`, run `python tests/panel.py docs/reviews/r45 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
 
 This is a playable prototype. The mountain backdrop is painted, with drifting layers of mist. Neighbors are fictional. Foraged items and meals are part of the game world.

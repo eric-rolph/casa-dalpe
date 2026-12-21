@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {climate as patchClimate} from './life.js'
+import {wetWood} from './exposure.js'
 
 const {sin,cos,PI,abs,max,min}=Math, tau=2*PI
 const v=(...a)=>new T.Vector3(...a), sat=x=>max(0,min(x,1))
@@ -547,6 +548,7 @@ function wicker(r,p){
  r.mesh(new T.CylinderGeometry(.214,.161,.231,32,1,true),lining,[0,.117,0],basket)
  r.rod(oak,[0,0,0],[0,.023,0],.16,.165,basket,32)
  const strips=[oak,cane,r.wood(0xc18b50),r.wood(0xe5bd77)]
+ if(patchClimate(r.state).rain)wetWood(strips,p.y)
  for(let j=0;j<11;j++){
   const z=(j-5)*.027,d=Math.sqrt(.158**2-z*z)
   r.rod(strips[1+j%2],[-d,.021,z],[d,.021,z],.008,.008,basket,6)

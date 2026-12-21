@@ -26,10 +26,33 @@ export function world(canvas,state){
  sun.target.position.set(-3,0,2);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-39,right:25,top:28,bottom:-36,near:1,far:132});sun.shadow.normalBias=.025;sun.shadow.bias=-.00017;sun.shadow.radius=2
  scene.add(sun,sun.target,skyFill);scene.fog=new T.FogExp2(0xffdfba,.016)
  const solids=[],spots=[],thickets=[]
- function block(x1,z1,x2,z2,h,owner){solids.push([Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),h,owner])}
+ // Index static shapes in two-metre cells once. Keep the actual object
+ // references so dismantled scaffolds stop blocking the path immediately.
+ const walls=new Map(),trees=new Map(),empty=[]
+ const cell=n=>Math.floor(n*.5)
+ function put(bins,rect,x1,z1,x2,z2,pad){
+   for(let i=cell(x1-pad);i<=cell(x2+pad);i++)for(let j=cell(z1-pad);j<=cell(z2+pad);j++){
+    const key=i+j*256
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(rect)
+   }
+ }
+ function block(x1,z1,x2,z2,h,owner){
+   const rect=[Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),h,owner]
+   solids.push(rect)
+   if(!h)return put(walls,rect,rect[0],rect[1],rect[2],rect[3],.4)
+   const [x,z]=coords(h,(x1+x2)/2,(z1+z2)/2)
+   const c=Math.abs(Math.cos(h.angle)),s=Math.abs(Math.sin(h.angle))
+   const u=Math.abs(x1-x2)/2,w=Math.abs(z1-z2)/2
+   const dx=c*u+s*w,dz=s*u+c*w
+   put(walls,rect,x-dx,z-dz,x+dx,z+dz,.4)
+ }
  function blocked(x,z,rad=.245){
    if(x<-30||x>10.42||z<-9.36||z>35)return true
-   for(const [x1,z1,x2,z2,h,owner] of solids){
+   const near=rad>.4?solids:walls.get(cell(x)+cell(z)*256)||empty
+   for(let i=0;i<near.length;i++){
+    const rect=near[i],h=rect[4],owner=rect[5]
+    const x1=rect[0],z1=rect[1],x2=rect[2],z2=rect[3]
     if(owner&&!owner.visible)continue
     let u=x,w=z
     if(h){const c=Math.cos(h.angle),s=Math.sin(h.angle);u=(x-h.x)*c-(z-h.z)*s;w=(x-h.x)*s+(z-h.z)*c}
@@ -43,9 +66,14 @@ export function world(canvas,state){
    block(a,b,c,d)
    if(Math.abs(c-a-(d-b))<.0001&&(b>16||a< -19))thickets.push([(a+c)*.5,(b+d)*.5,(c-a)*.5])
  }})
+ for(const tree of thickets){
+   const [x,z,r]=tree
+   put(trees,tree,x,z,x,z,r+1)
+ }
  function crowded(x,z,margin){
    if(z<14&&x>-17)return false
-   for(const [tx,tz,r] of thickets)if((tx-x)**2+(tz-z)**2<(r+margin)**2)return true
+   const near=margin>1?thickets:trees.get(cell(x)+cell(z)*256)||empty
+   for(const t of near)if((t[0]-x)**2+(t[1]-z)**2<(t[2]+margin)**2)return true
    return false
  }
  cairns({scene,block})
@@ -277,6 +305,8 @@ export function world(canvas,state){
   }
   if(leaf.visible)for(let i=0;i<180;i++){
     lh.position.set((i*13.22+t*.49)%40-24+Math.sin(t+i),11-((i*.83+t*.39)%12),(i*3.51)%35-9+Math.cos(t+i))
+    // Wind carries the colours past the worksite without hiding the tool.
+    lh.scale.setScalar(Math.max(.0001,T.MathUtils.smoothstep(lh.position.distanceTo(camera.position),1.5,3.7)))
     lh.rotation.set(t*.82+i,t*.56+i*.12,i+t);lh.updateMatrix();leaf.setMatrixAt(i,lh.matrix)
   }leaf.instanceMatrix.needsUpdate=true
   for(const [i,l] of candles.entries()) {

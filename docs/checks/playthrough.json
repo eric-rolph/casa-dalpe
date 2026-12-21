@@ -1,7 +1,7 @@
 {
-  "revision": 44,
-  "sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
-  "webGameSha256": "d2fd3a2126ca16f7ec800ece5aa74399ca97117da5f7a2d59918549fedcc6f5f",
+  "revision": 45,
+  "sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
+  "webGameSha256": "8defe5b2f699d0b41837c701d33b89f51b96bdf34491ee8a8c075391a9e0ffbc",
   "device": "Windows, NVIDIA RTX 5090, Edge headless with hardware acceleration. The phone test uses touch emulation.",
   "runs": {
     "tour": {
@@ -24,6 +24,11 @@
       "captures": 3,
       "reportedErrors": []
     },
+    "cues": {
+      "gestures": 0,
+      "captures": 0,
+      "reportedErrors": []
+    },
     "decisions": {
       "gestures": 31,
       "captures": 16,
@@ -42,6 +47,11 @@
     "inspection-clean": {
       "gestures": 0,
       "captures": 48,
+      "reportedErrors": []
+    },
+    "masonry": {
+      "gestures": 13,
+      "captures": 16,
       "reportedErrors": []
     },
     "materials": {
@@ -67,6 +77,16 @@
     "thresholds": {
       "gestures": 0,
       "captures": 17,
+      "reportedErrors": []
+    },
+    "thresholds-spring": {
+      "gestures": 0,
+      "captures": 7,
+      "reportedErrors": []
+    },
+    "thresholds-winter": {
+      "gestures": 0,
+      "captures": 7,
       "reportedErrors": []
     },
     "visits": {
@@ -107,7 +127,7 @@
   },
   "milestones": {
     "return-view": {
-      "frames": 38678,
+      "frames": 39140,
       "day": 0,
       "hour": 2,
       "repairs": {
@@ -152,7 +172,7 @@
       "errors": []
     },
     "completed": {
-      "frames": 136,
+      "frames": 140,
       "day": 0,
       "hour": 2,
       "repairs": {
@@ -197,7 +217,7 @@
       "errors": []
     },
     "waking-B": {
-      "frames": 6243,
+      "frames": 6273,
       "day": 1,
       "hour": 0,
       "repairs": {
@@ -246,7 +266,7 @@
       "errors": []
     },
     "waking-A": {
-      "frames": 6475,
+      "frames": 6506,
       "day": 2,
       "hour": 0,
       "repairs": {

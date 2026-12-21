@@ -1,0 +1,38 @@
+{
+  "round_id": "r45",
+  "critic": "assets",
+  "candidate_sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
+  "reviewer": "Model45",
+  "score": 6.9,
+  "evidence": [
+    "The camp visitor sets the score. In gift.jpg the near sleeve ends in a ball at the shoulder, the arm is a near-uniform tube and dark wedges break through the yellow coat visually at the seat. The mitten, cuff and cup merge at the table. This close view falls well short of the articulated figure in targets/overlook.png. visits/0-welcome.jpg through 2-welcome.jpg establish visitors at a distance only.",
+    "Clay silhouette and structural integrity out of five, in that order, for each paired .jpg and -clay.jpg view are overlook 4/5, stone 4/4, camp 4/4, trail 3/4 and interior 4/4. targets/manifest.json supplies a direct target only for overlook. The open roof, scaffold, second house, tent and panel survive removal of color. The foreground benches have heavier, squarer profiles than the illustration.",
+    "stone-clay.jpg preserves the scaffold ties, crossed braces and eave thickness. camp-clay.jpg and tentjoin-clay.jpg preserve the folded entrance and guy attachment. The repeated trunks and overlapping foliage obscure the sign and mushrooms in trail-clay.jpg. interior-clay.jpg preserves shelf brackets and stool legs but the jar profiles are very similar.",
+    "inspection-clean/Aroof-clay-135.jpg and Aroof-normal-180.jpg show thick slate edges and separate support pads. workshop.webm at 20 to 38 seconds shows individual placements. slate-audit.json reports 161 A and 18 B stones with matching returns and maximum sampled shoe gaps of 0.0004 and 0.00036 mm. batten/third-1.jpg and third-2.jpg show three stones turning together below the bar. The grip bands wrap the bar and the stone retention is hard to identify from above.",
+    "campaign/Broof8-done.jpg shows seated, staggered courses, with a repeated flat slab and clipped-corner profile. masonry/joint-1-5.jpg shows a scalloped lime bead across the seam. campaign/Bwall8-3.jpg shows a strip of overlapping polygonal green lumps across the block faces, gone in Bwall8-done.jpg.",
+    "inspection-clean/Agutter-normal-135.jpg shows a curved edge tracking the channel and distinct ferrules. The far handle overlaps a dark support in projection. knife.json reports zero open edges and a maximum 0.00143 mm gap over 16 bays. gutter.json reports 2.7668 mm minimum roof clearance and bearing.json reports 0.0031 mm maximum bearing error.",
+    "winch/crank/crank-first-moving.jpg and crank-resumed-moving.jpg show the sling under the beam and a taut line at half lift, confirmed by the input log. The hand route shows the beam in the guides without the drum. lift-audit.json records 101 samples per track, 2.5 mm side clearance and 10 mm wheel-to-mast clearance on B. geometry-audit.json reports zero bad or degenerate elements for both houses.",
+    "bed-6.jpg shows two nearly rigid blocks of folded wool. bed-done.jpg and decisions/green-done.jpg show much better drape over the edge. cot-audit.json reports zero open edges, 9.5 mm minimum end clearance and 8.02 mm maximum centerline air in both houses.",
+    "inspection-clean/coffee-normal-090.jpg shows the working grinder and drawer. workshop.webm at 15 to 18 seconds shows coffee reaching the cup and a clear handle opening. chestnuts-3.jpg repeats five near-identical clusters of glossy spheres.",
+    "new-work.webm from 22.35 to 24.2 seconds and campaign/Agutter8-pour-22.jpg, -52.jpg and -81.jpg and the corresponding Bgutter1 images show a raised cup base, continuous rim and loop as the cup tips and returns. The body hides the origin of the water stream. The batten lowers with the slates at 28 to 32 seconds from the same overhead perspective used for the rest of the roof task."
+  ],
+  "fixes": [
+    "Rework the seated visitors first. Shape a continuous shoulder, bent elbow and tapered sleeve, give the mittens a thumb and visible grip around the cup, and fit the coat hem over the seated hips. Inspect the dark patches at the bench before changing materials.",
+    "Show how the batten retains each stone from the player angle, with visible side catches or a lower lip and a release on seating. Preserve the measured bearing surfaces. Vary exposed slate edges and split a few corners along natural layers.",
+    "Shape the folded wool with turned edges and a compressed underside. Vary chestnut profiles, spacing and immersion. Break the straight strip of green growth into small patches following the masonry recesses.",
+    "Capture side and underside views of loaded tools, the moving cup and the seated visitor with the normal play view alongside. Check full grip clearance and motion between sampled poses."
+  ],
+  "verify": [
+    "Replay all three visits from the bench, across the table and in profile in clay and color. Require continuous coat coverage through the seated pose, a visible bent elbow, and separate glove, handle and rim silhouettes without penetration.",
+    "Turn, lower and release a loaded batten from both ends, then repeat by hand in each house. Show underside contact on every carried stone through release, no support crossing the slate face, and no unsupported final stone. Repeat slate-audit.json probes within the current 0.0004 mm maximum shoe gap.",
+    "Sweep the drawknife and both hoist routes through their full travel in the first and last bays. Check the entire handles against adjacent supports, the line at both pulleys and the sling under load. Require positive clearance away from intended contact and no open edges or visible separation.",
+    "Record gutter pours from the side and above from start through return. Require the stream to leave the low rim, enter the channel and remain clear of the roof throughout. Inspect the cup loop and both joins during rotation.",
+    "Repeat both wool choices and the chestnut and gable repairs at handling distance. Require visible layers in each folded blanket, natural variation in food profiles, and growth confined to irregular areas of the joint."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The eight-angle sequences in inspection-clean/input-log.json cover phase zero of Aroof, Agutter and the coffee grinder. They do not establish clearance around the full moving drawknife grips, a loaded batten underside or the winch behind the mast.",
+    "The gutter cup is visible in motion from the play camera. Off-axis rim and stream contact, interior handle clearance and both handle joins in clay remain unverified.",
+    "No close clay orbit or seated contact test for all three visitors was available. The cause of the dark coat patches in gift.jpg is unresolved. The folded wool and cot underside also lack a moving side view."
+  ]
+}

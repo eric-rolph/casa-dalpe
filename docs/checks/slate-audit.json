@@ -1,0 +1,24 @@
+[
+  {
+    "id": "A",
+    "stones": 161,
+    "returns": 161,
+    "trestles": 63,
+    "shoeProbes": 4194,
+    "minShoeGapMm": 0,
+    "maxShoeGapMm": 0.0004,
+    "footProbes": 126,
+    "maxFootErrorMm": 0.00012
+  },
+  {
+    "id": "B",
+    "stones": 18,
+    "returns": 18,
+    "trestles": 10,
+    "shoeProbes": 414,
+    "minShoeGapMm": 1e-05,
+    "maxShoeGapMm": 0.00036,
+    "footProbes": 20,
+    "maxFootErrorMm": 9e-05
+  }
+]

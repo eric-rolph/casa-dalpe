@@ -14,7 +14,9 @@ export function walker(game){
  let foot=0,nextStep=1.018
  let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.025,pitch=-.196,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
  const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
- const width=180,height=200,unit=.23,free=new Int8Array(width*height)
+ const width=180,height=200,unit=.23
+ const caches=new Map([.98,.63,.21].map(m=>[m,new Int8Array(width*height)]))
+ let free=caches.get(.98)
  const bx=u=>u%width*unit-30,bz=u=>Math.floor(u/width)*unit-9.36
  let clearance=.98
  function open(k){return free[k]?free[k]===1:(free[k]=(blocked(bx(k),bz(k),.281)||game.crowded(bx(k),bz(k),clearance))?2:1)===1}
@@ -33,8 +35,9 @@ export function walker(game){
   return null
  }
  function search(dest,origin){
-  const status=clearance+'_'+game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
-  if(status!==obstacles){free.fill(0);obstacles=status}
+  free=caches.get(clearance)
+  const status=game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
+  if(status!==obstacles){for(const f of caches.values())f.fill(0);obstacles=status}
   const [a,b]=origin
   let start=clamp(Math.round((a+30)/unit),1,width-2)+clamp(Math.round((b+9.36)/unit),1,height-2)*width
   let seen=new Int32Array(free.length),q=new Int32Array(free.length),n=0,j=0,end=-1,best=1e8
@@ -45,12 +48,15 @@ export function walker(game){
     seen[k]=-1;q[n++]=k
   }
   while(j<n){
-   let k=q[j++],u=bx(k),w=bz(k),d=Math.hypot(dest.pos.x-u,dest.pos.z-w)
+   let k=q[j++],u=bx(k),w=bz(k)
+   const dx=dest.pos.x-u,dz=dest.pos.z-w
+   const d=Math.abs(dx)>3.55||Math.abs(dz)>3.55?Infinity:Math.hypot(dx,dz)
    if(d<=(dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
     let r=dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
     if(r<best){end=k;best=r}
    }
-   for(const delta of [-1,1,-width,width]){
+   for(let idx=0;idx<4;idx++){
+    const delta=idx===0?-1:idx===1?1:idx===2?-width:width
     const next=k+delta
     if(next<=0||next>=free.length||seen[next]||!open(next))continue
     seen[next]=k;q[n++]=next

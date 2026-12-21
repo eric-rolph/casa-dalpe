@@ -1,0 +1,35 @@
+{
+  "round_id": "r45",
+  "critic": "gameplay",
+  "candidate_sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
+  "reviewer": "Game45",
+  "score": 8.4,
+  "evidence": [
+    "Reviewed the frozen packet by grouping gestures, checking progress and saves, sampling 25 fps recordings and decoding their audio in 20 ms windows. The five views in targets/manifest.json frame the review. Only the arrival has a direct illustration match.",
+    "campaign/input-log.json records all 80 repair labels in 517 gestures plus 12 for other activities. Both waking-B and waking-A retain ten 8/8 counters, madder and bracken covers, and herb order [0,1,2]. Broof8-done.jpg offers an overlook walk and completed.jpg shows both houses with scaffolding gone.",
+    "comparison.json shows 13 of 40 B stages match an A stage by mode and prompt. Six furnishing stages and gutters 2 through 8 account for all 13. All 16 gutters begin with scrub, drag, place and tap. Aroof alone takes 179 gestures, including 165 placements, in this hand-set run. The batten offers a welcome shortcut with rotation and grip choices in batten/input-log.json, third-1 through third-done.",
+    "masonry.webm at 13–28 s shows the second house alternating pincers, seedling, iron eye, chock and lime mixing across three joints. The event log distinguishes stone, leaves, metal and mortar. workshop.webm at 8–16 s and 24–36 s contrasts the espresso crank and pour with repeated slate fitting. new-work.webm at 5–15 s and 28–39 s shows the herb ties and loaded batten.",
+    "input-log.json cancelled leaves Ahome at zero. contact/miss.jpg explains the loose drop and contact/input-log.json keeps one seated stone through reload. orders/left and orders/right retain opposite first courses and the same seventh stone after switching modes. touch/result.json records [0,2,1] with zero errors and touch/resumed.jpg shows 3/21 after switching to hand placement.",
+    "winch/crank and winch/hand logs retain drum turns with tooth sounds versus direct lifting with strain on the second repair. herbs/0 retains fennel after reload and finishes [2,1,0]. resumed/input-log.json restores the interrupted knot and the water test. decisions/input-log.json records bracken wool and a fresh lime mix after drawing water.",
+    "hike.webm at 2–14 s shows navigation from the trail map to rose hips. trail.webm at 56–59 s shows both mushroom lifts. The last cluster is still above the rim in the 58.34 s sample, then the view exits by 58.70 s. harvest-2.jpg shows the first catch in the basket. input-log.json confirms a full portion gathered and consumed for spring stew. Harvest feedback uses the same leaves event as the approach.",
+    "cues/trace.json logs five schist contacts scheduled within 0.4 ms of pointer motion. Decoded masonry audio at 13 s peaks near -17 dBFS over a -42 dBFS median, and trail harvest at 56–57 s peaks near -23 dBFS over about -40 dBFS. These are distinct transients. Output latency at the device remains unmeasured.",
+    "responsive.json reports no layout issues across five widths. starts.json r45 records 6.1–6.2 ms p95 and no guided walk stalls in five fresh profiles. Every profile still has long intervals at entry (72.7–90.9 ms), first journal (84.8–96.9 ms peak) and first work (72.7–78.9 ms). pacing/rolling.json locates the latter at Agutter step 1."
+  ],
+  "fixes": [
+    "Give the second house a distinct gutter problem. Let the player use the cup to find a low spot, shim the chosen saddle and see runoff change. Carry the result into rain. Give later furnishings a use tied to the cabin or its visitor.",
+    "Profile entry, first journal paint and first tool setup separately. Prepare the expensive work in small batches before interaction and keep rendering through those transitions.",
+    "Let the final mushroom cluster settle visibly into the basket with a wicker contact sound before leaving the view. Keep the instant pantry update and allow an early exit.",
+    "Extend timing capture to actual audio output and sample the alternative controls on physical touch hardware."
+  ],
+  "verify": [
+    "Repeat the five fresh Edge runs with recording off. Record each interval from title dismissal through journal, guided approach and all four gutter gestures. Target zero intervals above 50 ms in each run.",
+    "Complete both houses in two orders and reload during a water test. Verify that the chosen saddle changes the stream and the next rain, both furnishing choices remain useful and both wakeups still show 80 repairs.",
+    "Repeat missed and partial batten drops, both grip orders, hand and crank lifting, herb selection and switching tools on a phone. Confirm legible guides, no extra seats and identical saved progress after reopening.",
+    "Record contact frames and loopback audio for slate, trowel, herb, basket and stove. Check each onset within one 25 fps frame of its contact and show the final catch resting in the basket before returning to the trail."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Packet review only. Independent hands-on play, physical phone testing and fresh starts on a second hardware class remain unobserved.",
+    "Audio evidence covers decoded recordings, event logs and contact scheduling. End-to-end output latency and a controlled listening test remain unverified."
+  ]
+}
