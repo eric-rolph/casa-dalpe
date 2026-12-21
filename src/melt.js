@@ -8,15 +8,7 @@ const V=(...xyz)=>new T.Vector3(...xyz)
 const ease=(t,a=0,b=1)=>T.MathUtils.smoothstep(t,a,b)
 const radius=.142,foot=.012,brim=.17,full=.093
 
-// The foreground objects share the physical hob with the espresso session.
-export function melt(r){
- const {mesh,mat,group,rod,sphere,box,root,sound}=r
- root.position.set(2.74,.892,3)
- r.hide(r.scene.getObjectByName('Range utensils'))
- r.total=5
- const iron=cookware(mat,'iron'),brass=cookware(mat,'brass'),red=cookware(mat,'enamel')
- const cream=mat(0xffefd2,{roughness:.31}),glaze=mat(0x236876,{roughness:.25})
- const oak=r.wood(0x935028),ash=r.wood(0xe1aa6c)
+function profiles(mesh,red){
  const lathe=(p,m,profile)=>{
    const g=new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),64)
    if(m===red){
@@ -27,6 +19,58 @@ export function melt(r){
  }
  const ring=(p,m,y,rad,w)=>mesh(new T.TorusGeometry(rad,w,8,56).rotateX(PI/2),m,[0,y,0],p)
  const tube=(p,m,path,w)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path.map(a=>V(...a))),30,w,9),m,zero,p)
+ return {lathe,ring,tube}
+}
+
+// Carry the very same painted vessel from the hob to the garden.
+export function paintedJug(r,at=zero,cream=r.mat(0xffefd2,{roughness:.31}),brass=cookware(r.mat,'brass')){
+ const {group,mesh}=r,glaze=r.mat(0x236876,{roughness:.25})
+ const {lathe,ring,tube}=profiles(mesh)
+ // The hand-painted jug holds a full pan. Batched petals follow the glaze
+ // around the belly without a flat decal hovering over the wall.
+ const jug=group(at)
+ // Pull the wet clay and its slip decoration together to form a pouring lip.
+ function beak(piece){
+   const g=piece.geometry,p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+     const side=Math.atan2(z,x)
+     const pull=ease(y,.155,.207)*Math.exp(-8.6*side*side)
+     p.setXYZ(i,x+.059*pull,y+.034*pull,z*(1-.16*pull))
+   }
+   p.needsUpdate=true;g.computeVertexNormals()
+ }
+ beak(lathe(jug,glaze,[[.0001,0],[.083,0],[.098,.014],[.105,.052],[.102,.135],[.097,.157],[.097,.173],[.1,.188],[.107,.205],[.1,.208],[.094,.193],[.092,.174],[.092,.158],[.094,.137],[.094,.016],[.0001,.016]]))
+ beak(ring(jug,cream,.205,.102,.004))
+ for(const y of [.042,.049,.148,.155])beak(ring(jug,cream,y,y<.1?.1045:y<.15?.0992:.0975,.0018))
+ tube(jug,glaze,[[-.092,.172,0],[-.154,.193,0],[-.18,.124,0],[-.152,.071,0],[-.097,.047,0]],.013)
+ const hearts=[],petals=[]
+ for(let i=0;i<9;i++){
+  const a=i*2*PI/9
+  hearts.push(new T.SphereGeometry(1,10,8).scale(.007,.007,.002).translate(0,.102,.103).rotateY(a))
+  for(let j=0;j<6;j++){
+   const b=j*PI/3
+   petals.push(new T.SphereGeometry(1,10,8).scale(.004,.009,.0017)
+    .rotateZ(-b).translate(0,.102+.017*cos(b),.1028-.0006*cos(b)).rotateY(a+.167*sin(b)))
+  }
+ }
+ for(const [parts,m] of [[hearts,brass],[petals,cream]]){
+  mesh(mergeGeometries(parts),m,zero,jug)
+  for(const g of parts)g.dispose()
+ }
+ return jug
+}
+
+// The foreground objects share the physical hob with the espresso session.
+export function melt(r){
+ const {mesh,mat,group,rod,sphere,box,root,sound}=r
+ root.position.set(2.74,.892,3)
+ r.hide(r.scene.getObjectByName('Range utensils'))
+ r.total=5
+ const iron=cookware(mat,'iron'),brass=cookware(mat,'brass'),red=cookware(mat,'enamel')
+ const cream=mat(0xffefd2,{roughness:.31})
+ const oak=r.wood(0x935028),ash=r.wood(0xe1aa6c)
+ const {lathe,ring,tube}=profiles(mesh,red)
  const contact=(p,w)=>{
    const m=new T.MeshBasicMaterial({color:0x100904,transparent:true,opacity:.37,depthWrite:false})
    const sh=mesh(new T.CircleGeometry(w,48).rotateX(-PI/2),m,[0,.0004,0],p)
@@ -62,39 +106,8 @@ export function melt(r){
  const trivet=group([rest.x,0,rest.z])
  for(const s of [-1,1])box(oak,[s*.087,.005,0],[.022,.01,.256],.002,trivet)
  for(let i=-3;i<=3;i++)box(i%2?oak:ash,[0,.0165,.04*i],[.289,.013,.035],.003,trivet)
- // The hand-painted jug holds a full pan. Batched petals follow the glaze
- // around the belly without a flat decal hovering over the wall.
- const jug=group([-.411,0,.177])
- // Pull the wet clay and its slip decoration together to form a pouring lip.
- function beak(piece){
-   const g=piece.geometry,p=g.attributes.position
-   for(let i=0;i<p.count;i++){
-     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-     const side=Math.atan2(z,x)
-     const pull=ease(y,.155,.207)*Math.exp(-8.6*side*side)
-     p.setXYZ(i,x+.059*pull,y+.034*pull,z*(1-.16*pull))
-   }
-   p.needsUpdate=true;g.computeVertexNormals()
- }
- beak(lathe(jug,glaze,[[.0001,0],[.083,0],[.098,.014],[.105,.052],[.102,.135],[.097,.157],[.097,.173],[.1,.188],[.107,.205],[.1,.208],[.094,.193],[.092,.174],[.092,.158],[.094,.137],[.094,.016],[.0001,.016]]))
- beak(ring(jug,cream,.205,.102,.004))
- for(const y of [.042,.049,.148,.155])beak(ring(jug,cream,y,y<.1?.1045:y<.15?.0992:.0975,.0018))
- tube(jug,glaze,[[-.092,.172,0],[-.154,.193,0],[-.18,.124,0],[-.152,.071,0],[-.097,.047,0]],.013)
+ const jug=paintedJug(r,[-.411,0,.177],cream,brass)
  contact(jug,.099)
- const hearts=[],petals=[]
- for(let i=0;i<9;i++){
-  const a=i*2*PI/9
-  hearts.push(new T.SphereGeometry(1,10,8).scale(.007,.007,.002).translate(0,.102,.103).rotateY(a))
-  for(let j=0;j<6;j++){
-   const b=j*PI/3
-   petals.push(new T.SphereGeometry(1,10,8).scale(.004,.009,.0017)
-    .rotateZ(-b).translate(0,.102+.017*cos(b),.1028-.0006*cos(b)).rotateY(a+.167*sin(b)))
-  }
- }
- for(const [parts,m] of [[hearts,brass],[petals,cream]]){
-  mesh(mergeGeometries(parts),m,zero,jug)
-  for(const g of parts)g.dispose()
- }
  const pot=group(rest)
  lathe(pot,red,[[0,0],[.129,0],[.142,.004],[.148,.014],[.149,.144],[.151,.165],[.149,brim],[radius,brim]])
  lathe(pot,cream,[[radius,brim],[radius,.018],[.134,foot],[0,foot]])

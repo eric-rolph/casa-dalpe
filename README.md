@@ -6,6 +6,36 @@
 
 Two stone houses need a roof. Your tent has a stove, dry bedding and a few candles. The calendar only moves when you decide to rest or change it. You can leave the rafters open through a whole winter and pick up in spring.
 
+## The kitchen garden
+
+Press **J** and choose **Kitchen garden**. You can plant in every season. Try a mixed row of aubergine, pepper and courgette on the **Sun lovers** tray. Leave it uncovered. After one night you can make courgette and mint soup while the other two plants grow. Sleep again for roasted pepper soup or smoky aubergine stew.
+
+| A row in flower | Water from the barrel |
+| --- | --- |
+| ![Garden framed in flowering peas](docs/terrace.jpg) | ![The painted jug waters the row](docs/jug.jpg) |
+
+**Planting.** Draw a furrow with the fork. Use the arrows above the bed, the wheel or the bracket keys to turn the seedling tray. Drag any pot to the marked hole. Choose again for the middle and right holes. Each label shows how many nights that plant needs. To bring the slower ones on in one night, visit the garden again before you sleep and roll the striped cloth over the bed.
+
+**Water.** Guide the watering can across all three roots. The earth darkens under the stream and remembers how much you have watered. Rain or a working gravity pipe can do the watering for you. To use the painted jug instead on a dry day, melt a pan of snow or open **J → Rain barrel** before planting. The barrel starts with one jug left over. Fit gutter sections on either cabin to collect up to three jugs from a rainy day. A larger roof catchment fills it faster.
+
+**Picking.** Pull roots upward. Sweep a courgette, pumpkin or chicory sideways to cut the stem with a hooked blade. Roll a tomato, pepper or aubergine to either side to twist it free. You can also drag any ripe crop straight into the crate. The first vegetable of each variety gives you a serving of that crop. Three plants of a single kind make one batch. A mixed row can yield three different suppers. Take an early crop straight to the fire or leave it in the crate until the rest are ready.
+
+| Tray | Seedlings | Nights in an open bed |
+| --- | --- | --- |
+| Cottage | Ribbed tomatoes, golden carrots, red chicory | 1, 1, 1 |
+| Roots | Striped beets, purple turnips, breakfast radishes | 1, 2, 1 |
+| Sun lovers | Aubergines, yellow peppers, striped courgettes | 2, 2, 1 |
+| Late harvest | Fluted pumpkins, Florence fennel, winter leeks | 2, 1, 2 |
+
+**Supper.** Choose **Cook the harvest** or **J → Tripod supper**. Bring a vegetable to the pot. Depending on your choice you can crush greens, grate toma or chop chives before stirring and serving. Turn the pantry tray to see more ingredients. There is always rye bread. Choose **Share a bowl** and take the second helping to a neighbor at the picnic table. Each of three neighbors has a memory for each of the thirteen dishes.
+
+| Chives ready to cut | A bowl for Teresa |
+| --- | --- |
+| ![Preparing the pumpkin supper](docs/chives.jpg) | ![Teresa at the table](docs/beet-soup.jpg) |
+
+**J → Pantry → Seed notebook** lists the planting times, seasonal favorites, crops you have picked and dishes you have made. The diary keeps the latest stories. Nothing withers if you stay away.
+
+
 ## Before the snow
 
 Try one of these little journeys. Everything starts in the **J** journal. Each task can wait while you try another.
@@ -24,7 +54,7 @@ Try one of these little journeys. Everything starts in the **J** journal. Each t
 | --- | --- |
 | ![Cabin model at the work table](docs/miniature.jpg) | ![The cover tied over exposed rafters](docs/rain.jpg) |
 
-**Water in winter.** Use **T** to change seasons. When snow is deep enough, choose **Melt fresh snow**. Press the heap into the red pan and slide it onto the range. Lift the handle to pour. Holding still also works. Release to pause and follow the jug to the kitchen garden when you are done. New plantings can skip watering that day.
+**Water in winter.** Use **T** to change seasons. When snow is deep enough, choose **Melt fresh snow**. Press the heap into the red pan and slide it onto the range. Lift the handle to pour. Holding still also works. Release to pause and follow the jug to the kitchen garden when you are done. Use the jug on the three seedlings before you put it away.
 
 **Leave your mark.** Wipe a small opening in the fogged pane at **Clean the window**. Stop partway and return later. At **Wildflower meadow**, hold and draw sweeps of color, turn the view and undo a stroke. On the trail, sweep over a whole cluster of berries in one motion.
 
@@ -52,22 +82,6 @@ Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide
 | H / M / F | Hide interface / mute / full screen |
 
 Chrome or Edge with hardware acceleration and WebGL 2 is recommended. For a lighter render, press Escape while walking and open Settings. Saves live in browser storage for the current origin. The website and standalone file maintain separate saves. The settings screen also offers a confirmed local reset.
-
-## From the garden to the fire
-
-Open **J → Kitchen garden**. Draw the fork through the soil, then drag a tomato, carrot or chicory seedling from its pot. That first choice sets the row. Set the other two plants. Sweep the watering can across the bed, or let rain or a working gravity pipe water it for you.
-
-| Which row will you grow? | Harvesting by hand |
-| --- | --- |
-| ![Three pots on the seed shelf](docs/kitchen-garden.jpg) | ![Lifting tomatoes into the crate](docs/tomatoes.jpg) |
-
-Visit the bed again to pull a striped frost cloth over the leaves. You can also leave the bed open. Sleep when you feel ready. The next time you visit, roll back the cloth to see the harvest. The plants keep their fruit through snow and thaw. Collect all three in the crate for one basket in your pantry. You can leave partway through planting or harvesting and finish later.
-
-Choose **J → Tripod supper**. Bring an ingredient to the pot, stir in a circle and lift a spoonful into the green bowl. The broth changes with your choice. There is always rye bread, so you can save a crop for tomorrow. The fire and two bowls stay until morning.
-
-| Cooking at dusk | Two places by the fire |
-| --- | --- |
-| ![A spoon and herbs over the fire](docs/supper.jpg) | ![Tomato soup ready to share](docs/tripod.jpg) |
 
 ## A record of the work
 
@@ -154,15 +168,17 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 - `src/rig.js` projects interactions into the 3D view. Restoration, kitchen, utility, firewood and notebook modules own the gestures and objects. The herb bundles in `src/loft.js` share geometry with their permanent counterparts.
 - `src/main.js` coordinates walking, workshop sessions, the field journal and local saves. `src/life.js` holds the calendar and activity catalog.
 - `src/berries.js` models the four plants at I Faggi. `src/doorway.js` defines the fabric and supports at the tent entrance.
-- `src/orto.js` owns the planted bed and cooking fire. `src/ladle.js` models stirring, lifting and serving. `src/new-texture.js` shades the garden and hearth. `src/patina.js` supplies cookware finishes. `src/photo.js` manages the local camera roll.
+- `src/orto.js` owns the planted bed and cooking fire. `src/seedling.js` defines the varieties and their growth. `src/botanicals.js` builds the crops. `src/parterre.js` and `src/tilth.js` make the planting bed. `src/rainbutt.js`, `src/barrel.js` and `src/irrigation.js` handle the water supply. `src/finishing.js`, `src/garnish.js` and `src/supperGuest.js` take each dish from the work board to the table. `src/ladle.js` models stirring, lifting and serving. `src/new-texture.js` shades the garden and hearth. `src/patina.js` supplies cookware finishes. `src/photo.js` manages the local camera roll.
 - `src/sound.js` synthesizes the ambience and tool sounds with Web Audio.
 - `public/assets` includes textures, typefaces, credits and license files. [Artwork notes](asset-notes.md) describe the mountain panorama and character portraits.
 
 ## Testing
 
-After following the setup below, run a single scene with one of these commands. The field scenarios include `bread`, `mark`, `share`, `preserve`, `salvage`, `reuse`, `model`, `phone`, `tarpA`, `tarpB`, `rain`, `melt` and `gardenwater`. The hands scenarios include `glass`, `stone`, `fruit`, `wild`, `roots` and `exit`.
+After following the setup below, run a single scene with one of these commands. The terrace test takes a tray number from 0 to 3 or one of `mixed`, `early`, `phone`, `winter`, `barrel` and `rain`. The field scenarios include `bread`, `mark`, `share`, `preserve`, `salvage`, `reuse`, `model`, `phone`, `tarpA`, `tarpB`, `rain`, `melt` and `gardenwater`. The hands scenarios include `glass`, `stone`, `fruit`, `wild`, `roots` and `exit`.
 
 ```sh
+python tests/terrace.py local http://127.0.0.1:51632/ early
+python tests/cistern.py local http://127.0.0.1:51632/
 python tests/field.py local http://127.0.0.1:51632/ preserve
 python tests/hands.py local http://127.0.0.1:51632/ wild
 python tests/pinch.py local http://127.0.0.1:51632/
@@ -221,7 +237,7 @@ The bearing check samples all 44 rain gutter supports against the actual timber.
 
 The slate test casts rays through the trestle pads to all 179 loose slates, checks both feet of the trestle and cancels each placement before seating. The cues test timestamps five placements and the corresponding audio scheduling calls. The masonry test plays the first three joints of Casa del Faggio and checks the saved progress after reloading.
 
-The pointer test checks all vertices of the narrow trowel against the jamb and shutter planes during laying and smoothing. The ladle test samples the spoon against the pot, lip, legs, bail and bowl, including the range of free movement during the lift. The garden checks cover the three crops, all four soups, hand watering, rain, the gravity pipe and an interrupted harvest across seasons. The camera check reads the saved JPEGs, compares two light conditions, tests zoom and removal, and checks a narrow portrait viewport.
+The pointer test checks all vertices of the narrow trowel against the jamb and shutter planes during laying and smoothing. The ladle test samples the spoon against the pot, lip, legs, bail and bowl, including the range of free movement during the lift. The original garden checks cover three crops and four soups. The terrace scenarios exercise the four seedling trays, mixed planting, partial watering, staggered picking, recipe preparation and sharing. The camera check reads the saved JPEGs, compares two light conditions, tests zoom and removal, and checks a narrow portrait viewport.
 
 ## Reference notes
 
@@ -229,6 +245,6 @@ The raised bed and the fire came from revisiting [the kitchen garden](https://ww
 
 ## Reviewing builds
 
-Read the [Before the snow comparison](docs/reviews/before-snow.md) for the current release. See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [archived reports from earlier builds](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. For the archived r50 build only, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
+Read the [kitchen garden review](docs/reviews/kitchen-garden.md) and the [previous comparison](docs/reviews/before-snow.md). See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [archived reports from earlier builds](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. For the archived r50 build only, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
 
 This is a playable prototype. The mountain backdrop is painted, with drifting layers of mist. Neighbors are fictional. Foraged items and meals are part of the game world.

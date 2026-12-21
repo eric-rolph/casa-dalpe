@@ -47,7 +47,7 @@ def exercise(v):
             assert v.tele()['sky']['rain']
             v.go('garden')
             w = ready()
-            assert len(w['choices']) == 1 and w['choices'][0]['label'].startswith(crop), w
+            assert len(w['choices']) == 3 and w['choices'][0]['label'].startswith(crop), w
         offset = len(v.report)
         v.operate(tag+'-remaining', True)
         steps = [w for _, w in v.report[offset:]]

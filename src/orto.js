@@ -1,3 +1,7 @@
+import {supperGuest} from './supperGuest.js'
+import {simmer} from './simmer.js'
+import {topping} from './garnish.js'
+import {seasonPot} from './finishing.js'
 import {stir,scoop,serve,spoonStart,servingPoint,handle,shape} from './ladle.js'
 import {dressGarden,paintGarden} from './new-texture.js'
 import * as T from 'three'
@@ -6,30 +10,19 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // A raised patch, a small open hearth and a shared set of working props.
 // Positions are in metres relative to the centre of the frame or hearth.
-export const crops=['Ribbed tomatoes','Golden carrots','Red chicory']
-export const suppers=['Tomato and bread soup','Carrots with mountain thyme','Radicchio and beans','Rye and toma soup']
+import {vegetable,leaves,offsets,carrotCrown} from './botanicals.js'
+import {parterre} from './parterre.js'
+import {tilth} from './tilth.js'
+import {irrigate} from './irrigation.js'
+import {patch,ripe,crops,suppers,broths,short,nights,families,racks,leafThrough,rootCrop,available,variety,rowOf,mature,picked as taken} from './seedling.js'
+export {patch,ripe,crops,suppers,gardenName} from './seedling.js'
 export const orto=[-7.42,9.54],hearth=[3.84,8.89]
-const broths=[0xb64419,0xd1842b,0x913a32,0xbf8a4b]
-const colors=[0xd7451d,0xf7a32c,0x9c2b48,0xd9974e]
 const earth=0x563d2a, zinc=0x667670, copper=0xb36135, ash=0x372e2c, flax=0xd8b777
 const pi=Math.PI,V=(...a)=>new T.Vector3(...a)
 const move=(o,p)=>{o.position.set(...p);return o}
 const fresh=()=>({prepared:false,count:0,fruit:-1,sown:null,picked:0})
-// Older gardens stored only a count and were always picked left to right.
-const taken=(p,i)=>p.pickedIds?.includes(i)??(i<p.picked)
-export function patch(s){return s.patch||fresh()}
-export function ripe(s){const p=patch(s);return p.sown!=null&&s.day>p.sown}
-export function gardenName(s){
- const p=patch(s)
- if(ripe(s)&&p.covered)return 'Uncover the harvest'
- if(ripe(s))return 'Pick '+crops[p.fruit].toLowerCase()
- if(p.sown!=null)return 'Growing · sleep to harvest'
- if(p.count===3)return 'Water the roots'
- if(p.count)return 'Plant the next seedling'
- return p.prepared?'Choose a seedling':'Plant the kitchen garden'
-}
 export function larder(s){
- return [0,1,2,3].filter(i=>i===3||(s.pantry[crops[i]]||0)>0)
+ return crops.map((_,i)=>i).filter(i=>i!==3&&s.pantry[crops[i]]>0).concat(3)
 }
 
 // A single continuous skin. The grooves twist into the hollow at the stem,
@@ -144,8 +137,10 @@ function kit(root){
  function crop(k,parent,slot=0){
   // Keep the same skin, flecks and calyx through picking and re-opening.
   const previous=seed
-  if(k===0||k===1)seed=23772+slot*1971
-  const result=batch(parent,({oval,leaf,bar,put,arc})=>{
+  seed=23772+slot*1971+k*317
+  const result=batch(parent,tools=>{
+   const {oval,leaf,bar,put,arc}=tools
+   if(k>=4||k===2)return vegetable(k,slot,tools)
    if(k===0){
     put(tomato(slot,noise),0xdb4923)
     const y=[.053,.048,.057][slot],lean=[.012,-.017,.007][slot]
@@ -180,14 +175,7 @@ function kit(root){
     const y=.048-length
     bar(0xb86c2b,[bend,y+.002,0],[bend*.8,y-.018,.004],.005,.0025,7)
     bar(0x995125,[bend*.8,y-.018,.004],[bend*1.32,y-.035,-.001],.0025,.0004,6)
-    for(let i=0;i<6;i++)leaf(i%2?0x4c7334:0x7a9738,[0,.06,0],i*1.04,.133,.018,.06)
-   }else if(k===2){
-    oval(0x87203c,[0,.021,0],[.077,.079,.077])
-    for(let i=0;i<12;i++){
-     const a=i*2.4,x=Math.cos(a),z=Math.sin(a)
-     oval(i%2?0x9f3651:0xb33751,[x*.062,.019,z*.062],[.039,.076,.048],[0,-a,-.37])
-     bar(0xebc6a7,[x*.074,-.022,z*.074],[x*.11,.073,z*.11],.007,.001)
-    }
+    carrotCrown(slot,tools)
    }else{
     // Low hearth loaf with a flat sole, three opened scores and flakes of rye.
     const crust=new T.SphereGeometry(1,42,24)
@@ -213,11 +201,13 @@ function kit(root){
     }
    }
   })
-  if(k===0||k===1)seed=previous
+  seed=previous
   return result
  }
  function greens(k,parent,slot=0){
-  return batch(parent,({leaf,bar,oval,arc})=>{
+  return batch(parent,tools=>{
+   if(k!==0)return leaves(k,slot,tools)
+   const {leaf,bar,oval,arc}=tools
    if(k===0){
     const dx=[-.061,.037,.086][slot],top=[.304,.293,.324][slot]
     const stem=t=>[dx*t*t,top*t,-.048*t+.014*Math.sin(8*t)]
@@ -249,16 +239,13 @@ function kit(root){
     }
     return
    }
-   for(let j=0;j<9;j++){
-    const a=j*2.4,l=.165+.083*noise()
-    leaf([0x54823b,0x839b39,0x406d35,0x748d34][j%4],[0,.006,0],a,l,k===1?.029:.054,.34+noise()*.5)
-   }
   })
  }
  return {group,batch,crop,greens,noise}
 }
 
-const rowX=[-.43,0,.43],fruitAt=[[0,.194,.067],[0,.019,.01],[0,.084,0]]
+const rowX=[-.43,0,.43],fruitAt=[[0,.194,.067],[0,-.016,.01],[0,.084,0]]
+Object.assign(fruitAt,offsets)
 const plantedAt=i=>[rowX[i],.385,-.084]
 // A roll of striped cloth on two hazel runners. Its position is shared by
 // work and walking views. Closing the tool restores the last secured edge.
@@ -339,12 +326,7 @@ function makeBed(k,root){
    bar(0x73562c,[x,.29,-.313],[x-.014,1.068+.073*noise(),-.4],.012,.007,7)
   }
   for(let j=0;j<5;j++)arc(flax,[[-.855,.536+j*.134,-.369],[0,.498+j*.134,-.35],[.855,.536+j*.134,-.37]],.004)
-  box(earth,[0,.301,0],[1.544,.147,.741])
-  for(let i=0;i<520;i++)put(new T.DodecahedronGeometry(.01+noise()*.019),[0x764527,0x55301f,0x85583a,0x41312d,0x564134][i%5],[noise()*1.49-.745,.372,noise()*.68-.34],[noise(),noise(),0],[1,.57,1])
-  for(let i=0;i<3;i++)for(let j=0;j<28;j++){
-   const a=j*2.4,t=.052+.126*noise(),x=rowX[i]+Math.cos(a)*t
-   put(new T.DodecahedronGeometry(.011+noise()*.027),j%3?earth:0x41312d,[x,.376,-.084+Math.sin(a)*t],[a,a,0],[1,.45+noise()*.36,.88])
-  }
+  box(earth,[0,.269,0],[1.525,.04,.734])
  })
  const shelves=group()
  batch(shelves,({box,bar})=>{
@@ -353,84 +335,156 @@ function makeBed(k,root){
  })
  const pots=rowX.map((x,i)=>{
   const tray=group([x,.332,.57])
-  batch(tray,({pot,bar})=>{
+  batch(tray,({pot,bar,put})=>{
    pot(copper,0,0,0,.117,.163);bar(earth,[0,.133,0],[0,.151,0],.104)
    bar(0xc97342,[0,.119,0],[0,.137,0],.119)
+   for(let j=0;j<18;j++){
+    const a=j*2.4,d=.102*Math.sqrt(j/18)
+    put(new T.DodecahedronGeometry(.009),j%5?0x55301f:0xc9a87b,[d*Math.cos(a),.15,d*Math.sin(a)],[a,0,0])
+   }
+   for(let j=0;j<26;j++){
+    const a=2*pi*j/26
+    bar(j%2?0xffcc86:0x693422,[.116*Math.cos(a),.127,.116*Math.sin(a)],[.118*Math.cos(a+.029),.134,.118*Math.sin(a+.029)],.0023)
+   }
   })
-  const shoot=group([0,.15,0],tray)
-  greens(i,shoot);shoot.scale.setScalar(.49)
-  const sample=crop(i,tray)
-  sample.scale.setScalar(.56);sample.position.set(.157,i===1?.054:.038,.058)
-  if(i===1)sample.rotation.z=.98
-  return {tray,shoot}
+  const selection=new Map()
+  function show(id){
+    if(!selection.has(id)){
+     const stand=group([0,0,0],tray),shoot=group([0,.15,0],stand)
+     greens(id,shoot);shoot.scale.setScalar(.48)
+     const sample=crop(id,stand,i)
+     sample.scale.setScalar(.45)
+     sample.rotation.z=crateAngle(id)
+     restOn(sample,.01,.162,.064)
+     selection.set(id,{stand,shoot})
+    }
+    for(const [key,f] of selection)f.stand.visible=key===id
+    return selection.get(id).shoot
+  }
+  return {tray,show}
  })
- const snow=batch(root,({box})=>box(0xe2eafa,[0,.392,0],[1.53,.055,.737],[],.018))
+ const snow=batch(root,({box})=>box(0xe2eafa,[0,.399,0],[1.51,.066,.728],[],.026))
  const plants=rowX.map((x,i)=>{
-  const plant=group(plantedAt(i))
-  const foliage=[0,1,2].map(j=>{
-   const leaves=greens(j,plant,i)
-   if(j===0)return leaves
-   leaves.rotation.y=2.4*i
-   leaves.scale.set(.96+.042*i,1.08-.065*i,.97+.02*i)
-   return leaves
-  })
-  const fruit=[0,1,2].map(j=>move(crop(j,plant,i),fruitAt[j]))
-  const hollow=batch(root,({oval,put})=>{
-   oval(0x201510,[x,.384,-.074],[.053,.005,.049])
-   for(let n=0;n<13;n++){
-    const a=n*2.4+i,r=.052+.006*Math.sin(3*a)
-    put(new T.DodecahedronGeometry(.013+.005*Math.cos(a*7)),n%3?0x55301f:earth,
-     [x+r*Math.cos(a),.386,-.074+r*Math.sin(a)],[a,0,a],[1,.65,1])
+  const plant=group(plantedAt(i)),pool=new Map()
+  return {plant,show(id){
+   if(!pool.has(id)){
+    const f=group([0,0,0],plant)
+    const foliage=greens(id,f,i)
+    if(id===1||id===2)foliage.rotation.y=2.4*i
+    const fruit=move(crop(id,f,i),fruitAt[id])
+    pool.set(id,{f,foliage,fruit})
    }
-  })
-  hollow.visible=false
-  return {plant,fruit,foliage,hollow}
+   for(const [key,item] of pool)item.f.visible=id===key
+   return pool.get(id)
+  }}
  })
- const wet=rowX.map((x,i)=>batch(root,({put})=>{
-  // Water follows the furrow, feathering into dry earth among the clods.
-  const damp=new T.PlaneGeometry(.49,.426,24,18).rotateX(-pi/2)
-  const p=damp.attributes.position,col=new T.BufferAttribute(new Float32Array(p.count*3),3)
-  const dry=new T.Color(earth),moist=new T.Color(0x31211a),c=new T.Color()
-  for(let j=0;j<p.count;j++){
-   const u=p.getX(j),v=p.getZ(j),d=Math.hypot(u*.79,v+.04*Math.sin(u*17+i))
-   const edge=d+.022*Math.cos(37*u+48*v)+.037*noise()
-   const strength=1-T.MathUtils.smoothstep(edge,.066,.197)
-   p.setY(j,.371+.011*strength+.004*noise()*strength)
-   c.copy(dry).lerp(moist,strength)
-   col.setXYZ(j,c.r,c.g,c.b)
-  }
-  damp.computeVertexNormals();damp.setAttribute('color',col)
-  put(damp,0x31211a,[x,0,-.084])
- }))
  const cover=frostCloth(k,root)
- return {plants,pots,snow,wet,cover,update(s,sky){
-  const p=patch(s),grown=ripe(s)
-  cover.frame.visible=!!p.covered
-  cover.spread(p.covered?1:0)
-  snow.visible=sky.snow>.44&&!p.prepared
-  for(let i=0;i<3;i++){
-   const {plant,fruit,foliage,hollow}=plants[i]
-   const picked=grown&&taken(p,i)
-   hollow.visible=picked&&p.fruit===1
-   plant.visible=i<p.count
-   plant.scale.setScalar(grown?1:p.sown!=null?.7:.49)
-   pots[i].shoot.visible=!p.count
-   wet[i].visible=p.sown!=null||sky.rain
-   for(let j=0;j<3;j++){
-    foliage[j].visible=p.fruit===j&&!(picked&&j===1)
-    fruit[j].visible=grown&&p.fruit===j&&!picked
+ const soil=tilth(root,rowX)
+ const edges=parterre(k,root)
+ // Keep a record of the actual cut vegetables in their physical positions.
+ const basket=group()
+ crate(k,basket)
+ const packed=rowX.map(()=>new Map())
+ function pack(row,show,partial,spent){
+   basket.visible=show
+   if(show)for(let i=0;i<3;i++){
+    const id=row[i],saved=packed[i]
+    if(partial&&!taken(partial,i)||spent?.includes(id)){for(const o of saved.values())o.visible=false;continue}
+    if(!saved.has(id)){
+      const o=crop(id,basket,i);placeInCrate(o,id,i);saved.set(id,o)
+    }
+    for(const [key,o] of saved)o.visible=key===id
    }
-  }
- }}
+ }
+ const api={plants,pots,snow,soil,cover,basket,tick:edges.tick,
+  display(page){
+   pots.forEach((pot,i)=>{pot.shoot=pot.show(families[page][i])})
+  },
+  update(s,sky){
+   const p=patch(s),row=rowOf(p)
+   const partial=p.picked>0&&p.picked<3
+   const saved=partial?row:s.lastBasket,show=partial||saved?.length===3&&!p.prepared
+   pack(saved,!!show,partial?p:null,partial?p.spent:s.usedBasket)
+   edges.update(s,sky)
+   cover.frame.visible=!!p.covered
+   cover.spread(p.covered?1:0)
+   snow.visible=sky.snow>.44&&!p.prepared&&!show
+   api.display(s.tray??0)
+   const marks=[]
+   for(let i=0;i<3;i++){
+    const {plant}=plants[i],id=row[i],lost=taken(p,i)
+    plant.visible=i<p.count
+    pots[i].tray.visible=!show
+    pots[i].shoot.visible=true
+    marks[i]=(lost&&rootCrop(id))||(show&&!partial&&rootCrop(saved[i]))?1:p.prepared&&i>=p.count?.76:0
+    if(!plant.visible)continue
+    const {fruit,foliage}=plants[i].show(id)
+    const grown=mature(p,i,s.day),young=p.sown!=null&&s.day>p.sown&&!grown
+    plant.scale.setScalar(grown?1:young?.89:p.sown!=null?.74:.59)
+    foliage.visible=!(lost&&(rootCrop(id)||id===2))
+    fruit.visible=(grown||young)&&!lost
+    fruit.scale.setScalar(grown?1:.52)
+    // A pepper is green on its first morning. Pumpkin and aubergine
+    // skins color up on the second day. Leave the seed tray unchanged.
+    if(id===7||id===8||id===10){
+      const {geometry:g,userData:skin}=fruit
+      if(young&&!skin.green){
+       const color=skin.ripe=g.getAttribute('color')
+       skin.green=color.clone()
+       const fresh=new T.Color(id===7?0x86864c:0x799335),c=new T.Color()
+       for(let j=0;j<color.count;j++){
+        c.fromBufferAttribute(color,j)
+        if(c.g<c.r*1.25||c.b>c.g){
+          c.lerp(fresh,.77)
+          skin.green.setXYZ(j,c.r,c.g,c.b)
+        }
+       }
+      }
+      if(skin.green)g.setAttribute('color',young?skin.green:skin.ripe)
+    }
+   }
+   soil.set(p.prepared||show?1:0,marks,sky.rain||p.sown!=null||show?[1,1,1]:p.moist??[0,0,0])
+  }}
+ return api
 }
 
-function garnish(i,a,d,h,box,oval){
- const p=[d*Math.cos(a),h+.002*Math.cos(i),d*Math.sin(a)]
- const turn=[.34*Math.sin(i),a,.2*Math.cos(i*.72)]
- if(i%7===0||i%7===4)box(i%2?0xeeac5b:0xc58036,p,[.036,.025,.027],turn,.005)
- else if(i%3===0)oval(0x7b8629,p,[.011,.005,.026],turn)
- else oval(i%2?0xcb4c24:0xf6da96,p,[.009+.005*Math.cos(i),.008,.016],turn,10)
+function restOn(mesh,y,x,z){
+ const rot=new T.Matrix4().makeRotationFromEuler(mesh.rotation).scale(mesh.scale)
+ // Project the vertices so the tapered stems do not float on the bounding box.
+ const a=mesh.geometry.attributes.position,m=rot.elements
+ let floor=Infinity
+ for(let i=0;i<a.count;i++)floor=Math.min(floor,m[1]*a.getX(i)+m[5]*a.getY(i)+m[9]*a.getZ(i))
+ mesh.position.set(x,y-floor,z)
 }
+const crateAngle=i=>i===1||i===12?1.51:rootCrop(i)?1.28:i===7?.96:0
+function placeInCrate(mesh,id,i){
+ mesh.rotation.z=crateAngle(id)
+ mesh.rotation.y=[-.083,.1,-.041][i]
+ restOn(mesh,.359,rowX[i]*.92,.57)
+}
+function crate(k,parent){
+ k.batch(parent,({bar,box,arc})=>{
+  for(let j=-1;j<=1;j++)box(0x96663e,[0,.344,.57+.093*j],[1.32,.024,.089])
+  for(const f of [-1,1]){
+   for(let j=0;j<2;j++){
+    const y=.371+j*.038
+    box(0xbf8750,[0,y,.57+f*.135],[1.347,.033,.015])
+    box(0xa87342,[f*.657,y,.57],[.021,.036,.262])
+    for(let t of [-1,1])bar(0x433936,[t*.625,y,.57+f*.14],[t*.625,y,.57+f*.146],.0041)
+   }
+   for(const t of [-1,1])box(0x96663e,[f*.625,.39,.57+t*.112],[.036,.103,.029])
+   arc(flax,[[f*.64,.402,.491],[f*.685,.487,.52],[f*.685,.487,.62],[f*.64,.402,.65]],.008)
+  }
+  // Fine shavings cushion the harvest.
+  for(let i=0;i<52;i++){
+   const x=.55*Math.cos(i*7.14),z=.57+.068*Math.sin(i*13.7)
+   const dx=.038+.022*Math.sin(i*5.17),dz=.041*Math.cos(i*2.13)
+   bar(i%2?0xc58f4f:0xddbd79,[x-dx,.357,z-dz],[x+dx,.361+.003*Math.cos(i),z+dz],.0015,.0007,4)
+  }
+ })
+}
+
+
 function circleFire(k,root,scene){
  const {group,batch,noise}=k
  batch(root,({box,bar,arc,put})=>{
@@ -479,12 +533,21 @@ function circleFire(k,root,scene){
   bar(0x221e1a,[0,.465,0],[0,.475,0],.2)
   for(let side of [-1,1])arc(ash,[[side*.294,.714,0],[side*.336,.747,0],[side*.222,.952,0],[0,1.079,0]],.012)
  })
- const soup=batch(pot,({box,oval})=>{
-  for(let i=0;i<82;i++){
-   const a=i*2.4,d=Math.sqrt(noise())*.234
-   garnish(i,a,d,.733,box,oval)
+ const soup=group([0,.734,0],pot)
+ const finishes=new Map()
+ function dress(id){
+  if(!finishes.has(id)){
+   const meal=group([0,0,0],soup)
+   const main=topping(k,meal,id)
+   for(let side of [-1,1]){
+    const small=main.clone()
+    small.position.set(.87*side,-.159,0)
+    small.scale.setScalar(.41);meal.add(small)
+   }
+   finishes.set(id,meal)
   }
- })
+  for(const [key,meal] of finishes)meal.visible=key===id
+ }
  const lit=group()
  const flames=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
   uniforms:{age:{value:0}},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -522,7 +585,7 @@ function circleFire(k,root,scene){
  batch(serve,({pot,bar,oval})=>{
   for(const x of [-.87,.87]){
    pot(x>0?0x55736f:0xc8824e,x,0,.49,.14,.102,.53)
-   oval(0x7a8634,[x,.576,0],[.021,.004,.038])
+
    bar(flax,[x,.548,0],[x+.126,.698,-.051],.01)
   }
  })
@@ -534,6 +597,7 @@ function circleFire(k,root,scene){
  return {root,lit,pot,soup,serve,update(s){
    lit.visible=serve.visible=s.feast===s.day
    soup.visible=lit.visible
+   if(lit.visible)dress(Math.max(0,suppers.indexOf(s.supper)))
    liquid.material.color.set(broths[suppers.indexOf(s.supper)]??0xb16b29)
   },tick(t){
    lamp.intensity=lit.visible?1.8+.22*Math.sin(t*12)+.15*Math.sin(21*t):0
@@ -557,12 +621,7 @@ export function homestead({scene,block,spot}){
  spot('garden',orto[0],.58,orto[1],'Kitchen garden','Tend the raised bed')
  spot('tripod',hearth[0],.87,hearth[1],'The tripod fire','Cook by the embers')
  const plot=makeBed(kit(bed),bed),fire=circleFire(kit(pit),pit,scene)
- return {bed,plot,fire,update(s,sky){plot.update(s,sky);fire.update(s)},tick:fire.tick}
-}
-function pickStep(r,choices,hint,fn,mode='place'){
- let current=choices[0]
- r.step({mode,grips:true,choices:()=>choices,choose:q=>{current=q},hint,...current,
-   move:(p,d)=>current.move(p,d),done:()=>fn(current)})
+ return {bed,plot,fire,update(s,sky){plot.update(s,sky);fire.update(s)},tick(t){fire.tick(t);plot.tick(t)}}
 }
 function slide(o,a,b,p,d,h=.14){
  o.position.lerpVectors(V(...a),V(...b),p)
@@ -573,8 +632,8 @@ function garden(r){
  const s=r.state,p=s.patch??=fresh()
  const {plot}=r.game.places,k=kit(r.root)
  r.root.position.set(orto[0],0,orto[1])
- const look=()=>r.view([.035,1.87,1.689],[0,.395,.142],43)
- look();r.light([-.55,1.38,.7],.74,2.95)
+ const look=()=>r.view([.035,1.96,1.821],[0,.406,.128],ripe(s)?40:44)
+ look();if(!r.offsetCover)r.light([-.55,1.38,.7],.87,2.95)
  const update=()=>{plot.update(s,r.game.weather());r.save()}
  const done=()=>r.tween(.48,null,()=>r.finish(p.fruit))
  if(r.ingredient==='cloth'||p.covered){
@@ -586,151 +645,252 @@ function garden(r){
   r.step({from:laying?cover.from:cover.to,to:laying?cover.to:cover.from,
    hint:laying?'Unroll the cloth over the tender leaves':'Roll the cloth back toward the trellis',
    fx:'leaves',surface:'wool',move:t=>cover.spread(laying?t:1-t),done(){
+    if(p.covered&&s.day>p.sown)p.sheltered=true
     p.covered=laying;update()
     if(r.ingredient==='cloth')r.finish(laying)
     else {r.offsetCover=1;garden(r)}
    }})
   return
  }
- if(ripe(s)){
-  k.batch(r.root,({bar,box})=>{
-   box(0x96663e,[0,.344,.57],[1.237,.024,.287])
-   for(let f of [-1,1]){
-    box(0xbf8750,[0,.388,.57+f*.125],[1.247,.093,.02])
-    box(0xa87342,[f*.612,.388,.57],[.021,.094,.24])
-   }
-  })
+ const ready=available(p,s.day)
+ if(ready.length){
+  r.hide(plot.basket)
+  crate(k,r.root)
   for(const pot of plot.pots)r.hide(pot.tray)
   const harvest=[]
-  const dest=i=>[rowX[i],[.419,.402,.411][p.fruit],.57]
   for(let i=0;i<3;i++){
-   const o=k.crop(p.fruit,r.root,i)
-   r.hide(plot.plants[i].fruit[p.fruit])
-   const start=V(...plantedAt(i)).add(V(...fruitAt[p.fruit])).toArray()
-   if(taken(p,i)){
-    move(o,dest(i))
-    if(p.fruit===1)o.rotation.z=1.5
-    continue
+   const id=variety(p,i)
+   if(!taken(p,i)&&!ready.includes(i))continue
+   const o=k.crop(id,r.root,i)
+   placeInCrate(o,id,i)
+   if(taken(p,i)){o.visible=!p.spent?.includes(id);continue}
+   const dest=o.position.toArray(),rot=o.rotation.clone()
+   const {fruit,foliage}=plot.plants[i].show(id)
+   r.hide(fruit)
+   const start=V(...plantedAt(i)).add(V(...fruitAt[id])).toArray()
+   move(o,start);o.rotation.set(0,0,0)
+   const root=rootCrop(id),cut=id===2||id===9||id===10
+   // A small hooked pruning blade follows the cut across the crown. The
+   // direction follows the hand so either end of the bed is accessible.
+   const hook=cut?k.group(start):null
+   if(hook){
+    hook.visible=false
+    k.batch(hook,({put,bar,oval})=>{
+     const shape=new T.Shape()
+     shape.moveTo(-.068,.002)
+     shape.bezierCurveTo(-.054,.057,.012,.062,.052,.019)
+     shape.quadraticCurveTo(.032,.028,.005,.013)
+     shape.lineTo(-.068,-.007);shape.closePath()
+     put(new T.ExtrudeGeometry(shape,{depth:.004,bevelSize:.0016,bevelThickness:.0012,bevelSegments:2}),0xc7ccc4,[0,0,0],[-.83,0,.18])
+     bar(0x91542b,[-.193,-.016,0],[-.063,0,0],.016,.012,18)
+     oval(0x8b4b23,[-.191,-.016,0],[.018,.018,.018])
+     bar(0xd7a953,[-.079,-.002,0],[-.059,0,0],.016,.015,16)
+     for(const x of [-.102,-.181])oval(0xf3c975,[x,(x+.073)*.127+.008,.011],[.0037,.004,.004])
+    })
    }
-   move(o,start)
-   harvest.push({i,from:start,to:dest(i),label:['Tug the tomato up','Pull the carrot up','Lift the chicory'][p.fruit]+' or drag it into the crate',
-   flex(t){
-    o.position.set(...start)
-    o.position.y+=.025*t+.045*t**4
-    o.rotation.z=.12*Math.sin(t*4.6)
-   },move(t,d){
-    slide(o,start,this.to,t,d,.21);o.rotation.z=p.fruit===1?1.5*t:.33*Math.sin(t*pi)
-   }})
+   const verb=root?'Pull up':cut?'Sweep across the stem of':'Roll sideways to pick'
+   const label=verb+' the '+short[id].toLowerCase()+' · or drag to the crate'
+   let roll=0
+   harvest.push({i,id,root,cut,foliage,from:start,to:dest,label,
+    flex(t,side=0){
+     roll=side
+     if(hook){
+       hook.scale.set(1,1,1)
+       hook.visible=!!side&&t>0
+       hook.scale.x=side||1
+       const neck=id===9?.126:id===10?.082:-.024
+       hook.position.set(start[0]+(t-.52)*.17*side,start[1]+neck+.026*t,start[2]+.021)
+       hook.rotation.z=side*(.31-.52*t)
+     }
+     if(root)plot.soil.pull(i,.47*t)
+     o.position.set(...start)
+     const flex=Math.sin(pi*t)
+     // A little give before the soil breaks, and a recoil in the bent stem.
+     const strain=(root?.096:cut?.024:.056)*flex
+     o.scale.set(1-strain,1+strain,1-strain)
+     o.position.y+=(root?.054:.041)*t+(root?.063:.04)*t**4
+     if(root)o.position.x+=.013*Math.sin(8*t)*flex
+     o.rotation.z=(root?.225:.12)*Math.sin(t*4.6);o.rotation.y=root?0:t*.9
+     if(side){
+      o.position.x+=side*(cut?.068:.03)*t
+      o.rotation.z-=side*(cut?.25:.52)*t
+      o.rotation.y=side*(cut?.24:1.56)*t
+      if(cut)o.position.y-=.024*t
+     }
+    },move(t,d){
+     o.scale.setScalar(1)
+     slide(o,start,this.to,t,d,root?.286:.208)
+     const sway=Math.sin(t*pi)
+     o.rotation.z=rot.z*t+.27*sway
+     o.rotation.y=rot.y*t+(root?.07:.88)*sway
+     if(hook){
+       hook.visible=!!roll&&!!d&&t<.27
+       hook.scale.y=hook.scale.z=1-Math.min(1,t/.27)
+       if(!hook.visible)hook.scale.set(1,1,1)
+     }
+     if(roll&&d){
+       const back=(1-t)**4
+       o.position.x+=roll*(cut?.068:.03)*back
+       o.rotation.z-=roll*(cut?.25:.52)*back
+       o.rotation.y+=roll*(cut?.24:1.56)*back
+     }
+     if(!d)roll=0
+    },
+    settle(t){
+     o.position.set(...dest)
+     o.position.y+=.016*Math.sin(t*pi*2)**2*(1-t)
+     o.rotation.z=rot.z+.057*Math.sin(t*pi*2)*(1-t)
+    }})
+  }
+  const crumbs=Array.from({length:15},(_,j)=>{
+   const o=r.mesh(new T.DodecahedronGeometry(.004+.006*k.noise()),r.mat([earth,0x906441,0x654322][j%3]))
+   o.visible=false;return o
+  })
+  function scatter(i){
+   r.tween(.46,t=>crumbs.forEach((o,j)=>{
+    o.visible=t<.95
+    const f=t*(.78+j%4*.14),a=j*2.4
+    o.position.set(rowX[i]+(.037+.086*f)*Math.cos(a),.419+.14*Math.sin(pi*f)-f*.105,-.084+(.023+f*.097)*Math.sin(a))
+    o.rotation.set(j+t*5,a,t*7)
+   }))
   }
   r.offset=p.picked
-  r.total=3-p.picked+(r.offsetCover||0)
+  r.total=harvest.length+(r.offsetCover||0)
   const collect=()=>{
    let pulled=false,loose=false,q=harvest[0]
    const lift=up=>{
     if(pulled===up)return
     pulled=up
-    if(up)r.sound('root',.83,{pan:rowX[q.i]})
-    if(p.fruit!==1)return
-    const bed=plot.plants[q.i]
-    bed.foliage[1].visible=!up
-    bed.hollow.visible=up
+    if(up){
+      r.sound(q.root?'root':q.cut?'snip':'leaves',q.root?.81:.57,{pan:rowX[q.i],wet:1})
+      if(q.root)scatter(q.i)
+    }
+    if(q.root||q.id===2)q.foliage.visible=!up
+    if(q.root)plot.soil.pull(q.i,up?1:0)
     r.game.renderer.shadowMap.needsUpdate=true
    }
-   r.step({mode:'place',from:q.from,to:q.to,fx:'leaves',grips:true,
-   choices:()=>harvest,choose:item=>{q=item},
-   hint:harvest.length===1?q.label:'Pull up any ripe crop or drag it into the crate',
-   tug(t){
-    q.flex(t)
-    if(t>=1){loose=true;lift(true)}
-   },move(t,d){
-    if(loose)return
-    q.move(t,d)
-    if(t>.18)lift(true)
-    if(t===0&&!d)lift(false)
-   },
+   r.step({mode:'place',from:q.from,to:q.to,grips:true,
+    choices:()=>harvest,choose:item=>{q=item},
+    hint:harvest.length===1?q.label:harvest.every(o=>o.root)?'Lift a ripe root or drag it into the crate':'Pull up roots · sweep fruit sideways · or drag to the crate',
+    sideways:()=>!q.root,
+    tug(t,side){q.flex(t,side);if(t>=1){loose=true;lift(true)}},
+    move(t,d){
+     if(loose)return
+     q.move(t,d)
+     if(t>.16)lift(true)
+     if(t===0&&!d){lift(false);if(q.root)plot.soil.pull(q.i,0)}
+    },
     done(){
      harvest.splice(harvest.indexOf(q),1)
      p.pickedIds??=Array.from({length:p.picked},(_,i)=>i)
-     p.pickedIds.push(q.i)
-     p.picked++
-     if(p.picked===3)r.earn(p.fruit)
+     p.pickedIds.push(q.i);p.picked++
+     // Credit each variety on the first lift, even in an old partial save.
+     p.credited??=[]
+     s.grown??={}
+     for(const slot of p.pickedIds){
+       const id=variety(p,slot)
+       if(p.credited.includes(id))continue
+       p.credited.push(id)
+       const veg=crops[id]
+       s.pantry[veg]=(s.pantry[veg]||0)+1;s.grown[id]=(s.grown[id]||0)+1
+     }
+     if(!harvest.length)r.earn(p.fruit)
      else r.save()
      const putAway=()=>{
-      r.sound('crate',.57,{pan:rowX[q.i]})
-      if(p.picked===3)done()
-      else collect()
+      r.sound('crate',q.id===10?.8:.53,{pan:rowX[q.i]})
+      r.tween(.23,t=>q.settle(t))
+      if(harvest.length)collect()
+      else {r.hint(p.picked===3?'The basket is full':'The smaller plants can stay a little longer');done()}
      }
      if(!loose)return putAway()
-     r.tween(.46,t=>{
-      const u=t*t*(3-2*t)
-      q.move(u,V(0,.07*(1-t)+.045*Math.sin(pi*t),0))
-     },putAway)
+     r.tween(.47,t=>q.move(t*t*(3-2*t),V(0,.107*(1-t)+.026*Math.sin(pi*t),0)),putAway)
     }})
   }
-  if(p.picked===3)done();else collect()
+  collect()
   return
  }
  r.offset=(p.prepared?1:0)+p.count
- r.total=(r.game.weather().rain||s.water===s.day?4:5)-r.offset
- const can=()=>{
-  r.view([.26,1.86,1.98],[.054,.643,.05],47,r.root,.001)
-  const vessel=k.group(),stream=r.group()
-  k.batch(vessel,({bar,arc,pot})=>{
-   pot(zinc,0,0,0,.126,.24,.94)
-   bar(zinc,[-.091,.038,0],[-.265,.243,0],.042,.018)
-   bar(copper,[-.265,.243,0],[-.295,.279,0],.02,.045)
-   arc(zinc,[[.087,.039,0],[.198,.08,0],[.201,.181,0],[.094,.215,0]],.013)
-   arc(zinc,[[0,.21,-.11],[0,.346,-.08],[0,.346,.077],[0,.21,.11]],.012)
-   bar(0x456d76,[0,.21,0],[0,.216,0],.109)
-  })
-  const water=r.mat(0xa8dded,{transparent:true,opacity:.68})
-  const drops=Array.from({length:64},()=>r.sphere(water,[0,0,0],[.005,.027,.005],stream))
-  let t=0
-  const pour=()=>{
-   vessel.rotation.z=.24+Math.min(1,t*9,(1-t)*8)*1.31
-   vessel.position.set(-.183+t*.89,1.088,-.045)
-   const tip=V(-.295,.279,0).applyQuaternion(vessel.quaternion).add(vessel.position)
-   stream.visible=t>.038&&t<.955
-   if(t>0)for(let i=0;i<3;i++)if(t>.07+i*.33)plot.wet[i].visible=true
-   return tip
-  }
-  r.update(time=>{
-   const tip=pour()
-   drops.forEach((o,i)=>{
-    const f=(time*2.7+i*.461)%1
-    o.position.set(tip.x-.079*f+.077*Math.cos(i*2.21)*f,tip.y-(tip.y-.385)*f*f,tip.z+.075*Math.sin(i*2.21)*f)
+ const auto=r.game.weather().rain||s.water===s.day&&s.melt!==s.day&&s.drawn!==s.day
+ r.total=(auto?4:5)-r.offset
+ const labels=[],cache=new Map()
+ let removeTray,changeTray,selected=[],page=s.tray??0
+ const toScreen=new T.Vector3()
+ const labelAt=(j,point,label)=>{
+   const b=labels[j]??document.createElement('div')
+   if(!labels[j]){b.className='shelfName';r.layer.append(b);labels[j]=b}
+   b.textContent=label
+   toScreen.set(...point)
+   r.root.localToWorld(toScreen).project(r.camera)
+   b.style.transform='translate(-50%,0) translate('+Math.round((toScreen.x+1)*innerWidth*.5)+'px,'+Math.round((1-toScreen.y)*innerHeight*.5)+'px)'
+ }
+ function display(){
+  plot.display(page)
+  if(!cache.has(page))cache.set(page,families[page].map((id,j)=>{
+   const from=[rowX[j],.49,.57],sprout=k.group(from)
+   k.greens(id,sprout);sprout.scale.setScalar(.49)
+   k.batch(sprout,({bar,arc})=>{
+    bar(earth,[0,-.14,0],[0,0,0],.073,.113)
+    for(let n=0;n<13;n++){
+      const a=n*2.4
+      arc(n%3?0xc29d67:0xf0d997,[[.109*Math.sin(a),-.005,.109*Math.cos(a)],[.097*Math.sin(a+.23),-.055,.097*Math.cos(a+.23)],[.069*Math.sin(a),-.149,.069*Math.cos(a)]],.0015)
+    }
    })
-  })
-  let audio=-1
-  r.step({mode:'drag',from:[-.19,1.1,0],to:[.642,1.1,0],hint:'Sweep the can slowly across the three roots',move(v){
-    t=v;pour()
-    if(t>0&&Math.min(2,Math.floor(t*3))>audio){audio=Math.min(2,Math.floor(t*3));r.sound('sprinkle',.66,{pan:t-.5})}
-   },done(){p.sown=s.day;update();done()}})
+   return {id,j,from,sprout}
+  }))
+  for(const [key,set] of cache)for(const q of set){
+    q.sprout.visible=key===page
+    if(key===page){move(q.sprout,q.from);plot.pots[q.j].shoot.visible=false}
+  }
+  selected=cache.get(page)
  }
  function plant(){
   if(p.count===3){
-   if(r.game.weather().rain||s.water===s.day){p.sown=s.day;update();r.sound('water',.61);done()}
-   else can()
+   removeTray?.();labels.forEach(b=>b.remove());selected=[]
+   for(const pot of plot.pots)pot.shoot.visible=false
+   const water=()=>{p.sown=s.day;p.moist=[1,1,1];update();done()}
+   if(auto){r.sound('water',.61);water()}
+   else irrigate(r,k,plot,p,water)
    return
   }
-  const n=p.count
-  const choices=(n?[p.fruit]:[0,1,2]).map(i=>{
-   const from=[rowX[i],.49,.57],to=plantedAt(n)
-   const sprout=k.group(from)
-   k.greens(i,sprout);sprout.scale.setScalar(.49)
-   k.batch(sprout,({bar})=>bar(earth,[0,-.14,0],[0,0,0],.073,.113))
-   r.hide(plot.pots[i].shoot)
-   return {from,to,label:crops[i]+' · set the roots in the soil',i,sprout,move(t,d){slide(sprout,from,to,t,d,.255)}}
-  })
-  pickStep(r,choices,n?'Set the next '+['tomato','carrot','chicory'][p.fruit]+' seedling':'Choose a pot · tomatoes, carrots or red chicory',q=>{
-   for(const c of choices)c.sprout.visible=false
-   p.count++;p.fruit=q.i;update();r.sound('soil',.65,{pan:rowX[n]})
-   r.tween(.183,null,plant)
-  })
+  const n=p.count,to=plantedAt(n)
+  let choices=[],current
+  function load(){
+   display()
+   choices=selected.map(({id,j,from,sprout})=>({
+    i:id,from,to,sprout,label:crops[id]+' · '+nights(id)+(nights(id)===1?' night':' nights'),
+    move(t,d){slide(sprout,from,to,t,d,.244)}
+   }))
+   // The last variety stays nearest the player's hand for single rows.
+   const keep=choices.findIndex(q=>q.i===p.row?.at(-1))
+   if(keep>0)choices.unshift(...choices.splice(keep,1))
+   current=choices[0]
+  }
+  load()
+  changeTray=i=>{page=s.tray=i;r.save();load();r.regrip(current)}
+  if(!removeTray){
+   removeTray=leafThrough(r,families,page,i=>racks[i],i=>changeTray(i))
+   r.update(()=>{
+    selected.forEach(({id,j})=>labelAt(j,[rowX[j],.319,.727],short[id]+(innerWidth<630?'\n':'  ·  ')+nights(id)+(nights(id)===1?' night':' nights')))
+   })
+  }
+  r.step({mode:'place',grips:true,choices:()=>choices,choose:q=>{current=q},
+   from:current.from,to,hint:n?'Plant another seedling · mix the row as you like':'Choose a pot · turn the tray for more varieties',
+   move:(t,d)=>current.move(t,d),done(){
+    for(const c of choices)c.sprout.visible=false
+    p.row??=rowOf(p)
+    p.row.push(current.i)
+    p.count++;p.fruit=p.row[0];update()
+    r.sound('soil',.65,{pan:rowX[n]})
+    r.tween(.168,null,plant)
+   }})
  }
+
+
  if(p.prepared)plant()
  else{
-  const snow=plot.snow.visible
+  plot.basket.visible=false
+  for(const pot of plot.pots)pot.tray.visible=true
+  const snow=r.game.weather().snow>.44;plot.snow.visible=snow
   const fork=k.group()
   k.batch(fork,({bar,box})=>{
    bar(0xb07542,[0,.056,0],[.082,.311,.23],.02,.024)
@@ -748,6 +908,7 @@ function garden(r){
   })
   let last=0
   r.step({from:[-.59,.44,-.08],to:[.58,.44,-.08],hint:snow?'Push back the snow to expose the soil':'Draw a furrow across the dark soil',surface:'gravel',move(t){
+   plot.soil.till(t)
    fork.position.set(-.59+t*1.17,.39+.006*Math.sin(t*86),-.085)
    if(t>last+.14){last=t;r.sound(snow?'snow':'soil',.51,{pan:t-.5})}
    for(const [j,m] of tilth.entries()){
@@ -758,7 +919,7 @@ function garden(r){
    if(snow){plot.snow.scale.x=Math.max(.001,1-t);plot.snow.position.x=.76*t}
   },done(){
    fork.visible=false;p.prepared=true;plot.snow.visible=false
-   plot.snow.scale.x=1;plot.snow.position.x=0;r.save();plant()
+   plot.snow.scale.x=1;plot.snow.position.x=0;update();plant()
   }})
  }
 }
@@ -767,22 +928,17 @@ function stew(r){
  const s=r.state,fire=r.game.places.fire
  const k=kit(r.root)
  r.root.position.set(hearth[0],0,hearth[1])
- r.view([-.014,1.97,1.98],[0,.55,.222],51)
+ r.view([-.014,2.014,2.09],[0,.49,.355],52)
  r.light([-.338,1.46,.45],.85,2.6)
  r.hide(fire.serve);r.hide(fire.soup)
  const ingredients=larder(s)
- const board=k.batch(r.root,({box,bar})=>{
+ k.batch(r.root,({box,bar})=>{
   box(0xaf7742,[0,.347,.766],[1.28,.052,.327])
   for(const x of [-.475,.475])bar(0x724d30,[x,-.021,.77],[x,.338,.77],.09,.078)
  })
  const pot=r.mat(0xad6926,{roughness:.24})
  const broth=r.mesh(new T.CylinderGeometry(.264,.25,.038,38),pot,[0,.627,0])
- const herbs=k.batch(r.root,({box,oval})=>{
-  for(let i=0;i<88;i++){
-   const a=i*2.4,d=Math.sqrt(k.noise())*.231
-   garnish(i,a,d,0,box,oval)
-  }
- })
+ const herbs=k.group()
  herbs.visible=false
  const fireWas=fire.lit.visible
  fire.lit.visible=true
@@ -798,15 +954,50 @@ function stew(r){
  k.batch(base,({pot})=>pot(0x527571,0,0,0,.156,.11,.54))
  const serving=r.mesh(new T.CylinderGeometry(.137,.092,.06,36),pot,[0,.073,0],base)
  serving.visible=false
- const options=ingredients.map((i,j)=>{
-  const start=[-.478+j*.235,[.439,.432,.429,.421][i],.762]
+ // The board holds three actual ingredients at once. A larger pantry
+ // uses additional boards without overlapping the bowl or changing the grips.
+ const groups=[]
+ for(let a=0;a<ingredients.length;a+=3)groups.push(ingredients.slice(a,a+3))
+ const options=groups.map(ids=>ids.map((i,j)=>{
   const dest=[0,.72,0],food=k.crop(i,r.root)
-  move(food,start);if(i===1)food.rotation.z=1.2
+  food.rotation.z=crateAngle(i)
+  food.scale.setScalar([1,4,5,6,9,11,12].includes(i)?.75:.92)
+  restOn(food,.375,-.462+j*.292,.757)
+  const start=food.position.toArray(),size=food.scale.x
+  food.visible=false
   return {from:start,to:dest,i,food,label:suppers[i],move(t,d){
    slide(food,start,dest,t,d,.372)
-   food.rotation.y=t*pi;food.scale.setScalar(1-.94*Math.max(0,(t-.89)/.11))
+   food.rotation.y=t*pi;food.scale.setScalar(size*(1-.94*Math.max(0,(t-.89)/.11)))
   }}
+ }))
+ let active,current,choosing=true
+ const labels=Array.from({length:3},()=>{
+   const b=document.createElement('span')
+   b.className='shelfName recipe';r.layer.append(b);return b
  })
+ const point=new T.Vector3()
+ const intro=()=>active.length===1&&active[0].i===3?'Break the rye bread into the pot':'Choose a supper · slide an ingredient into the pot'
+ r.update(()=>{
+   if(!choosing)return
+   active.forEach((q,j)=>{
+     point.set(q.from[0],.366,.941)
+     r.root.localToWorld(point).project(r.camera)
+     labels[j].style.transform='translate(-50%, 0) translate('+Math.round((point.x+1)*innerWidth*.5)+'px,'+Math.round((1-point.y)*innerHeight*.5)+'px)'
+   })
+ })
+
+ function load(page){
+   if(active)for(const opt of active)opt.food.visible=false
+   active=options[page];current=active[0]
+   for(const opt of active)opt.food.visible=true
+   labels.forEach((b,j)=>{
+     b.hidden=!active[j]
+     if(!b.hidden)b.textContent=innerWidth<670?short[active[j].i]:active[j].label
+   })
+   r.total=current.i>=4?4:3
+ }
+ load(0)
+ const putBack=groups.length>1?leafThrough(r,groups,0,()=>'Pantry',page=>{load(page);r.regrip(current);r.refreshCount();r.hint(intro())}):()=>{}
  // Thin backlit curls follow the soup surface as the spoon lifts it.
  const steam=r.mesh(new T.PlaneGeometry(.57,.53),new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{age:{value:0}},
@@ -832,31 +1023,53 @@ function stew(r){
     gl_FragColor=vec4(1.,.929,.821,.19*a*fade);
   }`
  }),[0,.9,0])
- let swirl=0
+ let swirl=0,drift
  r.update(t=>{
   herbs.rotation.y=swirl
   steam.material.uniforms.age.value=t
   steam.position.y=broth.position.y+.26
  })
- r.total=3
- pickStep(r,options,options.length>1?'Choose a supper · bring a harvest or the bread to the pot':'Break the rye bread into the pot',q=>{
-  q.food.visible=false
-  pot.color.set(broths[q.i]);herbs.visible=true
-  spoon.visible=true
+ r.step({mode:'place',grips:true,from:current.from,to:current.to,
+   hint:intro(),choices:()=>active,choose:q=>{current=q;r.total=q.i>=4?4:3;r.refreshCount()},move:(t,d)=>current.move(t,d),done:()=>{
+   choosing=false;labels.forEach(b=>b.remove())
+   const q=current
+   putBack()
+   for(const o of active)o.food.visible=false
+   const color=broths[q.i]
+   pot.color.set(color);herbs.visible=q.i<4
+   if(q.i<4)topping(k,herbs,q.i)
+   else drift=simmer(k,herbs,q.i)
+   const garnish=k.group([0,.115,0],base)
+   garnish.scale.setScalar(.5);garnish.visible=false
+   topping(k,garnish,q.i)
+   r.garnish=garnish
+   herbs.position.y=.646
+   if(q.i>=4){
+     r.total=4
+     seasonPot(r,k,q.i,()=>{
+       r.view([-.014,1.97,1.98],[0,.55,.222],51,r.root,.39)
+       r.tween(.41,null,()=>stirIn(q))
+     })
+   }else stirIn(q)
+ }})
+ function stirIn(q){
+  spoon.visible=herbs.visible=true
+  herbs.position.y=broth.position.y+.019
   r.sound('water',.64)
   let lap=0
-  r.step({mode:'turn',turns:1.45,from:[0,.75,0],hint:'Stir to draw the herbs through the broth',fx:'simmer',move(t){
+  r.step({mode:'turn',turns:1.45,from:[0,.75,0],hint:q.i<4?'Stir the '+short[q.i].toLowerCase()+' soup':q.i<=6?'Fold the crushed greens into the broth':q.i<=9?'Stir until the cheese melts':'Swirl the chives through the soup',fx:'simmer',move(t){
    const a=t*pi*3.5
    swirl=-a*.92
    if(t>lap+.24){r.sound('stir',.55,{pan:.23*Math.sin(a)});lap=t}
    broth.position.y=.635+.078*t
    herbs.position.y=broth.position.y+.019
+   drift?.(t)
    stir(spoon,t)
   },done(){
    const ladle=r.sphere(pot,[0,.015,0],[.049,.009,.058],spoon)
    const flow=r.mesh(new T.CylinderGeometry(1,.74,1,12),pot)
    flow.visible=false
-   r.step({mode:'place',from:spoonStart,to:servingPoint,hint:'Lift a spoonful into the green bowl',fx:'water',move(t,d){
+   r.step({mode:'place',from:spoonStart,to:servingPoint,hint:'Lift a spoonful into the teal bowl',fx:'water',move(t,d){
     scoop(spoon,t,d)
    },done(){
     let sounded=false
@@ -869,18 +1082,25 @@ function stew(r){
      ladle.visible=fill<.97
      ladle.scale.set(.049*(1-fill),.009,.058*(1-fill))
      serving.visible=fill>0
+     const plate=T.MathUtils.smoothstep(fill,.73,1)
+     r.garnish.visible=plate>0
+     r.garnish.position.y=.012+.0818*fill
+     r.garnish.scale.setScalar(.5*Math.sqrt(plate))
      serving.scale.set(.55+.42*fill,1.36*fill,.55+.42*fill)
      serving.position.y=.012+.041*fill
      if(!sounded&&fill>.02){sounded=true;r.sound('stir',.56,{pan:.34})}
     },()=>{
      spoon.visible=false;r.sound('bowl',.65,{pan:.36})
-     r.tween(.45,null,()=>r.finish(q.i))
+     r.view([.184,.896,1.117],[.418,.475,.76],40,r.root,.47)
+     r.hint(suppers[q.i]);r.earn(q.i)
+     r.tween(1.36,null,()=>r.finish(q.i))
     })
    }})
   }})
- })
+ }
 }
 export function outside(r){
+ if(r.kind==='bowl')return supperGuest(r,kit,topping)
  if(r.kind==='garden'){
   const {plot}=r.game.places
   r.cleanup(()=>{

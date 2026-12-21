@@ -6,7 +6,7 @@ export function exposure(scene, cabins) {
   scene.traverse(object=>{
     if(!object.isMesh)return
     const m=object.material
-    if(!m?.isMeshStandardMaterial||m.transparent||m.emissive?.getHex()||m.metalness>.36||seen.has(m))return
+    if(!m?.isMeshStandardMaterial||m.userData.tilled||m.transparent||m.emissive?.getHex()||m.metalness>.36||seen.has(m))return
     seen.add(m)
     if(m.userData.casaSurface){m.userData.casaSurface.wet=wet;return}
     const prior=m.onBeforeCompile,program=m.customProgramCacheKey()

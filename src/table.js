@@ -12,15 +12,35 @@ const notes=[
  ['They paid the roofers in bread and cheese. I think you still can.','I brought a few offcuts. That dry larch catches on the first spark.','When the ridge went up, they tied a sprig of fir to it.'],
  ['The bees spend all morning on the purple thyme up here.','The little blue flowers close before it rains. Have a look tomorrow.','Crush a leaf of wild mint. You can smell it all the way down the track.']
 ]
+const gardenTalk=[
+ 'Those tomatoes would be lovely on the heel of this loaf.',
+ 'I used to pull the smallest carrots first. I never could wait.',
+ 'My father grilled red chicory right on the coals.',
+ null,
+ 'My mother used beet juice to dye her Easter eggs.',
+ 'Save the tops of the turnips. They make a fine soup.',
+ 'I like a radish sliced so thin you can see the knife through it.',
+ 'We roast aubergines in the embers after the bread comes out.',
+ 'Have you tried roasting those peppers on a fork over the fire?',
+ 'We used to race to pick the first courgette flowers.',
+ 'My kitchen windowsill is just wide enough for a pumpkin.',
+ 'That fennel smells like the biscuits my aunt made for market day.',
+ 'When I smell leeks cooking, I always think of the old inn.'
+]
 export function shareResult(s){
  const i=today(s),name=neighbor(s)
  const memories=s.stories??=[0,0,0]
+ const berry=s.spread?.berry
+ if(berry&&s.pantry[berry]>=1)s.pantry[berry]--
  s.sharedDay=s.day;s.sharedWith=i;s.shared=(s.shared||0)+1;s.loaves--
  const gift=['Chestnuts',null,'Mountain thyme'][i]
  if(gift)s.pantry[gift]=(s.pantry[gift]||0)+1
  else s.wood=(s.wood||0)+3
- const line=notes[i][memories[i]++%3]
- s.lastStory={name,line,gift:gift||'Three larch logs'}
+ const basket=s.lastBasket?.join(',')
+ const fromGarden=basket&&basket!==s.basketTold&&gardenTalk[s.lastBasket[0]]
+ if(fromGarden)s.basketTold=basket
+ const line=fromGarden||notes[i][memories[i]++%3]
+ s.lastStory={name,line,gift:gift||'Three larch logs',topping:s.spread?.name}
  delete s.spread
  return 'Bread with '+name+'. “'+line+'”  ·  '+s.lastStory.gift
 }
@@ -51,18 +71,29 @@ const flavors=[
  ['Wild strawberry','Strawberry jam','#ba2721'],['Raspberries','Raspberry jam','#a61845']
 ]
 function topping(s,index){
+ // Older saves remember a name and brush strokes, but no ingredient.
+ // If the cook used the reserved fruit in between visits, keep the strokes.
+ const honey={name:'Chestnut honey',color:'#c9760b',berry:null}
+ if(s.spread?.rows){
+   const fruit=flavors.find(([,name])=>name===s.spread.name)
+   if(!fruit||!(s.pantry[fruit[0]]>=1))return honey
+   const [berry,name,color]=fruit
+   return {name,color,berry}
+ }
  for(let j=0;j<4;j++){
    const [berry,name,color]=flavors[(index-j+4)%4]
-   if(s.book[berry])return {name,color}
+   if(s.pantry[berry]>=1)return {name,color,berry}
  }
- return {name:'Chestnut honey',color:'#c9760b'}
+ return honey
 }
 
 export function share(r){
  const {layer,state:s,root,camera}=r
- const who=neighbor(s),data=s.spread??={...topping(s,r.game.weather().index),rows:''}
+ const who=neighbor(s),data={...topping(s,r.game.weather().index),rows:s.spread?.rows||''}
+ if(data.rows)s.spread=data
  r.game.props.sharing=today(s)
- r.cleanup(()=>{delete r.game.props.sharing})
+ const visit=r.scene.userData.breadVisit={slide:0,seconds:-1}
+ r.cleanup(()=>{delete r.game.props.sharing;delete r.scene.userData.breadVisit})
  r.hide(r.scene.getObjectByName('Old notebook'))
  root.position.set(5.26,.883,6.02);root.rotation.y=PI
  r.view([.025,.565,.514],[0,.029,.112],42,root,.001)
@@ -186,16 +217,17 @@ export function share(r){
  if(data.rows&&data.rows.length===ink.length/4)for(let i=0;i<ink.length;i++)if(!ink[i]&&((data.rows.charCodeAt(i>>2)-48)>>(i%4)&1)){draw(i%W,i/W|0);ink[i]=1;filled++}
  relief()
  function store(){
+   if(!filled)return
    let out=''
    for(let i=0;i<ink.length;i+=4){
     let b=0
     for(let j=0;j<4;j++)b|=(ink[i+j]===1?1:0)<<j
     out+=String.fromCharCode(48+b)
    }
-   data.rows=out;r.save()
+   data.rows=out;s.spread=data;r.save()
  }
  function update(){
-  layer.querySelector('small').textContent=data.name+'  /  '+(filled?'Spreading by hand':'A place for two')
+  layer.querySelector('small').textContent=data.name+'  /  '+(data.berry?'1 × '+data.berry+' from the pantry':filled?'Spreading by hand':'A place for two')
   layer.querySelector('.track b').style.width=Math.min(100,100*filled/(.78*valid))+'%'
  }
  const caption='Spread the '+data.name.toLowerCase()+(matchMedia('(pointer:coarse)').matches?' on the bread':' · or hold Space')
@@ -225,9 +257,16 @@ export function share(r){
    const end=[.026,0,-.218]
    r.offset=1;r.total=1
    r.step({from:foot,to:end,mode:'place',hint:'Slide the plate across to '+who,fx:'bowl',
-    move(t,d){plate.position.fromArray(foot).lerp(V(...end),t);if(d){plate.position.x+=d.x;plate.position.z+=d.z}},
+    move(t,d){visit.slide=t;plate.position.fromArray(foot).lerp(V(...end),t);if(d){plate.position.x+=d.x;plate.position.z+=d.z}},
     done(){
      r.earn();r.hint('A quiet moment with '+who)
+     // The mitten takes the rim, draws it in a little, then returns to the mug.
+     r.tween(2.55,u=>{
+      visit.seconds=2.55*u
+      const pull=T.MathUtils.smoothstep(visit.seconds,.8,1.19)
+      plate.position.set(end[0]-.018*pull,0,end[2]-.049*pull)
+      plate.rotation.y=.075*pull
+     })
      r.view([.71,.53,.64],[-.195,.27,-.62],44,root,1.22)
      r.tween(1.23,null,()=>{
       served=true
@@ -254,7 +293,7 @@ export function share(r){
    }
    last={x,z};swish.slide('cloth',Math.sqrt(len)*.8,x*4,.45)
    map.needsUpdate=true;relief();update()
-   if(filled>=valid*.78){store();stop();pass()}
+   if(filled>=valid*.78){stop();pass()}
  }
  function stop(){
    if(handle!=null&&!active)store()

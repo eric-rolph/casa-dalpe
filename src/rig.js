@@ -1,3 +1,4 @@
+import {drawWater} from './barrel.js'
 import {share} from './table.js'
 import {cover} from './canopy.js'
 import {maquette} from './maquette.js'
@@ -169,7 +170,7 @@ export function rig(settings){
      layer.classList.remove('magnetic','tugging')
      layer.classList.toggle('slate',!!step.rowKey)
      layer.classList.toggle('gliding',!!glide)
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
      layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
      if(step.grips)for(let i=1;i<step.choices().length;i++){
@@ -179,6 +180,17 @@ export function rig(settings){
      if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
      progress.style.width='0%';r.hint(glide?'Keep holding · glide over another loose slate':step.hint);step.move?.(0);anchors();locate()
+   },
+   canBrowse:()=>!!step&&!gesture&&!dead,
+   regrip(q){
+     if(!step||gesture)return
+     step.from=q.from;step.to=q.to;step.choiceIndex=0
+     phase=0;progress.style.width='0%'
+     layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
+     if(step.grips)for(let j=1;j<step.choices().length;j++){
+       const marker=document.createElement('i');marker.className='gripMark';layer.append(marker)
+     }
+     anchors();locate()
    },
    linger(label,destination){
     const button=document.createElement('button')
@@ -294,9 +306,11 @@ export function rig(settings){
      // pickup can still be aimed with the pointer itself.
      const grip=1-clamp(travel/Math.max(24,span*.55))
      let u=x+(from.x-g.x)*grip,w=y+(from.y-g.y)*grip
-     if(step.tug&&g.y-y>12&&g.y-y>Math.abs(x-g.x)*.7){
-       const amount=clamp((g.y-y-12)/Math.max(29,Math.min(72,innerHeight*.092)))
-       step.tug(amount)
+     const side=step.sideways?.()&&Math.abs(x-g.x)>Math.max(12,1.65*Math.abs(y-g.y))
+     if(step.tug&&(side||g.y-y>12&&g.y-y>Math.abs(x-g.x)*.7)){
+       const length=side?Math.abs(x-g.x):g.y-y
+       const amount=clamp((length-12)/Math.max(29,Math.min(72,innerHeight*.092,innerWidth*.113)))
+       step.tug(amount,side?Math.sign(x-g.x):0)
        layer.classList.add('tugging')
        layer.classList.remove('magnetic')
        progress.style.width=amount*100+'%'
@@ -335,7 +349,7 @@ export function rig(settings){
        p=Math.max(phase,g.p+motion*(1-g.p))
      }else if(step.mode==='scrub'){
        p+=Math.abs((x-g.lastX)*a+(y-g.lastY)*b)/(l*(step.passes||3))
-     }else p=Math.max(0,g.p+((x-g.x)*a+(y-g.y)*b)/l)
+     }else p=Math.max(0,g.p+((x-g.x)*a+(y-g.y)*b)/l*(step.resumeDrag?1-g.p:1))
    }
    g.lastX=x;g.lastY=y
    if(p!==phase)set(p>.961?1:p)
@@ -345,7 +359,7 @@ export function rig(settings){
    if(gesture?.id!==e.pointerId)return
    move(e)
    if(step?.mode==='place'&&gesture?.distance<Math.min(56,.29*Math.hypot(to.x-from.x,to.y-from.y)))set(1)
-   if(step?.mode==='drag'&&phase>.69)set(1)
+   if(step?.mode==='drag'&&phase>(step.releaseAt??.69))set(1)
    stop()
  }
  listen(layer,'pointerdown',down);listen(layer,'pointermove',move);listen(layer,'pointerup',up);listen(layer,'pointercancel',stop)
@@ -406,7 +420,7 @@ export function rig(settings){
     game.props.roofInUse=settings.id[0];game.shelter.sync()
     r.cleanup(()=>{delete game.props.roofInUse;game.shelter.sync()})
    }
-   const setup=({bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
+   const setup=({draw:drawWater,bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'||kind==='bowl'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
    if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))

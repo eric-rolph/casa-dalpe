@@ -206,9 +206,9 @@ function build(which){
    egg(leather,...p,.016,.016,.007)
    egg(brass,p[0],p[1],p[2]-.006,.011,.011,.005)
  }
- // The mug stays on the table. Both sleeves turn in towards it from
- // different elbow positions. The compressed underside clears the table.
- const mugX=.056,mugZ=-.643
+ // Record the rings from each elbow through the cuff and its mitten.
+ // The whole coat still draws in one pass, even during the handoff.
+ const mugX=.056,mugZ=-.643,arms=[]
  for(let s of [-1,1]){
    const e=s*(man?.277:.26),h=mugX+.109*s
    const forward=s>0?.008:-.018
@@ -226,6 +226,7 @@ function build(which){
    for(let [t,w] of [[.21,.069],[.34,.071],[.43,.065],[.54,.062],[.56,.067],[.71,.065],[.72,.065],[.76,.065],[.77,.065],[.85,.063],[.88,.061],[.89,.058],[.98,.057],[1,.052],[1.03,.039],[1.045,.016]]){
      sleeve.push([...at(start,end,t),w,w*.947])
    }
+   const elbow=positions.length/3+10*24
    checks=man
    sweep(coat,sleeve,24,(j,a,c)=>{
      if(j>=22)c.set(j===24||j===25?linen:j<29?lining:man?leather:warm)
@@ -233,6 +234,7 @@ function build(which){
      return c.multiplyScalar(.91+.09*cos(a*3-j*.3))
    },.027)
    checks=false
+   const hand=positions.length/3
    // Wrap the palm along the wall, with fingers turned forward and a
    // separately modelled thumb hooked along the higher part of the taper.
    const grip=(a,y,r,w,d)=>{
@@ -253,6 +255,7 @@ function build(which){
     grip(-.159,.992,.081,.003,.003)
    ],14)
    line(mix(glove,1.53),.0018,...[[.39,.133],[.22,.128],[0,.124],[-.31,.121],[-.59,.113],[-.78,.106],[-.94,.097]].map(([a,r])=>grip(a,.944,r).slice(0,3)))
+   arms.push({elbow,hand,end:positions.length/3,h,s})
    if(man){
      sweep(leather,[[s*.112,1.082,-.12,.023,.009],[s*.125,1.054,-.185,.023,.009],[s*.107,.963,-.224,.023,.009],[s*.1,.88,-.222,.023,.009],[s*.099,.841,-.214,.022,.009]],10,null,0,V(0,0,1))
      egg(brass,s*.1,.891,-.236,.019,.019,.009)
@@ -299,9 +302,74 @@ function build(which){
  ring(0x995326,mugX,1.014,mugZ,.055,.055,.0017)
  const loop=(r,y)=>[mugX+.22*r,y,mugZ-.976*r]
  line(enamel,.009,loop(.055,.991),loop(.097,.992),loop(.116,.98),loop(.115,.941),loop(.098,.923),loop(.051,.919))
- finish('Neighbor · cup at rest')
-
-
+ const mug=finish('Neighbor · cup at rest')
+ const {position,normal}=torso.geometry.attributes
+ for(const arm of arms){
+   const {elbow,hand,end}=arm
+   arm.xyz=position.array.slice(3*elbow,3*end)
+   arm.nrm=normal.array.slice(3*elbow,3*end)
+   arm.weights=Array.from({length:(hand-elbow)/24},(_,j)=>T.MathUtils.smoothstep(j,0,21))
+ }
+ const upper=arms[0].elbow-8*24
+ const yoke=position.array.slice(3*upper,3*arms[0].elbow)
+ const joint=V(man?-.277:-.26,.906,-.32)
+ const forearm=V(-.038,.945,-.644).sub(joint)
+ const vertex=V(),shade=V()
+ let moving=false
+ function receive(lift,reach,pull,spoon){
+   if(!moving&&!lift&&!reach&&!spoon)return
+   moving=!!(lift||reach||spoon)
+   mug.position.set(.037*lift,.074*lift,.044*lift)
+   const shift=V()
+   // Allow the elbow to open away from the ribs. Blend the motion from
+   // the shoulder, then rotate the forearm about the new elbow position.
+   if(spoon){
+     const {grab,raise,grip}=spoon
+     const elbow=V(-.417+.033*raise,.927+.047*raise,-.28+.061*raise)
+     const aim=g.worldToLocal(grip).sub(elbow)
+     shift.subVectors(elbow,joint).multiplyScalar(grab)
+     shift.y+=.054*sin(PI*grab)
+     spoon.turn=new T.Quaternion().setFromUnitVectors(forearm.clone().normalize(),aim.clone().normalize())
+     spoon.adjust=aim.sub(forearm.clone().applyQuaternion(spoon.turn))
+   }
+   for(let i=upper;i<arms[0].elbow;i++){
+     const w=T.MathUtils.smoothstep(Math.floor((i-upper)/24),0,8)
+     vertex.fromArray(yoke,3*(i-upper)).addScaledVector(shift,w)
+     position.setXYZ(i,vertex.x,vertex.y,vertex.z)
+   }
+   position.addUpdateRange(3*upper,yoke.length)
+   for(const {s,h,elbow,hand,end,xyz,nrm,weights} of arms){
+     const f=s<0?reach:0
+     const dx=mug.position.x*(1-f)+(-.091+.018*pull)*f
+     const dy=mug.position.y*(1-f)+.021*f+.043*sin(PI*f)
+     const dz=mug.position.z*(1-f)+(.004+.049*pull)*f
+     // Roll the wrist out of its two-handed grip toward the rim.
+     let a=1,b=0
+     for(let i=elbow;i<end;i++){
+       const n=i-elbow,j=3*n,w=i>=hand?1:weights[(n/24)|0]
+       if(i<hand&&n%24===0){
+         const turn=.69*f*T.MathUtils.smoothstep(n/24,15,23)
+         a=cos(turn);b=sin(turn)
+       }
+       const x=xyz[j]-h,z=xyz[j+2]+.579
+       position.setXYZ(i,h+x*a+z*b+dx*w,xyz[j+1]+dy*w,-.579+z*a-x*b+dz*w)
+       normal.setXYZ(i,nrm[j]*a+nrm[j+2]*b,nrm[j+1],nrm[j+2]*a-nrm[j]*b)
+       if(s<0&&spoon){
+         const {turn,grab,adjust}=spoon
+         const blend=grab*T.MathUtils.smoothstep(i<hand?n/24:24,0,9)
+         vertex.fromArray(xyz,j).sub(joint).applyQuaternion(turn).add(joint)
+         vertex.addScaledVector(adjust,w)
+         const orig=shade.fromBufferAttribute(position,i)
+         vertex.lerp(orig,1-blend).add(shift)
+         position.setXYZ(i,vertex.x,vertex.y,vertex.z)
+         vertex.fromArray(nrm,j).applyQuaternion(turn).lerp(shade.fromBufferAttribute(normal,i),1-blend).normalize()
+         normal.setXYZ(i,vertex.x,vertex.y,vertex.z)
+       }
+     }
+     for(const attr of [position,normal])attr.addUpdateRange(3*elbow,3*(end-elbow))
+   }
+   position.needsUpdate=normal.needsUpdate=true
+ }
 
  // A gently tapered cheek profile, using the same surface to lay in facial features.
  const cheeks=[
@@ -461,7 +529,7 @@ function build(which){
  const head=finish('Neighbor · '+['Teresa','Aldo','Viola'][which])
  head.position.set(0,man?1.304:1.276,-.122)
  g.position.set(5.55,0,6.927)
- return {g,head,torso,body}
+ return {g,head,torso,body,receive}
 }
 export function guests(scene){
  const people=[]
@@ -477,9 +545,36 @@ export function guests(scene){
    }
    const p=people[index];if(!p)return null
    let phase=t*1.53+index,breath=sin(phase),nod=exp(-((((t%13)-3)*4)**2))
-   // Hands and hem stay planted through the head nod.
-   p.head.position.y=(index===1?1.304:1.276)+breath*.0033
-   p.head.rotation.set(-.064+.026*breath-.117*nod,.18+.142*sin(.47*t),.043*sin(.612*t+index))
+   const visit=scene.userData.breadVisit
+   const sec=visit?.seconds??-1
+   const ease=(a,b)=>T.MathUtils.smoothstep(sec,a,b)
+   const sliding=T.MathUtils.smoothstep(visit?.slide||0,.12,.92)
+   const lift=.34*sliding+.66*ease(0,.44)-ease(1.65,2.4)
+   const reach=ease(.06,.78)-ease(1.4,2.14)
+   // Follow the bread first, then meet the other diner's gaze and nod.
+   let pitch=-.064+.026*breath-.117*nod,yaw=.18+.142*sin(.47*t)
+   let roll=.043*sin(.612*t+index),lean=0
+   if(visit){
+     const look=ease(.64,1.28)
+     const thanks=ease(1.28,1.59)-ease(1.59,2.02)
+     lean=.038*reach+.014*thanks
+     // Lean toward the scent of the bowl, then look back up at the cook.
+     if(visit.soup)lean+=.045*(ease(.03,.51)-ease(.8,1.43))
+     pitch=-.225-.144*sliding+.44*look-.216*thanks+.016*breath-(visit.soup?.14*(ease(.1,.48)-ease(.73,1.12)):0)
+     yaw=.32+.17*sliding+.117*look+.029*sin(.89*t+index)
+     roll=.026*breath-.054*thanks-.037*look
+     if(visit.taste){
+       const focus=ease(1.21,1.83)-ease(3.72,4.48)
+       const savor=ease(3.98,4.29)-ease(4.29,4.82)
+       pitch-=.36*focus+.17*savor
+       yaw+=.15*(ease(1.31,1.81)-ease(1.83,2.6))-.095*focus
+       lean+=.064*focus+.028*savor
+     }
+   }
+   p.head.position.set(-.39*lean,(index===1?1.304:1.276)+breath*.0033-.32*lean,-.122-lean)
+   p.head.rotation.set(pitch,yaw,roll,'YXZ')
+   const spoon=visit?.taste?.(sec,p.head.localToWorld(V(0,-.086,index===1?-.154:-.143)))
+   p.receive(lift,reach,ease(.8,1.19),spoon)
    return p.g.visible?index:null
  }
 }

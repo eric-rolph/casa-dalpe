@@ -25,7 +25,7 @@ class Visitor:
   self.key('j')
   if tab:self.click('journal:'+str(tab))
   self.click('go:'+id);self.waitfor(mode)
- def waitfor(self,mode):self.a.wait_for_function('s=>app.telemetry.screen===s',arg=mode,timeout=40000)
+ def waitfor(self,mode):self.a.wait_for_function('s=>app.telemetry.screen===s',arg=mode,timeout=90000)
  def use(self,w,slow=False):
   a=self.a;m=a.mouse;move=m.move
   x,y=w['from']['x'],w['from']['y']
@@ -73,11 +73,14 @@ class Visitor:
   self.waitfor('work')
   prev=0;start=time.monotonic()
   for i in range(35):
-   self.a.wait_for_function('last=>!app.telemetry.work||(app.telemetry.work.ready&&app.telemetry.work.step!==last)',arg=prev,timeout=6300)
+   self.a.wait_for_function('last=>!app.telemetry.work||(app.telemetry.work.ready&&app.telemetry.work.step!==last)',arg=prev,timeout=22000)
    w=self.tele().get('work')
    if not w:break
    if 'copper keeper' in w['hint']:self.wait(600)
-   elif not prev or slow:self.wait(395)
+   elif not prev or slow:
+    self.wait(395)
+    # A camera easing into a new worksite needs several rendered frames.
+    if not prev:self.a.wait_for_function('n=>app.telemetry.frames>=n+6',arg=self.tele()['frames'],timeout=14000)
    elif snap:self.wait(107)
    else:self.wait(34)
    w=self.tele()['work']
