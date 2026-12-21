@@ -1051,11 +1051,41 @@ export function camp({scene,block,ground,trail,spot,props}){
   }
  }
  const snowCap=batch()
+ // The same framed array, hand crank and keeper are visible from the path.
  box(pewter,0,0,0,2.12,1.39,.075)
- const cell=standard(0x293351,{roughness:.26,metalness:.13})
- for(let j=0;j<6;j++)for(let i=0;i<10;i++)box(cell,(i-4.5)*.209,(j-2.5)*.224,.046,.199,.215,.018,0,0,0,.004)
+ const traces=painted(256,q=>{
+   const g=q.createLinearGradient(0,0,85,256)
+   g.addColorStop(0,'#324767');g.addColorStop(.7,'#213455');g.addColorStop(1,'#293960')
+   q.fillStyle=g;q.fillRect(0,0,256,256)
+   q.fillStyle='#b5cced5e'
+   for(let i=3;i<256;i+=7)q.fillRect(0,i,256,1)
+   q.fillStyle='#bdd2e789'
+   for(const x of [43,128,213])q.fillRect(x,0,2,256)
+   q.strokeStyle='#101e3c';q.lineWidth=6;q.strokeRect(0,0,256,256)
+ })
+ const cell=standard(0xffffff,{map:traces,roughness:.26,metalness:.13})
+ for(let j=0;j<6;j++)for(let i=0;i<10;i++)box(cell,(i-4.5)*.207,(j-2.5)*.221,.046,.203,.217,.018,0,0,0,.004)
+ for(const sign of [-1,1]){
+   box(pewter,0,sign*.678,.049,2.12,.034,.046,0,0,0,.004)
+   box(pewter,sign*1.046,0,.049,.028,1.36,.046,0,0,0,.004)
+   for(const end of [-1,1])pole(brass,[sign*1.043,end*.677,.071],[sign*1.043,end*.677,.077],.012,.011,6)
+ }
  const panel=batch();panel.position.set(8.63,.897,4)
- spot('solar',8.63,1.285,4.346,'Solar array','Tilt towards the sun')
+ pole(iron,[.72,0,0],[1.13,0,0],.038)
+ box(iron,1.106,-.096,0,.06,.205,.085,0,0,0,.009)
+ const stand=batch();stand.position.copy(panel.position)
+ pole(brass,[0,0,0],[0,.237,0],.027,.018)
+ const beforeHandle=paintSeed
+ pole(oak,[.005,.237,0],[.183,.237,0],.035,.029)
+ paintSeed=beforeHandle
+ pole(brass,[.167,.237,0],[.19,.237,0],.032,.03)
+ const crank=batch();stand.add(crank);crank.position.set(1.085,0,0)
+ pole(pewter,[0,0,-.34],[0,0,0],.017)
+ mesh(new T.SphereGeometry(.052,16,12),red)
+ const pin=batch();stand.add(pin);pin.position.set(1.11,-.133,.298)
+ Object.assign(props,{stand,crank,pin})
+ block(7.56,3.42,9.8,4.58)
+ spot('solar',8.63,.972,4.346,'Solar array','Tilt towards the sun')
  const herbs=standard(0x6b882b),stem=standard(0xe7c18c),caps=[standard(0x9e4928),standard(0xe2ac3f),standard(0xe3452d)]
  // Keep the dry stems, curled leaves and blushed fruit legible down to basket scale.
  const skin=painted(256,q=>{
@@ -1361,7 +1391,6 @@ export function camp({scene,block,ground,trail,spot,props}){
    serving.visible=s.served===s.day&&!infusion&&!baked
    bucket.visible=false;aggregate.visible=(s.gravel||0)>0
    for(const m of cart.children)if(gravel.includes(m.material))m.visible=!aggregate.visible
-   panel.rotation.x=s.aligned===s.day?(-.689+Math.cos((s.day-8)*pi/16)*.25):-.78
    linen.emissiveIntensity=.042+night*.124;lights.forEach(([l,p])=>l.intensity=p*(1+night*1.66+(s.aligned===s.day?1:0)))
    const charged=s.aligned===s.day
    reading.intensity=charged?.875*night:0

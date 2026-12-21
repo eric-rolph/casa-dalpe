@@ -133,6 +133,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  #worksite .landing:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid #fff9e6aa;box-shadow:0 0 0 1px #251a10aa}
 }
 #worksite.held .contact,#worksite.held .line{opacity:.35}
+#worksite.solar[data-mode=drag].held :is(.contact,.line){visibility:hidden}
 #worksite .line{position:absolute;pointer-events:none;inset:0;width:100%;height:100%;stroke:none;fill:none;filter:drop-shadow(0 1px 2px #291f09)}
 #worksite .line>path{stroke:#ffe4b1c9;stroke-width:2;stroke-dasharray:4 6}
 #worksite footer{position:absolute;left:50%;transform:translateX(-50%);bottom:max(21px,5.7vh);width:max-content;max-width:min(92vw,560px);padding:14px 25px 16px;border:1px solid #fff4db49;border-radius:34px;background:#15211de8;overflow:hidden;text-align:center;pointer-events:none;font:650 clamp(13px,1.92vh,17px)/1.4 Manrope,sans-serif;box-shadow:0 2px 14px #18201533}

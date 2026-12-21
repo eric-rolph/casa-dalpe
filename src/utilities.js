@@ -1,3 +1,4 @@
+import {solar} from './solarGlass.js'
 import * as T from 'three'
 import {climate as patchClimate} from './life.js'
 import {wetWood} from './exposure.js'
@@ -65,75 +66,6 @@ function scatter(r,parent,color,size,gravity){
    active.push({pos:v(...pos),vel:v(d*cos(a),speed*Math.random(),d*sin(a)).add(v(...bias)),life:.3+Math.random()*.46,rad:.3+Math.random()})
   }
  }
-}
-
-function solar(r){
- const {panel}=r.game.props,stand=r.group(panel.position.toArray())
- r.total=3
- r.view([1.18,1.44,2.64],[.08,0,0],44,stand)
- r.light([.5,.93,1.08],.54,2.5,stand)
- const frame=borrow(r,panel,stand,[0,0,0])
- frame.rotation.x=panel.rotation.x
- const brass=r.metal(0xd6a254),steel=r.metal(0x999d97),iron=r.metal(0x47433d)
- const wood=r.wood(0xb77b40)
- for(const x of [-1.04,1.04])for(const y of [-.674,.674])
-  r.rod(brass,[x,y,.036],[x,y,.048],.012,.012,frame,8)
- // Sun-bleached needles and leaves collect against the lower rail.
- const debris=[],tints=[0xd58727,0xa14425,0x7c5725,0xccac44].map(c=>r.mat(c))
- for(let i=0;i<36;i++){
-  const x=.86*sin(i*23.17),y=.591*cos(i*13.11)
-  const leaf=r.group([x,y,.063+i*.00013],frame),m=tints[i%4]
-  leaf.rotation.z=i*2.4
-  r.sphere(m,[0,0,0],[.012+.019*(i%3),.064,.005],leaf)
-  r.rod(wood,[0,-.088,.005],[0,.046,.005],.003,.0008,leaf)
-  debris.push({leaf,x,y})
- }
- const broom=r.group([-.96,0,.07],frame)
- r.box(wood,[0,0,.069],[.074,1.23,.055],.011,broom)
- r.box(iron,[0,0,.016],[.038,1.21,.063],.006,broom)
- for(let k=-17;k<=17;k++)r.box(0x594035,[0,k*.035,.015],[.042,.03,.049],.004,broom)
- r.rod(steel,[0,0,.07],[-.18,-.1,.24],.025,.019,broom)
- r.rod(wood,[-.18,-.1,.24],[-.36,-.2,.412],.034,.031,broom)
- const crank=r.group([1.085,0,0],stand)
- r.rod(iron,[.72,0,0],[1.13,0,0],.038,.038,stand)
- r.rod(brass,[0,0,0],[0,.237,0],.027,.018,crank)
- r.rod(wood,[.005,.237,0],[.183,.237,0],.035,.029,crank)
- r.rod(brass,[.167,.237,0],[.19,.237,0],.032,.03,crank)
- const pin=r.group([1.11,-.133,.298],stand)
- r.rod(steel,[0,0,-.34],[0,0,0],.017,.017,pin)
- r.sphere(0xa04b27,[0,0,0],[.052,.052,.052],pin)
- r.box(iron,[1.106,-.096,0],[.06,.205,.085],.009,stand)
- const sound=strokes(r,7,null),goal=-.689+cos((r.state.day-8)*PI/16)*.25
- const start=goal<-.69?-.39:-1.01
- // Releasing the pawl lets the weighted glass lean onto its stop.
- r.step({parent:frame,from:[-.96,0,.13],to:[1.09,0,.13],hint:'Sweep the leaves off the glass',move(p){
-  const x=broom.position.x=mix(-.96,1.135,p)
-  sound(p)
-  for(const d of debris){
-   const t=max(0,x+.056-d.x),drop=max(x-1,0)+max(0,t-1.36)*.1
-   d.leaf.position.set(d.x+t,d.y-.04*t,.069+abs(sin(t*19))*.03-21*drop**2)
-   d.leaf.rotation.x=sin(t*22)*.37+drop*14
-   d.leaf.visible=x<1.125
-  }
- },done(){
-  r.sound('metal',.46)
-  r.tween(.35,u=>{
-   broom.position.x=1.135+.8*u;broom.position.z=.07+.57*u
-   frame.rotation.x=mix(panel.rotation.x,start,ease(u))
-  },()=>{
-   broom.visible=false
-   const ratchet=strokes(r,7,'metal')
-   r.step({parent:stand,mode:'turn',turns:.78,from:[1.125,0,0],hint:'Turn the crank to angle the panel',move(p){
-    crank.rotation.x=p*4.9
-    frame.rotation.x=mix(start,goal,p)
-    ratchet(p)
-   },done(){
-    r.step({parent:stand,mode:'hold',seconds:.48,from:[1.11,-.133,.298],hint:'Press in the locking pin',move(p){pin.position.z=.298-.225*p},done(){
-     r.sound('metal');r.finish()
-    }})
-   }})
-  })
- }})
 }
 
 // The water and tin both sample the same valley panorama as the sky.

@@ -438,5 +438,5 @@ export function rig(settings){
    }
    setup(r);if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
+ return {tick,close,kind,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
 }

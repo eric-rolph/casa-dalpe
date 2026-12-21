@@ -96,12 +96,17 @@ Carry the cup out to the beech trail. Press **Q**, tap **Sip** or click the cup 
 
 ![Grinding coffee at the picnic table](docs/espresso-1.jpg)
 
+Walk over to the solar panel beside the tent. Watch an autumn leaf spiral down and slide along the glass. The same leaves are there when you take up the brush. A short stroke clears just the leaves it touches. Put the brush down and it will be waiting at the edge of the cleared area.
+
+On clear glass you can go straight to the crank. Press in the pin to charge the reading lamp. If a few more leaves land before moonrise, sweeping is optional and the lamp stays charged. Leaves fall fastest in autumn, especially in rain. In winter, sliding snow carries away some of the old leaves. Time away from the game adds no chores.
+
 | Control | Action |
 | --- | --- |
 | WASD or touch stick | Walk |
 | Drag, arrow keys or swipe | Look |
 | E or click | Use the nearest object |
-| Q or tap the cup | Take a sip while walking |\n| J | Open the journal, find a task or choose a destination |
+| Q or tap the cup | Take a sip while walking |
+| J | Open the journal, find a task or choose a destination |
 | O | Inspect the garden, washstand and rain barrel from above |
 | L | Mark a find, the garden, hearth, camp or bench on the map |
 | V | Take out or put away the camera |
@@ -215,6 +220,8 @@ python tests/gardenLife.py local http://127.0.0.1:51632/ beds
 python tests/gardenLife.py local http://127.0.0.1:51632/ survey
 python tests/espressoWalk.py local http://127.0.0.1:51632/?review full
 python tests/espressoWalk.py local http://127.0.0.1:51632/ phone
+node tests/leafFall.mjs
+python tests/solarGlass.py local http://127.0.0.1:51632/
 python tests/cistern.py local http://127.0.0.1:51632/
 python tests/field.py local http://127.0.0.1:51632/ preserve
 python tests/hands.py local http://127.0.0.1:51632/ wild

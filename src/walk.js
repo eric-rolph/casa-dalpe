@@ -51,8 +51,8 @@ export function walker(game){
    let k=q[j++],u=bx(k),w=bz(k)
    const dx=dest.pos.x-u,dz=dest.pos.z-w
    const d=Math.abs(dx)>3.55||Math.abs(dz)>3.55?Infinity:Math.hypot(dx,dz)
-   if(d<=(dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
-    let r=dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
+   if(d<=(dest.id==='solar'?2.5:dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
+    let r=dest.id==='solar'?Math.hypot(u-8.15,w-6.49):dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
     if(r<best){end=k;best=r}
    }
    for(let idx=0;idx<4;idx++){
