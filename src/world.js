@@ -101,14 +101,29 @@ export function world(canvas,state){
   vertexShader:`varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform sampler2D art;uniform float night, air,snow,daylight; varying vec3 dir;
   float hash(vec2 p){return fract(sin(dot(p,vec2(43.492,13.45)))*24491.237);}
+  float folds(float t){
+    float f=fract(t);
+    return mix(hash(vec2(floor(t),.27)),hash(vec2(floor(t)+1.,.27)),smoothstep(.0,1.,f));
+  }
   void main(){
     vec3 d=normalize(dir);float yaw=atan(d.x,-d.z);float u=1.-abs(mod(yaw/3.141593+.493,2.)-1.);
-    float v=asin(d.y)*1.048+.539;
+    float v=asin(d.y)*1.042+.501;
     vec3 rgb=texture2D(art,vec2(u,clamp(v,.005,.992))).rgb;
     rgb=mix(rgb,vec3(.445,.635,.805),smoothstep(.82,1.06,v));rgb=mix(rgb,vec3(.85,.78,.7),smoothstep(.17,-.16,v));
     rgb=mix(rgb,rgb*vec3(.89,1.,1.12),daylight*.76);
     rgb=mix(rgb,vec3(.89,.938,1.),snow*.32*(1.-smoothstep(.3,.8,v)));
     rgb=mix(rgb,vec3(.938,.868,.766),.251+.167*(1.-smoothstep(.31,.79,v)));rgb=mix(rgb,vec3(.79,.834,.834),air*.69);
+    // Just beyond the pasture, low wooded spurs overlap the far snowfields.
+    // A strip of the painting supplies the trees. Mist lifts in the gullies.
+    float side=yaw-.384;
+    float edge=-.107+.18*abs(side)+.040*folds(9.*yaw)+.008*folds(41.*yaw)+.004*folds(226.*yaw);
+    float crease=folds(yaw*113.)+.38*folds(yaw*321.);
+    float layer=smoothstep(-.006,.004,edge-d.y+.006*crease)*(1.-smoothstep(.49,1.1,abs(side)));
+    vec3 shade=texture2D(art,vec2(.365+.27*side,clamp(.342+d.y*.88,.04,.41))).rgb;
+    vec3 woods=mix(shade*vec3(.54,.57,.58),vec3(.32,.40,.435),.48-.12*crease);
+    float fog=exp(-pow(abs(d.y-edge+.059+.073*folds(yaw*5.))/.061,2.0));
+    woods=mix(woods,vec3(.86,.89,.89),.19+.14*snow+.36*fog+.22*air);
+    rgb=mix(rgb,woods,layer*.62);
     vec3 dusk=vec3(.042,.098,.20)+rgb*rgb*vec3(.241,.284,.364);
     float disc=distance(d,normalize(vec3(.42,.446,-1.)));
     dusk+=vec3(.13,.16,.19)*exp(-disc*14.)+vec3(.97,.92,.79)*(1.-smoothstep(.036,.037,disc));

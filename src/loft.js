@@ -81,6 +81,7 @@ export function dryingRack({r,site,step,view,fit,piece,bundle}){
  view(wide,center,48)
  // The rail, hooked bundles and knots stay put after an interruption.
  const checkpoint=r.state.dried??0
+ r.offset=checkpoint
  const mark=n=>{r.state.dried=n;r.save()}
  const jars=piece('plain')
  if(!checkpoint)fit(jars,'Set the glazed jars on the lower shelf',[.091,.211,.396],[1.907,1.702,-2.19],'stone',.055,pass=>{mark(1);pass()})
@@ -120,7 +121,7 @@ export function dryingRack({r,site,step,view,fit,piece,bundle}){
   for(let s of [-1,1])r.rod(oak,[0,s*.029,0],[0,s*.036,0],.032,.032,spindle)
   const strand=r.rod(thread,[0,0,0],[0,0,1],.004,.004,bunch)
   spindle.visible=strand.visible=false
-  step({mode:'turn',turns:1,from:target,hint:'Wind the wool around the '+name+' stems',fx:'cloth',
+  step({mode:'turn',turns:1,from:target,hint:'Wind the wool around the '+name+' stems',fx:'tie',
    move(p){
     const a=p*tau*2
     spindle.position.set(.134*Math.sin(a),.019-.035*p,.134*Math.cos(a))

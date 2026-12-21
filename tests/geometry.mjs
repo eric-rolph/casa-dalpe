@@ -34,6 +34,12 @@ for(const id of ['A','B']){
  }
  // The cup pivots about X. Bound rim, body and handle over the entire pour.
  const extent=Math.max(Math.hypot(.082,.071),.055+.011)
+ // The handle runs down the exterior, below the rolled lip.
+ const handle=new T.CubicBezierCurve3(new T.Vector3(-.076,.031,0),new T.Vector3(-.149,.043,0),new T.Vector3(-.149,-.055,0),new T.Vector3(-.071,-.042,0))
+ const tube=handle.getPoints(200)
+ data.handleTop=Math.max(...tube.map(v=>v.y+.008))
+ data.freeSpan=Math.min(...tube.slice(16,-16).map(v=>-v.x-.008-(.069+.009*(v.y+.071)/.132)))
+ if(data.handleTop>.056||data.freeSpan<=0)data.bad++
  data.eaveZ=eave
  data.minCupClearance=3.797-extent-eave
  if(data.minCupClearance<.05)data.bad++

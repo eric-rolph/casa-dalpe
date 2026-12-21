@@ -12,7 +12,7 @@ export function indoors(x,z){
 }
 export function walker(game){
  let foot=0,nextStep=1.018
- let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.053,pitch=-.192,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
+ let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.025,pitch=-.196,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
  const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
  const width=180,height=200,unit=.23,free=new Int8Array(width*height)
  const bx=u=>u%width*unit-30,bz=u=>Math.floor(u/width)*unit-9.36
@@ -125,7 +125,7 @@ export function walker(game){
    camera.position.set(x,y+(smooth?.037*Math.sin(stride*3.81)*bob:0),z)
    camera.rotation.set(pitch,yaw,smooth?Math.cos(stride*3.8)*bob*.005:0)
   }
-  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-15*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),43,81)
+  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-9.4*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),43,81)
   if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
  }

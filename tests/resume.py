@@ -14,6 +14,7 @@ with sync_playwright() as p:
   before=v.tele()['repairs'][id];w=ready()
   while needle not in w['hint']:
    v.report.append([id,w]);v.use(w);w=ready(w['step'])
+  original=a.locator('#worksite small').inner_text()
   m=a.mouse
   x,y=w['from']['x'],w['from']['y']
   if w['mode']=='turn':
@@ -29,6 +30,7 @@ with sync_playwright() as p:
   assert not a.locator('#worksite').count()
   a.reload();a.wait_for_function('app?.ready');v.wait(770);v.start();at_bench();v.click('job:'+id)
   new=ready();v.snap(id+'-resumed')
+  assert a.locator('#worksite small').inner_text()==original
   assert new['phase']==0 and new['hint']==w['hint'],(new,w)
   v.operate(id,True)
   assert v.tele()['repairs'][id]==before+1
@@ -41,7 +43,7 @@ with sync_playwright() as p:
   at_bench();v.click('job:Bgutter');cancel('Bgutter','Tip a cup')
   at_bench();v.click('job:Aroof');v.operate('starter');v.key('Escape')
   v.key('Escape');v.click('settings');v.click('rack');v.key('Escape')
-  at_bench();v.click('job:Aroof');cancel('Aroof','batten down')
+  at_bench();v.click('job:Aroof');cancel('Aroof','batten in')
   assert not v.errors
   print('PASS checkpoints',v.errors)
  finally:v.end()

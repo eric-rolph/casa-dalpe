@@ -155,7 +155,7 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0){
     if(game.blocked(walk.data.x,walk.data.z)){
      const plan=walk.plan(lookup(id[0]+'entry'))?.at(-1)
      if(plan)walk.place(...plan,walk.data.yaw,walk.data.pitch)
-     else walk.place(-2.78,18.48,-.053,-.192)
+     else walk.place(-2.78,18.48,-.025,-.196)
     }
     reviewTask=id;reveal=true
     if(kind==='wall'||kind==='gutter'||kind==='home'&&level>=6){
@@ -260,7 +260,7 @@ function doAction(a){
   return
  }
  if(act==='settings'){
-  return show('settings','Options','On the mountain',row('quality','Graphics',scale===1?'Fine detail · click for lighter rendering':'Light · click for full detail','sun')+row('sound','Mountain sounds',s.muted?'Muted':'On','audio')+row('guidance','Tool guides',s.freehand?'Hidden · press G to restore':'Shown · press G to hide','tool')+row('rack','Setting batten',s.rack?'On after the starter course · move several slates together':'Off · place each slate by hand','tool')+row('return','Title view','Keep this season and your work','house')+row('reset','Begin a new year','Clear the local save after confirmation','time'),'sun')
+  return show('settings','Options','On the mountain',row('quality','Graphics',scale===1?'Fine detail · click for lighter rendering':'Light · click for full detail','sun')+row('sound','Mountain sounds',s.muted?'Muted':'On','audio')+row('guidance','Tool guides',s.freehand?'Hidden · press G to restore':'Shown · press G to hide','tool')+row('rack','Setting batten',s.rack?'On · carry two or three slates together':'Off · place each slate by hand','tool')+row('return','Title view','Keep this season and your work','house')+row('reset','Begin a new year','Clear the local save after confirmation','time'),'sun')
  }
  if(act==='rack'){s.rack=!s.rack;save();doAction('settings');return}
  if(act==='guidance'){s.freehand=!s.freehand;save();doAction('settings');return}
@@ -269,7 +269,7 @@ function doAction(a){
  if(act==='return'){isTitle=true;close();return}
  if(act==='reset')return show('reset','New journey','Start again?',`<p>This clears the two cabins, supplies, notes and sketches in this browser. You can also return to your current visit.</p>${button('erase','Clear my save')}${button('back','Keep my work',true)}`)
  if(act==='erase'){
-  Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,fresh());game.hang(null);try{sketches.forEach((_,i)=>{localStorage.removeItem(key+'.page'+i);delete pictures[i]})}catch{}save();walk.place(-2.78,18.48,-.053,-.192);isTitle=true;hide=false;close();return
+  Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,fresh());game.hang(null);try{sketches.forEach((_,i)=>{localStorage.removeItem(key+'.page'+i);delete pictures[i]})}catch{}save();walk.place(-2.78,18.48,-.025,-.196);isTitle=true;hide=false;close();return
  }
  if(isTitle)return
  if(act==='act')return focus?go(focus.id):journal()
@@ -439,9 +439,9 @@ function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
  return {ready,frames,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,logs:s.wood||0,work:worksite?.report()||null,player:walk.data,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
-const views={crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.053,-.192],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
+const views={crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{
- setClayMode:game.setClayMode,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?45:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
+ setClayMode:game.setClayMode,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?50.6:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
  routes:()=>spots.map(sp=>[sp.id,walk.plan(sp)?.at(-1)||null]),audit:()=>{
   let count=0,meshes=0,bad=0;game.scene.traverse(o=>{if(!o.isMesh)return;meshes++;const a=o.geometry?.attributes?.position?.array||[];count+=a.length/3;for(const x of a)if(!Number.isFinite(x))bad++});return {count,meshes,bad}
  }

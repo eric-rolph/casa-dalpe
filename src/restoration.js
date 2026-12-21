@@ -1,5 +1,6 @@
 // Work in the cabin's coordinates. Each moving assembly is a slice of the same
 // non-indexed, vertex-coloured batch that will take its place when we commit.
+import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
 import {weave} from './houses.js'
 import {seams} from './masonry.js'
@@ -137,6 +138,7 @@ function roof(w){
  r.hide(r.scene.getObjectByName('Inlaid '+id))
  const recording=r.state.build[r.id]<8
  const bedded=recording?(r.state.slates?.[r.id]||[]):[]
+ if(!r.state.rack)r.offset=bedded.length
  const groups=[]
  for(const [index,stone] of all.entries()){
   stone.index=index
@@ -164,13 +166,14 @@ function roof(w){
   const tray=aim.clone().addScaledVector(up,.28).addScaledVector(out,.112)
   tray.x+=(order[i]-(row.length-1)/2)*.533
   const d=tray.clone().sub(c)
+  const weight=sat((row[i].width-.29)/.235)
   const bank=(order[i]-.82)*.10
   const face=c.clone().addScaledVector(out,.047)
   m.visible=!course;m.geometry.setDrawRange(FLAT,SLATE-FLAT)
   function set(p){
    const q=1-p
-   m.quaternion.setFromAxisAngle(out,bank*q)
-   m.position.copy(c).sub(c.clone().applyQuaternion(m.quaternion)).addScaledVector(d,q).addScaledVector(out,.128*wave(p))
+   m.quaternion.setFromAxisAngle(out,bank*q+.045*weight*wave(p))
+   m.position.copy(c).sub(c.clone().applyQuaternion(m.quaternion)).addScaledVector(d,q).addScaledVector(out,(.153-.085*weight)*wave(p))
    if(p===1){
     m.geometry.setDrawRange(0,SLATE)
     if(i===row.length-1&&course===groups.length-1)m.position.addScaledVector(out,.025)
@@ -180,10 +183,10 @@ function roof(w){
   const name=i===0?'widest':i===row.length-1?'narrowest':'middle'
   loose.push({from:offset(face,d),to:face,i,m,set,label:'Bed the '+name+' stone · '+Math.round(row[i].width*100)+' cm'})
  })
- // On later courses a larch batten can carry two or three neighbours at once.
+ // A larch batten can carry two or three neighbours at once.
  // Align with the finished seam before lifting. Resumed, partial courses still
  // only include the missing stones.
- if(r.state.rack&&r.level>0&&row.length>1){
+ if(r.state.rack&&row.length>1){
   const center=aim.clone().addScaledVector(up,-.214).addScaledVector(out,.085)
   const approach=(course+r.level)%4,reach=[.235,-.31,.096,-.185][approach]
   const lift=up.clone().multiplyScalar([.43,.36,.55,.455][approach]).addScaledVector(out,.148)
@@ -217,7 +220,7 @@ function roof(w){
     }
    }},loaded)
   }
-  step({mode:'place',from:offset(grip,lift),to:grip,hint:row.length===2?'Slide the pair in beside the verge':reach>.15?'Draw the slates down from the right':'Ease the batten down until the edges line up',
+  step({mode:'place',from:offset(grip,lift),to:grip,hint:row.length===2?'Slide the pair in beside the verge':reach>0?'Draw the slates in from the right':'Ease the batten in from the left',
    move(p,delta){
     const d=lift.clone().multiplyScalar(1-p).addScaledVector(out,.06*wave(p))
     if(delta)d.add(delta)
@@ -253,7 +256,10 @@ function roof(w){
       ;(saved[r.id]??=[]).push(row[current.i].index)
       r.save()
     }
-    pass()
+    const raised=tile.m.position.clone(),weight=sat((tile.width-.29)/.235)
+    r.tween(.081+weight*.062,p=>{
+      tile.m.position.copy(raised).addScaledVector(out,(1-p)*(.018+.012*weight)*Math.abs(Math.cos(p*4.58)))
+    },pass)
    }}
   step(action,()=>{
    if(n===0&&course)focus()
@@ -592,6 +598,7 @@ function gutter(w){
  const passes=r.level%2?3:2
  const testFlow=(w.id==='B'?[0,3,5,7]:[1,4,7]).includes(r.level)
  const seated=testFlow&&r.state.spillways?.[r.id]===r.level
+ if(seated)r.offset=4
  if(!seated){
  step({hint:'Shave the hollow with the drawknife',mode:'scrub',passes,from:near,to:far,
   move(p){
@@ -627,7 +634,7 @@ function gutter(w){
  }
  r.update(()=>{if(pin.visible)sleeve()})
  if(testFlow){
-   const water=r.mat(0xadced3,{emissive:0x5a8091,emissiveIntensity:.24,metalness:.08,roughness:.21,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide})
+   const water=r.mat(0x92c5cf,{emissive:0x5a8091,emissiveIntensity:.20,metalness:.08,roughness:.13,transparent:true,opacity:.265,depthWrite:false,side:T.DoubleSide})
    const mug=r.group([x-.297,y+.132,3.797],site),tin=r.metal(0x638181)
    // The roof's furthest point is z=3.604. The enamel cup rotates about
    // local X. Even its full diagonal remains clear of the final roof.
@@ -636,7 +643,14 @@ function gutter(w){
    r.rod(tin,[0,-.071,0],[0,-.068,0],.069,.069,mug,28)
    r.mesh(new T.TorusGeometry(.078,.004,6,32),r.metal(0xe0d9be),[0,.06,0],mug).rotation.x=Math.PI*.5
    const fill=r.rod(water,[0,-.002,0],[0,.002,0],.069,.069,mug,26)
-   const hand=r.mesh(new T.TorusGeometry(.055,.011,7,24),tin,[-.076,0,0],mug)
+   // Soldered straps meet the tapered enamel wall below the rolled lip.
+   // Only the ends of the C touch the body. Nothing crosses the opening.
+   const handle=new T.CubicBezierCurve3(V(-.076,.031,0),V(-.149,.043,0),V(-.149,-.055,0),V(-.071,-.042,0))
+   r.mesh(new T.TubeGeometry(handle,32,.008,12,false),tin,[0,0,0],mug)
+   for(const u of [0,1]){
+    const mount=handle.getPoint(u)
+    r.sphere(tin,mount,[.006,.014,.013],mug)
+   }
    const spill=r.group([0,0,0],site)
    const foam=r.mat(0xd6f4f2,{emissive:0x6aa9b4,emissiveIntensity:.43})
    // A swept cross-section narrows from the cup, spreads along the hollow
@@ -646,7 +660,7 @@ function gutter(w){
    for(let i=0;i<=n;i++){
     const t=i/n,fall=sat(t/.25),d=sat((t-.25)/.61),over=sat((t-.86)/.14)
     const u=-.297+.861*d*d+.058*over
-    path.push(V(x+u,y-.041-.012*u+.099*(1-fall*fall)-over*over*.235,3.726-.123*fall))
+    path.push(V(x+u,y-.050-.012*u+.108*(1-fall*fall)-over*over*.235,3.726-.123*fall))
     if(i<n)for(let j=0;j<ring;j++){
      const a=i*ring+j,b=i*ring+(j+1)%ring
      indices.push(a,b,a+ring,b,b+ring,a+ring)
@@ -655,6 +669,9 @@ function gutter(w){
    surface.setAttribute('position',verts);surface.setIndex(indices)
    const ribbon=r.mesh(surface,water,[0,0,0],spill)
    ribbon.frustumCulled=false
+   const wet=r.box(r.mat(0x432a18,{roughness:.18,transparent:true,opacity:.46,depthWrite:false}),[0,0,0],[.854,.002,.039],0,spill)
+   wet.rotation.z=-.012
+   wet.renderOrder=-1
    const frame=path.map((at,i)=>{
     const forward=path[Math.min(n,i+1)].clone().sub(path[Math.max(i-1,0)]).normalize()
     const broad=V().crossVectors(forward,V(0,0,1)).normalize()
@@ -664,15 +681,27 @@ function gutter(w){
    const falling=Array.from({length:19},(_,i)=>r.sphere(i%4?water:foam,[0,0,0],[.003,.008,.004],spill))
    const spray=Array.from({length:12},()=>r.sphere(foam,[0,0,0],[.005,.009,.006],spill))
    spill.visible=false
-   let splash=false
+   const flow=runoff()
+   r.cleanup(flow.stop)
    mug.visible=false
    step({hint:'Tip a cup at the high end and follow the fall',from:[x-.297,y+.132,3.797],mode:'hold',seconds:2.26,
     move(p){
      mug.rotation.x=-1.44*ease(sat(p/.19))*(1-ease(sat((p-.61)/.34)))
      fill.position.y=.035-.095*sat((p-.16)/.38)
      fill.visible=p<.56
-     if(!splash&&p>.17){r.sound('water',.88);splash=true}
+     flow.move(p)
      const front=(p-.123)*2.51,tail=(p-.594)*2.51
+     const length=sat((front-.25)/.61)**2
+     wet.visible=length>0
+     wet.scale.x=Math.max(.001,length)
+     const u=-.297+.427*length
+     wet.position.set(x+u,y-.060-.012*u,3.603)
+     const lip=V(0,.06,-.078).applyQuaternion(mug.quaternion).add(mug.position)
+     for(let j=0;j<28;j++){
+      const k=j/28
+      path[j].y=lip.y+(y-.047-lip.y)*k*k
+      path[j].z=lip.z+(3.603-lip.z)*k
+     }
      const lo=Math.floor(n*sat(tail)),hi=Math.ceil(n*sat(front))
      for(let i=lo;i<=hi;i++){
       const t=i/n,run=ease(sat((t-.235)/.036))*(1-ease(sat((t-.84)/.06)))
@@ -681,8 +710,8 @@ function gutter(w){
       const [a,b]=frame[i]
       for(let j=0;j<ring;j++){
        const rad=j*Math.PI*2/ring
-       const A=size*(.011+.003*run)*(1+ripple)*Math.cos(rad)
-       const B=size*(.011+.027*run)*(1+ripple*.55)*Math.sin(rad)
+       const A=size*(.009+.002*run)*(1+ripple)*Math.cos(rad)
+       const B=size*(.009+.020*run)*(1+ripple*.55)*Math.sin(rad)
        const c=path[i]
        verts.setXYZ(i*ring+j,c.x+A*a.x+B*b.x,c.y+A*a.y+B*b.y,c.z+A*a.z+B*b.z)
       }
@@ -700,8 +729,8 @@ function gutter(w){
       const t=(p*1.42+i*.131)%1
       o.visible=t>.30&&t<.84&&t<front-.02&&t>tail+.01
       o.position.copy(path[Math.round(t*n)])
-      o.position.z+=.021*Math.cos(i*32)
-      o.position.y+=.014
+      o.position.z+=.016*Math.cos(i*32)
+      o.position.y+=.010
       o.scale.x=.003+.012*wave((t-.3)/.54)
      })
      spray.forEach((o,i)=>{
@@ -711,7 +740,7 @@ function gutter(w){
      })
     }
    },()=>{
-    r.view([x+.48,y+.81,4.52],[x+.031,y+.016,3.642],45,site,.001)
+    r.view([x-.166,y+.78,4.611],[x+.031,y+.016,3.642],45,site,.001)
     mug.visible=spill.visible=true
    },()=>{mug.visible=spill.visible=false})
  }

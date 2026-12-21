@@ -71,6 +71,7 @@ class Visitor:
    if not w:break
    if not prev or slow:self.wait(395)
    elif snap:self.wait(107)
+   else:self.wait(34)
    w=self.tele()['work']
    if not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
    if snap:self.snap(name+'-'+str(w['step']))

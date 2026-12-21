@@ -326,20 +326,88 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  spot('slabs',-7.2,.95,6.82,'Schist pallets','Sort roof stones')
  const bx=-1.24;batch()
- const tin=standard(0x999589,{metalness:.24,roughness:.63,bumpMap:grain,bumpScale:.009})
- mesh(new T.TorusGeometry(.184,.049,8,26),black,bx,.233,4.79,0,pi/2);pole(red,[bx-.053,.233,4.79],[bx+.053,.233,4.79],.162)
+ // Give the zinc and schist separate surface grain without advancing the yard's random stream.
+ function barrowMap(metal){
+   let n=metal?421:92
+   const noise=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+   const c=document.createElement('canvas');c.width=512;c.height=metal?192:256
+   const q=c.getContext('2d')
+   q.fillStyle=metal?'#a09f94':'#e3dbce';q.fillRect(0,0,c.width,c.height)
+   for(let i=0;i<6500;i++){
+     const x=noise()*512,y=noise()*c.height,r=.4+noise()**6*(metal?8:15)
+     q.fillStyle=noise()<.5?'#fff9d938':'#38291b29'
+     q.beginPath();q.ellipse(x,y,r,r*(.15+noise()*.67),noise()*.54-.39,0,tau);q.fill()
+   }
+   if(metal)for(let i=0;i<470;i++){
+     const x=noise()*512,y=noise()*192,d=noise()**3*21,w=1+noise()**3*19
+     const u=i%3?x:(i%2?d:512-d),t=i%3?(i%2?d:192-d):y
+     q.fillStyle='#77402399';q.fillRect(u,t,w,1+noise()*3)
+     q.fillStyle=i%4?'#4e3828b0':'#fef5dfe8';q.fillRect(u+1,t+.7,w*.69,1.4)
+   }
+   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
+ }
+ const zinc=barrowMap(true),schist=barrowMap(false)
+ const tin=standard(0xffffff,{map:zinc,metalness:.32,roughness:.61,bumpMap:zinc,bumpScale:.003})
+ const tones=[0x958d80,0x858886,0xb8a897,0x767e80,0xbeb5a5].map(c=>new T.Color(c))
+ // Moving stones are rebuilt without vertex colours. Supply the same mineral tint for those meshes.
+ class Schist extends T.MeshStandardMaterial {
+   copy(source){
+     super.copy(source)
+     this.defaultAttributeValues=source.defaultAttributeValues
+     return this
+   }
+ }
+ const gravel=slate.map(({color},i)=>{
+   const m=new Schist({color,map:schist,bumpMap:schist,bumpScale:.002,vertexColors:true})
+   m.defaultAttributeValues={color:['r','g','b'].map(k=>tones[i][k]/color[k])}
+   return m
+ })
+ mesh(new T.TorusGeometry(.184,.049,12,40),black,bx,.233,4.79,0,pi/2);pole(red,[bx-.053,.233,4.79],[bx+.053,.233,4.79],.162,.162,32)
  for(let s of [-1,1]){
+   mesh(new T.TorusGeometry(.145,.008,6,32),red,bx+s*.052,.233,4.79,0,pi/2)
+   pole(iron,[bx+.052*s,.233,4.79],[bx+.113*s,.233,4.79],.037,.049,16)
+   pole(pewter,[bx+.11*s,.233,4.79],[bx+.127*s,.233,4.79],.024,.026,6)
    pole(dark,[bx+s*.086,.22,4.79],[bx+s*.34,.738,6.469],.036)
    pole(iron,[bx+s*.226,.498,5.63],[bx+s*.242,.008,5.74],.022)
+   box(iron,bx+s*.242,.011,5.74,.068,.022,.114)
+   pole(iron,[bx+s*.239,.078,5.725],[bx+s*.175,.415,5.427],.012)
    box(tin,bx+s*.323,.694,5.32,.038,.37,1.086,0,0,-s*.338)
    box(tin,bx,.7,5.32+s*.493,.69,.385,.042,s*.44)
+   for(const z of [4.997,5.643]){
+     box(iron,bx+s*.344,.69,z,.013,.339,.045,0,0,-s*.338,.004)
+     for(const h of [-.123,.112]){
+       const x=bx+s*(.344+h*Math.tan(.338))
+       pole(pewter,[x,.69+h,z],[x+.014*s,.69+h,z],.012,.015,8)
+     }
+   }
  }
  box(tin,bx,.551,5.32,.561,.092,.912)
- for(let i=0;i<90;i++)mesh(new T.DodecahedronGeometry(.052+rand()*.048),slate[i%5],bx+rand()*.493-.246,.616+rand()*.151,4.94+rand()*.781,rand(),rand(),0)
+ // The tipping animation identifies stones by material colour and reads 108 vertices per stone.
+ function stoneChip(i,r,x,y,z,rx,ry){
+   const geo=new T.DodecahedronGeometry(1),p=geo.attributes.position,colors=[]
+   const [red,green,blue]=gravel[i%5].defaultAttributeValues.color
+   for(let k=0;k<p.count;k++){
+     const u=p.getX(k),w=p.getY(k),t=p.getZ(k)
+     const d=r*(.94+.18*Math.sin(7*u+2*w-3*t+i))
+     p.setXYZ(k,u*d,(w+.2*u)*d*(.62+.2*Math.cos(i)),t*d*(.97+.18*Math.sin(i)))
+     const light=.83+.17*w+.12*Math.sin(i+5*t)
+     colors.push(light*red,light*green,light*blue)
+   }
+   geo.computeVertexNormals();geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+   return mesh(geo,gravel[i%5],x,y,z,rx,ry)
+ }
+ for(let i=0;i<90;i++){
+   const r=.041+rand()*.066,x=rand()*.493-.246,t=rand(),z=rand()*.781-.38
+   const mound=Math.max(0,1-(x/.25)**2-(z/.41)**2)
+   stoneChip(i,r,bx+x,.639+t*.132+mound*.095,5.32+z,rand(),rand()*tau)
+ }
  for(let sg of [-1,1]){
    pole(pewter,[bx-.391,.864,5.32+sg*.561],[bx+.391,.864,5.32+sg*.561],.018)
    pole(pewter,[bx+sg*.381,.864,4.766],[bx+sg*.381,.864,5.874],.018)
-   for(let i=0;i<11;i++)pole(dark,[bx+sg*.35,.734,4.86+i*.091],[bx+sg*.35,.734,4.881+i*.091],.009,.004)
+   for(let i=0;i<8;i++){
+     const z=4.829+i*.133+.034*Math.cos(i*14+sg)
+     pole(i%3?tin:iron,[bx+sg*.381,.864,z],[bx+sg*.381,.864,z+.018+.022*Math.sin(i)**2],.019,.019,10)
+   }
  }
  const cart=batch();cart.rotation.y=-1.03
  const shift=v(bx,0,5.41).applyAxisAngle(v(0,1,0),-1.03);cart.position.copy(v(-.79,0,6.045).sub(shift))
@@ -534,7 +602,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  // Keep the aggregate where the upturned barrow deposited it until it is mixed.
  for(let i=0;i<95;i++){
     const a=i*2.4,d=Math.sqrt(i/95)*.459
-    const l=mesh(new T.DodecahedronGeometry(.057+rand()*.033),slate[i%5],1.32+Math.cos(a)*d,.052+.243*(1-d/.46),4.81+Math.sin(a)*d*.83,rand(),rand())
+    const l=stoneChip(i,.057+rand()*.033,1.32+Math.cos(a)*d,.052+.243*(1-d/.46),4.81+Math.sin(a)*d*.83,rand(),rand())
     l.scale.set(1.23,1.09,.983)
  }
  const aggregate=batch()
@@ -548,7 +616,7 @@ export function camp({scene,block,ground,trail,spot,props}){
    tart.visible=s.served===s.day&&baked
    serving.visible=s.served===s.day&&!infusion&&!baked
    bucket.visible=false;aggregate.visible=(s.gravel||0)>0
-   for(const m of cart.children)if(slate.includes(m.material))m.visible=!aggregate.visible
+   for(const m of cart.children)if(gravel.includes(m.material))m.visible=!aggregate.visible
    panel.rotation.x=s.aligned===s.day?(-.689+Math.cos((s.day-8)*pi/16)*.25):-.78
    linen.emissiveIntensity=.074+night*.137;lights.forEach(([l,p])=>l.intensity=p*(1+night*1.66+(s.aligned===s.day?1:0)))
    const charged=s.aligned===s.day
@@ -564,4 +632,3 @@ export function camp({scene,block,ground,trail,spot,props}){
    })
  }
 }
-

@@ -51,7 +51,7 @@ export function rig(settings){
  let shot=null
  function frameCamera(t){
    if(!shot)return
-   const x=matchMedia('(prefers-reduced-motion:reduce)').matches?1:clamp((t-shot.when)/shot.duration),f=x*x*(3-2*x)
+   const x=shot.duration<=.001||matchMedia('(prefers-reduced-motion:reduce)').matches?1:clamp((t-shot.when)/shot.duration),f=x*x*(3-2*x)
    camera.position.lerpVectors(shot.from.p,shot.pose,f)
    camera.quaternion.slerpQuaternions(shot.from.q,shot.rot,f)
    const lens=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(shot.fov)*.5)*Math.max(1,Math.min(2.7,1.47/camera.aspect))))
@@ -117,7 +117,7 @@ export function rig(settings){
    step(s){
      if(dead)return
      count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
-     el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+String(count).padStart(2,'0')+(r.total?' OF '+r.total:'')
+     el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):'')
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
      progress.style.width='0%';r.hint(step.hint);step.move?.(0);anchors();locate()
    },

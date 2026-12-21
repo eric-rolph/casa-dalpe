@@ -213,7 +213,7 @@ export function house({scene,x,y,z,angle,id,block}){
   const cw=()=>r(.09,bed&&rand()<.14?.94:.46)*l,ch=()=>r(.11,bed&&rand()<.14?.76:.41)*l
   const rough=()=>r(-.071,.072)*l
   const ring=[[-a+cw(),-b+rough()],[a-cw(),-b+rough()],[a+rough(),-b+ch()],[a+rough(),b-ch()],[a-cw(),b+rough()],[-a+cw(),b+rough()],[-a+rough(),b-ch()],[-a+rough(),-b+ch()]]
-  const outer=tile?[ring[0],ring[1],ring[2],[a,b],[-a,b],ring[7]]:ring
+  const outer=tile?[ring[0],ring[1],ring[2],[a-l*(.035+.133*t),b-.08*l*s],[-a+l*(.047+.15*s),b-.068*l*t],ring[7]]:ring
   const back=[],mid=[],top=[],uv=[]
   const warp=(u,v)=>{
    if(!bed)return y+v
@@ -230,7 +230,10 @@ export function house({scene,x,y,z,angle,id,block}){
   const col=tint(c),shade=tint(c,.59),side=tint(c,tile?.56:.79)
   // Expose a second cleavage plane along the rough lower edge of each lose.
   // The common line around the two corners keeps the broken lip watertight.
-  const split=tile&&back.map((p,i)=>plus(p,minus(mid[i],p),.40+t*.20))
+  const split=tile&&back.map((p,i)=>{
+    const line=plus(p,minus(mid[i],p),.30+t*.27+.055*Math.sin(i*6.8+31*s))
+    return plus(line,minus(mid[i],mid[(i+3)%6]),.012+.008*Math.cos(t*24+i*3))
+  })
   for(let i=0;i<outer.length;i++){
    let j=(i+1)%outer.length
    const len=Math.hypot(outer[i][0]-outer[j][0],outer[i][1]-outer[j][1])

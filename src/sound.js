@@ -54,6 +54,11 @@ export function sound(type,vol=1,contact){
  case 'pencil':rustle(2810,.159*v,.168,0,1.35,p);rustle(1180,.193*v,.123,.012,1.02,p);break
  case 'brush':
    rustle(1250,.25*v,.61,0,.73,p);rustle(4980,.151*v,.53,.037,1.18,p);rustle(362,.192*v,.381,.011,.9,p);break
+ case 'tie':
+   // The last turn tightens against the stalks, then the spindle settles.
+   rustle(475*r,.21*v,.091,0,2.1,p)
+   ring(310*r,.041*v,.075,.009,221*r,p,.003)
+   rustle(985*r,.105*v,.044,.041,2.8,p);break
  case 'cloth':
    // A folded edge settles, followed by the air squeezed out of the wool.
    rustle(188*r,.43*v,.31,0,.59,p);rustle(923*r,.148*v,.36,.021,.85,p);break
@@ -172,7 +177,10 @@ export function ambient(sky,near,inside,dt,extra,roof=0){
 const surfaces={
  //          body Hz, edge Hz, body gain, edge gain, catches/s, length
  snow:       [ 460, 2580, .32, .23,  67,.011],
- fibre:      [ 325, 1370, .27, .11,  19,.092],
+ fibre:      [ 315, 1040, .18, .13,  26,.032],
+ thyme:      [ 337, 1100, .13, .16,  24,.021],
+ sage:       [ 226,  690, .16, .14,  16,.034],
+ fennel:     [ 395, 1410, .11, .14,  34,.015],
  lime:       [ 830, 4240, .28, .24, 119,.006],
  mortar:     [ 290,  970, .39, .21,  26,.024],
  slate:      [ 394, 2250, .36, .26,  48,.012],
@@ -183,19 +191,28 @@ const surfaces={
 const grainBuffers=new Map()
 function grains(material){
  if(grainBuffers.has(material))return grainBuffers.get(material)
- const [,,,,density,length]=surfaces[material],rate=ac.sampleRate
+ const [,edge,,,density,length]=surfaces[material],rate=ac.sampleRate
+ const soft=isFibre(material)
  const buffer=ac.createBuffer(1,rate*2,rate),data=buffer.getChannelData(0)
  for(let i=0;i<data.length;i+=Math.ceil(rate*rand(.35,1.65)/density)){
   const count=Math.ceil(rate*length*rand(.55,1.45)),weight=rand(.44,1)
+  const pitch=rand(.62,1.12)*edge*2*Math.PI/rate
+  let grain=0
   for(let j=0;j<count;j++){
    const u=j/count
-   data[(i+j)%data.length]+=rand(-1,1)*weight*Math.min(1,u*12)*(1-u)
+   // A snag stretches the thread and releases it with a tiny pitched flick.
+   grain=soft?.7*grain+rand(-.34,.34):rand(-1,1)
+   const flick=soft?.19*Math.sin(pitch*j*(1-.18*u)):0
+   data[(i+j)%data.length]+=(grain+flick)*weight*Math.min(1,u*12)*(1-u)
   }
  }
  grainBuffers.set(material,buffer)
  return buffer
 }
+const isFibre=material=>/^(fibre|thyme|sage|fennel)$/.test(material)
 function contactMaterial(kind,hint){
+ const herb=/\b(thyme|sage|fennel)\b/i.exec(hint)
+ if(herb)return herb[1].toLowerCase()
  if(kind==='snow')return 'snow'
  if(kind==='wall')return /scrape|loose|rake/i.test(hint)?'lime':'mortar'
  if(kind==='roof'||kind==='barrow')return 'slate'
@@ -219,18 +236,25 @@ export function friction(kind){
  function slide(hint,distance,side=0,pressure=.5,surface=kind){
   if(!ac||muted||distance<.00005)return
   const material=contactMaterial(surface,hint),t=ac.currentTime
+  const soft=isFibre(material)
   if(material!==texture)stop()
   texture=material
   const [body,edge,bodyGain,edgeGain]=surfaces[material]
   if(!voices.length){
    voices=[body,edge].map((hz,index)=>{
-    const [s,f]=noise(hz,index?1.65:.88,index?grains(material):null),g=ac.createGain(),p=ac.createStereoPanner()
+    const [s,f]=noise(hz,soft?(index?2.3:1.47):(index?1.65:.88),index?grains(material):null),g=ac.createGain(),p=ac.createStereoPanner()
     g.gain.value=0
-    s.connect(f).connect(g).connect(p).connect(dry)
+    s.connect(f)
+    if(soft){
+     const rolloff=ac.createBiquadFilter()
+     rolloff.type='lowpass';rolloff.frequency.value=hz*1.6;rolloff.Q.value=.48
+     f.connect(rolloff).connect(g)
+    }else f.connect(g)
+    g.connect(p).connect(dry)
     s.start(t,rand(0,s.buffer.duration))
     return {s,f,p,g,hz,edge:index,level:index?edgeGain:bodyGain}
    })
-   events.push([material,Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
+   events.push([soft?'fibre':material,Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
   }
   const fresh=last<0||t-last>.12
   const dt=fresh?.022:Math.max(.004,t-last)
@@ -239,15 +263,75 @@ export function friction(kind){
   const force=Math.max(0,Math.min(1,pressure))
   const power=Math.min(1.35,Math.sqrt(speed))*(.49+.82*force)
   for(const {s,g,f,p,hz,edge,level} of voices){
-   if(edge)s.playbackRate.setTargetAtTime(.48+.56*speed,t,.024)
+   if(edge)s.playbackRate.setTargetAtTime(soft?.58+.35*speed:.48+.56*speed,t,.024)
    f.frequency.setTargetAtTime(hz*(.71+.18*speed+.16*force),t,.022)
    p.pan.setTargetAtTime(.52*Math.max(-1,Math.min(1,side)),t,.04)
    // A parked pointer may never send another move. Fade on the audio clock.
    g.gain.cancelScheduledValues(t)
    g.gain.setTargetAtTime(level*power*(edge?.58+.84*force:1),t,.009)
-   g.gain.setTargetAtTime(0,t+.056,.022)
+   g.gain.setTargetAtTime(0,t+(soft?.036:.056),soft?.012:.022)
   }
   last=t
  }
  return {stop,slide}
+}
+
+// The stream follows the hand. A released hold can resume at the same phase.
+export function runoff(){
+ let voices=[],previous=0,nextDrop=.23
+ const sat=x=>Math.max(0,Math.min(1,x))
+ function stop(){
+  for(const {s,g} of voices){
+   const t=ac.currentTime
+   g.gain.cancelScheduledValues(t)
+   g.gain.setTargetAtTime(0,t,.009)
+   s.stop(t+.055)
+  }
+  voices=[]
+ }
+ function move(phase){
+  if(phase<previous){stop();previous=0;nextDrop=.23}
+  if(phase>=.993){stop();previous=phase;return}
+  if(!ac||muted||phase<.123){previous=phase;return}
+  const t=ac.currentTime
+  const travel=sat((phase-.22)/.773),pan=-.62+1.34*travel
+  const fall=sat((phase-.83)/.1)
+  if(!voices.length){
+   voices=[415,1850].map((hz,i)=>{
+    const [s,f]=noise(hz,i?1.56:.93),g=ac.createGain(),p=ac.createStereoPanner()
+    g.gain.value=0;p.pan.value=pan
+    s.connect(f).connect(g).connect(p).connect(dry)
+    s.start(t,rand(0,s.buffer.duration))
+    return {s,f,g,p,hz}
+   })
+   events.push(['water',Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
+  }
+  const amount=sat((phase-.123)/.094)*sat((.993-phase)/.104)
+  voices.forEach(({f,g,p,hz},i)=>{
+   p.pan.setTargetAtTime(pan,t,.023)
+   f.frequency.setTargetAtTime(hz*(.9+.26*travel+.09*Math.sin(phase*57+i)-.35*fall),t,.017)
+   g.gain.cancelScheduledValues(t)
+   g.gain.setTargetAtTime(amount*(i?.094+.067*fall:.215-.065*fall),t,.016)
+   g.gain.setTargetAtTime(0,t+.079,.022)
+  })
+  if(previous<.22&&phase>=.22){
+   rustle(1200,.28,.25,0,.94,pan)
+   for(let i=0;i<8;i++){
+    const h=rand(355,1430)
+    ring(h,.035,.115,rand(0,.11),h*1.66,pan,.002)
+   }
+  }
+  if(phase>=nextDrop&&phase<.966){
+   const hz=rand(410,1170)*(1-.34*fall)
+   ring(hz,rand(.011,.029),rand(.055,.113),0,hz*rand(1.28,1.77),pan,.002)
+   nextDrop=phase+rand(.012,.033)
+  }
+  if(previous<.9&&phase>=.9){
+   rustle(2540,.132,.149,0,1.35,pan)
+   ring(368,.055,.144,.025,725,pan)
+   ring(754,.033,.088,.108,1205,.71)
+  }
+  previous=phase
+ }
+ return {move,stop}
 }
