@@ -1,0 +1,20 @@
+import sys,time,os
+from playwright.sync_api import sync_playwright
+def openpage(p,base=None,size=(1366,768)):
+ b=p.chromium.launch(headless=True,channel='msedge',args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling'])
+ a=b.new_page(viewport=dict(width=size[0],height=size[1]),device_scale_factor=1)
+ a.on('pageerror',lambda e:print('PAGE ERROR',e.stack,flush=True))
+ a.on('console',lambda m:print('BROWSER',m.text[:1900],flush=True) if m.type not in ['debug'] else None)
+ a.on('response',lambda m:print('HTTP',m.url,m.status) if m.status>=400 else None)
+ a.goto(base or 'http://127.0.0.1:51632',wait_until='domcontentloaded')
+ print(a.evaluate("()=>{let gl=document.createElement('canvas').getContext('webgl2');return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
+ return b,a
+if __name__=='__main__':
+ with sync_playwright() as p:
+  b,a=openpage(p)
+  a.wait_for_function("document.title=='loaded'||window.app?.ready",timeout=18000)
+  a.wait_for_timeout(500)
+  a.screenshot(path='first.jpg',quality=94)
+  print(a.evaluate('window.app?.telemetry'))
+  b.close()
+

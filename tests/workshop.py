@@ -1,0 +1,87 @@
+"""Replay gestures through pointer and keyboard. All state reads are telemetry only."""
+from pathlib import Path
+import json,math,sys,time
+from check import openpage,sync_playwright
+
+class Visitor:
+ def __init__(self,p,folder,url=None,size=(1280,720)):
+  self.out=Path(folder);self.out.mkdir(exist_ok=True,parents=True)
+  self.b,self.a=openpage(p,url,size)
+  self.a.set_default_timeout(26000)
+  self.errors=[];self.samples=[];self.report=[];self.index=0
+  self.a.on('pageerror',lambda e:self.errors.append(str(e)))
+  self.a.on('console',lambda m:self.errors.append(m.text[:230]) if m.type=='error' else None)
+  self.a.wait_for_function('app?.ready');self.wait(610)
+ def start(self):self.a.click('#walk')
+ def wait(self,t):self.a.wait_for_timeout(t)
+ def key(self,k):self.a.keyboard.press(k);self.wait(80)
+ def tele(self):return self.a.evaluate('app.telemetry')
+ def click(self,cmd):self.a.locator('[data-do="'+cmd+'"]:visible').last.click()
+ def snap(self,name):
+  self.a.screenshot(path=str(self.out/(name+'.jpg')),quality=93)
+  t=self.tele();t['audio']=t['audio'][-6:]
+  self.samples.append([name,t])
+ def go(self,id,tab=0,mode='work'):
+  self.key('j')
+  if tab:self.click('journal:'+str(tab))
+  self.click('go:'+id);self.waitfor(mode)
+ def waitfor(self,mode):self.a.wait_for_function('s=>app.telemetry.screen===s',arg=mode,timeout=40000)
+ def use(self,w,slow=False):
+  a=self.a;m=a.mouse;move=m.move
+  x,y=w['from']['x'],w['from']['y']
+  def delay(): self.wait(90 if slow else 16)
+  if w['mode']=='turn':
+   n=math.ceil((w.get('turns') or 1)*2*math.pi/.43)+2
+   for i in range(n):
+    move(x+53*math.cos(i*.43),y+53*math.sin(i*.43))
+    if not i:m.down()
+    if slow:self.wait(30)
+   m.up()
+  elif w['mode']=='hold':
+   move(x,y);m.down()
+   try:a.wait_for_function('s=>!app.telemetry.work?.ready||app.telemetry.work?.step!==s',arg=w['step'],timeout=6500)
+   finally:m.up()
+  elif w['mode']=='tap':
+   move(x,y);delay();m.down();delay();m.up()
+  elif w.get('to'):
+   u,v=w['to']['x'],w['to']['y']
+   move(x,y);m.down();delay()
+   for n in range(math.ceil(w.get('passes') or 3) if w['mode']=='scrub' else 1):
+    move(*( (x,y) if n%2 else (u,v)),steps=20 if slow else 5)
+   m.up()
+  else:raise AssertionError(w)
+ def operate(self,name,snap=False,slow=False):
+  self.waitfor('work')
+  prev=0;start=time.monotonic()
+  for i in range(35):
+   self.a.wait_for_function('last=>!app.telemetry.work||(app.telemetry.work.ready&&app.telemetry.work.step!==last)',arg=prev,timeout=6300)
+   w=self.tele().get('work')
+   if not w:break
+   if not prev or slow:self.wait(395)
+   elif snap:self.wait(107)
+   w=self.tele()['work']
+   if snap:self.snap(name+'-'+str(w['step']))
+   self.report.append([name,w])
+   if not w.get('ready'):raise RuntimeError(w)
+   prev=w['step'];self.use(w,slow)
+  else:raise RuntimeError('stuck')
+  t=self.tele()
+  assert not self.errors and not t['errors'],(self.errors,t['errors'])
+  if snap:self.wait(400);self.snap(name+'-done')
+  print(name,prev,'steps',round(time.monotonic()-start,2),t['activity'],flush=True)
+ def end(self):
+  try:
+   if sys.exc_info()[0]:self.snap('interrupted');print(self.tele().get('work'),self.errors,flush=True)
+   (self.out/'input-log.json').write_text(json.dumps({'gestures':self.report,'events':self.samples,'errors':self.errors},indent=2))
+  finally:self.b.close()
+
+if __name__=='__main__':
+ with sync_playwright() as p:
+  v=Visitor(p,'rounds/'+sys.argv[1]+'/checks')
+  try:
+   v.start()
+   for name in sys.argv[2:]:
+    v.go(name,int(name[0] in 'AB'))
+    v.operate(name,True)
+    if v.tele()['review']:v.key('Escape')
+  finally:v.end()

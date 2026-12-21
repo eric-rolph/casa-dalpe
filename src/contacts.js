@@ -1,0 +1,53 @@
+import * as T from 'three'
+export function groundContacts(scene){
+ const c=document.createElement('canvas')
+ c.width=c.height=2048
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='white';ctx.fillRect(0,0,2048,2048)
+ ctx.setTransform(64,0,0,64,1280,1024)
+ function mark(x,z,w,d,strength=.5,a=0){
+  ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.scale(w,d)
+  const spot=ctx.createRadialGradient(0,0,0,0,0,1)
+  spot.addColorStop(0,`rgba(0,0,0,${strength})`)
+  spot.addColorStop(.5,`rgba(0,0,0,${strength*.73})`)
+  spot.addColorStop(1,'rgba(0,0,0,0)')
+  ctx.fillStyle=spot;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+ for(let [x,z,w,d] of [[-4,7.43,2.9,.86],[5,6,2.46,.98]]){
+  mark(x,z,w*.86,d*1.154,.64)
+  for(let j of [-1,1])for(let k of [-1,1])mark(x+j*w*.371,z+k*d*.352,.231,.195,.82)
+ }
+ for(let j of [-1,1]){
+  mark(5,6+j*.927,1.93,.421,.62)
+  for(let k of [-1,1])mark(5+k*.94,6+j*.927,.24,.29,.86)
+ }
+ for(let [x,z,w,d] of [[2.74,3,.93,.74],[-10,5,1.44,.68],[9,4,1.59,1.14],[6,1,3.31,3.21],[-7.16,6.63,1,.92],[-8.31,7.06,1,.95],[-8.12,6.02,1,.86],[2.63,-1.2,1.47,2.25],[-11.45,4,2.4,.83]])mark(x,z,w,d,.81)
+ mark(-.79,6.045,1.22,.68,.64,-.46)
+ for(let [u,w] of [[-.242,.33],[.242,.33],[0,-.62]])mark(-.79+.515*u-.857*w,6.045+.857*u+.515*w,.216,.149,.88)
+ for(let [x,z,a] of [[-3,0,.64],[-14,-5,-.22]]){
+  for(let u=-4;u<=4;u+=.39)for(let w of [-2.66,2.66])mark(x+u*Math.cos(a)+w*Math.sin(a),z-u*Math.sin(a)+w*Math.cos(a),.55,.84,.49)
+ }
+ const map=new T.CanvasTexture(c)
+ map.flipY=false;map.anisotropy=4
+ const ground=scene.getObjectByName('Bocchetta · Upper pasture')
+ const visited=new Set()
+ ground.traverse(o=>{
+  if(!o.isMesh||!['Piedmont pasture','Meadow · Canopy','Hand-set schist','Brook gravel'].includes(o.name)||visited.has(o.material))return
+  visited.add(o.material)
+  const fn=o.material.onBeforeCompile
+  o.material.onBeforeCompile=function(s,r){
+    fn.call(this,s,r);s.uniforms.contactMap={value:map}
+    s.vertexShader='varying vec2 contactUv;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 atYard=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+      atYard=instanceMatrix*atYard;
+      #endif
+      contactUv=((modelMatrix*atYard).xz+vec2(20.,16.))/32.;
+    `)
+    s.fragmentShader='uniform sampler2D contactMap;varying vec2 contactUv;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight*=texture2D(contactMap,contactUv).r;
+      #include <opaque_fragment>
+    `)
+  }
+ })
+}

@@ -1,0 +1,21 @@
+{
+  "name": "casa-dalpe",
+  "version": "1.0.0",
+  "description": "Two stone houses above Valle Maira. A first-person restoration prototype.",
+  "scripts": {
+    "build": "node build.mjs",
+    "offline": "node build.mjs && node offline.mjs",
+    "dev": "node serve.mjs",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0",
+    "wrangler": "^4.176.0"
+  },
+  "private": true
+}

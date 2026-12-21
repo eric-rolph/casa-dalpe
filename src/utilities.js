@@ -1,0 +1,601 @@
+import * as T from 'three'
+
+const {sin,cos,PI,abs,max,min}=Math, tau=2*PI
+const v=(...a)=>new T.Vector3(...a), sat=x=>max(0,min(x,1))
+const ease=x=>sat(x)**2*(3-2*sat(x))
+const mix=(a,b,p)=>a+(b-a)*p
+function borrow(r,src,parent,offset){
+ const obj=r.group(offset,parent)
+ for(const m of src.children){
+  const copy=m.clone()
+  copy.userData.borrowed=true
+  obj.add(copy)
+ }
+ r.hide(src)
+ return obj
+}
+function tube(r,m,pts,rad,parent){
+ return r.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>v(...p))),24,rad,7,false),m,[0,0,0],parent)
+}
+function hoop(r,m,pos,rad,wire,parent,tilt=PI/2){
+ const o=r.mesh(new T.TorusGeometry(rad,wire,8,36),m,pos,parent)
+ o.rotation.x=tilt
+ return o
+}
+// Emit by distance travelled. Stopping a stroke also stops its sound and spray.
+function strokes(r,n,fx,emit){
+ let last=0
+ return p=>{
+  if(p-last<1/n&&p<1)return
+  if(p===last)return
+  r.sound(fx,.55)
+  const count=Math.max(1,Math.ceil((p-last)*n))
+  for(let i=1;i<=count;i++)emit?.(mix(last,p,i/count))
+  last=p
+ }
+}
+function scatter(r,parent,color,size,gravity){
+ const obj=new T.Object3D(),count=96
+ const flakes=new T.InstancedMesh(new T.IcosahedronGeometry(size,0),r.mat(color),count)
+ flakes.frustumCulled=false;flakes.count=0;parent.add(flakes)
+ r.cleanup(()=>flakes.dispose())
+ const active=[]
+ r.update((t,dt)=>{
+  let j=0
+  for(let i=active.length-1;i>=0;i--){
+   const f=active[i]
+   f.life-=dt
+   if(f.life<=0){active.splice(i,1);continue}
+   f.vel.y-=gravity*dt
+   obj.position.copy(f.pos.addScaledVector(f.vel,dt))
+   obj.scale.setScalar(min(1,f.life*6)*f.rad)
+   obj.rotation.set(f.life*12,f.rad*11,0)
+   obj.updateMatrix()
+   flakes.setMatrixAt(j++,obj.matrix)
+  }
+  flakes.count=j
+  if(j)flakes.instanceMatrix.needsUpdate=true
+ })
+ return (pos,n,speed=.65,bias=[0,0,0])=>{
+  for(let i=0;i<n;i++){
+   if(active.length>=count)active.shift()
+   const a=Math.random()*tau,d=speed*(.2+Math.random()*.65)
+   active.push({pos:v(...pos),vel:v(d*cos(a),speed*Math.random(),d*sin(a)).add(v(...bias)),life:.3+Math.random()*.46,rad:.3+Math.random()})
+  }
+ }
+}
+
+function solar(r){
+ const {panel}=r.game.props,stand=r.group([9,.897,4])
+ r.total=3
+ r.view([1.18,1.44,2.64],[.08,0,0],44,stand)
+ r.light([.5,.93,1.08],.54,2.5,stand)
+ const frame=borrow(r,panel,stand,[0,0,0])
+ frame.rotation.x=panel.rotation.x
+ const brass=r.metal(0xd6a254),steel=r.metal(0x999d97),iron=r.metal(0x47433d)
+ const wood=r.wood(0xb77b40)
+ for(const x of [-1.04,1.04])for(const y of [-.674,.674])
+  r.rod(brass,[x,y,.036],[x,y,.048],.012,.012,frame,8)
+ // Sun-bleached needles and leaves collect against the lower rail.
+ const debris=[],tints=[0xd58727,0xa14425,0x7c5725,0xccac44].map(c=>r.mat(c))
+ for(let i=0;i<36;i++){
+  const x=.86*sin(i*23.17),y=.591*cos(i*13.11)
+  const leaf=r.group([x,y,.063+i*.00013],frame),m=tints[i%4]
+  leaf.rotation.z=i*2.4
+  r.sphere(m,[0,0,0],[.012+.019*(i%3),.064,.005],leaf)
+  r.rod(wood,[0,-.088,.005],[0,.046,.005],.003,.0008,leaf)
+  debris.push({leaf,x,y})
+ }
+ const broom=r.group([-.96,0,.07],frame)
+ r.box(wood,[0,0,.069],[.074,1.23,.055],.011,broom)
+ r.box(iron,[0,0,.016],[.038,1.21,.063],.006,broom)
+ for(let k=-17;k<=17;k++)r.box(0x594035,[0,k*.035,.015],[.042,.03,.049],.004,broom)
+ r.rod(steel,[0,0,.07],[-.18,-.1,.24],.025,.019,broom)
+ r.rod(wood,[-.18,-.1,.24],[-.36,-.2,.412],.034,.031,broom)
+ const crank=r.group([1.085,0,0],stand)
+ r.rod(iron,[.72,0,0],[1.13,0,0],.038,.038,stand)
+ r.rod(brass,[0,0,0],[0,.237,0],.027,.018,crank)
+ r.rod(wood,[.005,.237,0],[.183,.237,0],.035,.029,crank)
+ r.rod(brass,[.167,.237,0],[.19,.237,0],.032,.03,crank)
+ const pin=r.group([1.11,-.133,.298],stand)
+ r.rod(steel,[0,0,-.34],[0,0,0],.017,.017,pin)
+ r.sphere(0xa04b27,[0,0,0],[.052,.052,.052],pin)
+ r.box(iron,[1.106,-.096,0],[.06,.205,.085],.009,stand)
+ const sound=strokes(r,7,'brush'),goal=-.689+cos((r.state.day-8)*PI/16)*.25
+ const start=goal<-.69?-.39:-1.01
+ // Releasing the pawl lets the weighted glass lean onto its stop.
+ r.step({parent:frame,from:[-.96,0,.13],to:[1.09,0,.13],hint:'Sweep the leaves off the glass',move(p){
+  const x=broom.position.x=mix(-.96,1.135,p)
+  sound(p)
+  for(const d of debris){
+   const t=max(0,x+.056-d.x),drop=max(x-1,0)+max(0,t-1.36)*.1
+   d.leaf.position.set(d.x+t,d.y-.04*t,.069+abs(sin(t*19))*.03-21*drop**2)
+   d.leaf.rotation.x=sin(t*22)*.37+drop*14
+   d.leaf.visible=x<1.125
+  }
+ },done(){
+  r.sound('metal',.46)
+  r.tween(.35,u=>{
+   broom.position.x=1.135+.8*u;broom.position.z=.07+.57*u
+   frame.rotation.x=mix(panel.rotation.x,start,ease(u))
+  },()=>{
+   broom.visible=false
+   const ratchet=strokes(r,7,'metal')
+   r.step({parent:stand,mode:'turn',turns:.78,from:[1.125,0,0],hint:'Turn the crank to angle the panel',move(p){
+    crank.rotation.x=p*4.9
+    frame.rotation.x=mix(start,goal,p)
+    ratchet(p)
+   },done(){
+    r.step({parent:stand,mode:'hold',seconds:.48,from:[1.11,-.133,.298],hint:'Press in the locking pin',move(p){pin.position.z=.298-.225*p},done(){
+     r.sound('metal');r.finish()
+    }})
+   }})
+  })
+ }})
+}
+
+function pipe(r){
+ const {bucket,valve}=r.game.props
+ r.hide(bucket);r.hide(valve)
+ const base=r.group([-10,0,5]),wheel=r.group([0,1.345,-.284],base)
+ r.total=3
+ r.view([.69,1.94,1.27],[-.087,.954,-.037],43,base)
+ r.light([-.25,1.32,.41],.34,1.75,base)
+ const red=r.mat(0xb33820),brass=r.metal(0xd99e45),steel=r.metal(0x999a96)
+ hoop(r,red,[0,0,0],.137,.019,wheel)
+ for(let i=0;i<3;i++){
+  const a=i*PI/3,x=.134*cos(a),z=.134*sin(a)
+  r.rod(red,[-x,0,-z],[x,0,z],.009,.009,wheel)
+ }
+ r.rod(brass,[0,-.023,0],[0,.024,0],.031,.031,wheel,6)
+ r.rod(brass,[.134,0,0],[.134,.073,0],.017,.014,wheel)
+ r.sphere(red,[.134,.068,0],[.026,.031,.026],wheel)
+ const pail=r.group([-.48,.539,.045],base)
+ const wall=steel.clone();wall.side=T.DoubleSide
+ r.mesh(new T.CylinderGeometry(.202,.172,.329,32,1,true),wall,[0,.165,0],pail)
+ r.rod(steel,[0,0,0],[0,.014,0],.175,.175,pail,32)
+ for(const h of [.015,.049,.304,.329])hoop(r,steel,[0,h,0],.173+.09*h,.008,pail)
+ for(const x of [-.2,.2])r.rod(brass,[x,.295,0],[x*1.086,.295,0],.017,.017,pail)
+ const bail=r.group([0,.295,0],pail)
+ tube(r,steel,[[-.213,0,0],[-.176,.13,0],[0,.214,0],[.176,.13,0],[.213,0,0]],.008,bail)
+ r.rod(r.wood(),[-.086,.21,0],[.086,.21,0],.02,.02,bail)
+ const water=r.mat(0x56baca,{roughness:.14,metalness:.08})
+ const surface=r.rod(water,[0,-.011,0],[0,.001,0],.17,.17,pail,36)
+ surface.position.y=.016
+ const stream=r.rod(water,[0,-.5,0],[0,.5,0],.013,.024,base)
+ const rings=Array.from({length:3},()=>hoop(r,0xc4eeec,[0,0,0],.133,.003,base))
+ const beads=Array.from({length:15},()=>r.sphere(water,[0,0,0],[.006,.009,.006],base))
+ let flow=0,height=0,last=-1
+ stream.visible=false
+ r.update(t=>{
+  const y=.56+height*.294,run=1.089-y
+  stream.visible=flow>.01
+  stream.position.set(0,y+run/2,0);stream.scale.set(flow,run,flow)
+  surface.position.y=y-.545;surface.scale.set(1+.161*height,1,1+.161*height)
+  if(flow>.05&&t-last>.38){last=t;r.sound('water',.36+.49*flow)}
+  rings.forEach((o,i)=>{
+   o.visible=flow>.04
+   const p=(t*1.86+i/3)%1
+   o.position.y=y+.002;o.scale.set(p,p,1-p)
+  })
+  beads.forEach((o,i)=>{
+   const p=(i/15+3.5*t)%1
+   o.visible=flow>.04
+   o.position.set(.126*p*cos(i*2.4),y+flow*.062*sin(PI*p),.126*p*sin(i*2.4))
+  })
+ })
+ r.step({parent:base,from:[-.48,1.044,.045],to:[0,1.044,0],hint:'Slide the pail under the spout',move(p){
+  pail.position.set(-.48*(1-p),.539+.044*sin(PI*p),.045*(1-p))
+  bail.rotation.x=ease(p/.72)*1.43
+ },done(){
+  r.sound('metal',.42)
+  r.step({parent:base,mode:'turn',turns:.8,from:[0,1.36,-.284],hint:'Turn the red wheel to draw spring water',move(p){
+   wheel.rotation.y=-5*p
+   flow=ease(p*2);height=.22*p*p
+  },done(){
+   r.tween(.83,u=>{height=.22+.7*u},()=>{
+    r.step({parent:base,from:[0,1.36,-.284],mode:'turn',turns:.48,hint:'Turn the valve shut',move(p){
+     wheel.rotation.y=-5+5*p;flow=1-ease(p);height=.92+.08*p
+    },done(){
+     r.sound('metal',.57)
+     r.tween(.32,u=>{pail.position.z=.16*ease(u)},()=>r.finish())
+    }})
+   })
+  }})
+ }})
+}
+
+function fire(r){
+ const {door,stoveBody}=r.game.props
+ const hearth=r.group([2.72,.56,3.35]),hinge=r.group([-.326,0,.015],hearth)
+ r.hide(stoveBody)
+ borrow(r,door,hinge,[-2.394,-.56,-3.365])
+ r.total=3
+ r.view([.284,.31,1.26],[-.017,-.036,.102],43,hearth)
+ const iron=r.metal(0x373932),brass=r.metal(0xbe833f),soot=r.mat(0x211917)
+ const bark=r.wood(0x764229),grain=r.wood(0xd39b5d)
+ r.light([.12,.46,.52],.36,1.8,hearth)
+ const glow=r.light([0,-.048,-.04],.092,1.26,hearth)
+ glow.color.setHex(0xff611b)
+ // Rebuild the range's shell around an open, refractory-lined firebox.
+ for(const s of [-1,1]){
+  for(const z of [-.617,-.083])r.rod(iron,[.02+.43*s,-.559,z],[.02+.43*s,-.272,z],.043,.043,hearth)
+  r.box(iron,[.01+s*.413,-.014,-.35],[.184+s*.02,.59,.695],.013,hearth)
+  r.box(iron,[0,s*.239-.009,-.35],[.669,.119,.695],.008,hearth)
+  r.rod(brass,[-.329,.136*s-.035,.017],[-.329,.136*s+.035,.017],.022,.022,hearth)
+ }
+ r.box(soot,[0,0,-.595],[.685,.414,.152],.008,hearth)
+ r.box(0x181714,[.02,.302,-.35],[1.12,.06,.756],.012,hearth)
+ for(let i=-5;i<=5;i++)r.rod(iron,[i*.053,-.123,-.431],[i*.053,-.123,-.012],.009,.009,hearth)
+ r.rod(brass,[.604,0,.036],[.604,0,.121],.014,.014,hinge)
+ r.rod(bark,[.59,0,.121],[.736,0,.121],.022,.028,hinge)
+ const coal=r.mat(0x4c2413,{emissive:0xff5413,emissiveIntensity:.65})
+ for(let i=0;i<47;i++){
+  const o=r.mesh(new T.DodecahedronGeometry(.022+.016*abs(sin(i*24))),i%3?soot:coal,[.243*sin(i*5),-.107,-.203+.145*cos(i*2.43)],hearth)
+  o.scale.y=.73
+ }
+ const log=r.group([.216,-.214,.356],hearth),stored=r.state.wood>0
+ const billet=(x,y,rad)=>{
+  r.rod(bark,[x,y,-.156],[x,y,.153],rad,rad,log,13)
+  r.rod(grain,[x,y,.153],[x,y,.155],rad*.91,rad*.91,log,13)
+  for(let k=1;k<4;k++)hoop(r,bark,[x,y,.155],rad*.23*k,.0012,log,0)
+  for(let k=0;k<13;k++){
+   const u=x+cos(k*2.4)*rad,z=y+sin(k*2.4)*rad
+   r.rod(k%4?bark:grain,[u,z,-.154],[u,z,.149],.002,.005,log,5)
+  }
+ }
+ if(stored)billet(0,0,.071)
+ else for(const [x,y] of [[-.04,-.022],[.027,-.024],[0,.033]])billet(x,y,.031)
+ log.rotation.y=-1.06
+ const flames=[],embers=scatter(r,hearth,0xffb842,.005,-.34)
+ const profile=[[.002,0],[.026,.021],[.02,.057],[.008,.084],[.001,.126]].map(p=>new T.Vector2(...p))
+ for(let i=0;i<13;i++){
+  const m=new T.MeshBasicMaterial({color:[0xffab20,0xff5c08,0xffdc72][i%3]})
+  flames.push(r.mesh(new T.LatheGeometry(profile,12),m,[.09*sin(i*7),-.069,-.195+.132*cos(2.4*i)],hearth))
+ }
+ let heat=.17
+ r.update(t=>{
+  glow.intensity=(.76+.16*sin(t*14)+.08*cos(23*t))*heat*.34
+  coal.emissiveIntensity=.6+heat
+  flames.forEach((o,i)=>{
+   o.scale.set(.6+heat*.32,heat*(1+.26*sin(12*t+i)+.23*cos(t*19+i*1.4)),.84)
+   o.rotation.z=sin(7*t+i)*.22
+  })
+ })
+ const pull=a=>[.664*cos(a)-.121*sin(a)-.326,0,.015+.664*sin(a)+.121*cos(a)]
+ r.step({parent:hearth,from:pull(0),to:pull(1.31),hint:'Swing open the iron door',fx:'metal',move(p){hinge.rotation.y=-1.31*p},done(){
+  r.step({parent:hearth,from:[.216,-.214,.356],to:[0,-.035,-.19],hint:stored?'Slide a split log over the embers':'Lay dry kindling on the coals',move(p){
+   const u=ease((p-.29)/.71)
+   log.rotation.y=-1.06*(1-ease(p/.51))
+   log.position.set(.216*(1-ease(p/.61)),-.214+.208*ease(p/.43)-.035*u,.356-.574*u)
+  },done(){
+   r.sound('wood');r.sound('fire');embers([0,-.018,-.094],17,.38)
+   const fan=strokes(r,5,'fire',()=>embers([.014,-.013,-.106],7,.26))
+   r.step({parent:hearth,from:[0,0,-.07],mode:'hold',seconds:1.04,hint:'Blow gently until the wood catches',move(p){heat=.17+1.05*p;fan(p)},done(){
+    r.tween(.62,u=>{hinge.rotation.y=-1.31*(1-ease((u-.27)/.73))},()=>{
+     r.sound('metal');r.finish()
+    })
+   }})
+  }})
+ }})
+}
+
+function barrow(r){
+ const {cart}=r.game.props
+ r.hide(cart);r.total=3
+ const origin=v(-1.24,.233,4.79),lane=r.group(cart.localToWorld(origin.clone()))
+ lane.rotation.y=cart.rotation.y
+ const axle=r.group([0,0,0],lane),bed=r.group([0,0,0],axle),wheel=r.group([0,0,0],axle)
+ const stones=[],stoneColors=[0x555353,0x57595c,0x4b4845,0x666666,0x807b75]
+ const wheelColors=[0x181714,0x9d4526]
+ const dust=scatter(r,lane,0xb1a485,.019,3.5)
+ // Keep the stock wheel and frame. The gravel leaves the bed as individual stones.
+ for(const m of cart.children){
+  const hex=m.material.color.getHex()
+  if(!stoneColors.includes(hex)){
+   const copy=m.clone();copy.position.sub(origin);copy.userData.borrowed=true
+   ;(wheelColors.includes(hex)?wheel:bed).add(copy)
+   continue
+  }
+  const attr=m.geometry.attributes.position
+  const material=m.material.clone()
+  for(let i=0;i<attr.count;i+=108){
+   const box=new T.Box3()
+   for(let j=0;j<108;j++)box.expandByPoint(v().fromBufferAttribute(attr,i+j))
+   const pos=box.getCenter(v()).sub(origin),rad=box.getSize(v()).x*.5
+   const stone=r.mesh(new T.DodecahedronGeometry(rad),material,pos,axle)
+   stone.rotation.set(i,i/7,0)
+   const q=stones.length,a=2.4*q,d=.044*Math.sqrt(q)
+   stones.push({stone,pos,rest:v(.91*d*cos(a),-.179+rad+.236*(1-d/.424),-.949+d*sin(a))})
+  }
+ }
+ const metal=r.metal(0x958c78),grip=r.wood(0x693619)
+ for(const s of [-1,1]){
+  r.rod(metal,[.051*s,0,0],[.126*s,0,0],.049,.031,wheel,6)
+  for(let j=0;j<6;j++){
+   const a=j*PI/3
+   r.rod(metal,[.052*s,.057*cos(a),.057*sin(a)],[.058*s,.142*cos(a),.142*sin(a)],.008,.006,wheel)
+  }
+  r.rod(grip,[s*.307,.442,1.46],[s*.348,.528,1.734],.043,.042,bed)
+  r.rod(metal,[s*.306,.441,1.454],[s*.31,.447,1.475],.045,.045,bed)
+ }
+ const plank=r.wood(0xa27e55),iron=r.metal(0x4c4842)
+ for(let j=-2;j<=2;j++)r.box(plank,[0,-.206,-1.92+.217*j],[1.24,.054,.214],.007,lane)
+ for(const s of [-1,1]){
+  r.box(plank,[s*.59,-.137,-1.92],[.06,.106,1.09],.005,lane)
+  for(const z of [-1.45,-2.38])r.rod(iron,[s*.59,-.114,z],[s*.59,-.079,z],.012,.012,lane)
+ }
+ r.box(plank,[0,-.134,-2.433],[1.12,.119,.062],.007,lane)
+ r.view([3.063,1.852,1.69],[0,.428,-.05],51,lane)
+ r.light([.7,1.26,.36],1,3.5,lane)
+ const pose=(a,d)=>{
+  axle.position.z=-d;wheel.rotation.x=-d/.233;bed.rotation.x=-a
+  for(const {stone,pos,rest} of stones){
+   const p=ease((a-.63-pos.z*.38)/.54)
+   const lip=v(pos.x,.684,-.117)
+   const pivot=stone.position.copy(pos).lerp(lip,ease(p*1.9)).applyAxisAngle(v(1,0,0),-a)
+   const u=sat((p-.48)/.52)
+   pivot.lerp(rest,u);pivot.y+=u*(1-u)*.38
+   stone.rotation.x=-a-u*4
+  }
+ }
+ const travel=strokes(r,8,'gravel',p=>dust([0,-.2,-p],4,.33))
+ const drop=strokes(r,9,'stone',()=>dust([0,-.106,-1.82],10,.83))
+ r.step({parent:lane,from:[.33,.51,1.653],to:[.33,.923,1.493],hint:'Lift the handles clear of the ground',fx:'wood',move(p){pose(p*.255,0)},done(){
+  r.step({parent:lane,from:[.33,.923,1.493],to:[.33,.923,.513],hint:'Wheel the gravel to the mixing boards',move(p){
+   travel(p);pose(.255+sin(16*p)*.012, .98*p)
+  },done(){
+   r.step({parent:lane,from:[.33,.923,.513],to:[.33,1.621,-1.548],hint:'Tip the load onto the boards',move(p){
+    pose(.255+1.29*p,.98);drop(sat((p-.35)/.65))
+   },done(){
+    r.tween(.59,u=>{bed.rotation.x=-1.545+1.33*ease(u)},()=>r.finish())
+   }})
+  }})
+ }})
+}
+
+function snow(r){
+ const {snowCap}=r.game.props
+ r.hide(snowCap);r.total=3
+ const tent=r.group([6,0,1]),a0=PI/8
+ const sweepAngle=.428
+ const snowbank=snowCap.children[0],geo=snowbank.geometry.clone()
+ const attr=geo.attributes.position
+ const powder=r.mesh(geo,snowbank.material.clone())
+ const triangles=[]
+ for(let i=0;i<attr.count;i+=3){
+  const x=attr.getX(i)-6,z=attr.getZ(i)-1
+  const a=(Math.atan2(x,z)+tau)%tau
+  const sector=Math.floor((a-a0+.001)/sweepAngle)
+  const row=sat((3.79-attr.getY(i))/2.53)
+  const score=sector>=0&&sector<3?sector+row:3+row
+  triangles.push({i,score})
+ }
+ triangles.sort((a,b)=>a.score-b.score)
+ geo.setIndex(triangles.flatMap(({i})=>[i,i+1,i+2]))
+ function clear(p){
+  let lo=0,hi=triangles.length
+  while(lo<hi){
+   const mid=(lo+hi)>>1
+   if(triangles[mid].score<p)lo=mid+1
+   else hi=mid
+  }
+  geo.setDrawRange(lo*3,(triangles.length-lo)*3)
+ }
+ const broom=r.group([0,0,0],tent)
+ const wood=r.wood(0xab7043),brass=r.metal(0xc79951),twine=r.mat(0xbca373)
+ const fiber=[0xcd9844,0xdfb56a,0x8e6238].map(c=>r.mat(c))
+ r.box(wood,[0,.126,0],[.916,.081,.092],.021,broom)
+ for(let i=-23;i<=23;i++){
+  const x=.0191*i
+  r.rod(fiber[(23+i)%3],[x,.103,0],[x*1.075,-.025+.008*cos(i),.051],.011,.018,broom,7)
+ }
+ r.rod(wood,[0,.132,0],[0,.57,1.92],.032,.024,broom)
+ r.rod(brass,[0,.127,0],[0,.181,.213],.046,.037,broom)
+ for(let i=0;i<8;i++)r.rod(twine,[0,.39+.003*i,1.13+.013*i],[0,.393+.003*i,1.143+.013*i],.031,.031,broom)
+ const spray=scatter(r,tent,0xf6faff,.043,4.6)
+ const center=a0+1.5*sweepAngle
+ r.view([sin(center)*4.78,4.18,cos(center)*4.78],[sin(center)*1.52,2.25,cos(center)*1.52],56,tent)
+ r.light([2.76,3.16,2.04],.81,3.65,tent)
+ const point=(a,p)=>{
+  const d=.087+.045*sin(5*a+1)+.021*sin(9*a)+.011*sin(19*a+.4)
+  const lay=.044+p*(.014+1.35*d)
+  const radius=p*2.345+lay*.53
+  return [sin(a)*radius,3.73-2.51*p+lay,cos(a)*radius]
+ }
+ function place(a,p,lift=0){
+  broom.position.set(...point(a,p))
+  broom.position.y+=lift
+  broom.rotation.set(.76,a,0,'YXZ')
+ }
+ function sweep(i){
+  const angle=a0+sweepAngle*(i+.5)
+  let furthest=0
+  const stroke=strokes(r,9,'brush',p=>{
+   for(let j=-3;j<=3;j++){
+    const a=angle+j*.054
+    spray(point(a,p),2,.54,[.55*sin(a),-.21,.55*cos(a)])
+   }
+  })
+  r.step({parent:tent,from:point(angle,.17),to:point(angle,.985),hint:['Brush down the left seam','Sweep the middle panel','Clear the last ridge of snow'][i],move(p){
+   furthest=max(furthest,p)
+   place(angle,.17+.875*p)
+   if(p>0)stroke(.17+.846*p)
+   if(furthest>0)clear(i+min(1,.126+furthest*.89))
+  },done(){
+   r.sound('snow')
+   spray(point(angle,1),32,1.06,[.65*sin(angle),-.3,.65*cos(angle)])
+   if(i<2)r.tween(.36,u=>{
+    place(angle+sweepAngle*ease(u),1.045-.875*ease(u),.37*sin(PI*u))
+   },()=>sweep(i+1))
+   else r.tween(.61,u=>{
+    place(angle,1.045+.36*u,.22*u)
+    clear(3+u*1.02)
+   },()=>r.finish())
+  }})
+ }
+ sweep(0)
+}
+
+function wicker(r,p){
+ const basket=r.group(p)
+ const cane=r.wood(0xd69d58),oak=r.wood(0x92552e),lining=r.mat(0x795638,{side:T.DoubleSide})
+ r.mesh(new T.CylinderGeometry(.214,.161,.231,32,1,true),lining,[0,.117,0],basket)
+ r.rod(oak,[0,0,0],[0,.023,0],.16,.165,basket,32)
+ for(let i=0;i<16;i++)hoop(r,i%3?cane:oak,[0,.012+i*.0146,0],.164+.00343*i,.008,basket)
+ for(let i=0;i<24;i++){
+  const a=i*tau/24
+  r.rod(cane,[.172*cos(a),.003,.172*sin(a)],[.224*cos(a),.233,.224*sin(a)],.006,.009,basket,6)
+ }
+ hoop(r,cane,[0,.236,0],.221,.014,basket)
+ tube(r,oak,[[-.221,.237,0],[-.183,.37,-.12],[0,.417,-.163],[.183,.37,-.12],[.221,.237,0]],.014,basket)
+ return basket
+}
+
+// Camp batches each material in planting order. Separate complete plants at
+// those boundaries, keeping their precise placement, cap shape and season.
+function shoots(r,patch,pos,kind,season){
+ const fungi=kind===0, fans=fungi&&season===1
+ const src=fungi?patch.seasonal[season]:patch.fruits[kind]
+ r.hide(src)
+ const group=[],n=fans?4:6
+ for(let i=0;i<n;i++){
+  const angle=i*2.4,x=pos.x+cos(angle)*(.124+i*.042),z=pos.z+sin(angle)*(.129+i*.042)
+  const base=v(x,r.ground(x,z),z)
+  const g=r.group(base)
+  for(const m of src.children){
+   const a=m.geometry.attributes, count=a.position.count/n
+   const geo=new T.BufferGeometry()
+   for(const [name,buffer] of Object.entries(a)){
+    const size=buffer.itemSize,off=count*i*size
+    geo.setAttribute(name,new T.BufferAttribute(buffer.array.slice(off,off+size*count),size))
+   }
+   const mat=m.material.clone()
+   // Stems and the deadwood bearing oyster fans stay rooted when picked.
+   const stem=mat.color.getHex()===0x6b882b&&kind!==2
+   const anchor=fans&&mat.color.getHex()===0x845437
+   if(stem||anchor)r.mesh(geo,mat)
+   else {
+    geo.translate(-base.x,-base.y,-base.z)
+    const mesh=r.mesh(geo,mat,[0,0,0],g)
+    const title=r.title
+    if(kind===3&&/blackberr|sloe|juniper|bilberr|elderberr/i.test(title))mat.color.setHex(0x46365d)
+    if(kind===1&&/plum/i.test(title))mat.color.setHex(0x703760)
+    if(kind===1&&/apple/i.test(title))mat.color.setHex(0xbb4628)
+    if(kind===2&&/violet/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0x9868b1)
+    if(kind===2&&/primrose|dandelion/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0xf6bc34)
+    if(fungi&&/chanterelle/i.test(title)&&mat.color.getHex()!==0xe7c18c)mat.color.setHex(0xe6a532)
+    mesh.receiveShadow=true
+   }
+  }
+  const bounds=new T.Box3().setFromObject(g)
+  const grip=bounds.getCenter(v())
+  if(fungi||kind===2)grip.y+=.037
+  if(kind===2)grip.y=base.y+.124
+  for(const o of g.children)o.position.y-=grip.y-base.y
+  g.position.copy(grip)
+  group.push({g,base,grip})
+ }
+ return group
+}
+
+function shears(r){
+ const tool=r.group(),steel=r.metal(0xc4c4b1),handle=r.wood(0x9a3417)
+ const arms=[-1,1].map(s=>{
+  const pivot=r.group([0,0,0],tool)
+  r.rod(steel,[-.165,s*.005,0],[.07,s*.005,0],.002,.014,pivot,5)
+  r.rod(handle,[.05,s*.005,0],[.204,s*.005,s*.031],.014,.021,pivot)
+  return pivot
+ })
+ r.rod(r.metal(0xd7a348),[0,-.019,0],[0,.022,0],.012,.012,tool,6)
+ tool.close=p=>arms.forEach((o,i)=>{o.rotation.y=(i?1:-1)*(.52-.55*ease(p))})
+ return tool
+}
+
+function gather(r){
+ const i=Number(r.id.slice(4))
+ const pos=r.game.spots.find(s=>s.id===r.id).pos
+ const patch=r.game.props.patches[i],season=Math.floor((r.state.day%32)/8+.5)%4
+ const kind=max(0,patch.fruits.findIndex(f=>f.visible))
+ const fungi=kind===0,herb=kind===2,nuts=kind===4
+ const y=r.ground(pos.x,pos.z),plants=shoots(r,patch,pos,kind,season)
+ // Choose a low, open side of each slope for the basket and the close view.
+ let angle=0,best=Infinity,place
+ for(let j=0;j<16;j++){
+  const a=j*PI/8,x=pos.x+.701*cos(a),z=pos.z-.701*sin(a)
+  const h=r.ground(x,z),ex=pos.x+1.03*sin(a),ez=pos.z+1.03*cos(a)
+  const slope=abs(r.ground(x+.19,z)-r.ground(x-.19,z))+abs(r.ground(x,z+.19)-r.ground(x,z-.19))
+  const cost=slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
+  if(cost<best){angle=a;best=cost;place=v(x,h,z)}
+ }
+ const basket=wicker(r,place)
+ basket.rotation.y=angle
+ const right=v(cos(angle),0,-sin(angle)),front=v(sin(angle),0,cos(angle))
+ const aim=v(pos.x,y+(herb?.236:.186),pos.z).addScaledVector(right,.225)
+ const eye=aim.clone().addScaledVector(front,1.05)
+ eye.y+=1.17
+ r.view(eye,aim,50)
+ r.light(aim.clone().addScaledVector(front,.36).add(v(0,.62,0)),.41,2)
+ const world=(p,u,h,d)=>p.clone().addScaledVector(right,u).addScaledVector(front,d).add(v(0,h,0))
+ const specks=scatter(r,r.root,fungi||nuts?0x6e452a:0x9baa41,.009,3)
+ const clippers=herb?shears(r):null
+ if(herb)clippers.rotation.y=angle
+ const ripe=plants.sort((a,b)=>front.dot(b.grip)-front.dot(a.grip))
+ r.total=ripe.length/2
+ const turn=fungi||kind===1
+ const hint=fungi?['Twist the caps free of the moss','Ease the oyster fans off the stump','Twist the morels free','Loosen the mushrooms with a turn'][season]:
+  herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':kind===1?'Twist the fruit off the stem':'Draw the ripe berries into the basket'
+ function pick(index){
+  const pair=ripe.slice(index*2,index*2+2)
+  const {grip}=pair[0]
+  const dest=world(place,0,.25,.012)
+  if(herb)clippers.visible=true
+  const drag=!turn&&!herb
+  const mode=turn?'turn':herb?'hold':'drag'
+  r.step({hint,from:grip,to:drag?dest:undefined,mode,turns:fungi?.37:.25,seconds:.49,move(p){
+   if(herb){
+    clippers.position.copy(world(grip,.09,.03*(1-p),0));clippers.close(p)
+   }
+   pair.forEach(({grip,g},j)=>{
+    const u=sat((p-.15*j)/(1-.15*j))
+    if(drag){
+     const target=world(dest,(j-.5)*.13,.07,0)
+     g.position.lerpVectors(grip,target,u)
+     g.position.y+=.195*sin(PI*u);g.rotation.y=u*1.4
+    }else{
+     g.rotation.y=herb?.21*p:2.1*u
+     g.rotation.z=(j?1:-1)*.144*sin(PI*u)
+     g.position.y=grip.y+(herb?.018:.127)*u*u
+    }
+   })
+  },done(){
+   r.sound(herb?'metal':'leaves',.72)
+   for(const {base} of pair)specks(base.toArray(),9,.63)
+   const starts=pair.map(({g})=>g.position.clone())
+   const toolStart=clippers?.position.clone()
+   r.tween(drag?.31:.5,t=>{
+    if(herb){
+     clippers.position.copy(world(toolStart,.22*t,.066*t,.16*t));clippers.visible=t<.81
+    }
+    pair.forEach(({g},j)=>{
+     const p=sat((t-.13*j)/(1-.13*j)),a=2.4*(index*2+j)
+     const target=world(place,.102*cos(a),.101+index*.047,.089*sin(a))
+     g.position.lerpVectors(starts[j],target,ease(p))
+     g.position.y+=(drag?.054:.38)*sin(PI*p)
+     g.rotation.x=mix(0,herb?1.23:.83,ease(p))
+     g.rotation.y=mix(drag?1.4:herb?.21:2.1,angle+a,ease(p))
+    })
+   },()=>{
+    r.sound(nuts?'wood':'leaves',.47)
+    if(index+1<r.total)pick(index+1)
+    else r.finish()
+   })
+  }})
+ }
+ pick(0)
+}
+
+export function setup(r){
+ const jobs={solar,pipe,fire,barrow,snow,gather}
+ jobs[r.kind](r)
+}

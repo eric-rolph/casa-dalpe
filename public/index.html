@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#202c25"><title>Casa d’Alpe · Valle Maira</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect fill='%23182924' width='64' height='64' rx='15'/%3E%3Cpath fill='none' stroke='%23ffe3a0' stroke-width='3' d='M6 48L27 14L49 48M31 40L45 23L59 48M13 48H52M20 25L28 31L32 23'/%3E%3C/svg%3E"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/serif.woff2">
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<canvas id="view" aria-label="First-person view of the two cabins"></canvas>
+<div id="title" hidden>
+ <div class="intro">
+  <div class="kicker"><i></i>Valle Maira &nbsp;·&nbsp; Piemonte<i></i></div>
+  <h1>Casa<br><em>d’Alpe</em></h1>
+  <div class="opening"><button id="walk" class="primary" data-do="walk">Begin</button><button id="guide" data-do="help">Field guide</button></div>
+ </div>
+ <div id="elevation"></div>
+</div>
+<div id="hud" hidden>
+ <button id="watch" class="glass" data-do="almanac"></button>
+ <div id="hints"></div><div id="aim"></div>
+ <div id="touch"><div id="stick"><div></div></div><button class="glass" data-do="act">Use</button></div>
+ <div id="bottom"></div>
+</div>
+<nav id="tools" hidden></nav>
+<div id="modal" hidden></div>
+<div id="note" role="status" hidden></div>
+<div id="veil"></div>
+<div id="loading"><div><svg viewBox="0 0 120 45"><path d="M4 40L24 20 32 26 56 4 92 40M67 35L84 16 116 40 M31 27L17 40M41 18L48 23 56 15 65 20 69 18M81 20L88 25 91 23M48 30L41 40M6 40H116"/></svg><em>Casa d’Alpe</em><small>Walking up the pass</small><div class="track"><b id="meter"></b></div></div></div>
+<noscript>Casa d’Alpe requires JavaScript and WebGL 2.</noscript><script src="./game.js"></script></body></html>

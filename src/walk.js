@@ -1,0 +1,118 @@
+import {ground,cabins} from './world.js'
+import {sound} from './sound.js'
+import {MathUtils,Vector3} from 'three'
+const {clamp}=MathUtils
+export function indoors(x,z){
+ if(Math.hypot(x-6,z-1)<2.3)return 'tent'
+ for(const h of cabins){
+  const c=Math.cos(h.angle),s=Math.sin(h.angle)
+  if(Math.abs((x-h.x)*c-(z-h.z)*s)<3.94&&Math.abs((z-h.z)*c+(x-h.x)*s)<2.85)return h.id
+ }
+ return ''
+}
+export function walker(game){
+ let foot=0,nextStep=1.018
+ let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.023,pitch=-.215,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
+ const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
+ const width=180,height=200,unit=.23,free=new Int8Array(width*height)
+ const bx=u=>u%width*unit-30,bz=u=>Math.floor(u/width)*unit-9.36
+ function open(k){return free[k]?free[k]===1:(free[k]=blocked(bx(k),bz(k),.281)?2:1)===1}
+ function line(a,b,c,d,r=.25){
+  let n=Math.ceil(Math.hypot(c-a,d-b)/.105)
+  for(let i=1;i<=n;i++)if(blocked(a+(c-a)*i/n,b+(d-b)*i/n,r))return false
+  return true
+ }
+ let obstacles=''
+ function plan(dest,origin=[x,z]){
+  const status=game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
+  if(status!==obstacles){free.fill(0);obstacles=status}
+  const [a,b]=origin
+  let start=clamp(Math.round((a+30)/unit),1,width-2)+clamp(Math.round((b+9.36)/unit),1,height-2)*width
+  let seen=new Int32Array(free.length),q=new Int32Array(free.length),n=0,j=0,end=-1,best=1e8
+  // Start from a reachable cell even if standing against a wall.
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    let k=start+dy*width+dx
+    if(k<0||k>=free.length||!open(k)||!line(a,b,bx(k),bz(k),.244))continue
+    seen[k]=-1;q[n++]=k
+  }
+  while(j<n){
+   let k=q[j++],u=bx(k),w=bz(k),d=Math.hypot(dest.pos.x-u,dest.pos.z-w)
+   if(d<=(dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
+    let r=dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-5.35,w-4.43):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
+    if(r<best){end=k;best=r}
+   }
+   for(const delta of [-1,1,-width,width]){
+    const next=k+delta
+    if(next<=0||next>=free.length||seen[next]||!open(next))continue
+    seen[next]=k;q[n++]=next
+   }
+  }
+  if(end<0)return null
+  const points=[]
+  while(end>0){points.push([bx(end),bz(end)]);end=seen[end]}
+  let result=[],u=a,w=b
+  while(points.length){
+   let k=points.findIndex(p=>line(u,w,...p,.247));if(k<0)return null
+   const point=points[k];result.push(point);u=point[0];w=point[1];points.length=k
+  }return result
+ }
+ function route(dest,finish){const path=plan(dest);if(!path?.length)return false
+  auto={path,dest,finish,age:0};keys.clear();return true}
+ function stop(){keys.clear();joy.x=joy.y=0;vx=vz=0;auto=null}
+ function aim(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.34,1.24);auto=null}
+ function place(a,b,c,d){stop();x=a;z=b;yaw=c;pitch=d}
+ function approach(a,b,s){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*s}
+ function tick(dt,climate,boost){
+  const k=c=>keys.has(c)?1:0
+  let dx=k('KeyD')-k('KeyA')+joy.x,dy=k('KeyW')-k('KeyS')-joy.y
+  let dyaw=k('ArrowRight')-k('ArrowLeft')+k('KeyX')-k('KeyZ'),dpitch=k('ArrowDown')-k('ArrowUp')
+  if(dyaw||dpitch||dx||dy)aim(dyaw*dt*1.59,dpitch*dt*1.32)
+  let speed=(k('ShiftLeft')||k('ShiftRight')?4.15:2.16)*(boost?1.1:1),mag=Math.max(1,Math.hypot(dx,dy))
+  let tx=(Math.cos(yaw)*dx-Math.sin(yaw)*dy)*speed/mag,tz=(-Math.sin(yaw)*dx-Math.cos(yaw)*dy)*speed/mag
+  const oldX=x,oldZ=z
+  if(auto){
+    vx=vz=0
+    const p=auto.path[0]
+    if(p){
+     const a=p[0]-x,b=p[1]-z,d=Math.hypot(a,b),da=Math.min(2.29*dt/d,1)
+     if(blocked(x+a*da,z+b*da,.239)){auto=null;return}
+     x+=a*da;z+=b*da
+     const following=auto.path[1], blend=following?.length?clamp(1-d/1.1,0,1)*.84:0
+     const turnX=following?following[0]-p[0]:0,turnZ=following?following[1]-p[1]:0,m=Math.hypot(turnX,turnZ)||1
+     yaw=approach(yaw,Math.atan2(-a/Math.max(.01,d)*(1-blend)-turnX*blend/m,-b/Math.max(.01,d)*(1-blend)-turnZ*blend/m),1-Math.exp(-dt*6.2));pitch+=(-.132-pitch)*.029
+     if(d<.067||da==1){x=p[0];z=p[1];auto.path.shift()}
+    }else{
+     const {pos}=auto.dest
+     yaw=approach(yaw,Math.atan2(x-pos.x,z-pos.z),.118);pitch+=(Math.atan2(pos.y-ground(x,z)-1.59,Math.hypot(x-pos.x,z-pos.z))-pitch)*.118
+     if((auto.age+=dt)>(auto.dest.id==='guest'||auto.dest.id==='snow'||auto.dest.id.startsWith('pick')?1.32:.56)){let f=auto.finish;auto=null;f?.()}
+    }
+  }else{
+   vx+=(tx-vx)*.193;vz+=(tz-vz)*.193
+   if(!blocked(x+vx*dt,z))x+=vx*dt;else vx=0
+   if(!blocked(x,z+vz*dt))z+=vz*dt;else vz=0
+  }
+  let delta=Math.hypot(x-oldX,z-oldZ);stride+=delta;step+=delta
+  bob+=(Math.min(1,delta/(dt*2))-bob)*.138
+  duck+=((k('KeyC')?.53:0)-duck)*.143
+  if(step>nextStep){
+    step-=nextStep;foot++
+    nextStep=(auto?1.106:1.024)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
+    sound(indoors(x,z)?'floor':climate.snow>.38?'snow':z>19?'leaves':'step',(foot%2?.655:.548)+.031*Math.sin(foot*1.4))
+  }
+ }
+ function draw(menu=false,t=0){
+  let h=indoors(x,z),y=ground(x,z)+1.635+(!h?0:h==='tent'?.184:.111)-duck
+  if(menu){
+   let narrow=camera.aspect<1.17
+   camera.position.set(narrow?1:-4.69,ground(narrow?1:-4.69,18.52)+1.65,18.52)
+   camera.rotation.set(-.136+(smooth?.003*Math.sin(t*.23):0),narrow?.111:.067+(smooth?.012*Math.sin(t*.121):0),0)
+  }else{
+   camera.position.set(x,y+(smooth?.037*Math.sin(stride*3.81)*bob:0),z)
+   camera.rotation.set(pitch,yaw,smooth?Math.cos(stride*3.8)*bob*.005:0)
+  }
+  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-9.6*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),46,81)
+  if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
+  camera.updateMatrixWorld()
+ }
+ return {tick,draw,stop,route,aim,place,keys,joy,plan,get data(){return {x,z,yaw,pitch,vx,vz,location:indoors(x,z),route:auto?.dest.id||null}},get routeName(){return auto?.dest.label}}
+}
