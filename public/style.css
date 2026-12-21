@@ -563,3 +563,6 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 #worksite.examining :is(.contact,.landing,.line,.gripMark,.firstFruit,footer,.shelfName){display:none!important}
 #worksite.examining .lensNote{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:6%;color:#fff6da;font-size:14px;text-shadow:0 1px 5px #1a130b,0 1px 9px #1a130b;pointer-events:none;animation:lensHint 3s both}
 @keyframes lensHint{0%,65%{opacity:1}100%{opacity:0}}
+#worksite button.moreHint{pointer-events:auto;font:inherit;min-height:24px}
+#worksite button.moreHint:after{content:'?';font:650 12px Manrope,sans-serif;border:1px solid #ffeecc80;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;flex:none;color:var(--gold)}
+#worksite button.moreHint[aria-expanded=true]:after{content:'−'}

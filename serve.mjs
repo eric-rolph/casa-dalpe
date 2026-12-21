@@ -2,7 +2,7 @@ import './build.mjs'
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.txt':'text/plain'}
+const mime={'.mp3':'audio/mpeg','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.png':'image/png','.txt':'text/plain'}
 const port=Number(process.env.PORT||51632)
 const server=createServer(async(req,res)=>{
  const path=req.url.split('?')[0]

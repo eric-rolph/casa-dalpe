@@ -149,6 +149,7 @@ export function rig(settings){
  function mesh(g,m,pos=[0,0,0],parent=root){
    const o=new T.Mesh(g,typeof m==='number'?mat(m):m);o.position.copy(v(pos));parent.add(o);o.castShadow=o.receiveShadow=!o.material.transparent;return o
  }
+ let details=false
  const r={...settings,layer,game,scene,camera,root,ground,view,mesh,mat,
    wood(color=0xb47d46){return mat(color,{map:woodgrain(),bumpMap:grain,bumpScale:.008})},
    metal(color=0x98958c){return mat(color,{metalness:.45,roughness:.43})},
@@ -170,7 +171,22 @@ export function rig(settings){
    update(fn){updates.push(fn)},
    hide(o){if(!o)return;const was=o.visible;o.visible=false;dispose.push(()=>o.visible=was)},
    tween(seconds,move,done){tweens.add({when:elapsed,seconds:Math.max(.001,seconds),move,done})},
-   hint(t){el('.instruction').textContent=(step?.mode==='hold'&&!t.startsWith('Hold')?'Hold · ':'')+t},
+   hint(t){
+     const box=el('.instruction')
+     const full=(step?.mode==='hold'&&!t.startsWith('Hold')?'Hold · ':'')+t
+     box.textContent=full
+     if(step?.brief&&step.hint===t){
+       const help=document.createElement('button')
+       help.className='moreHint'
+       help.type='button'
+       help.textContent=details?full:step.brief
+       help.title=full
+       help.setAttribute('aria-label',full)
+       help.setAttribute('aria-expanded',String(details))
+       help.onclick=()=>{details=!details;r.hint(t)}
+       box.replaceChildren(help)
+     }
+   },
    step(s){
      if(dead)return
      count++;gesture=null;phase=clamp(s.initialPhase??0);step={mode:s.to?'drag':'tap',...s};nextStep=elapsed

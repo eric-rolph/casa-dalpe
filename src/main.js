@@ -37,6 +37,7 @@ import {world,ground,cabins} from './world.js'
 import {fresh,key,sum,climate,skyNotes,hours,seasons,parts,kinds,labels,homes,visitors,visitor,harvest,recipes} from './life.js'
 import {trailMap,showBearing} from './trailmap.js'
 import {walker} from './walk.js'
+import {installArt} from './keepsake.js'
 import {audioStart,ambient,sound,audioEvents,fieldReport,soundReport} from './sound.js'
 import {$,icon,row,button,tools,guide,weatherGlyph} from './ui.js'
 const newVisit=()=>key===arrivalKey?{...fresh(),farm:newFarm()}:fresh()
@@ -76,6 +77,7 @@ try{
 }catch(e){fatal();throw e}
 const {spots,camera,renderer}=game,walk=walker(game)
 const espresso=espressoWalk(game,s,save,sound)
+const showPainting=installArt(game)
 const desk=recipeDesk({s,open:()=>show('pot','Valle Maira','Mountain kitchen',''),close,save,sound,toast,classic:pantry,go:id=>id==='trail'?journal(2):go(id),start:startSupper})
 const scraps=['At the range','On the carpenter’s bench','By the spring trough']
 const guestRecipes=[17,4,26,18,12,27,11,7,5,10,13,3]
@@ -91,7 +93,7 @@ function refresh(){
  if(sky.rain&&gutters&&s.caughtDay!==s.day){
    s.rainJar=Math.min(3,(s.rainJar??0)+Math.ceil(gutters/4));s.caughtDay=s.day;save()
  }
- game.apply();game.blooms.sync(s,sky);game.shelter.sync();game.cask.sync();game.solar.sync()
+ game.apply();showPainting();game.blooms.sync(s,sky);game.shelter.sync();game.cask.sync();game.solar.sync()
  if(s.farm){refreshSites(game,s);game.arrival.sync();game.botany()}
  $('tools').hidden=hide||!!screen
  $('tools').innerHTML=tools(isTitle,s.muted)
@@ -189,7 +191,7 @@ function journal(tab=0){
   let stash=Object.entries(s.pantry).filter(([k,q])=>q>0).map(([k,q])=>k+' × '+q)
   if(stash.length)text+='<h3>On the shelf</h3><p>'+stash.join(' · ')+'</p>'
  }else if(tab==3){
-  text=`<p class="sub">Twelve pages for sketches and floor plans. Pick up where you left off.</p>${button('camera','Field camera · V',true)}${button('album','Photo album',true)}<div class="two">${sketches.map((name,i)=>row('draw:'+i,name,s.drawings[i]?'Open drawing':'Blank page '+(i+1),'feather')).join('')}</div>`
+  text=`<p class="sub">Twelve pages for sketches and floor plans.</p>${window.CASA_ART?'':button('together','Table for two · Shared screen',true)}${button('camera','Field camera · V',true)}${button('album','Photo album',true)}<div class="two">${sketches.map((name,i)=>row('draw:'+i,name,s.drawings[i]?'Open drawing':'Blank page '+(i+1),'feather')).join('')}</div>`
  }else{
   text=s.log.length?s.log.map(([d,h,t])=>`<small>Day ${d+1} &nbsp;·&nbsp; ${h}</small><p>${t}</p>`).join(''):'<p class="note">A year on the mountain. I’ll start by seeing what’s still standing.</p>'
  }
@@ -585,6 +587,7 @@ function doAction(a){
  if(act==='mute'){s.muted=!s.muted;audioStart(s.muted);save();refresh();return}
  audioStart(s.muted)
  if(act==='walk'){launch();return}
+ if(act==='together'){save();location.assign('./together.html');return}
  if(act==='journey'){
    const alternate=s.farm?legacyKey:arrivalKey
    let old

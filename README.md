@@ -4,6 +4,12 @@
 
 ![Golden-hour view from the beech path](docs/overlook.jpg)
 
+## Table for two
+
+[Pull up a chair](https://casa-dalpe.ericrolph.workers.dev/together.html) or open **Journal → Sketches → Table for two** in the hosted game. This shared-screen prototype supports two touches at once or one mouse passed between players. Turn the slate path into a painting stamp, join the frame and hang it in a cabin. A toast keeps all three sips. The draft and one hanging picture live in this browser, outside the journey saves.
+
+Read the [co-op and valley trade study](docs/together.md) for the proposed progression and online design. Run `npm run build` and `node offline.mjs --together` for a standalone copy of the table. To check the shared gestures, run `python tests/together.py local http://127.0.0.1:51632/together.html` against the development server.
+
 ## First arrival
 
 Start on the trail above two overgrown ruins. Follow the hand-painted trail sign, cut back the brambles and clear a level place to sleep. Press **J** to pick a job or walk over to it. The green card suggests a next step. You can leave any job, take a walk or spend the whole evening at the fire.

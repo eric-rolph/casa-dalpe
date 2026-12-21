@@ -22,7 +22,7 @@ export {ground,trail}
 const clamp=T.MathUtils.clamp,V=T.Vector3,C=T.Color
 export const cabins=[{id:'A',x:-3,z:0,y:0,angle:.79},{id:'B',x:-15,z:-8,y:0,angle:-.22}]
 export const coords=(h,u,w)=>[h.x+u*Math.cos(h.angle)+w*Math.sin(h.angle),h.z+w*Math.cos(h.angle)-u*Math.sin(h.angle)]
-export function world(canvas,state){
+export function world(canvas,state,{clearTable=false}={}){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.043,240)
  camera.rotation.order='YXZ'
  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
@@ -123,7 +123,7 @@ export function world(canvas,state){
  })
  const stonework=wedges(scene)
  const woodlot=firewood({scene,block,spot,ground})
- const props={}
+ const props={clearTable}
  const campUpdate=camp({scene,block,ground,trail,spot,props})
  const places=homestead({scene,block,spot})
  const utilities={visible:true}

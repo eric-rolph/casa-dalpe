@@ -645,6 +645,8 @@ export function camp({scene,block,ground,trail,spot,props}){
  cyl(brass,5.31,1.409,5.887,.039,.012,.045,32)
  cyl(iron,5.31,1.328,5.887,.112,.007,.109,40)
  cyl(led,5.31,1.323,5.887,.104,.014,.098,40)
+ // At the shared table both seats need a clear view of the canvas.
+ if(props.clearTable)batch().visible=false
  // Picnic table and sketchbook
  function table(x,z,w,d,h){
    for(let j=0;j<5;j++){

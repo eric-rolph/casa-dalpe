@@ -271,7 +271,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
  rod(iron,[-.136,.176,0],[-.137,.177,0],.012,.012,top)
  const grind=sync('coffee',13),clack=sync('metal',4,.37)
  r.view([.029,.735,.608],[0,.138,.006],44,table)
- r.step({parent:mill,hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
+ r.step({parent:mill,brief:'Turn to grind',hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
    move(p){
      crank.rotation.y=-TAU*p*2
      beans.rotation.y=TAU*p
@@ -287,7 +287,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    for(let i=0;i<26;i++)sphere(i%3?grounds:roast,[.043*sin(i*5),0,.028*cos(i*7)],[.004,.004,.004],bits)
    surface.attach(bin)
    const start=bin.position.clone()
-   r.step({parent:surface,hint:'Slide the drawer over the filter',from:[-.153,.068,.112],to:[.116,.134,.093],fx:'wood',
+   r.step({parent:surface,brief:'Fill the filter',hint:'Slide the drawer over the filter',from:[-.153,.068,.112],to:[.116,.134,.093],fx:'wood',
      move(p){
        const tilt=phase(p,.72,1)
        bin.position.copy(start).lerp(V(.033,.224,.093),smooth(p))
@@ -305,7 +305,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
      }})
  }
  function seal(){
-   r.step({parent:surface,hint:'Seat the upper chamber on the boiler',from:[.116,.212,-.105],to:[.116,.132,.093],fx:'metal',
+   r.step({parent:surface,brief:'Fit the top',hint:'Seat the upper chamber on the boiler',from:[.116,.212,-.105],to:[.116,.132,.093],fx:'metal',
      move(p){
        top.position.set(.116,.132*smooth(p)+.137*sin(PI*p),-.105+.198*phase(p,.21,.84))
        top.rotation.y=1.25*phase(p,.18,.75)-1.25*phase(p,.79,1)
@@ -331,7 +331,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    const brew=recordedMotion('mokaGentle'),pour=recordedMotion('pourSmall')
    r.cleanup(()=>{brew.stop();pour.stop()})
    r.view([.028,.563,.763],[0,.165,0],41,stove)
-   r.step({parent:stove,from:[.145,.236,-.04],mode:'hold',seconds:1.75,hint:'Hold the moka over the heat until it sputters',fx:'fire',
+   r.step({parent:stove,from:[.145,.236,-.04],mode:'hold',seconds:1.75,brief:'Hold · Brew',hint:'Hold the moka over the heat until it sputters',fx:'fire',
      move(p){
        fire(phase(p,0,.45))
        vent(phase(p,.24,.78))
@@ -341,14 +341,14 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
        brew.stop()
        pot.rotation.z=0
        r.view([-.05,.53,.858],[0,.277,.043],43,stove)
-       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],hint:'Lift the pot and bring its spout over the cup',fx:'metal',
+       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],brief:'Lift the moka',hint:'Lift the pot and bring its spout over the cup',fx:'metal',
          move(p){
            pot.position.set(.145-.043*sin(PI*p),.022+.234*smooth(p),-.04+.094*p)
            pot.rotation.z=.68*phase(p,.21,1)
            fire(1-.86*p)
            vent(1-.71*p)
          },done(){
-           r.step({parent:stove,mode:'hold',from:[.117,.476,.054],seconds:1.7,hint:'Hold to tilt and pour a slow espresso',
+           r.step({parent:stove,mode:'hold',from:[.117,.476,.054],seconds:1.7,brief:'Hold · Pour',hint:'Hold to tilt and pour a slow espresso',
              move(p){
                const f=phase(p,.09,.96),run=phase(p,0,.13)*(1-phase(p,.9,1))
                pot.rotation.z=.68+.28*phase(p,0,.18)+.19*f

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#232e28"><title>Table for two · Casa d’Alpe</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<style>
+body{font-size:14px}
+#pair{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,3.6vh,38px) 3.5vw;background:linear-gradient(#110f09a6,transparent 23%,transparent 72%,#180e09a6)}
+#pair button,#pair a,#pair details{pointer-events:auto;touch-action:manipulation}
+#pair button,#pair a{font-size:14px;min-height:43px;gap:8px;padding:0 16px;border-radius:26px;color:var(--ivory);line-height:1;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:#18261ff0;box-shadow:inset 0 0 0 1px #fff1c83d,0 2px 9px #1e100f2e}
+#pair button[aria-pressed=true],#pair button.main{background:#ffe0a1;color:#26342c}
+#pair button:hover,#pair a:hover{background:#435a49;color:white}
+#pair button[disabled]{opacity:.67}
+#pair svg{width:20px;height:20px}
+#pair .row2{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+#pair header{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}
+#pair header aside{display:flex;gap:9px;justify-self:end}
+#pair header a{justify-self:start}
+#pair .dot{width:17px;height:17px;border:1px solid #fff7;box-shadow:0 0 0 1px #35211688;border-radius:100%}
+#pair .round{padding:0;width:44px}
+#pair #act{justify-self:center}
+#pair footer{display:grid;gap:10px;justify-items:center}
+#pair #hint{display:block;font:500 clamp(20px,2vw,29px)/1.15 var(--serif);text-shadow:0 1px 4px #321801,0 0 12px #1a0d00;text-align:center}
+#pair #notice{position:absolute;left:50%;top:16%;transform:translateX(-50%);font:italic 26px var(--serif);color:#fff4cd;background:#18261fe3;border-radius:27px;padding:5px 24px;text-align:center;max-width:86vw}
+#pair #notice:empty{display:none}
+#pair .merge{display:flex;align-items:center;border-radius:40px;background:#1a2824ed;padding:3px}
+#pair .merge button{background:transparent;box-shadow:none;min-height:37px;padding:0 13px}
+#pair .merge [aria-pressed=true]{background:#f4d7a1}
+#pair .merge button:hover{background:#415548}
+#pair .merge [aria-pressed=true]:hover{color:#fff}
+#guideBook{background:#fbefcd;color:#26352a;max-width:min(430px,93vw);padding:27px;border-radius:12px;border:none;box-shadow:0 18px 80px #190f0866}
+#guideBook h2{font-size:34px}
+#guideBook p{margin:14px 0 20px;line-height:1.65}
+#guideBook::backdrop{background:#1a151170}
+#guideBook button{font-size:16px;color:#fff;background:#26352a;padding:0 16px;border-radius:26px}
+#view{cursor:crosshair}
+@media(max-width:740px){
+ #pair{padding:13px 10px max(14px,env(safe-area-inset-bottom))}
+ #pair .row2{gap:5px}#pair button,#pair a{min-height:40px;gap:4px;padding:0 10px;font-size:12px}
+ #pair .round{width:40px}
+ #pair #actions{max-width:100%;gap:4px}#pair #actions button{padding:0 8px}
+ #pair .merge button.round{width:31px}
+ #pair #actions .size i{display:none}#pair .wide{display:none}#pair header{grid-template-columns:1fr auto;row-gap:10px}
+ #pair #act{order:3;grid-column:1/-1}
+ #pair footer{gap:7px}#pair #notice{top:20%;font-size:21px}
+}
+@media(max-height:510px){
+ #pair{padding:7px 14px}#pair #act{grid-row:1;grid-column:2}#pair header{grid-template-columns:1fr auto 1fr}
+ #pair button,#pair a{min-height:35px;font-size:12px;padding:0 11px}#pair .round{width:35px}
+ #pair footer{gap:5px}#pair .wide{display:none}#pair #hint{font-size:18px}
+}
+</style></head>
+<body>
+<canvas id="view" aria-label="Shared table. Open How to play for controls."></canvas>
+<main id="pair" hidden>
+ <header>
+  <a href="./" id="back" aria-label="Return to Casa d’Alpe"><span class="wide">Casa d’Alpe</span></a>
+  <nav id="act" class="row2" aria-label="At the table"></nav>
+  <aside><button id="music" class="round" aria-label="Sound"></button><button id="how" class="round" aria-label="How to play"></button></aside>
+ </header>
+ <output id="notice" aria-live="polite"></output>
+ <footer><p id="hint" aria-live="polite"></p><nav class="row2" id="actions" aria-label="Actions"></nav></footer>
+</main>
+<dialog id="guideBook"><h2>Table for two</h2><p id="explain"></p><form method="dialog"><button>Back to the table</button></form></dialog>
+<div id="loading"><div><h2>Table for two</h2><p>Valle Maira</p><i id="meter"></i></div></div>
+<script src="./together.js"></script></body></html>
