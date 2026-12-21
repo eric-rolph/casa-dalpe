@@ -202,7 +202,7 @@ export function solar(r){
  if(!needsBrush)return align()
  r.layer.classList.add('solar')
  const steel=r.metal(0x999d97),iron=r.metal(0x47433d),wood=r.wood(0xb77b40)
- const start=r.state.leafFall.edge??-1.012
+ const left=-1.012,span=1.135-left,start=r.state.leafFall.edge??left
  const broom=r.group([start,0,.065],panel)
  r.cleanup(()=>r.root.add(broom))
  r.box(wood,[0,0,.069],[.074,1.28,.055],.011,broom)
@@ -211,8 +211,8 @@ export function solar(r){
  for(let k=-22;k<=22;k++)r.box(bristle[Math.abs(k*7)%3],[0,k*.028,.012],[.04,.026,.04],.004,broom)
  r.rod(steel,[0,0,.07],[-.18,-.1,.24],.025,.019,broom)
  r.rod(wood,[-.18,-.1,.24],[-.36,-.2,.412],.034,.031,broom)
- r.step({parent:panel,from:()=>[broom.position.x,0,.13],to:[1.09,0,.13],resumeDrag:true,releaseAt:.9,hint:'Sweep the leaves off the glass',move(p){
-   const x=broom.position.x=start+(1.135-start)*p
+ r.step({parent:panel,from:()=>[broom.position.x,0,.13],to:[1.09,0,.13],initialPhase:(start-left)/span,resumeDrag:true,releaseAt:.9,hint:'Sweep the leaves off the glass',move(p){
+   const x=broom.position.x=left+span*p
    if(p>0)glass.sweep(x)
  },done(){
    glass.commit()

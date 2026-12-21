@@ -169,7 +169,7 @@ export function rig(settings){
    hint(t){el('.instruction').textContent=(step?.mode==='hold'&&!t.startsWith('Hold')?'Hold · ':'')+t},
    step(s){
      if(dead)return
-     count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
+     count++;gesture=null;phase=clamp(s.initialPhase??0);step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
      if(!step.rowKey||glide?.row!==step.rowKey)glide=null
      layer.classList.remove('magnetic','tugging')
      layer.classList.toggle('slate',!!step.rowKey)
@@ -183,7 +183,7 @@ export function rig(settings){
      guide.getAnimations().forEach(a=>a.cancel())
      if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
-     progress.style.width='0%';r.hint(glide?'Keep holding · glide over another loose slate':step.hint);step.move?.(0);anchors();locate()
+     progress.style.width=(phase*100)+'%';r.hint(glide?'Keep holding · glide over another loose slate':step.hint);step.move?.(phase);anchors();locate()
    },
    canBrowse:()=>!!step&&!gesture&&!dead,
    regrip(q){

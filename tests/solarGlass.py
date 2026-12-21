@@ -41,6 +41,11 @@ def play(v):
         v.snap(name)
         v.key('h')
 
+    def progress(expected):
+        width = a.locator('#worksite .track b').evaluate('bar => parseFloat(bar.style.width)')
+        phase = v.tele()['work']['phase']
+        assert abs(width-expected) < 1 and abs(phase*100-expected) < 1, (width, phase)
+
     def advance(cmd):
         v.key('t')
         v.click(cmd)
@@ -63,6 +68,7 @@ def play(v):
     assert not a.locator('#worksite .contact').is_visible()
     a.mouse.up()
     v.wait(620)
+    progress(40)
     v.snap('partial-brush')
     walk_view('partial-trail')
     remaining = leaves()
@@ -72,8 +78,18 @@ def play(v):
     reload(remaining)
     w = visit(remaining, 3, 'drag')
     assert w['from']['x'] > start['x'] + (end['x'] - start['x']) * .29
+    progress(40)
     v.snap('partial-resumed')
-    v.use(w, slow=True)
+    start, end = w['from'], w['to']
+    a.mouse.move(start['x'], start['y'])
+    a.mouse.down()
+    a.mouse.move(*[(start[k] + end[k])/2 for k in ('x','y')], steps=15)
+    progress(70)
+    v.snap('resumed-halfway')
+    a.mouse.move(end['x'], end['y'], steps=14)
+    a.mouse.up()
+    progress(100)
+    v.snap('resumed-complete')
     a.wait_for_function("app.telemetry.work?.mode === 'turn'")
     walk_view('swept-trail')
     assert not leaves() and not v.tele()['solar']['charged']
