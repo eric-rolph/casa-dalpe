@@ -278,7 +278,7 @@ export function firewood({scene,block,spot,ground}){
   const old={p:camera.position.clone(),q:camera.quaternion.clone(),f:camera.fov}
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   let raf,done=false,count=0,drag=null,pull=0,startPull=0,time=null,impact=false,landed=false
-  const update=()=>counter.textContent='Beech trail · '+count+' / 3 logs'
+  const update=()=>counter.textContent=count+' / 3 logs'
   update()
   function aim(jolt=0){
    camera.position.copy(yard.localToWorld(v(0,1.53+jolt,1.12)))

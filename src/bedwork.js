@@ -242,7 +242,6 @@ export function buildBed(r){
     if(row.stage===5){
      row.built=true
      parts.display(row);r.earn()
-     r.hint(spring?'Water from the spring':'Slate holds the afternoon warmth')
      r.tween(.4,null,()=>r.finish())
      return
     }
@@ -250,12 +249,12 @@ export function buildBed(r){
     r.tween(.24,null,step)
    }
    const tasks=[
-    {mode:'place',hint:'Ease the larch boards between the two posts',from:[0,.102,.924],to:[0,.214,.39],fx:'wood',surface:'hardwood',move(t,d){
+    {mode:'place',hint:'Fit the boards between the posts',from:[0,.102,.924],to:[0,.214,.39],fx:'wood',surface:'hardwood',move(t,d){
       panel.position.set(0,.023-.018*t+.202*sin(t*PI),.747-.357*t)
       if(d)panel.position.add(d)
       panel.rotation.x=PI*.37*(1-t)
     }},
-    {hint:'Seat both pegs with the mallet',from:[-.716,.557,.39],to:[.716,.42,.39],surface:'hardwood',fx:'wood',move(t){
+    {hint:'Drive both pegs with the mallet',from:[-.716,.557,.39],to:[.716,.42,.39],surface:'hardwood',fx:'wood',move(t){
      const u=ease(t,.12,.82)
      const tap=ease(t,0,.115)+ease(t,.83,1)
      key.position.y=.522-.084*tap
@@ -263,7 +262,7 @@ export function buildBed(r){
      mallet.rotation.z=.45*sin(PI*t)
      if(t>.112&&!bang){bang++;r.sound('wood',.84)}
     }},
-    {hint:'Lift the handles to tip in the compost',from:[-.155,.602,1.304],to:[-.155,1.066,.205],surface:'gravel',fx:'soil',move(t){
+    {hint:'Lift the handles to tip the compost',from:[-.155,.602,1.304],to:[-.155,1.066,.205],surface:'gravel',fx:'soil',move(t){
      const a=t*1.89
      axle.rotation.x=-a
      cart.position.z=.421-.197*t
@@ -279,7 +278,7 @@ export function buildBed(r){
        o.rotation.set(i+f*3,f,i)
      })
     }},
-    {hint:'Draw the rake from the mound to the far corner',from:[-.684,.476,0],to:[.701,.416,0],surface:'gravel',fx:'soil',resumeDrag:true,move(t){
+    {hint:'Rake the mound level',from:[-.684,.476,0],to:[.701,.416,0],surface:'gravel',fx:'soil',resumeDrag:true,move(t){
      earth(1,t)
      const x=-.684+t*1.385
      const mound=.178+.48*Math.exp(-((x+.386)**2*3.94))
@@ -287,7 +286,7 @@ export function buildBed(r){
      rake.rotation.z=.092*sin(PI*t)
      if(t>0&&t>(bang-2)*.19){r.sound('soil',.46);bang++}
     }},
-    {mode:'place',hint:spring?'Seat the perforated copper feed in the collars':'Set the dark slate facing the afternoon sun',surface:spring?'steel':'stone',from:holder,to:dock,fx:spring?'metal':'schistLift',move(t,d){
+    {mode:'place',hint:spring?'Fit the copper pipe into the collars':'Set the slate along the back',surface:spring?'steel':'stone',from:holder,to:dock,fx:spring?'metal':'schistLift',move(t,d){
      fitting.position.lerpVectors(v(...holder),v(...dock),t)
      fitting.position.y+=.258*sin(PI*t)
      if(d)fitting.position.add(d)

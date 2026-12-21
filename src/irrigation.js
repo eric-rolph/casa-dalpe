@@ -201,7 +201,7 @@ export function irrigate(r,k,plot,p,done){
  })
  r.step({mode:'drag',releaseAt:.955,resumeDrag:true,seconds:1.91,
   from:()=>gripAt(shown),to:gripAt(1),surface:'sprinkle',
-  hint:jug?r.state.drawn===r.state.day?'Pour the rainwater across all three roots':'Pour the snowmelt across all three roots':'Sweep the can across all three roots',
+  hint:jug?r.state.drawn===r.state.day?'Pour rainwater along the row':'Pour snowmelt along the row':'Sweep the can along the row',
   move(v){target=start+(1-start)*v},
   done(){target=1;finished=true}
  })

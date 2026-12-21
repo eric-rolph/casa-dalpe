@@ -540,7 +540,7 @@ function roof(w){
   rule.visible=false
   const center=last.c.clone().addScaledVector(out,.078)
   const a=center.clone().addScaledVector(up,-.123),b=center.clone().addScaledVector(up,.124)
-  step({mode:'drag',from:a,to:b,hint:'Draw the rule uphill to feel for a proud edge',fx:'wood',
+  step({mode:'drag',from:a,to:b,hint:'Check for raised edges',fx:'wood',
    move(p){rule.position.copy(a).lerp(b,p).addScaledVector(out,.006*wave(p))},
    done(pass){r.tween(.26,t=>rule.position.copy(b).addScaledVector(out,.19*t),()=>{rule.visible=false;inspect(pass)})}
   },()=>{rule.visible=true})
@@ -583,7 +583,7 @@ function beam(w){
  if(w.id==='B')faggioLift(w,tie,x,z,side)
  else {
    const hitch=tieSlings(r,site,tie,x,z,side)
-   step({hint:'Guide the sling up the iron rails',mode:'place',from:[x,2.681,z*1.398],to:[x,3.301,z*1.398],fx:'wood',
+   step({hint:'Lift the sling',mode:'place',from:[x,2.681,z*1.398],to:[x,3.301,z*1.398],fx:'wood',
     move(p){tie.position.set(0,-.62*(1-p),0);hitch.move()},
     done:pass=>putAway(r,hitch.hand,pass,.41)
    },()=>hitch.show(true),()=>hitch.show(false))
@@ -638,7 +638,7 @@ function beam(w){
      putAway(r,knuckle,pass,.39)
     }
   })
-  step({from:[x,2.93,z*1.23],mode:'turn',turns:.88,hint:'Turn the jack until the prop supports the tie',fx:'wood',
+  step({from:[x,2.93,z*1.23],mode:'turn',turns:.88,hint:'Turn the jack under the beam',fx:'wood',
     move(p){
       demand=p
       if(!grip)jack(p,0)
@@ -904,7 +904,7 @@ function wall(w){
  shaftHand(r,trowel,[0,.052,.306],[0,0,1],.06,1,'Trowel')
  trowel.visible=false
  const lay=pointing(r,parent,at,reach,dir,job)
- step({parent,strokeTime:.58,hint:'Draw the trowel across to press in fresh lime',from:at(0),to:at(1),fx:'mortar',
+ step({parent,strokeTime:.58,hint:'Press in the lime with the trowel',from:at(0),to:at(1),fx:'mortar',
   move(p){
    pointLime(trowel,wet,at,p,dir,r.level,false)
    lay(p)
@@ -915,7 +915,7 @@ function wall(w){
    const flake=r.mesh(schistChock(reach,at),r.mat(0x9f9b94,stone),at(.46),parent)
    flake.visible=false
    const rest=at(.46,-.002),start=at(.19,.15).add(V(0,-standoff*.14,0))
-   step({parent,hint:'Seat the flat chock on the bed of lime',from:start,to:rest,mode:'place',fx:'stone',
+   step({parent,hint:'Bed the chock in lime',from:start,to:rest,mode:'place',fx:'stone',
     move(p,delta){
       // Square up over the socket before pressing into the lime.
       const align=sat(p/.76)
@@ -1044,7 +1044,7 @@ function gutter(w){
      tool.position.copy(near).add(V(.49*side*u,.109*ease(sat(t/.41))+.026*u,0))
      tool.rotation.z=side*.12*u
    },pass)
- },hint:'Shave the hollow with the drawknife',mode:'scrub',passes,from:near,to:far,
+ },hint:'Pull the drawknife',mode:'scrub',passes,from:near,to:far,
   move(p){
    const u=ease(sweep(p,passes))
    tool.position.copy(mix(near,far,u))
@@ -1171,7 +1171,7 @@ function gutter(w){
      })
      selected=paths[0]
      step({mode:'place',grips:true,equalGrips:true,settleView:.18,from:selected.from,to:selected.to,choices:()=>paths,choose:q=>selected=q,
-       hint:'Fit a spout · left for the barrel, right for the garden',fx:'metal',
+       hint:'Barrel on the left, garden on the right',fx:'metal',
        move(p){
          for(const q of paths){
            const t=q===selected?1-p:1
@@ -1188,7 +1188,7 @@ function gutter(w){
    let landed=false
    r.cleanup(flow.stop)
    mug.visible=false
-   step({done:pass=>putAway(r,mug,pass,.34),settleView:divert?.18:0,hint:'Tip a cup at the high end and follow the fall',from:[x-.297,y+.132,3.797],mode:'hold',seconds:2.26,
+   step({done:pass=>putAway(r,mug,pass,.34),settleView:divert?.18:0,hint:'Tip a cup at the high end',from:[x-.297,y+.132,3.797],mode:'hold',seconds:2.26,
     move(p){
      mug.rotation.x=-1.44*ease(sat(p/.19))*(1-ease(sat((p-.61)/.34)))
      fill.position.y=.035-.095*sat((p-.16)/.38)
@@ -1318,7 +1318,7 @@ function home(w){
   trestle(w,true)
   const ends=piece('larch',17*BAR)
   ends.visible=false
-  step({hint:'Slot both end boards between the posts',mode:'place',fx:'wood',
+  step({hint:'Fit the end boards',mode:'place',fx:'wood',
    from:[2.93,.92,1.723],to:[2.93,.527,1.723],
    move(p){ends.position.set(0,.393*(1-p),0)}
   },()=>{ends.visible=true})
@@ -1327,7 +1327,7 @@ function home(w){
   // The head and foot panels leave only a narrow throat. Hold the
   // bolster between the posts while the hand lowers the ticking.
   bedding.visible=false
-  step({hint:'Lay the ticking and bolster on the slats',mode:'place',fx:'cloth',
+  step({hint:'Lay the mattress and bolster',mode:'place',fx:'cloth',
    from:[2.92,1.052,.525],to:[2.92,.591,.525],
    move(p){bedding.position.set(0,.461*(1-p),0)}
   },()=>{bedding.visible=true})
@@ -1372,7 +1372,7 @@ function home(w){
    }
    r.rod(0xd3a462,[0,0,.686*side],[0,0,.709*side],.111,.111,roll,24)
   }
-  step({hint:'Unroll the wool rug across the floor',from:[-.683,.237,.312],to:[1.702,.237,.312],fx:'cloth',
+  step({hint:'Unroll the rug',from:[-.683,.237,.312],to:[1.702,.237,.312],fx:'cloth',
    move(p){
     roll.position.set(-.683+2.385*p,.231-.078*p,.312)
     roll.rotation.z=-p*24

@@ -39,7 +39,7 @@ export function trailMap(p,s,items,spots){
   const finds=items.map((name,k)=>station(k)!==l?'':s.harvest[k]===s.day?`<s>${name}</s>`:`<button data-do="mark:pick${k}">${name}</button>`).filter(Boolean)
   return `<div><b>${i+1} · ${l[1]}</b><div>${finds.join(' · ')||l[2]}</div></div>`
  }).join('')
- return `<p class="sub">The red arrow shows your heading. Pick a find for a compass bearing, then follow the timber signs on foot.</p><div class="routeSheet"><div>${svg}${button('mark:coffee','Camp',true)}${button('mark:bench','Bench',true)}${button('mark:garden','Garden',true)}${button('mark:sunbed','Sun bed',true)}${button('mark:springbed','Spring bed',true)}${button('survey','Garden view',true)}${button('mark:tripod','Hearth',true)}${s.mark?button('mark:','Unpin',true):''}</div><div class="gazetteer">${rows}</div></div>${button('journal:2','Pantry & recipes',true)}`
+ return `<p class="sub">Choose a plant to follow the compass.</p><div class="routeSheet"><div>${svg}${button('mark:coffee','Camp',true)}${button('mark:bench','Bench',true)}${button('mark:garden','Garden',true)}${button('mark:sunbed','Sun bed',true)}${button('mark:springbed','Spring bed',true)}${button('survey','Garden view',true)}${button('mark:tripod','Hearth',true)}${s.mark?button('mark:','Unpin',true):''}</div><div class="gazetteer">${rows}</div></div>${button('journal:2','Pantry',true)}`
 }
 export function showBearing(el,spot,p){
  el.hidden=!spot||!!p.route

@@ -1,4 +1,5 @@
 const drawings={
+ camera:'M2 7h5l2-3h6l2 3h5v13H2zm15 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0M19 9v1',
  book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15M5 9q2-1 4 0M5 13q2-1 4 0',
  audio:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
  muted:'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',
@@ -23,14 +24,14 @@ const drawings={
 export const $=id=>document.getElementById(id),icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${drawings[name]||drawings.pin}"/></svg>`
 export const row=(doit,label,text='',symbol='',end='')=>`<button class="row" data-do="${doit}">${symbol?icon(symbol):''}<div><b>${label}</b><span>${text}</span></div>${end?`<em>${end}</em>`:icon('arrow')}</button>`
 export const button=(doit,label,sub=false)=>`<button class="action ${sub?'outline':''}" data-do="${doit}">${label}</button>`
-export const tools=(title,muted)=>`${title?'':`<button data-do="journal" class="journal" aria-label="Journal (J)">${icon('book')}<span>Journal</span></button><button data-do="help" aria-label="Controls" title="Controls">${icon('help')}</button>`}
-<button data-do="mute" aria-label="${muted?'Enable':'Mute'} sound" title="${muted?'Enable':'Mute'} sound">${icon(muted?'muted':'audio')}</button>
-<button data-do="full" class="expand" aria-label="Full screen" title="Full screen">${icon('full')}</button>`
+const control=(cmd,glyph,label,shortcut)=>`<button data-do="${cmd}" class="${cmd}" aria-label="${label}" title="${label} (${shortcut})" aria-keyshortcuts="${shortcut}">${icon(glyph)}</button>`
+export const tools=(title,muted)=>(title?'':control('journal','book','Journal','J')+control('help','help','Controls','P'))+control('mute',muted?'muted':'audio',muted?'Enable sound':'Mute','M')+control('full','full','Full screen','F')
 export const weatherGlyph=sky=>sky.night?'moon':sky.flakes?'snow':sky.rain||sky.fog?'cloud':sky.daylight==1?'sun':'dawn'
-export const guide=`<p>Two stone houses stand open to the weather. Choose any job, walk the beech trail or spend the evening under canvas. There’s no deadline. Everything waits for you.</p>
-<div class="two">
-<div><h3>Find your feet</h3><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Stride<br>Drag to look, or use the arrow keys. Hold <kbd>C</kbd> to crouch.</p>
-<p>Click a glowing point to walk over. Up close, aim at a tool and press <kbd>E</kbd>. Start walking to cancel a route. Press <kbd>L</kbd> for a trail map. Brew espresso, then tap the cup or press <kbd>Q</kbd> for each of three sips while you walk. Use <kbd>V</kbd> for the field camera and Space for the shutter. Compare photos in the journal.</p></div>
-<div><h3>Settle in</h3><p><kbd>J</kbd> Journal &nbsp; <kbd>T</kbd> Time & weather<br><kbd>H</kbd> Hide controls &nbsp; <kbd>Esc</kbd> Back</p>
-<p>Touch the gold ring. Follow the line, tap or turn the tool. Press <kbd>G</kbd> to hide or show the marks. Hold Space to guide a movement. On the roof, <kbd>B</kbd> switches the batten. Hold the mouse down and glide back to another stone to keep laying slates. Roll the wheel to turn one in your hand. Escape puts the tool down.</p><p>Open the recipe book with <kbd>R</kbd> while walking. Combine up to five ingredients at the range. Try an apple, an egg and honey. Ask visitors for recipes or look for notes near the tools. Your packed meals travel with you.</p><p>In the journal, choose Clean the window to wipe the glass, or Wildflower meadow to sow flowers. Sweep the fruiting branches at I Faggi to fill a basket in one stroke.</p></div></div>
-<p class="sub">On touch screens, use the left stick to walk and swipe to look. Tap a point, or choose a destination in the journal. Progress stays in this browser.</p>`
+const keyList=pairs=>'<dl class="keyList">'+pairs.map(([key,name])=>'<div><dt>'+name+'</dt><dd><kbd>'+key+'</kbd></dd></div>').join('')+'</dl>'
+export const guide=`<div class="two controls">
+ <div><h3>On foot</h3>${keyList([['W A S D','Walk'],['Drag / ↑ ↓ ← →','Look'],['Shift','Stride'],['C','Crouch'],['E','Use'],['Q','Sip'],['Esc','Stop or go back']])}</div>
+ <div><h3>In your pack</h3>${keyList([['J','Journal'],['L','Trail map'],['T','Weather & time'],['R','Recipes'],['O','Garden'],['V','Camera'],['H','Hide controls']])}</div>
+ </div><p class="sub">Choose a place in the journal to walk there. Move to take over.</p>
+ <details><summary>Working by hand</summary><p>Start on the ring and follow the tool. Hold Space for help, or press G to hide the marks.</p><p>Keep holding to pick up another slate. Turn it with the wheel. B switches between the batten and a single stone.</p></details>
+ <details><summary>Touch controls</summary><p>Walk with the left stick. Swipe to look and tap a point to approach. Tap the cup for a sip.</p></details>
+ <details><summary>Photos and saves</summary><p>Use Space for the shutter. Photos and progress stay in this browser. Each starting point has its own save.</p></details>`

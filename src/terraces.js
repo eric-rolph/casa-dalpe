@@ -4,8 +4,8 @@ import {gardenName,patch,ripe} from './seedling.js'
 // shelves, tray and current crop while the calendar and larder are shared.
 export const plots=[
  {id:'garden',name:'Kitchen garden',at:[-7.42,9.54],tray:0},
- {id:'sunbed',name:'Sun bed',at:[-13.91,9.3],tray:2,benefit:'Warm stones · one night to ripen'},
- {id:'springbed',name:'Spring bed',at:[-16.43,8.95],tray:1,benefit:'A copper pipe waters every row'}
+ {id:'sunbed',name:'Sun bed',at:[-13.91,9.3],tray:2,benefit:'Crops ripen overnight'},
+ {id:'springbed',name:'Spring bed',at:[-16.43,8.95],tray:1,benefit:'The spring waters this bed'}
 ]
 export const byId=Object.fromEntries(plots.map(x=>[x.id,x]))
 export function rowState(s,id){
@@ -19,7 +19,7 @@ export function readBed(s,id){
 }
 export function describeBed(s,id){
  const row=readBed(s,id)
- if(id!=='garden'&&!row.built)return row.stage?'Continue building · '+row.stage+' / 5':id==='sunbed'?'Build a warm bed with slate':'Build a self-watering bed'
+ if(id!=='garden'&&!row.built)return row.stage?'Continue building ('+row.stage+'/5)':id==='sunbed'?'Build a slate bed':'Build a self-watering bed'
  if(id!=='garden'&&!row.patch?.prepared)return byId[id].benefit
  return gardenName(row)
 }

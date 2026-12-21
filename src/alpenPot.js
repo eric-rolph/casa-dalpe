@@ -682,7 +682,7 @@ export function alpenPot(ctx){
  r.view([-.028,.765,.677],[-.014,.106,0],41,counter)
  fire(.58);mist(cold?0:.21)
  r.step({parent:counter,from:[-.24,.104,.034],to:[cx,.022+y,-.015],seconds:1.45,radius:102,
-   hint:bake?'Tip your ingredients into the mixing bowl':salad?'Tip your ingredients into the salad bowl':low?'Slide your ingredients into the skillet':'Tip your ingredients into the pot',
+   hint:bake||salad?'Tip into the bowl':low?'Slide into the skillet':'Tip into the pot',
    move(p){
      const u=smooth(p,0,.63),angle=smooth(p,.32,.9)
      bowl.position.set(-.24+.179*u,.003+(.221+h)*smooth(p,0,.47),.034-.038*u)
@@ -745,7 +745,7 @@ export function alpenPot(ctx){
    }
    function covered(){
      tool.visible=false
-     r.hint(bake?'Into the warm oven':salad?'A last few leaves':'A little warmth, under cover')
+     r.hint('')
      const lid=cover(vessel)
      r.tween(.52,t=>{
        lid.position.set(.31*(1-smooth(t,0,.79)),h+.004+.31*(1-smooth(t)),0)
@@ -766,7 +766,7 @@ export function alpenPot(ctx){
      rod(walnut,[0,.081,.157],[0,.151,.262],.015,.013,tool)
      for(let s of [-1,0,1])box(fold?walnut:iron,[s*.022,.003,0],[.007,.001,.068],.0004,tool)
      r.step({parent:vessel,from:[0,y+.103,.197],to:[0,y+.025,-.117],seconds:1.12,
-       hint:flip?'Slide underneath and flip the panful':salad?'Lift the leaves and toss them together':'Fold the sauce through the pasta',
+       hint:flip?'Slide under and flip':salad?'Lift the leaves and toss them together':'Fold the sauce through the pasta',
        move(p){
          const f=smooth(p,.32,.99),lift=sin(f*PI)
          tool.position.set(0,y-.009+(h-y+.025)*(1-smooth(p,0,.29))+.054*lift,.157-.199*smooth(p,0,.67))
@@ -807,7 +807,7 @@ export function alpenPot(ctx){
        sphere(walnut,[.048,.214,.096],[.024,.022,.024],tool)
      }
      r.step({parent:vessel,mode:'scrub',passes:2.7,from:bake?[0,y+.045,.092]:[-.093,y+.06,0],to:bake?[0,y+.045,-.092]:[.093,y+.06,0],
-       hint:bake?'Whisk back and forth until smooth':tea?'Bruise the leaves to release their scent':'Crush the fruit into the syrup',
+       hint:bake?'Whisk back and forth':tea?'Bruise the leaves':'Crush the fruit into the syrup',
        move(p){
          const a=p*PI*2.7
          if(bake){
@@ -832,7 +832,7 @@ export function alpenPot(ctx){
      sphere(walnut,[.068,.203,.129],[.014,.014,.014],tool)
      rod(brass,[.055,.163,.108],[.057,.17,.112],.014,.014,tool)
      r.step({mode:'turn',turns:1.17,parent:vessel,from:[0,y,0],seconds:1.48,
-       hint:is('polenta')?'Stir in broad circles to thicken the polenta':is('risotto')?'Draw the rice through the stock':'Swirl the spoon around the rim',
+       hint:is('polenta')?'Stir the polenta in circles':is('risotto')?'Draw the rice through the stock':'Swirl the spoon around the rim',
        move(p){
          const a=1.31*tau*p
          tool.position.set(.092*sin(a),y+.005+.006*cos(2*a),.092*cos(a))
@@ -869,14 +869,14 @@ export function alpenPot(ctx){
    const z=.037
    r.view([.033,.564,.568],[0,.079,.012],37,onTable,.001)
    r.step({parent:onTable,from:[0,.222,0],to:[.316,.264,0],seconds:1.03,radius:104,
-     hint:'Lift the lid to see what you made',
+     hint:'Lift the lid',
      move(p){
        lid.position.set(.348*smooth(p,.18,1),z+.203*smooth(p,0,.55),-.042*p)
        lid.rotation.z=-.56*smooth(p,.24,.94)
        plate.mist(salad?0:smooth(p,.26,.81)*.98)
      },done(){
        sound('supperSong',.86,{form})
-       r.hint('At the table')
+       r.hint('')
        const wideTea=tea&&r.camera.aspect>=.85
        r.view([.039,.507,.432],[0,.002,wideTea?.042:.067],r.camera.aspect<.85?36:wideTea?45:42,onTable,.94)
        r.tween(1.18,p=>{

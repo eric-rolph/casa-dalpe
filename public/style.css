@@ -565,3 +565,366 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 #worksite button.moreHint{pointer-events:auto;font:inherit;min-height:24px}
 #worksite button.moreHint:after{content:'?';font:650 12px Manrope,sans-serif;border:1px solid #ffeecc80;border-radius:50%;width:19px;height:19px;display:grid;place-items:center;flex:none;color:var(--gold)}
 #worksite button.moreHint[aria-expanded=true]:after{content:'−'}
+
+/* The view from the pass */
+#title::before{background:linear-gradient(90deg,#101e19c2,rgba(18,26,17,.48) 19%,transparent 53%),linear-gradient(0deg,#111a0e72,transparent 37%)}
+#title .intro{left:8.1%;top:48.6%;text-shadow:0 2px 9px #141d12a8}
+#title .where{font:italic 450 clamp(19px,1.75vw,29px)/1.1 var(--serif);letter-spacing:.007em;margin:0 0 clamp(25px,5vh,74px) 4px;color:#ffedc9;text-shadow:0 1px 2px #100d06,0 0 7px #171708,0 0 17px #271c0f}
+#title h1{font-size:clamp(84px,min(12.5vw,21.5vh),224px)}
+#title #chapter{color:#fff2d4;font:italic 500 clamp(16px,1.48vw,21px)/1 var(--serif);margin:4vh 0 0 6px}
+#title #chapter:empty{display:none}
+#title .opening{display:flex;flex-direction:column;align-items:stretch;gap:0;width:max-content;margin:4.4vh 0 0 6px}
+#title #chapter:empty+.opening{margin-top:8.5vh}
+#title .opening button{position:relative;justify-content:start;color:var(--ivory);font:500 clamp(21px,2vw,31px)/1.1 var(--serif);min-height:clamp(42px,5.7vh,59px);margin:0;letter-spacing:-.014em;text-shadow:0 1px 6px #101b11,0 1px 2px #101b11bb}
+#title .opening button:before{content:"";position:absolute;right:calc(100% + 12px);top:50%;width:22px;height:13px;background:currentColor;clip-path:polygon(0 49%,74% 43%,58% 0,100% 50%,58% 100%,71% 57%);opacity:0;transform:translateX(-6px);transition:.18s}
+#title .opening button:is(:hover,:focus-visible),#title .opening:not(:has(:hover,:focus-visible)) #walk{color:#ffda90}
+#title .opening button:is(:hover,:focus-visible):before,#title .opening:not(:has(:hover,:focus-visible)) #walk:before{opacity:1;transform:none}
+#title #guide{font:650 14px Manrope;margin-top:7px}
+#title #guide:before{width:14px}
+#tools{gap:3px;right:max(16px,2.2vw);top:max(14px,3vh)}
+#tools button,#watch,#bottom :is(.prompt,.walking),#bottom>div{
+ background:none;box-shadow:none;backdrop-filter:none;border:0;border-radius:0;
+ color:#fff8dc;text-shadow:0 1px 4px #0f190c,0 0 10px #11180f,0 0 22px #14140d
+}
+#tools button,#tools button.journal{min-width:44px;min-height:44px;padding:0;position:relative}
+#tools button svg,#watch svg,#bottom .prompt svg,#bottom .walking svg{filter:drop-shadow(0 1px 2px #091407ed) drop-shadow(0 0 6px #091407ac)}
+#tools button svg{width:22px;height:22px;stroke-width:1.75}
+#tools .journal svg{width:29px;height:29px;color:#fff5cf}
+#tools button:hover,#watch:hover,#bottom button:hover{color:#ffdb96;background:none}
+#tools button:hover svg,#watch:hover svg{transform:scale(1.09)}
+#watch{top:max(14px,3vh);left:max(16px,2.6vw);padding:0 6px;gap:9px;min-height:44px}
+#watch span{color:inherit;font:500 22px var(--serif);letter-spacing:0}
+#watch svg{height:28px;width:28px;color:#fff0bf}
+#tools:before,#watch:before{position:absolute;content:'';inset:-55px -72px -35px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#1e251e5c,transparent 69%)}
+#tools,#watch{isolation:isolate}
+#hints button i{width:8px;height:8px;border:.9px solid #fff2d4;background:#fcedb6a1;box-shadow:0 0 2px 1px #2118087d}
+#hints button:hover span{font:500 19px var(--serif);border-radius:2px;pointer-events:none}
+#hints button.sel span{display:none}
+#bottom>div,#bottom .prompt,#bottom .walking{position:relative;min-height:46px;padding:5px 18px;gap:12px;isolation:isolate}
+#bottom .prompt b,#bottom .walking,#bottom .afterWork button{font:500 clamp(20px,2.9vh,29px)/1.13 var(--serif)}
+#bottom .prompt span{font-size:13px}
+#bottom .prompt kbd,#bottom kbd{padding:4px 7px;background:none;color:inherit;min-width:26px;height:auto;border:1px solid #fff1d279;border-radius:3px;font-size:13px}
+#bottom .prompt:before,#bottom .walking:before,#bottom>div:before{content:'';position:absolute;inset:-14px -29px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#0b1409aa,transparent 72%)}
+#bottom .walking svg:last-child{width:17px;height:17px;margin-left:6px}
+#bottom .afterWork button+button{padding-left:18px;border-left:1px solid #fff6}
+#note{pointer-events:none;top:11%;max-width:min(460px,90vw);font:italic 500 clamp(18px,2.7vh,24px)/1.25 var(--serif);color:#fff6de;padding:10px 19px;background:linear-gradient(90deg,transparent,#172418ab 11% 89%,transparent);border:none;box-shadow:none;text-align:center;text-shadow:0 1px 4px #102016,0 0 10px #121b12}
+
+/* Let the hand and the cut carry the motion. Leave only the working cue. */
+#worksite>header small{font:500 16px/1.15 var(--serif);letter-spacing:.015em;text-transform:none}
+#worksite>header h2{font-size:clamp(24px,3.8vh,38px);margin-top:0}
+#worksite:not(.byTheTable)>header h2{animation:fadeTitle 4.3s ease-in forwards}
+@keyframes fadeTitle{0%,72%{opacity:1}100%{opacity:0}}
+#worksite>footer{border:0;border-radius:0;background:linear-gradient(90deg,transparent,#131c11a3 15% 85%,transparent);box-shadow:none;text-shadow:0 1px 4px #142311,0 0 9px #091108;font:550 clamp(18px,2.95vh,25px)/1.17 var(--serif);padding:10px 25px 13px;transition:opacity .25s}
+#worksite>footer:not(:has(button)):has(.instruction:empty){display:none}
+#worksite>footer .track{left:23%;right:23%;bottom:3px;background:#fff3cd38}
+#worksite:not(.held)>footer .track{opacity:0}
+#worksite.lowGrip header h2{visibility:hidden}
+#worksite.lowGrip>footer{top:clamp(12px,3.6vh,42px);bottom:auto;max-width:71vw}
+#worksite button.leave{background:radial-gradient(ellipse,#17150abc,transparent 69%);border:0;font-size:33px;color:#fff6dc;text-shadow:0 1px 4px #142215,0 0 13px #0d1911}
+#worksite button.leave:hover{color:var(--gold)}
+#worksite button.moreHint{padding:0 5px;background:none;text-shadow:inherit;border:0}
+#worksite button.moreHint:after{font-size:11px;width:16px;height:16px}
+#worksite .returnWalk{font:650 14px Manrope;color:var(--ivory);border:none;background:none;border-radius:0;border-bottom:1px solid #fff5ce89}
+@media(max-width:620px){
+ #title .intro{left:10%;top:53%}
+ #title h1{font-size:min(29vw,17vh)}
+ #title .where{font-size:20px}
+ #title .opening button:before{right:calc(100% + 7px);width:18px}
+ #title #chapter:empty+.opening{margin-top:7vh}
+ #watch span{display:none}
+ #tools{top:12px;right:12px;gap:0}
+ #watch{top:12px;left:13px}
+ #bottom .prompt,#bottom .walking{gap:5px;padding:5px}
+ #bottom .prompt b,#bottom .walking,#bottom .afterWork button{font-size:18px}
+ #bottom .afterWork button+button{padding-left:0;border-left:0}
+ #worksite>footer{font-size:18px;padding:9px 14px 12px}
+}
+@media(max-height:535px){
+ #title .intro{top:50%}
+ #title .where{font-size:16px;margin-bottom:4vh}
+ #title h1{font-size:21vh}
+ #title #chapter:empty+.opening,#title .opening{margin-top:5.2vh}
+ #title .opening button{font-size:19px;min-height:34px}
+ #title #guide{margin-top:0}
+ #worksite>footer{font-size:16px;bottom:12px}
+}
+
+/* A field book. Keep the navigation and the tools in the margin. */
+#modal.read{background:#0b170e65;backdrop-filter:blur(3px)}
+#modal.read .sheet{border-radius:4px 9px 5px 4px;box-shadow:0 2px #d1bb91,0 4px #f5eace,0 5px #b19975,0 8px 0 2px #533d28,0 24px 80px #091c1470;background:linear-gradient(96deg,#ead6b5,#faf1da 3%,#f6ebd3 74%,#f2e5c9);padding:clamp(22px,3vw,40px);scrollbar-width:thin}
+#modal.read .sheet.more:after{display:none}
+.sheet h2{letter-spacing:-.033em;max-width:calc(100% - 39px)}
+.sheet .pageDate{font:italic 500 18px var(--serif);margin:-8px 0 15px;color:#745333}
+.sheet .x{background:none;top:10px;right:12px;min-width:44px;min-height:44px}
+.sheet .action{border-radius:3px;min-height:42px;padding:0 16px}
+.sheet .action.outline{border:0;background:none;padding:0 10px;color:#783b1c}
+.sheet .action.outline:hover,.toolshelf button:hover{text-decoration:underline;text-underline-offset:4px}
+.sheet .action.outline:focus-visible{outline-offset:1px}
+.sheet .row{padding:8px 4px;gap:13px;min-height:50px;border-top-color:#77532f29}
+.sheet .row b{font:550 21px/1.1 var(--serif)}
+.sheet .row span{font-size:12px;color:#685a45}
+.sheet .row span:empty,.sheet .row>svg:last-child{display:none}
+.sheet .row>svg:first-child{height:19px;width:19px}
+.sheet .row em{font:italic 500 18px var(--serif);color:#783e21}
+.sheet .two{gap:0 27px}
+.sheet .controls h3{font-size:24px;margin:8px 0}
+.keyList{margin:0 0 12px}
+.keyList div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #8b542720;min-height:32px;gap:5px}
+.keyList dt,.keyList dd{margin:0;font-size:13px}
+.keyList kbd{font:600 13px Manrope;border:none;background:none;color:#7a4015;padding:0}
+#modal.read:is([data-page=journal],[data-page=bench]) .sheet{width:min(830px,94vw);max-height:90dvh}
+.sheet header.folio{position:relative;display:flex;justify-content:start;align-items:baseline;margin-bottom:15px;color:var(--ink);text-transform:none;letter-spacing:0}
+.folio h2{margin:0;font:500 clamp(39px,4.1vw,54px)/1.1 var(--serif)}
+.folio em{font:italic 500 clamp(15px,1.8vw,21px)/1 var(--serif);color:#7a4727}
+.folio svg.flyleaf{position:absolute;right:30px;bottom:0;width:min(37%,245px);height:auto;stroke-width:1.18;color:#745738}
+.sheet .tabs{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;position:sticky;top:calc(-1 * clamp(22px,3vw,40px));z-index:2;background:#f7edd6;margin-bottom:9px;border-bottom:1px solid #735f4847}
+.sheet .tabs button{font:550 clamp(17px,2vw,23px)/1.1 var(--serif);padding:5px 3px 7px}
+.sheet .tabs .on{color:#8e3d19;box-shadow:inset 0 -2px #8e3d19}
+.toolshelf{display:flex;align-items:center;justify-content:start;flex-wrap:wrap;gap:0 22px;margin:0 0 14px}
+.toolshelf .inkLink{color:#623d25;gap:7px;text-align:left;min-height:39px;font-size:13px}
+.toolshelf svg{width:19px;height:19px}
+.toolshelf kbd{font:500 11px Manrope;color:#66472d;padding:3px;background:none;border:none}
+.itinerary{column-count:2;column-gap:44px}
+.itinerary section{break-inside:avoid;padding:7px 0 13px}
+.itinerary h3{color:#7c3e22;display:flex;align-items:center;gap:9px;margin:2px 0 6px;font-size:26px}
+.itinerary h3 svg{width:20px}
+.itinerary button{display:flex;align-items:baseline;justify-content:space-between;gap:0 8px;width:100%;min-height:37px;text-align:left;padding:7px 0;flex-wrap:wrap;border-bottom:1px solid #805b2c20;font:500 20px/1.1 var(--serif)}
+.itinerary button:only-of-type{border:0}
+.itinerary button:hover span,.sheet button.row:hover b{color:#94461c;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.itinerary small{font:550 12px/1.45 Manrope;text-transform:none;color:#685a45;letter-spacing:0}
+.cabinPages{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.cabinPages h3{font-size:clamp(25px,2.6vw,33px);margin:4px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.cabinPages h3 i{font:italic 500 18px var(--serif);letter-spacing:0;color:#7b4629}
+.cabinPages .row{min-height:58px}
+.itinerary button span:after{content:"";display:inline-block;width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid #906038;border-width:1.5px 1.5px 0 0;margin-left:9px}
+.itinerary button:is(:hover,:focus-visible) span:after{transform:translate(4px,-2px) rotate(45deg)}
+.forageList .row{min-height:40px;padding:6px 2px}
+#modal[data-page=journal] .sheet .forageList b{font-size:19px}
+#modal[data-page=map] .sheet{padding-block:23px;width:min(765px,94vw)}
+#modal[data-page=map] .sheet .action{font-size:13px;padding:0 6px}
+#modal[data-page=map] .pageDate{display:none}
+#modal[data-page=almanac] .sheet .note{font-size:21px}
+@media(max-width:670px){
+ .itinerary,.cabinPages{column-count:1;display:block}
+ .itinerary button,.toolshelf .inkLink{min-height:44px}
+ .cabinPages section+section{margin-top:25px}
+ .folio svg.flyleaf{display:none}
+ .sheet header.folio{gap:8px;margin-bottom:9px}
+ .sheet .tabs{gap:2px}
+ .sheet .tabs button{font-size:clamp(14px,4.5vw,19px);padding:5px 1px 7px;min-height:44px}
+ .toolshelf{gap:0 14px}
+ .toolshelf .inkLink{font-size:13px;gap:5px}
+ .toolshelf kbd{display:none}
+ .toolshelf svg{width:16px}
+ .sheet .row b{font-size:19px}
+ .sheet h2{font-size:36px}
+ #modal.read .sheet{padding:23px 18px}
+ #modal .sheet .tabs{top:-23px}
+}
+@media(max-width:380px){
+ .sheet .tabs{flex-wrap:wrap}
+ .sheet .tabs button{font-size:15px}
+ .sheet header.folio{display:block}
+ .folio h2{font-size:30px}
+}
+@media(max-height:460px){
+ .folio svg.flyleaf{width:130px}
+ .sheet .tabs{position:static}
+}
+@media(prefers-reduced-motion:reduce){
+ #worksite>header h2,#worksite:not(.byTheTable)>header h2{animation:none}
+ #title *,#tools *,#worksite>footer{transition:none}
+}
+#waypoint{position:absolute;transform:translate(-50%,-108%);color:#ffe6a1;pointer-events:none;filter:drop-shadow(0 1px 2px #290f00) drop-shadow(0 0 4px #0c120a)}
+#waypoint svg{width:29px;height:29px;stroke-width:2}
+#waypoint svg:first-child{fill:#2517086b;fill-rule:evenodd}
+#waypoint:not(.edge) svg:last-child,#waypoint.edge svg:first-child{display:none}
+#waypoint.edge{transform:translate(-50%,-50%) rotate(var(--angle))}
+.sheet .benchPlans .row{min-height:44px;padding:5px 0}
+.benchPlans .row:focus-visible{outline-offset:2px}
+.benchPlans .elevation{display:block;height:clamp(70px,14vh,110px);width:100%;stroke:#654d30;fill:none;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.benchPlans section:has([data-do$="roof"]:is(:hover,:focus-visible)) .roof,
+.benchPlans section:has([data-do$="beam"]:is(:hover,:focus-visible)) .beam,
+.benchPlans section:has([data-do$="wall"]:is(:hover,:focus-visible)) .wall,
+.benchPlans section:has([data-do$="home"]:is(:hover,:focus-visible)) .home,
+.benchPlans section:has([data-do$="gutter"]:is(:hover,:focus-visible)) .gutter{stroke:#b44416;stroke-width:2}
+#worksite.modelStudy>header h2,#worksite:has(.pencils)>header h2{animation:none}
+#worksite.held>footer:not(:has(button)){opacity:.34}
+@media (pointer:coarse){.finder-hint{display:none}}
+
+/* Camp work reads down the page. Keep counts in the margin. */
+.sheet .jobLine{
+ display:flex;width:100%;min-height:44px;justify-content:space-between;
+ text-align:left;padding:7px 2px;gap:14px;border-bottom:1px solid #91734346
+}
+.sheet .jobLine>span{display:flex;align-items:baseline;gap:1px 14px;flex-wrap:wrap}
+.sheet .jobLine b{font-size:15px;font-weight:680}
+.sheet .jobLine i,.sheet .stores{font:italic 500 18px/1.2 var(--serif);color:#69563f}
+.sheet .jobLine em{font:500 18px/1.2 var(--serif);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sheet .firstJob{padding:7px 2px 10px;color:#793a14;border-bottom-color:#9450229c}
+.sheet .firstJob b{font:550 clamp(23px,3vw,28px)/1.05 var(--serif);letter-spacing:-.02em}
+.sheet .jobLine:is(:hover,:focus-visible) b{text-decoration:underline;text-underline-offset:4px}
+.sheet .stores{display:flex;gap:.25em 1em;flex-wrap:wrap;margin:12px 0}
+#modal .sheet .pathBook summary{min-height:44px;padding:12px 2px;color:#734421}
+.sheet .pathBook .jobLine{padding-left:15px}
+@media(max-width:570px){
+ .sheet .jobLine>span{display:grid;gap:2px}
+ .sheet .jobLine i,.sheet .stores{font-size:16px}
+}
+
+/* Only the pointed-at spot needs a floating name. The selected one is in the footer. */
+#terraceView{background:linear-gradient(transparent 67%,#0e1b147a)}
+#terraceView .pins button{width:44px;height:44px;min-height:44px}
+#terraceView .pins span{display:none;position:absolute;bottom:39px;white-space:nowrap;transform:translateX(var(--shift,0px));pointer-events:none;padding:4px 9px}
+#terraceView .pins button:not(.selected):is(:hover,:focus-visible) span{display:block;background:#162921ed;color:var(--ivory)}
+#terraceView .pins button:is(.selected,:hover,:focus-visible) i{outline:1px solid var(--ivory);outline-offset:4px}
+#terraceView .pins .selected i{background:var(--ivory)}
+#terraceView .pins .ripe i{background:#f7b23b;border-color:#fff2c9;width:15px;height:15px}
+#terraceView .pins span,#terraceView footer,#terraceView .lens,#terraceView .leaveGarden{
+ border:none;box-shadow:none;border-radius:4px;background:#12261fed;backdrop-filter:none
+}
+#terraceView footer{padding:5px 8px;gap:8px;bottom:max(3%,env(safe-area-inset-bottom))}
+#terraceView .moves,#terraceView .choices{gap:4px}
+#terraceView .choices button,#terraceView .moves button,#terraceView .lens button,#terraceView .leaveGarden{border:0;border-radius:2px;min-height:44px;min-width:44px}
+#terraceView .choices button{padding:0 12px}
+#terraceView .visit{background:var(--ivory)}
+#terraceView .visit:hover{background:var(--gold)}
+#terraceView section b{font:500 22px/1 var(--serif)}
+#terraceView section span{margin-top:1px;line-height:1.3;text-wrap:balance}
+#terraceView .lens{padding:0}
+@media(max-width:760px){
+ #terraceView footer{bottom:max(9px,env(safe-area-inset-bottom));gap:2px}
+}
+
+/* A single tray legend. Keep the names directly below the pots. */
+#worksite .trayBar{border:0;border-radius:4px;box-shadow:none;gap:2px;padding:0 2px;background:#12261fe8}
+#worksite .trayBar span{min-width:0;padding:0 6px}
+#worksite .trayBar span i{font:italic 500 17px/1 var(--serif);color:var(--gold);margin-left:5px}
+#worksite .trayBar button{height:44px;width:44px;border-radius:2px}
+#worksite .shelfName,#worksite .shelfName.recipe{background:#221b12da;color:#fff5df;white-space:pre;text-align:center;padding:3px 7px;box-shadow:none;border-radius:2px;line-height:1.24;font-size:clamp(11px,1.5vh,14px);font-weight:600;max-width:none}
+@media(max-width:670px){
+ #worksite .shelfName,#worksite .shelfName.recipe{padding:2px 3px;font-size:11px}
+}
+
+/* Kitchen. Keep the drawings and the cook’s notes on the same sheet. */
+.kDesk{
+ --nut:#79492c;
+ background:linear-gradient(105deg,#fcf2d8,#f4e6c7 52%,#f9eccf);
+ border-radius:4px 10px 6px 4px;
+ box-shadow:0 2px #d3ba91,0 3px #a68862,0 5px #ddc7a0,0 9px 0 2px #543c2c,0 20px 60px #120f0973
+}
+.kDesk .kHead{padding-block:clamp(7px,2vh,16px)}
+.kHead nav,.kHead nav button,.kFilter button,.kFilter select{background:none;border:0;border-radius:0;box-shadow:none}
+.kHead nav{padding:0}
+.kHead nav button{gap:7px;font:600 clamp(16px,2vw,20px)/1.2 var(--serif)}
+.kHead nav button em{font:500 .8em var(--serif);color:var(--nut)}
+.kHead nav .on,.kHead nav button.on:hover,.kFilter .on{
+ color:var(--nut);background:none;box-shadow:none;
+ text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px
+}
+.kFilter button:first-child{padding-left:1px}
+.kFilter select{border-bottom:1px solid #97653073}
+.kFilter [data-k="group-stars"].on{box-shadow:inset 0 -2px var(--nut)}
+.kLeft{min-width:0}
+.kDesk .ingredient,.kDesk .kTile,.kDesk .linen{
+ border:0;border-radius:0;background:none;box-shadow:none
+}
+.kDesk .ingredient:hover:not(:disabled),.kDesk .kTile:hover,.kDesk .linen:hover:not(:disabled){
+ background:#fffaec8f;box-shadow:none
+}
+.kDesk .ingredient.picked strong,.kDesk .linen.on strong{
+ color:var(--nut);text-decoration:underline;text-underline-offset:4px
+}
+.kDesk .ingredient strong{font:600 clamp(15px,1.8vw,18px)/1.08 var(--serif)}
+.kDesk .ingredient span{left:1px;background:#f9eccecc}
+.kDesk .ingredient:disabled.picked{opacity:1}
+.kDesk .ingredient:disabled .produce{filter:saturate(.6)}
+.kDesk .linen .sample,.kDesk .clothPreview .sample,.kDesk .sample{border-radius:1px}
+.kDesk .clothPreview{margin-block:auto}
+.kDesk .clothPreview .sample{height:min(26vh,205px)}
+.kDesk .clothPreview+h3{text-align:center}
+.kDesk .kRecipe span{padding:0;background:none;border:none;border-radius:0}
+.kDesk .kRecipe .need,.kDesk .kWarn{color:#943a24}
+.kDesk .kRecipe .need{text-decoration:underline dashed;text-underline-offset:3px}
+.kDesk .kSmall,.kDesk .kActive{color:#42533d}
+.kDesk .kActive{line-height:1.8}
+.kDesk .kBody aside{
+ color:var(--ink);background:linear-gradient(94deg,#a7773a20,transparent 23%,#fff8e42b);
+ box-shadow:-12px 0 22px -14px #6345148f,inset 8px 0 14px -11px #714e21;
+ scrollbar-color:#9b754f77 transparent;min-width:0
+}
+.kDesk .kBody aside small,.kDesk .kBody aside .link,.kDesk .kHint p,.kDesk .letter{color:var(--nut)}
+.kDesk .kBody aside small,.kDesk .letter b,.dishTitle>span{
+ text-transform:none;letter-spacing:0;font:italic 600 18px/1.2 var(--serif)
+}
+.kDesk .letter{border-color:#97562d69}
+.kDesk .letter b{margin-bottom:5px}
+.kDesk .kHint{border-color:#ad784657}
+.kDesk .kBody aside .link{text-decoration-color:#88563272}
+.kDesk .kBody aside button:hover{color:#9d4124}
+.kDesk .kBody .kMain,#worksite .serveChoice button.tasteNow{
+ border:none;border-radius:3px;background:#274738;color:#fff2d6
+}
+.kDesk .kBody .kMain:hover:not(:disabled){background:#375d49;color:white}
+.kDesk .kBody .kMain:disabled{background:#e4d5b6;opacity:1;color:#72634f}
+.kDesk .kBody .kBasket>*{border:none;box-shadow:inset 0 -1px #9a7145a6;background:#9a71450d;border-radius:0}
+.kDesk .kBody .kBasket .filled{background:none;box-shadow:none}
+.kDesk .kBody .kBasket .filled:hover,.kDesk .kBody .kBasket.drop>*{background:#fff5dc}
+.kDesk :is(.basketTop,.variations) button:not(.link){border:none;border-radius:0;color:var(--nut)}
+.kDesk .starred svg{fill:#d59732;stroke:#8a582c}
+.kDesk .dishArt{filter:none}
+.kDesk .recipeTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.kDesk .kTile{
+ display:grid;grid-template-columns:23px minmax(38px,30%) minmax(0,1fr);
+ grid-template-rows:auto auto;gap:0 4px;padding:9px 7px 9px 1px;text-align:left;
+ border-bottom:1px solid #98643336;justify-content:start;align-content:center
+}
+.kDesk .kTile.on{background:linear-gradient(95deg,#c78a3e23,#c78a3e10);box-shadow:inset 2px 0 #9d4b25}
+.kDesk .kTile>span{position:static;grid-area:1/1/3/2;text-align:center;font:italic 500 15px/1 var(--serif);letter-spacing:0}
+.kDesk .kTile>.secret,.kDesk .kTile>.dishArt{grid-area:1/2/3/3;width:100%;height:60px}
+.kDesk .secret .produce{width:min(100%,58px)}
+.kDesk .kTile strong{grid-area:1/3;align-self:end}
+.kDesk .kTile strong:last-child{grid-row:1/3;align-self:center}
+.kDesk .kTile em{grid-area:2/3;align-self:start;padding-top:3px}
+.kDesk .kTile strong svg{width:16px;height:16px}
+.kDesk .kTile>svg:not(.dishArt){top:6px;left:6px;width:13px;height:13px}
+.kDesk .secretTile strong{font-style:italic;font-weight:500}
+.dishTitle>span.gift{background:none;border-radius:0;padding:0;margin-top:8px;font:600 14px/1.4 var(--serif);letter-spacing:0}
+.serveChoice{border:none;box-shadow:none;border-radius:4px}
+#worksite .serveChoice button{border:none;border-radius:3px}
+#worksite .serveChoice button.tasteNow{background:#f5dcaa;color:#243328}
+#worksite .serveChoice button.tasteNow:hover{background:#ffedc8}
+@media(max-width:860px){
+ .kDesk .kTile{grid-template-columns:18px minmax(36px,27%) minmax(0,1fr);padding:7px 3px}
+ .kDesk .kTile strong{font-size:16px}
+ .kDesk .recipeTiles{column-gap:6px}
+ .kDesk .kTile>span{font-size:13px}
+}
+@media(max-width:660px) and (orientation:portrait){
+ .kDesk .kHead{display:flex;gap:5px}
+ .kDesk .kHead h2{display:none}
+ .kDesk .kHead nav{min-width:0}
+ .kDesk .kHead nav button{font-size:16px;padding:4px;gap:3px}
+ .kDesk .kBody aside{box-shadow:inset 0 7px 13px -11px #714e21;background:linear-gradient(#be955921,transparent 22%)}
+ .kDesk .clothPreview .sample{height:72px}
+ .kDesk .kTile>.secret,.kDesk .kTile>.dishArt{height:53px}
+ .kDesk .kTile>svg:not(.dishArt){top:4px}
+ .kDesk .kBody aside small,.kDesk .letter b{font-size:15px}
+ .kDesk .kRecipe{gap:3px 7px}
+ .kDesk .kHead nav button em{font-size:12px}
+ .kDesk .kClose{flex:none}
+ .dishTitle>span{font-size:16px}
+}
+@media(max-width:365px){
+ .kDesk .kHead nav button{font-size:14px}
+ .kDesk .kFilter:has(select){flex-wrap:wrap}
+ .kDesk .kFilter select{flex:1;min-width:72px}
+ .kDesk .recipeTiles{grid-template-columns:1fr}
+ .kDesk .kTile{grid-template-columns:25px 56px minmax(0,1fr)}
+}
+@media(max-height:510px){
+ .kDesk .kHead{padding-block:3px}
+ .kDesk .kFilter:has(select){flex-wrap:wrap}
+ .kDesk .kHead nav button{padding-inline:5px}
+ .kDesk .kHead nav button,.kDesk .kBody aside small{font-size:15px}
+}

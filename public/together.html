@@ -5,53 +5,104 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
 <style>
-body{font-size:14px}
-#pair{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,3.6vh,38px) 3.5vw;background:linear-gradient(#110f09a6,transparent 23%,transparent 72%,#180e09a6)}
-#pair button,#pair a,#pair details{pointer-events:auto;touch-action:manipulation}
-#pair button,#pair a{font-size:14px;min-height:43px;gap:8px;padding:0 16px;border-radius:26px;color:var(--ivory);line-height:1;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:#18261ff0;box-shadow:inset 0 0 0 1px #fff1c83d,0 2px 9px #1e100f2e}
-#pair button[aria-pressed=true],#pair button.main{background:#ffe0a1;color:#26342c}
-#pair button:hover,#pair a:hover{background:#435a49;color:white}
-#pair #actions .cupSeat{position:fixed;transform:translate(-50%,-50%);min-height:44px;width:82px;background:#194c4e;color:#fff5d6;box-shadow:inset 0 0 0 1px #ffe5b680,0 3px 8px #28150355}
-#pair #actions .cupSeat:last-child{background:#8d3925}
-#pair #actions .cupSeat[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffe4a0,0 0 17px #ffcf7a91}
-#pair button[disabled]{opacity:.67}
-#pair svg{width:20px;height:20px}
-#pair .row2{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
-#pair header{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}
-#pair header aside{display:flex;gap:9px;justify-self:end}
-#pair header a{justify-self:start}
-#pair .dot{width:17px;height:17px;border:1px solid #fff7;box-shadow:0 0 0 1px #35211688;border-radius:100%}
-#pair .round{padding:0;width:44px}
-#pair #act{justify-self:center}
-#pair footer{display:grid;gap:10px;justify-items:center}
-#pair #hint{display:block;font:500 clamp(20px,2vw,29px)/1.15 var(--serif);text-shadow:0 1px 4px #321801,0 0 12px #1a0d00;text-align:center}
-#pair #notice{position:absolute;left:50%;top:16%;transform:translateX(-50%);font:italic 26px var(--serif);color:#fff4cd;background:#18261fe3;border-radius:27px;padding:5px 24px;text-align:center;max-width:86vw}
-#pair #notice:empty{display:none}
-#pair .merge{display:flex;align-items:center;border-radius:40px;background:#1a2824ed;padding:3px}
-#pair .merge button{background:transparent;box-shadow:none;min-height:37px;padding:0 13px}
-#pair .merge [aria-pressed=true]{background:#f4d7a1}
-#pair .merge button:hover{background:#415548}
-#pair .merge [aria-pressed=true]:hover{color:#fff}
-#guideBook{background:#fbefcd;color:#26352a;max-width:min(430px,93vw);padding:27px;border-radius:12px;border:none;box-shadow:0 18px 80px #190f0866}
-#guideBook h2{font-size:34px}
-#guideBook p{margin:14px 0 20px;line-height:1.65}
-#guideBook::backdrop{background:#1a151170}
-#guideBook button{font-size:16px;color:#fff;background:#26352a;padding:0 16px;border-radius:26px}
-#view{cursor:crosshair}
-@media(max-width:740px){
- #pair{padding:13px 10px max(14px,env(safe-area-inset-bottom))}
- #pair .row2{gap:5px}#pair button,#pair a{min-height:40px;gap:4px;padding:0 10px;font-size:12px}
- #pair .round{width:40px}
- #pair #actions{max-width:100%;gap:4px}#pair #actions button{padding:0 8px}
- #pair .merge button.round{width:31px}
- #pair #actions .size i{display:none}#pair .wide{display:none}#pair header{grid-template-columns:1fr auto;row-gap:10px}
- #pair #act{order:3;grid-column:1/-1}
- #pair footer{gap:7px}#pair #notice{top:20%;font-size:21px}
+#pair{
+ --brass:#ffda91;
+ --shade:0 1px 4px #231406,0 0 10px #190e06c9;
+ position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+ padding:max(env(safe-area-inset-top),3vh) max(env(safe-area-inset-right),3.5vw) max(env(safe-area-inset-bottom),3.6vh) max(env(safe-area-inset-left),3.5vw);
+ background:linear-gradient(#160e08b8,transparent 21%,transparent 78%,#1e1007b8)
 }
-@media(max-height:510px){
- #pair{padding:7px 14px}#pair #act{grid-row:1;grid-column:2}#pair header{grid-template-columns:1fr auto 1fr}
- #pair button,#pair a{min-height:35px;font-size:12px;padding:0 11px}#pair .round{width:35px}
- #pair footer{gap:5px}#pair .wide{display:none}#pair #hint{font-size:18px}
+#pair button,#pair a{
+ pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:44px;gap:8px;padding:0 13px;
+ color:var(--ivory);line-height:1;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center
+}
+#pair svg{width:20px;height:20px}
+#pair button:is(:hover,:focus-visible),#pair a:hover{color:var(--brass)}
+#pair header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-shadow:var(--shade)}
+#pair header button{text-shadow:inherit;padding:0}
+#pair header svg{filter:drop-shadow(0 1px 3px #1b1007)}
+#pair header a{grid-column:1;justify-self:start;padding:0;font:500 20px var(--serif)}
+#pair header aside{grid-column:3;justify-self:end;display:flex;gap:4px}
+#act{grid-column:2;display:flex;gap:clamp(16px,3vw,43px)}
+#pair #act button{font:500 clamp(20px,1.8vw,26px)/1 var(--serif);position:relative}
+#pair #act [aria-pressed=true]{color:var(--brass)}
+#act [aria-pressed=true]::after{
+ content:"";position:absolute;bottom:5%;left:4%;right:4%;height:2px;background:currentColor;
+ clip-path:polygon(0 55%,30% 0,100% 32%,95% 74%,12% 100%)
+}
+#pair footer{display:grid;gap:10px;justify-items:center}
+#hint,#notice{font:italic 500 clamp(19px,1.8vw,25px)/1.15 var(--serif);text-shadow:var(--shade);text-align:center;text-wrap:balance}
+#notice{position:absolute;left:50%;transform:translateX(-50%);top:max(13%,72px);width:min(460px,88vw);font-size:clamp(24px,2.4vw,33px)}
+#notice.quiet{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hint:empty,#notice:empty{display:none}
+#actions{
+ display:flex;align-items:center;max-width:100%;justify-content:center;flex-wrap:wrap;
+ background:#291b10e0;border-block:1px solid #deb57980;border-radius:4px;
+ box-shadow:0 2px 5px #23140447
+}
+#pair[data-scene="ritual"] #actions{display:contents}
+#pair #actions button{position:relative;font-size:14px;font-weight:620}
+#actions .merge{display:flex;align-items:center;border-right:1px solid #efcb8938}
+#pair #actions .tool{padding:0;width:44px}
+#pair #actions button.main{color:var(--brass)}
+#pair #actions button:enabled:is(:hover,:focus-visible){background-color:#fbe7ba1a;color:#fff5d7}
+#pair #actions .dot{width:19px;height:19px;box-shadow:0 0 0 1px #e7c99b88;border-radius:100%}
+#pair #actions button[aria-pressed=true] .dot{box-shadow:0 0 0 2px #281406,0 0 0 4px var(--brass)}
+#pair #actions .railGrip{position:fixed;transform:translate(-50%,-50%);width:65px;padding:0;gap:6px;color:#fff4cf;text-shadow:var(--shade);filter:drop-shadow(0 1px 3px #231309)}
+#actions .railGrip kbd{font:inherit}
+#actions .railGrip[data-action="grip1"]{flex-direction:row-reverse}
+#actions .railGrip[data-action="grip1"]:enabled svg{transform:rotate(180deg)}
+@media (pointer:coarse),(max-width:700px){#actions .railGrip kbd{display:none}}
+#pair #actions .cupSeat{
+ position:fixed;transform:translate(-50%,-50%);padding:0;width:46px;height:46px;
+ background:#1b5051;color:#fff5d6;box-shadow:inset 0 0 0 2px #ffe5b690,0 2px 6px #28150366;border-radius:50%
+}
+#pair #actions .cupSeat:last-child{background:#8d3925}
+#pair #actions .cupSeat[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--brass),0 0 10px #ffce7399}
+#pair #actions .cupSeat:enabled:is(:hover,:focus-visible){background-color:#553322}
+#pair #actions .cupSeat svg{transform:rotate(var(--direction,0deg))}
+#guideBook{
+ background:#fbefcd;color:#26352a;width:min(430px,93vw);padding:clamp(24px,4vw,36px);
+ border-radius:4px;border:none;box-shadow:0 18px 60px #190f0866
+}
+#guideBook h2{font-size:36px}
+#guideBook p{margin:12px 0;line-height:1.6}
+#guideBook::backdrop{background:#1a151180}
+#guideBook button{color:#654723;min-height:44px;text-decoration:underline;text-underline-offset:5px}
+#guideBook button:hover{color:#973015}
+#view{cursor:crosshair}
+#view[data-scene="look"]{cursor:default}
+#view[data-scene="stones"]{cursor:pointer}
+#view[data-scene="ritual"]{cursor:grab}
+#view[data-scene="ritual"]:active{cursor:grabbing}
+@media(max-width:740px){
+ #pair{padding:max(10px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ #pair .wide{display:none}
+ #pair header{grid-template-columns:auto 1fr auto}
+ #pair header aside{gap:0}
+ #pair #act{justify-self:center;gap:clamp(12px,3.8vw,24px)}
+ #pair #act button{font-size:18px}
+ #pair footer{gap:7px}
+ #pair #actions button{padding:0 9px;min-width:40px;gap:8px;font-size:13px}
+ #pair #actions .tool{width:40px}
+ #pair #actions .dot{width:16px;height:16px}
+}
+@media(max-width:370px){
+ #pair #act{gap:8px}
+ #pair #act button{font-size:16px}
+ #pair #actions button{padding:0 5px;min-width:36px}
+ #pair #actions .tool,#pair header aside button,#pair header a{min-width:36px;width:36px}
+ #pair .key{display:none}
+}
+@media(max-width:310px){
+ #pair #act{grid-row:2;grid-column:1/-1}
+}
+@media(max-height:620px){
+ #pair{padding-block:4px 7px}
+ #pair button,#pair a{min-height:38px}
+ #hint{font-size:17px}
+ #pair footer{gap:3px}
+ #notice{top:12%}
 }
 </style></head>
 <body>
@@ -59,12 +110,12 @@ body{font-size:14px}
 <main id="pair" hidden>
  <header>
   <a href="./" id="back" aria-label="Return to Casa d’Alpe"><span class="wide">Casa d’Alpe</span></a>
-  <nav id="act" class="row2" aria-label="At the table"></nav>
-  <aside><button id="music" class="round" aria-label="Sound"></button><button id="how" class="round" aria-label="How to play"></button></aside>
+  <nav id="act" aria-label="At the table"></nav>
+  <aside><button id="music" aria-label="Mute" title="Mute (M)"></button><button id="how" aria-label="How to play" title="How to play (?)"></button></aside>
  </header>
  <output id="notice" aria-live="polite"></output>
- <footer><p id="hint" aria-live="polite"></p><nav class="row2" id="actions" aria-label="Actions"></nav></footer>
+ <footer><p id="hint" aria-live="polite"></p><nav id="actions" aria-label="Actions"></nav></footer>
 </main>
-<dialog id="guideBook"><h2>Table for two</h2><p id="explain"></p><form method="dialog"><button>Back to the table</button></form></dialog>
-<div id="loading"><div><h2>Table for two</h2><p>Valle Maira</p><i id="meter"></i></div></div>
+<dialog id="guideBook" aria-labelledby="topic"><h2 id="topic"></h2><div id="explain"></div><form method="dialog"><button>Back to the table</button></form></dialog>
+<div id="loading"><div><h2>Table for two</h2><i id="meter"></i></div></div>
 <script src="./together.js"></script></body></html>

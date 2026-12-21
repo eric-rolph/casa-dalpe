@@ -386,7 +386,7 @@ export function preserve(r){
    },()=>{
     let notes=0
     r.step({from:[x,.133,.082],to:[at(0)-.024,.133,.082],parent:board,
-     hint:'Rock the blade back to dice the slices',surface:'hardwood',resumeDrag:true,
+     hint:'Rock the blade back to dice',surface:'hardwood',resumeDrag:true,
      move(t){
       const beat=n*t,cut=Math.floor(beat+.5)
       knife.position.set(x-(span+.065)*t,.018+.156*cos(PI*beat)**2,0)
@@ -417,7 +417,7 @@ export function preserve(r){
  function pack(){
    const tip=[-.063,.335,0]
    r.step({mode:'place',from:[boardAt[0]-.141,.028,.096],to:[.075,.165,0],
-    hint:'Lift the board and tip the pieces into the jar',surface:'hardwood',move(t,d){
+    hint:'Tip the board over the jar',surface:'hardwood',move(t,d){
       position(board,boardAt,tip,t,.079,d)
       board.rotation.z=-.773*t
     },done(){
@@ -463,7 +463,7 @@ export function preserve(r){
  function pour(){
    r.view([.251,.519,.715],[.137,.139,0],38,root,.33)
    r.tween(.344,null,()=>r.step({mode:'pour',from:[.51,.125,0],to:[.075,.166,0],
-    hint:'Tip the copper pan to cover the pieces with hot brine',surface:'steel',seconds:2,
+    hint:'Pour in the hot brine',surface:'steel',seconds:2,
     move(t){
       brine=pan.pour(t)
       fill.visible=brine>.001
@@ -478,7 +478,7 @@ export function preserve(r){
    r.view([.114,.444,.405],[.077,.124,0],36,root,.32)
    r.tween(.34,t=>{lid.position.y=.162+.092*(1-ease(t,0,1))},()=>{
     r.sound('metal',.29)
-    r.step({mode:'turn',from:[.075,.176,0],turns:1.08,hint:'Turn the checked lid until it seats',surface:'steel',
+    r.step({mode:'turn',from:[.075,.176,0],turns:1.08,hint:'Twist the lid tight',surface:'steel',
      move(t){lid.rotation.y=tau*1.08*(1-t);lid.position.y=.162+.007*(1-t)},
      done(){
       sealed=true;r.sound('pin',.54)
@@ -491,12 +491,12 @@ export function preserve(r){
  function shelve(){
    const end=target.toArray()
    r.step({mode:'place',from:[.075,.09,0],to:[end[0],end[1]+.09,end[2]],
-    hint:'Set your preserve on the shelf',surface:'hardwood',
+    hint:'Put the jar on the shelf',surface:'hardwood',
     move(t,d){position(jar,jarAt,end,t,.37,d);jar.rotation.y=.075*sin(t*PI)},
     done(){
      r.sound('bowl',.54);r.earn(id)
      clear(shelfIndex)
-     r.hint(short[id]+' preserve · tucked away')
+     r.hint('')
      r.view([-.383,.464,-.003],[-.608,.28,-.639],39,root,.53)
      r.tween(.9,null,()=>r.finish(id))
     }})
