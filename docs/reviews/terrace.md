@@ -13,7 +13,7 @@ An independent AI reviewer examined screenshots, input records, game state and s
 | r75–77 | 8.5 | Move the pour target onto the jar, show the rake teeth and make the jar recognizable at the picnic table. |
 | r78 | 8.8 | Gameplay and gardening each scored 9. The jar stayed full while spreading. The vegetable pieces were in rows. Give the neighbor a chance to lift the slice. |
 
-By r80 the jar level follows the area covered on the bread and reloads with it. The pieces land in irregular clusters. The neighbor takes the slice from the plate while the player can still get up at any point. The gesture is a tasting animation. There is no simulated bite cut out of the mesh.
+By r80 the jar level follows the area covered on the bread and reloads with it. The pieces land in irregular clusters. The neighbor takes the slice from the plate while the player can still get up at any point. The r80 slice interaction scored 8.6 in a separate close-up review. The mitten covered the tasting gesture and the slice came back intact. In r81 the neighbor turns their wrist, takes a small bite and sets the slice down before recalling a memory. The player can leave during that animation.
 
 ## Blind visual review
 

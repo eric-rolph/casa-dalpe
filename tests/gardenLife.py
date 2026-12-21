@@ -120,6 +120,7 @@ with sync_playwright() as p:
     for time,label in [(2.52,'lift'),(3.45,'taste'),(5.55,'thanks')]:
      a.wait_for_function('n=>app.telemetry.work?.seconds>=n',arg=time)
      v.snap(label)
+    assert work()['tasted'] and v.tele()['story']['line'] in a.locator('#worksite h2').inner_text()
     v.key('Space');v.waitfor('walk')
     if not film:reload()
     t=v.tele()

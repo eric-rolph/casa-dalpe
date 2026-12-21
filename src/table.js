@@ -156,20 +156,40 @@ export function share(r){
   q.fillStyle=i%4?'#a8551c71':'#fffaebcf';q.fill()
   if(a>3){q.strokeStyle='#fff0bcaa';q.lineWidth=a*.22;q.stroke()}
  }
- const shape=new T.Shape()
- for(let i=0;i<=92;i++){
-  const a=i*PI/46,p=Math.pow(Math.abs(cos(a)),.76)*Math.sign(cos(a)),b=Math.pow(Math.abs(sin(a)),.73)*Math.sign(sin(a))
-  const u=.111*p*(1+.024*sin(a*9)),v=.068*b*(1+.046*sin(5*a)+.017*cos(13*a))
-  if(i)shape.lineTo(u,v);else shape.moveTo(u,v)
+ // A shallow scallop along the far crust. Keep the original UVs on the
+ // remaining bread so the player's spread stays exactly where they left it.
+ const biteLine=x=>{
+   const u=(x+.012)/.031
+   return Math.abs(u)>1?.09:.070-.027*Math.sqrt(1-u*u)+.0014*cos(17*u)
  }
- shape.closePath()
  const slice=r.group([0,0,0],plate)
- const crust=r.mesh(new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.0035,bevelSize:.004,bevelSegments:3}),r.mat(0xad5222),[0,.019,0],slice)
+ function loafShape(bitten){
+   const shape=new T.Shape()
+   for(let i=0;i<=192;i++){
+    const a=i*PI/96,p=Math.pow(Math.abs(cos(a)),.76)*Math.sign(cos(a)),b=Math.pow(Math.abs(sin(a)),.73)*Math.sign(sin(a))
+    const u=.111*p*(1+.024*sin(a*9)),v=.068*b*(1+.046*sin(5*a)+.017*cos(13*a))
+    const y=bitten?Math.min(v,biteLine(u)):v
+    if(i)shape.lineTo(u,y);else shape.moveTo(u,y)
+   }
+   shape.closePath()
+   const edge=new T.ExtrudeGeometry(shape,{depth:.018,bevelThickness:.0035,bevelSize:.004,bevelSegments:3})
+   const p=edge.attributes.position,rgb=[]
+   for(let i=0;i<p.count;i++){
+     const broken=bitten&&p.getY(i)>.037&&Math.abs(p.getX(i)+.012)<.03
+     const color=new T.Color(broken?0xe8b575:0xad5222)
+     if(broken)color.multiplyScalar(.83+.25*sin(i*5)**2)
+     rgb.push(color.r,color.g,color.b)
+   }
+   edge.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+   const face=new T.ShapeGeometry(shape)
+   const pos=face.attributes.position,uv=face.attributes.uv
+   for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getX(i)/.232,.5+pos.getY(i)/.148)
+   return {edge,face}
+ }
+ const loaf=loafShape(false)
+ const crust=r.mesh(loaf.edge,r.mat(0xffffff,{vertexColors:true}),[0,.019,0],slice)
  crust.rotation.x=-PI/2
- const face=new T.ShapeGeometry(shape)
- const pos=face.attributes.position,uv=face.attributes.uv
- for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getX(i)/.232,.5+pos.getY(i)/.148)
- const toast=r.mesh(face,r.mat(0xfff5e8,{map,bumpMap:map,bumpScale:.0018,roughness:.38}),[0,.04065,0],slice)
+ const toast=r.mesh(loaf.face,r.mat(0xfff5e8,{map,bumpMap:map,bumpScale:.0018,roughness:.38}),[0,.04065,0],slice)
  toast.rotation.x=-PI/2
  const knife=r.group()
  const blade=r.metal(0xded5c2)
@@ -195,6 +215,23 @@ export function share(r){
  }
  const triangles=jamGeo.index.array.slice()
  jamGeo.index.setUsage(T.DynamicDrawUsage)
+ let tasted=false
+ function bite(){
+   tasted=true
+   const next=loafShape(true)
+   crust.geometry.dispose();toast.geometry.dispose()
+   crust.geometry=next.edge;toast.geometry=next.face
+   const ix=jamGeo.index.array
+   let n=0
+   for(let i=0;i<jamGeo.drawRange.count;i+=3){
+     const a=ix[i],b=ix[i+1],c=ix[i+2]
+     if([a,b,c].some(j=>jp.getY(j)>biteLine(jp.getX(j))-.001))continue
+     ix[n++]=a;ix[n++]=b;ix[n++]=c
+   }
+   jamGeo.index.needsUpdate=true
+   jamGeo.setDrawRange(0,n)
+   r.sound('brush',.17)
+ }
  function relief(){
   for(let i=0;i<jp.count;i++){
     const x=i%101,y=Math.floor(i/101),a=x+y*100
@@ -265,7 +302,7 @@ export function share(r){
   const pt=root.localToWorld(V(x,.041,z+.113)).project(camera)
   return [(pt.x+1)*innerWidth*.5,(1-pt.y)*innerHeight*.5]
  }
- r.detailStatus=()=>active?{spread:true,served,flavor:data.name,seconds:visit.seconds}:{mode:'spread',hint:caption,ready:true,flavor:data.name,coverage:filled/valid,level:filling?.scale.y,paths:[-.045,0,.045].map(z=>[-.088,.088].map(x=>project(x,z)))}
+ r.detailStatus=()=>active?{spread:true,served,tasted,flavor:data.name,seconds:visit.seconds}:{mode:'spread',hint:caption,ready:true,flavor:data.name,coverage:filled/valid,level:filling?.scale.y,paths:[-.045,0,.045].map(z=>[-.088,.088].map(x=>project(x,z)))}
  function pass(){
    active=true;swish.stop();knife.visible=false
    // Let the soft spread settle into the edge of the slice.
@@ -291,14 +328,15 @@ export function share(r){
        const ease=(a,b)=>T.MathUtils.smoothstep(time,a,b)
        const grab=ease(1.22,1.91)-ease(4.84,5.54)
        const rise=ease(1.97,3.32)-ease(3.77,4.8)
+       if(time>=3.61&&!tasted)bite()
        if(grab<=0)return
        const lift=plate.worldToLocal(lips)
-       slice.rotation.set(-.27*rise,-.41*rise,.13*rise,'YXZ')
-       const mouth=V(.002,.039,-.067).applyQuaternion(slice.quaternion)
+       slice.rotation.set(-.18*rise,.13*rise,-.186*rise,'YXZ')
+       const mouth=V(-.012,.039,-.066).applyQuaternion(slice.quaternion)
        slice.position.copy(lift).sub(mouth).multiplyScalar(rise)
        slice.position.y+=.051*sin(PI*rise)
        slice.position.x+=.048*sin(PI*rise)
-       return {grip:slice.localToWorld(V(.11,.046,.007)),grab,raise:rise}
+       return {grip:slice.localToWorld(V(.113,.044,.004)),grab,raise:rise}
      }
      r.tween(5.58,u=>{
       visit.seconds=5.58*u
@@ -310,8 +348,14 @@ export function share(r){
      r.tween(1.23,null,()=>{
       served=true
       layer.classList.add('byTheTable')
-      layer.querySelector('small').textContent=who+' left you '+s.lastStory.gift.toLowerCase()
-      layer.querySelector('h2').textContent='“'+s.lastStory.line+'”'
+      layer.querySelector('small').textContent=data.name
+      layer.querySelector('h2').textContent='A first taste for '+who
+      r.tween(3.6,null,()=>{
+        layer.querySelector('small').textContent=who+' left you '+s.lastStory.gift.toLowerCase()
+        const text=layer.querySelector('h2')
+        text.textContent='“'+s.lastStory.line+'”'
+        text.animate([{opacity:0},{opacity:1}],{duration:320})
+      })
       r.hint(matchMedia('(pointer:coarse)').matches?'Tap to get up':'Click or press Space to get up')
      })
     }})
