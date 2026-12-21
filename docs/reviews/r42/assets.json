@@ -1,0 +1,35 @@
+{
+  "round_id": "r42",
+  "critic": "assets",
+  "candidate_sha256": "2af6fd1ba079b1eda95f19cf582b336ee2bde47051718daaa2c99953c88322dd",
+  "reviewer": "Model42",
+  "score": 7.4,
+  "evidence": [
+    "gutter-1.jpg, campaign/Agutter8-1.jpg and campaign/Bgutter1-1.jpg show daylight or wood between the metal plates of the drawknife. In src/restoration.js lines 683–690 the two outermost plate centers on each side are 44.04 mm apart in the YZ plane. A 39 by 9 mm plate spans at most 40.03 mm diagonally. The next pair is also separated at 40.83 mm. The thinner cutting strips cannot bridge these four breaks.",
+    "At 25% of the two-pass shave, the stroke is centered and the tool has zero roll. Using src/restoration.js lines 678–709 and src/houses.js lines 603–610, the blade center clears the hollow floor by about 29 mm. On plate index 6, local point (0, 0, -17) mm falls about 6 mm inside the near rim stave. The tool clips one lip while missing the intended cutting surface.",
+    "bearing.json reports 0.0031 mm maximum seating error across all 44 hooks. gutter.json reports at least 2.77 mm of roof clearance rounded to two decimals for the 201-sample strokes. These tests cover the fitted trough and its travel, leaving the shaving tool unchecked.",
+    "campaign/Agutter8-pour-22.jpg, -52.jpg and -81.jpg and their Bgutter8 equivalents show a distinct foot ring and open handle throughout the tip and recovery. At 52% the cup hides the stream's origin. geometry-audit.json reports over 77 mm roof clearance and no bad or degenerate house geometry.",
+    "winch/crank/crank-first-moving.jpg and winch/hand/hand-first-moving.jpg show the two lift methods. The sling sits beneath the beam. lift-audit.json reports at least 2.5 mm rail clearance and zero loaded jack gap on the sampled tracks. bed-done.jpg and campaign/Bhome1-done.jpg show the covers falling past the foot rails. cot-audit.json records closed edges and 9.5 mm end clearance for both beds.",
+    "targets/overlook.png versus overlook-clay.jpg and overlook.jpg shows a recognizable open roof, scaffold, slate pallets and camp. The roof courses have a more regular rectangular outline than the reference. slate-22.jpg and batten/third-done.jpg show the slab thickness and recurring straight chamfers at hand distance.",
+    "stone-clay.jpg and campaign/Awall3-3.jpg show repeated planar faces with diagonal corner cuts. camp-clay.jpg and tentjoin-clay.jpg preserve the gathered canvas, twisted line, eyelet and knots. interior-clay.jpg shows four similar shelf vessels and straight curtain hems. trail-clay.jpg shows angular forks and large flat sprays in the near trees. fans.json confirms that all 240 shelf roots and tips reach their hosts.",
+    "Clay silhouette and structural integrity scores out of five, in that order, are overlook 4/5, stone 4/3, camp 5/5, trail 3/4 and interior 4/4. The stone section includes the eave repair tool."
+  ],
+  "fixes": [
+    "P0. Build one continuous beveled drawknife blade with shared rings, a connected cutting edge and joined handle tangs. Fit its working edge to the inner stave profile and the actual slope. Keep the flanks off both rims and emit curls where the edge meets wood.",
+    "P1. Offset the pour camera along the eave so the lip, falling stream and first impact are visible together. Preserve the cup and roof clearance.",
+    "P2. Vary the visible chipped contours and lamination on neighboring slates, break up repeated corner cuts in the masonry, and soften the near trail branch junctions. Add weight to the lower curtain folds and vary the pantry vessel profiles.",
+    "P2. Record close clay and textured orbits of active tools, slates and joints and capture continuous side views of the shaving and pouring gestures."
+  ],
+  "verify": [
+    "Check blade connectivity from one tang through the cutting edge to the other. Inspect from underneath against a bright background. Require zero separated segments and no open blade edges.",
+    "Sample at least 201 poses per shaving stroke in both directions and both houses. Include each midpass and reversal. Require the working edge within 1 mm of the intended cut, no unintended rim penetration and curls starting at contact.",
+    "Repeat the bearing, gutter, geometry, lift, cot and fan audits. Check 22%, 52% and 81% of each pour from the play camera and a side camera. Require an uninterrupted stream from the lip into the channel during flow, with the mug clear of slate and hooks.",
+    "Compare the same five clay views with textured captures. Rotate at handling distance and check for exposed backfaces, repeated silhouettes and unsupported parts as the camera crosses the profile."
+  ],
+  "hard_flags": [
+    "Both houses use a drawknife with four physical breaks across its blade and cutting strip. Its shaving stroke misses the trough floor and intersects the near rim."
+  ],
+  "missing_checks": [
+    "I inspected supplied stills and numeric audits. I did not independently orbit every active tool or watch each gesture continuously from multiple angles. Full normal, occlusion and contact coverage between the sampled poses remains unverified."
+  ]
+}

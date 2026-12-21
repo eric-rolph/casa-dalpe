@@ -1,0 +1,33 @@
+{
+  "round_id": "r32",
+  "critic": "environment",
+  "candidate_sha256": "20597d4d7f79bc17cdb81571b48e5bbe2f4869a704d38b049f41cbc815d97a2a",
+  "reviewer": "Scene32",
+  "score": 7.3,
+  "evidence": [
+    "targets/overlook.png vs overlook.jpg and overlook-clay.jpg, 16:9. Both houses, the open roof, working yard and misty valley read at a glance. The main roof spans about 36% of the frame versus 51% in the illustration. The bright tent, larger second facade and almost circular paving compete with the main repair.",
+    "stone.jpg and yard.jpg. The threshold, ladder feet, scaffold and barrow make a believable approach with dappled shadows. The paving edges and rows of perfectly cut logs stay conspicuously clean where they meet soil.",
+    "camp.jpg, firelight.jpg and winter-night.jpg. The lamp and hearth keep the entrance readable even in snowfall. Directly behind the table, the tent deck ends in a regular staircase of exposed plank tips.",
+    "trail.jpg, foot/saddle.jpg and foot/patch.jpg, 7 m to 2 m from the rose hips. The sign and bend guide the eye, but solid round fruit, stiff bright leaves and scattered flat polygons break the naturalistic woodland at gathering distance. This is the weakest section.",
+    "trail-spring.jpg, trail-summer.jpg and trail-winter.jpg. Seasonal visibility and foliage change convincingly. Winter exposes spike-like roots at the first sign and faceted, sharply white rocks on the right verge.",
+    "season-winter.jpg and tent-before.jpg. The dark path outlines each white paving stone individually, even at the sheltered tent edge. Snow reads as a separate flat lid on each stone.",
+    "interior.jpg. Light falls attractively across the writing desk, windows and herbs. The evenly spaced shelf jars, upright books and broad empty foreground make the room feel recently staged.",
+    "new-work.webm, 00:01 to 00:05, and hike.webm, 00:02 to 00:06, sampled at 5 fps. The bench approach preserves landmark positions and the turn beside La Sella shows a clear view back to camp. audit.json lists both entrances, and walk.json frame 487 records no errors."
+  ],
+  "fixes": [
+    "Give the trail plants irregular branching, varied fruit shapes and clustered leaves with tonal variation. Blend the root flares into the slope and round the snow over stones and root tips.",
+    "Break the regular paving loop into worn groups with partly buried edges, gravel and gaps. Blend deposited snow into nearby ground and expose patches of worn stone along the walking line.",
+    "Bring the damaged roof closer to the illustration's scale while retaining a sightline to both entrances. Soften the tent's brightest panels and finish the exposed platform edge with a rim board.",
+    "Capture a continuous walk from I Faggi through both doorways with a slow turn across the valley."
+  ],
+  "verify": [
+    "Repeat the 7 m and 2 m approaches in foot/saddle.jpg and foot/patch.jpg. Fruit must remain recognizable without a marker, attached to stems, with no flat bright discs or repeated angular leaf silhouettes.",
+    "Compare the four trail and overlook poses, then inspect tent-before.jpg at full size. Roots must taper into soil or snow and the walking surface must transition continuously across partly covered stones.",
+    "Compare 16:9 silhouettes against targets/overlook.png. Aim for a main roof span near 45 to 51% of frame width while keeping both entrances and the camp in view. Recheck night illumination and the deck from the table.",
+    "Review the recorded trail walk and full skyline turn in daylight and at night. Pass if both thresholds can be crossed and no geometry pops, skyline seams or abrupt shadow changes appear."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No continuous trail-to-both-doorways recording or full skyline sweep was available to judge popping and seams. The recorded bench and La Sella approaches cover only part of the route."
+  ]
+}

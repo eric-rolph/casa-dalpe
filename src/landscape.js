@@ -32,11 +32,36 @@ function path(x,z){
 function mottling(x,z){
  return sin(.84*x+.21*z)*sin(z*1.39-.3*x)*.5+sin(.622*x-.86*z)*.36+cos(x*2.48+z*3.76)*.18
 }
-export function ground(x,z) {
+export function ground(x,z){
+ const natural=bank(x,z)
+ // A narrow tread across the steep shoulder of Il Gomito. Blend into
+ // the original bank beyond the two bends and across both verges.
+ if(x> -18||z<12||z>32)return natural
+ let best=4,at=0
+ for(let i=5;i<=8;i++){
+  const [a,b]=trail[i],[u,v]=trail[i+1],dx=u-a,dz=v-b
+  const t=sat(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz))
+  const d=(x-a-dx*t)**2+(z-b-dz*t)**2
+  if(d<best){best=d;at=i+t}
+ }
+ if(best>=4)return natural
+ const i=Math.floor(at),t=at-i
+ const [a,b]=trail[i],[u,v]=trail[i+1]
+ const bed=bank(a+(u-a)*t,b+(v-b)*t)
+ const mix=smooth(5.25,6,at)*(1-smooth(8,8.84,at))*(1-smooth(.61,1.96,sqrt(best)))
+ return natural+mix*.89*(bed-natural)
+}
+function bank(x,z){
  const terrace=1-smooth(.25,2.7,cabin(x+15,z+8,-.22))
  const west=max(0,-x-19)*(1-terrace), rise=max(0,z-10),drop=max(0,x-10,-z-9)*(1-terrace)
  const rough=smooth(0,6,max(west,drop,rise))
- const ridge=rise*(.51-.32*smooth(8,23,rise))
+ // Hollowed path between soft, raised shoulders. Match the ground used by feet.
+ let worn=0
+ if((z>14||x< -20)&&z<36&&x>=-30&&x<6){
+  const q=path(x,z),k=smooth(14,18,z)+smooth(20,24,-x)*(1-smooth(14,18,z))
+  worn=k*((smooth(.29,1.13,q)-1)*.119+.058*Math.exp(-((q-1.15)**2)*11)*(.77+.28*mottling(x,z)))
+ }
+ const ridge=worn+rise*(.51-.32*smooth(8,23,rise))
  const cliffs=(drop+.26*max(0,min(x-10,-z-9)))*smooth(0,8,drop)*.81
  const hummock=sin(x*.28+z*.161)*cos(.29*z)*.45+.12*mottling(x*.61,z*.61)
  const ridgeFold=(.4+sin(.079*x+.13*z)*.35+sin(.15*x-.12*z)*.25)
@@ -79,12 +104,12 @@ function geometry(attrs,indices) {
  return geo
 }
 
-export function landscape({scene,block}) {
+export function landscape({scene,block,basketCenter}) {
  let seed=871843
  function rng(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
  const chance=p=>rng()<p
  const pick=a=>a[Math.floor(rng(0,a.length))]
- const wind={value:0},snow={value:0},green={value:0},winter={value:0}
+ const rain={value:0},wind={value:0},snow={value:0},green={value:0},winter={value:0}
  const root=new T.Group()
  root.name='Bocchetta · Upper pasture'
  scene.add(root)
@@ -95,20 +120,36 @@ export function landscape({scene,block}) {
  atlas.wrapS=atlas.wrapT=T.ClampToEdgeWrapping
  atlas.anisotropy=2
  const turf=new T.MeshLambertMaterial({map:diffuse('forrest_ground_01'),vertexColors:true})
- patch(turf,'alpe/turf',{uFrost:snow,uSpring:green,footfall:{value:diffuse('rock_path')},moss:{value:diffuse('aerial_grass_rock')}},s=>{
-  s.fragmentShader='uniform sampler2D footfall,moss; uniform float uFrost,uSpring;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
+ patch(turf,'alpe/turf',{uRain:rain,uFrost:snow,uSpring:green,footfall:{value:diffuse('rock_path')},moss:{value:diffuse('aerial_grass_rock')}},s=>{
+  s.fragmentShader='uniform sampler2D footfall,moss; uniform float uRain,uFrost,uSpring;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
     vec3 grass=texture2D(map,vMapUv).rgb;
     vec3 pasture=texture2D(moss,vMapUv*.234+0.13).rgb;
-    vec3 dust=texture2D(footfall,mat2(.8,.6,-.6,.8)*vMapUv*1.06).rgb;
+    vec2 stamp=mat2(.8,.6,-.6,.8)*vMapUv;
+    vec3 dust=texture2D(footfall,stamp*1.06,.58).rgb;
+    vec3 fine=texture2D(footfall,stamp.yx*2.23+vec2(.21,.37),.78).rgb;
+    dust=mix(dust,fine,.19+.34*smoothstep(.07,.38,pasture.g));
+    dust=mix(dust,grass*.56+pasture*.37,.19);
     float patches=clamp(.09+.35*vColor.g+1.3*(pasture.r-.11),0.,.82);
     vec3 grassland=mix(grass*mix(vec3(.76,.75,.44),vec3(.55,1.16,.48),uSpring),pasture*vec3(1.14,1.42,1.24),patches);
     float foot=smoothstep(.13,.9,vColor.r+(pasture.g-.1)*1.25+(grass.r-.22)*.53);
     vec3 soil=mix(grassland,dust*vec3(2.08,1.86,1.55),foot);
-    float frost=smoothstep(.06,.94,uFrost*1.45+(pasture.g-.13)*.83-foot*.29);
+    vec3 grit=texture2D(footfall,stamp*8.79+vec2(.386,.128),-.27).rgb;
+    vec3 fibre=texture2D(moss,vec2(stamp.y,-stamp.x)*4.21).rgb;
+    float nearGround=1.-smoothstep(2.,8.4,length(vViewPosition));
+    float chips=smoothstep(.19,.37,grit.r*.62+fibre.g*.54);
+    vec3 crumb=soil*(.71+1.35*grit.r+fibre.r*.59);
+    soil=mix(soil,crumb+vec3(.054,.041,.023)*chips,nearGround*(.55+.21*foot));
+    float runoff=1.-smoothstep(.05,.29,pasture.g*.63+grit.g*.48+grass.r*.24);
+    soil*=mix(vec3(1.),vec3(.59,.63,.67),uRain*(.49+.51*runoff));
+    vec2 tread=vMapUv/.33;
+    float worn=sin(dot(tread,vec2(2.57,-1.7)))*.18+sin(tread.x*1.4+2.1*tread.y)*.16;
+    float frost=smoothstep(.06,.94,uFrost*(1.45+worn*foot)+(pasture.g-.13)*.83-foot*.29);
     vec3 snowpack=vec3(.74,.808,.85)*(.86+pasture.g*.49+dust.r*.33);
+    snowpack=mix(snowpack,snowpack*vec3(.41,.49,.59)+dust*.21,smoothstep(.09,.84,foot)*.94);
+    soil*=mix(vec3(1.),vec3(1.21,1.13,.98),foot*.94);
     diffuseColor.rgb=mix(soil,snowpack,frost)*vColor.b;
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    float alpeRelief=dot(soil,vec3(.3,.5,.2))*.038*(1.-frost*.89);
+    float alpeRelief=dot(soil,vec3(.3,.5,.2))*.013*(1.-frost*.89);
     vec3 gx=dFdx(vViewPosition),gy=dFdy(vViewPosition);
     vec3 sx=cross(gy,normal),sy=cross(normal,gx);
     float det=dot(gx,sx);
@@ -116,8 +157,8 @@ export function landscape({scene,block}) {
   `)
  })
  const cover=new T.MeshLambertMaterial({map:atlas,side:T.DoubleSide,alphaTest:.34,vertexColors:true})
- patch(cover,'alpe/crown',{uWind:wind,uSpring:green,uFrost:snow,uBare:winter},s=>{
-  s.vertexShader='attribute vec3 summer; attribute float flex; uniform float uWind,uSpring,uFrost,uBare;\n'+s.vertexShader
+ patch(cover,'alpe/crown',{uBasket:{value:basketCenter},uWind:wind,uSpring:green,uFrost:snow,uBare:winter},s=>{
+  s.vertexShader='varying vec3 bladeWorld; attribute vec3 summer; attribute float flex; uniform float uWind,uSpring,uFrost,uBare;\n'+s.vertexShader
   .replace('#include <color_vertex>',`#include <color_vertex>
     vColor=mix(vColor,summer,uSpring);
     vColor=mix(vColor,vec3(dot(vColor,vec3(.38,.42,.2))),uBare*.89);
@@ -125,6 +166,7 @@ export function landscape({scene,block}) {
     vColor=mix(vColor,vec3(.83,.89,.99),uFrost*flake);
   `)
   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    bladeWorld=position;
     float phase=position.x*.95+position.z*1.6;
     float wave=sin(phase*.7+uWind*1.38)+sin(phase*2.3+uWind*2.51)*.33;
     transformed.x+=flex*wave;
@@ -132,11 +174,23 @@ export function landscape({scene,block}) {
     transformed.y-=uFrost*(uv.y<.499?.121:.035);
   `)
   // Upward canopy normals simulate diffuse skylight transmission front and back.
-  s.fragmentShader='uniform float uBare;\n'+s.fragmentShader
+  s.fragmentShader='varying vec3 bladeWorld; uniform vec3 uBasket; uniform float uBare;\n'+s.fragmentShader
   .replace('#include <map_fragment>',`#include <map_fragment>
+    if(abs(bladeWorld.y-uBasket.y)<.52&&distance(bladeWorld.xz,uBasket.xz)<.312)discard;
     float clearance=smoothstep(.73,1.72,length(vViewPosition));
-    float unmask=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-    if(unmask>=clearance) discard;
+    vec3 faceCross=cross(dFdx(vViewPosition),dFdy(vViewPosition));
+    float grazing=abs(dot(normalize(faceCross),normalize(vViewPosition)));
+    clearance*=mix(smoothstep(.038,.26,grazing),1.,smoothstep(2.5,5.5,length(vViewPosition)));
+    // Fade the silhouette at textured edges rather than stippling the entire card.
+    if(clearance<.018)discard;
+    float fringe=1.-smoothstep(.6,3.8,length(vViewPosition));
+    float roots=1.-smoothstep(.016,.23,fract(vMapUv.y*2.));
+    float tufts=.5+.5*sin(92.*bladeWorld.x+61.*bladeWorld.z);
+    diffuseColor.a*=1.-fringe*roots*(.80+.2*tufts);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.12,.059),fringe*roots*.46);
+    diffuseColor.rgb=mix(diffuseColor.rgb,max(diffuseColor.rgb,vec3(.064,.058,.024)),fringe*.68);
+    diffuseColor.a*=smoothstep(.012,.81,clearance);
+    diffuseColor.a+=min(.126,.56*fwidth(diffuseColor.a));
     // Mipmapped needle tips should hold their local pigment in bright sun.
     diffuseColor.rgb *= 1.11/max(.68,pow(diffuseColor.a,.55));
     if(vMapUv.y<.499 && vMapUv.x>.5)diffuseColor.a*=1.-uBare;
@@ -172,14 +226,21 @@ export function landscape({scene,block}) {
                      texture2D(map,pRock.xz).rgb*weight.y+
                      texture2D(map,pRock.xy).rgb*weight.z;
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-   float facing=inverseTransformDirection(normal,viewMatrix).y;
+   float facing=mix(inverseTransformDirection(normal,viewMatrix).y,alpeN.y,.81);
+   facing+=.46*(texture2D(map,alpeP.xz*.45+alpeP.y*.22).g-.18)+.11*sin(4.2*alpeP.x+alpeP.z*3.2);
    float grain=dot(diffuseColor.rgb,vec3(.3,.5,.2));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.47);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.87,.94),uFrost*smoothstep(.12,.76,facing)*.95);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.87,.94),uFrost*smoothstep(-.23,1.15,facing)*.9);
   `)
  })
  // Narrow stems and larger woody limbs share a single batched trunk mesh.
  const bark={position:[],uv:[],color:[]},barkI=[]
+ // Prune shoots and their whole leaf cards at the outside face of the masonry.
+ // Keep the random stream intact so the rest of the forest doesn't move.
+ const inHouse=(x,y,z,pad=0)=>{
+  if(x< -23||x>4.7||z< -16||z>7||y>6.05+pad)return false
+  return min(cabin(x+3,z,.79),cabin(x+15,z+8,-.22))<.11+pad
+ }
  function pole(x,y,z,X,Y,Z,r,R,hue,facets=7) {
   const axis=new T.Vector3(X-x,Y-y,Z-z),len=axis.length()
   axis.normalize()
@@ -187,6 +248,7 @@ export function landscape({scene,block}) {
   const front=new T.Vector3().crossVectors(side,axis)
   const idx=bark.position.length/3
   const offset=rng(0,.97)
+  if(inHouse(X,Y,Z,R)||inHouse(x,y,z,r))return
   for(let i=0;i<=facets;i++){
    const a=TAU*i/facets,u=cos(a),v=sin(a)
    const dx=side.x*u+front.x*v,dy=side.y*u+front.y*v,dz=side.z*u+front.z*v
@@ -200,6 +262,7 @@ export function landscape({scene,block}) {
  const xAxis=new T.Vector3(1,0,0),zAxis=new T.Vector3(0,0,1)
  // Slender, tapered shoots. Three faces per tip, sharing the existing bark draw.
  function shoot(x,y,z,X,Y,Z,r,tint){
+  if(inHouse(x,y,z,r)||inHouse(X,Y,Z,r))return
   const axis=new T.Vector3(X-x,Y-y,Z-z).normalize()
   const side=new T.Vector3().crossVectors(axis,abs(axis.z)<.9?zAxis:xAxis).normalize()
   const front=new T.Vector3().crossVectors(side,axis)
@@ -231,6 +294,8 @@ export function landscape({scene,block}) {
  let batch
  // Orient each spray by a local branch vector, and roll to shape a volume.
  function card(slot,x,y,z,w,h,azimuth,tilt,roll,autumn,summer,gust) {
+  // Keep each shrub's full reach outside the rotated cabin footprints.
+  if(y<2.62&&structure(x,z)<.09+Math.hypot(.54*w,h)&&h<3.9)return
   const span=(x>=-32&&x<32&&z>=-32&&z<48)?16:42
   const key=span*1e4+Math.floor(x/span)*512+Math.floor(z/span)
   batch=clumps.get(key)
@@ -239,6 +304,9 @@ export function landscape({scene,block}) {
   const a=cos(azimuth),b=sin(azimuth),t=cos(tilt),p=sin(tilt),s=sin(roll),c=cos(roll)
   const wx=(c*a+s*b*t)*w*.5, wy=-s*p*w*.5, wz=(-c*b+s*a*t)*w*.5
   const dx=p*b*h,dy=t*h,dz=p*a*h
+  if(inHouse(x,y,z)||inHouse(x+dx,y+dy,z+dz)||
+     inHouse(x+dx*.5,y+dy*.5,z+dz*.5,.12)||[-1,1].some(s=>
+      inHouse(x+s*wx,y+s*wy,z+s*wz)||inHouse(x+dx+s*wx,y+dy+s*wy,z+dz+s*wz)))return
   const u=(slot%4)*.25,v=slot<4?.5:0
   const side=slot<2?.55:.25
   const floor=slot<4?.75:.94
@@ -252,6 +320,17 @@ export function landscape({scene,block}) {
    g.normal.push(h*a+p*b*side,1,-h*b+p*a*side)
    g.color.push(autumn.r*j,autumn.g*j,autumn.b*j)
    g.summer.push(summer.r*j,summer.g*j,summer.b*j)
+  }
+  // Bow the tip of near foliage out of plane. Preserve the same topology,
+  // so the seasonal leaf count and the shadow silhouette stay in step.
+  if(slot<2&&x>-34&&x<14&&z>-13&&z<40&&h<3.6){
+   const lift=Math.min(.168,h*.22)*sin(azimuth*17+x*29+z*11)
+   g.position[(n+2)*3]+=b*lift
+   g.position[(n+2)*3+1]+=lift*.42
+   g.position[(n+2)*3+2]+=a*lift
+   g.position[(n+3)*3]-=b*lift*.78
+   g.position[(n+3)*3+1]-=lift*.41
+   g.position[(n+3)*3+2]-=a*lift*.78
   }
   // Keep broadleaf sprays at the end of each draw. A stable shuffle thins
   // them across the entire crown, in both the color and shadow passes.
@@ -293,11 +372,11 @@ export function landscape({scene,block}) {
     p.y=ground(p.x,p.z)+h
     return p
    }
-   const base=step(origin,a,r*.53,r*rng(.94,2.35))
-   const knee=along(a,.44,width*rng(.06,.72))
+   const base=step(origin,a,r*.53,r*rng(.51,1.65))
+   const knee=along(a,.4,width*rng(-.19,.36))
    const tip=along(a+bend,1,-.14)
-   const middle=along(a+bend*.38,.73,width*rng(-.41,.19))
-   limb([base,knee,middle,tip],width,.016,tint,old?7:5,old?6:3)
+   const middle=along(a+bend*.38,.69,width*rng(-.63,-.18)-.033)
+   limb([base,knee,middle,tip],width,.012,tint,old?9:8,old?8:6)
    if(old&&chance(.35))limb([knee,along(a-bend*.44,.69,.01),along(a-bend-.24,.95,-.11)],width*.42,.01,tint,5,4)
   }
   // Preserve the following crown, planting and ground detail streams.
@@ -425,6 +504,10 @@ export function landscape({scene,block}) {
    if(pine){
     card(0,X,Y,Z,len*1.29,len*1.18,angle,bend,rng(-.43,.43),fall,spring,.061)
     card(0,X,Y,Z,len*.97,len*1.12,angle,bend,1.56,fall,spring,.054)
+    if(path(X,Z)<4&&Y<ground(X,Z)+4.5){
+     card(0,X,Y,Z,len*.86,len*.93,angle+.38,bend+.28,-.84,fall,spring,.044)
+     card(0,X,Y,Z,len*.79,len*.87,angle-.37,bend-.33,.87,fall,spring,.049)
+    }
     // The older, drooping lateral twigs overlap the next whorl; fresh shoots
     // turn up towards the light at the tip, softening the conifer silhouette.
     const sz=len*(.74+.16*cos(i*1.79))
@@ -629,13 +712,20 @@ export function landscape({scene,block}) {
  // at a grazing angle. Each slab samples a different part of the lichen map.
  const pavingSeed=seed,flags={position:[],color:[],uv:[]},flagI=[],laid=[]
  seed=86541
- const paving=new T.MeshLambertMaterial({map:pickTex('schist.webp'),vertexColors:true,flatShading:true})
- patch(paving,'alpe/paving',{uFrost:snow},s=>{
-  s.fragmentShader='uniform float uFrost;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    float topFace=smoothstep(.53,.95,inverseTransformDirection(normal,viewMatrix).y);
+ const paving=new T.MeshLambertMaterial({map:pickTex('schist.webp'),vertexColors:true,flatShading:false})
+ patch(paving,'alpe/paving',{uFrost:snow,drift:{value:turf.map}},s=>{
+   const io='varying vec3 pavingPos;\n'
+   s.vertexShader=io+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n pavingPos=position;')
+  s.fragmentShader=io+'uniform sampler2D drift;uniform float uFrost;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    vec2 p=pavingPos.xz;
+    float smear=texture2D(drift,p*.33).r*.67+texture2D(drift,p*.072).g*.33;
+    float worn=sin(dot(p,vec2(2.57,-1.7)))*.18+sin(p.x*1.4+2.1*p.y)*.16;
+    float facing=inverseTransformDirection(normal,viewMatrix).y;
+    float topFace=smoothstep(-.15,1.2,facing+.72*(smear-.16));
+    float pack=smoothstep(.36,1.33,uFrost*.91+worn+smear*.61);
     float grain=dot(diffuseColor.rgb,vec3(.3,.5,.2));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.31);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.84,.91),topFace*smoothstep(.15,1.,uFrost+grain*.28)*.91);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.55,.62)*(.79+.87*smear),pack*(.49+.48*topFace));
   `)
  })
  function flag(x,z,a,w,d){
@@ -647,7 +737,9 @@ export function landscape({scene,block}) {
   const count=9,first=flags.position.length/3,phase=rng(0,.55),U=rng(),V=rng()
   function point(u,v,height,light){
    const X=x+u*c+v*s,Z=z+v*c-u*s
-   let inset=.008+.004*Math.sin(17*X+3*Z)
+   let inset=.012+.008*Math.sin(12*X+3*Z)
+     // Vary the height of whole groups and abrade the edges on the walking line.
+     inset+=.069*smooth(.08,.91,mottling(x*1.21,z*1.78))+.012*(Math.abs(u)+Math.abs(v))
    if(bench<2.05){
     const U=(X+4.39)*.943+(Z-8.09)*.333,V=(Z-8.09)*.943-(X+4.39)*.333
     inset+=.092*(1-smooth(.17,.48,Math.hypot(abs(U)-1.08,abs(V)-.25)))
@@ -720,7 +812,7 @@ export function landscape({scene,block}) {
     }
    }
    const p=path(x,z),mask=structure(x,z)
-   const dirt=max(1-smooth(.25,1.2,p+.23*mottling(x,z)),wear(x,z)*.81)
+   const dirt=max(1-smooth(.33,1.21,p+.18*mottling(x,z)),wear(x,z)*.81)
    const hill=sin(x*.43+sin(z*.39))*cos(z*.63+.1*x)*.39+.49
    const ao=ambient(x,z)*(.46+.54*smooth(-.14,.88,mask))*(.96+.13*mottling(x*.53,z*.53))
    g.position.push(x,y,z)
@@ -786,16 +878,17 @@ export function landscape({scene,block}) {
  }
  // Windrows of curled, individually veined leaves. The folded shoulders
  // follow the local slope and taper to a pointed tip at each end.
- const litter={position:[],color:[]},li=[]
+ const litter={position:[],color:[],uv:[]},li=[]
  const fallen=[0xa64e1d,0x6e3514,0xeb9831,0xaf6727,0xd68832,0x854121,0xc89448]
  function scatter(x,z){
-  const a=rng(0,TAU),l=rng(.029,.087),w=l*rng(.36,.68)
+  const a=rng(0,TAU),l=rng(.027,.071),w=l*rng(.36,.68)
   const c=cos(a),s=sin(a),tint=col(pick(fallen)).multiplyScalar(rng(.62,1.1))
   const idx=litter.position.length/3
   for(const [f,b,rise,k] of [[-1,0,.15,.91],[-.3,-1,.14,.87],[.52,-.71,.08,.93],[1,0,.15,1.1],[.32,.79,.24,1.14],[-.42,1,.26,1.02],[0,0,0,1.24]]){
    const u=x+l*f*c+w*b*s,v=z+l*f*s-w*b*c
    litter.position.push(u,ground(u,v)+.012+rise*l,v)
    litter.color.push(tint.r*k,tint.g*k,tint.b*k)
+   litter.uv.push(.5+.493*f,.5+.49*b)
   }
   for(let j=0;j<6;j++)li.push(idx+j,idx+(j+1)%6,idx+6)
  }
@@ -805,7 +898,24 @@ export function landscape({scene,block}) {
   const n=chance(.19)?rng(13,26):rng(2,7)
   for(let j=0;j<n;j++)scatter(a+rng(-.38,.38),b+rng(-.51,.51))
  }
- const leafMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const autumnLeaf=document.createElement('canvas')
+ autumnLeaf.width=256;autumnLeaf.height=128
+ const q=autumnLeaf.getContext('2d')
+ const lumen=q.createLinearGradient(0,0,0,128)
+ for(const [t,c] of [[0,'#896053'],[.27,'#ffe8ca'],[.5,'#c69774'],[.54,'#ffedd1'],[.93,'#d9bd9d'],[1,'#795646']])lumen.addColorStop(t,c)
+ q.fillStyle=lumen;q.fillRect(0,0,256,128)
+ for(let i=0;i<3700;i++){
+   q.fillStyle=i%3?'#63290131':'#fff1ca4e'
+   q.fillRect(128+128*sin(i*2.39),64+64*sin(i*3.36),1+i%7,1+i%3)
+ }
+ for(let i=-1;i<10;i++)for(const side of [-1,1]){
+   q.lineWidth=2;q.strokeStyle='#67432bb6';q.beginPath()
+   q.moveTo(i*27,64);q.quadraticCurveTo(i*27+29,64+16*side,i*27+51,64+65*side);q.stroke()
+   q.lineWidth=1;q.strokeStyle='#ffe89f';q.stroke()
+ }
+ q.fillStyle='#ffdb91';q.fillRect(0,63,256,3)
+ const leafPrint=new T.CanvasTexture(autumnLeaf);leafPrint.colorSpace=T.SRGBColorSpace;leafPrint.anisotropy=8
+ const leafMat=new T.MeshLambertMaterial({map:leafPrint,vertexColors:true,side:T.DoubleSide})
  const leafMesh=new T.Mesh(geometry(litter,li),leafMat)
  attach('Beech leaf windrows',leafMesh,false)
  const sprays=[]
@@ -824,7 +934,8 @@ export function landscape({scene,block}) {
   sprays.push(mesh)
  }
  let lastBare=-1
- function update(season,snowLevel,time){
+ function update(season,snowLevel,time,raining){
+  rain.value=raining?1:0
   wind.value=time
   green.value=smooth(1.08,1.97,season)*(1-smooth(3.28,4,season))
   winter.value=smooth(.38,.95,season)*(1-smooth(1.1,1.75,season))
@@ -840,6 +951,13 @@ export function landscape({scene,block}) {
   leafMesh.position.y=-.12*max(winter.value,snow.value,green.value)
   leafMesh.visible=leafMesh.position.y>-.063
  }
- update.clay=on=>{for(const mesh of sprays)mesh.visible=!on}
+ // Preserve cutout edges without carrying painted pigment into clay inspection.
+ const silhouettes=new T.MeshLambertMaterial({map:atlas,color:0xaaaaaa,side:T.DoubleSide,alphaTest:.34})
+ silhouettes.allowOverride=false
+ silhouettes.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',
+   'diffuseColor.a *= texture2D(map,vMapUv).a;')
+ }
+ update.clay=on=>{for(const mesh of sprays)mesh.material=on?silhouettes:cover}
  return update
 }

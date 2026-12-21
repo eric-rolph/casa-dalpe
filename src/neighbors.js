@@ -277,11 +277,12 @@ export function guests(scene){
     }
     prev=index
    }
-   const p=people[index];if(!p)return
+   const p=people[index];if(!p)return null
    let phase=t*1.53+index,breath=sin(phase),nod=exp(-((((t%13)-3)*4)**2))
    p.head.position.y=(index===1?1.304:1.276)+breath*.0033
    p.head.rotation.set(-.064+.026*breath-.117*nod,.18+.142*sin(.47*t),.043*sin(.612*t+index))
    p.torso.position.y=.0014*breath
+   return p.g.visible?index:null
  }
 }
 

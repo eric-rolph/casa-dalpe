@@ -1,0 +1,20 @@
+{
+  "round_id": "r31",
+  "candidate_sha256": "7bf3e46aa70778c97e25b7590157b60e98f0a7775a4670d28eb1043d6d3cf1de",
+  "critic": "textures",
+  "reviewer": "TextureReview31",
+  "score": 6.7,
+  "evidence": [
+    "Timber and crosscuts repeat. Interior stone still shows outdoor growth. Wet roof response is weak."
+  ],
+  "fixes": [
+    "Separate slate and masonry shading, vary wood grain and model sheltered stone. Recheck canvas and rope."
+  ],
+  "verify": [
+    "Compare close-ups of planks, lantern and bedding. Revisit the roof in rain and the trail in winter."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Exact texel density has not been measured."
+  ]
+}

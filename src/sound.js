@@ -1,12 +1,16 @@
 // Only synthesized sources. Each strike has a transient, a material and a tail.
 let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,moon=false,muted=false,nextCall=0,master,events=[],bird=0
 const hits={}
+let raining=false
 const rand=(a,b)=>a+Math.random()*(b-a)
 function env(source,gain,duration,delay=0,attack=.006,pan=0,fx){
  const t=ac.currentTime+delay,g=ac.createGain(),p=ac.createStereoPanner()
- p.pan.value=pan;g.gain.setValueAtTime(.00001,t);g.gain.exponentialRampToValueAtTime(Math.max(.00002,gain),t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+duration)
+ p.pan.value=pan;g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.00002,gain),t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+duration)
+ g.gain.linearRampToValueAtTime(0,t+duration+.01)
  if(fx)source.connect(fx).connect(g);else source.connect(g)
- g.connect(p).connect(dry);source.start(t);source.stop(t+duration+.015)
+ g.connect(p).connect(dry)
+ if(source.buffer)source.start(t,rand(0,source.buffer.duration));else source.start(t)
+ source.stop(t+duration+.015)
 }
 function ring(freq,vol,dur,delay=0,to=freq,pan=0,attack=.004){
  const o=ac.createOscillator();o.frequency.value=freq;o.frequency.setValueAtTime(freq,ac.currentTime+delay);o.frequency.exponentialRampToValueAtTime(to,ac.currentTime+delay+dur*.56)
@@ -14,6 +18,13 @@ function ring(freq,vol,dur,delay=0,to=freq,pan=0,attack=.004){
 }
 function noise(freq,q=.7,buffer){const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=buffer||buf[Math.random()<.5?0:1];s.loop=true;s.playbackRate.value=rand(.824,1.16);f.type='bandpass';f.frequency.value=freq;f.Q.value=q;return [s,f]}
 function rustle(hz,vol,dur,delay=0,q=.7,pan=0){const [s,f]=noise(hz,q);env(s,vol,dur,delay,.008,pan,f)}
+// The long beam and the bearing edge ring at different, well damped modes.
+function timber(hz,v,p,delay=0){
+ ring(hz,.185*v,.31,delay,hz*.94,p,.004)
+ ring(hz*2.68,.113*v,.183,delay+.001,hz*2.62,p,.003)
+ ring(hz*4.79,.046*v,.098,delay,hz*4.73,p,.002)
+ rustle(hz*5.6,.23*v,.095,delay,1.4,p)
+}
 function layer(hz,amount,q,rate,pan){
  const [s,f]=noise(hz,q),p=ac.createStereoPanner(),g=ac.createGain(),h=ac.createGain()
  p.pan.value=pan;g.gain.value=amount;h.gain.value=0
@@ -60,8 +71,11 @@ export function sound(type,vol=1,contact){
    ring(310*r,.041*v,.075,.009,221*r,p,.003)
    rustle(985*r,.105*v,.044,.041,2.8,p);break
  case 'cloth':
-   // A folded edge settles, followed by the air squeezed out of the wool.
-   rustle(188*r,.43*v,.31,0,.59,p);rustle(923*r,.148*v,.36,.021,.85,p);break
+   // A broad puff as the fold settles, followed by a lighter trailing edge.
+   for(const [hz,vol,dur,delay,attack] of [[421,.38,.55,0,.079],[1680,.15,.49,.043,.102]]){
+    const [s,f]=noise(hz*r*(raining?.67:1),.91)
+    env(s,v*vol,dur,delay,attack,p,f)
+   }break
  case 'snip':
    rustle(4080*r,.24*v,.081,0,1.7,p);rustle(1240*r,.27*v,.074,.024,1,p)
    ring(2230*r,.04*v,.074,.027,2010*r,p,.001);break
@@ -82,13 +96,28 @@ export function sound(type,vol=1,contact){
    break
  case 'metal':
    rustle(3800,.19*v,.099,0,1,p);ring(242*r,.15*v,.125,0,133,p);[1080,2073,3400].forEach((a,i)=>ring(a*r,v*.06/(i+1),.248+i*.093,.004,a*r,p));break
- case 'wood':case 'floor':
+ case 'tooth':
+   ring(829*r,v*.131,.032,0,537*r,p,.001)
+   ring(1483*r,v*.052,.053,.001,1150*r,p,.001)
+   rustle(2510,v*.302,.032,0,1.7,p)
+   rustle(367,v*.22,.078,.013,.97,p)
+   break
+ case 'strain':
+   rustle(374,v*.231,.135,0,.78,p)
+   ring(192*r,v*.061,.154,.006,228*r,p)
+   break
+ case 'wood':{
+   const base=rand(139,177)
+   timber(base,v,p)
+   timber(base*1.11,.44*v,p+.083,rand(.069,.104))
+   break
+  }
+ case 'floor':
    {
-    const body=type==='floor'?rand(91,119):rand(125,244)
+    const body=rand(91,119)
     ring(body*r,v*.158,.215,.004,.64*body*r,p)
     ring(body*2.32*r,v*.054,.128,.009,body*1.83,p)
     rustle(body*5.42,.19*v,.145,0,.94,p)
-    if(type==='wood'){rustle(2800,.12*v,.086,.014,1.42,p);ring(body*3.14,v*.032,.207,.024,body*2.8,p)}
    }break
  case 'schist':{
    // Mass changes the length and pitch of the ringing stone. A neighbouring
@@ -98,7 +127,10 @@ export function sound(type,vol=1,contact){
    const base=rand(569,741)*(1-.52*mass)*r,tail=rand(.16,.29)-.093*mass
    p=contact?.pan??p
    rustle(2440*r,.21*v,.047,0,.71,p)
-   ring(rand(97,126),v*(.12+.085*mass),.119,.002,59,p)
+   // A brittle high attack, then the two slabs resonate together.
+   ring(base*3.77,.094*v,.087,0,base*3.47,p,.001)
+   ring(base*5.16,.039*v,.041,.001,base*4.95,p,.001)
+   ring(rand(140,189),v*(.054+.035*mass),.090,.002,102,p)
    if(contact?.stack)for(let j=1;j<contact.stack;j++){
     rustle(rand(701,1850),.213*v,.106,.039*j,.94,-p)
     ring(base*rand(.7,1.17),.064*v,.123,.037*j,.74*base,-p)
@@ -106,7 +138,7 @@ export function sound(type,vol=1,contact){
    ring(base,.084*v,tail,0,base*.975,p)
    ring(2.59*base,.043*v,.18,.003,2.518*base,p)
    rustle(910*r,.16*v,.068,0,1.9,p)
-   rustle(189*r,(.16+.27*mass)*v,.257,.014,.77,p)
+   rustle(189*r,(.07+.11*mass)*v,.123,.014,.77,p)
    if(contact&&mass<.78)ring(2.04*base,.034*v,.165,rand(.044,.095),1.98*base,p*.54-.217)
    if(mass>.53)rustle(490*r,.166*v,.137,rand(.034,.081),1.48,p+.19)
    break
@@ -150,6 +182,7 @@ export function sound(type,vol=1,contact){
 }
 export const audioEvents=()=>events.slice()
 export function ambient(sky,near,inside,dt,extra,roof=0){
+ raining=!!sky.rain
  if(!ac||muted)return
  let time=ac.currentTime
  if(sky.night&&!moon)nextCall=time+1.3
@@ -177,13 +210,14 @@ export function ambient(sky,near,inside,dt,extra,roof=0){
 const surfaces={
  //          body Hz, edge Hz, body gain, edge gain, catches/s, length
  snow:       [ 460, 2580, .32, .23,  67,.011],
- fibre:      [ 315, 1040, .18, .13,  26,.032],
- thyme:      [ 337, 1100, .13, .16,  24,.021],
- sage:       [ 226,  690, .16, .14,  16,.034],
- fennel:     [ 395, 1410, .11, .14,  34,.015],
+ fibre:      [ 790, 1790, .251, .214,  39,.076],
+ thyme:      [ 570, 2100, .059, .068,  24,.021],
+ sage:       [ 485, 1690, .061, .059,  16,.034],
+ fennel:     [ 670, 2510, .053, .072,  34,.015],
  lime:       [ 830, 4240, .28, .24, 119,.006],
  mortar:     [ 290,  970, .39, .21,  26,.024],
- slate:      [ 394, 2250, .36, .26,  48,.012],
+ slate:      [ 813, 3790, .20, .41,  42,.008],
+ batten:     [ 191,  518, .19, .15,  16,.026],
  hardwood:   [ 244, 1310, .33, .21,  91,.009],
  steel:      [1550, 4810, .16, .11,  82,.013],
  leaves:     [1120, 4370, .18, .23,  17,.045]
@@ -202,7 +236,7 @@ function grains(material){
    const u=j/count
    // A snag stretches the thread and releases it with a tiny pitched flick.
    grain=soft?.7*grain+rand(-.34,.34):rand(-1,1)
-   const flick=soft?.19*Math.sin(pitch*j*(1-.18*u)):0
+   const flick=soft?.018*Math.sin(pitch*j*(1-.18*u)):0
    data[(i+j)%data.length]+=(grain+flick)*weight*Math.min(1,u*12)*(1-u)
   }
  }
@@ -211,6 +245,7 @@ function grains(material){
 }
 const isFibre=material=>/^(fibre|thyme|sage|fennel)$/.test(material)
 function contactMaterial(kind,hint){
+ if(kind==='batten'||(kind==='roof'&&/\bbatten\b/i.test(hint)))return 'batten'
  const herb=/\b(thyme|sage|fennel)\b/i.exec(hint)
  if(herb)return herb[1].toLowerCase()
  if(kind==='snow')return 'snow'
@@ -223,15 +258,16 @@ function contactMaterial(kind,hint){
 }
 
 export function friction(kind){
- let voices=[],last=-1,texture,speed=0
+ let voices=[],last=-1,texture,speed=0,travel=0,nextKnock=.054,knocked=-1
  function stop(){
   for(const {s,g} of voices){
    const t=ac.currentTime
    g.gain.cancelScheduledValues(t)
-   g.gain.setTargetAtTime(0,t,.006)
-   s.stop(t+.04)
+   const release=texture==='fibre'?.038:.013
+   g.gain.setTargetAtTime(0,t,release)
+   s.stop(t+release*10)
   }
-  voices=[];last=-1;speed=0
+  voices=[];last=-1;speed=0;travel=0;nextKnock=.054
  }
  function slide(hint,distance,side=0,pressure=.5,surface=kind){
   if(!ac||muted||distance<.00005)return
@@ -262,14 +298,22 @@ export function friction(kind){
   speed=fresh?velocity:speed+(velocity-speed)*(1-Math.exp(-dt/.025))
   const force=Math.max(0,Math.min(1,pressure))
   const power=Math.min(1.35,Math.sqrt(speed))*(.49+.82*force)
+  // Catch the beam on successive supports by distance, never on a timer.
+  travel+=distance
+  if(material==='batten'&&travel>=nextKnock&&t-knocked>.066){
+   timber(rand(135,164),power*rand(.38,.67),side*.45)
+   knocked=t;nextKnock=travel+rand(.112,.201)
+  }
+  const wool=material==='fibre',wet=wool&&raining
   for(const {s,g,f,p,hz,edge,level} of voices){
    if(edge)s.playbackRate.setTargetAtTime(soft?.58+.35*speed:.48+.56*speed,t,.024)
-   f.frequency.setTargetAtTime(hz*(.71+.18*speed+.16*force),t,.022)
+   f.frequency.setTargetAtTime(hz*(.71+.18*speed+.16*force)*(wet?.62:1),t,.022)
    p.pan.setTargetAtTime(.52*Math.max(-1,Math.min(1,side)),t,.04)
    // A parked pointer may never send another move. Fade on the audio clock.
    g.gain.cancelScheduledValues(t)
-   g.gain.setTargetAtTime(level*power*(edge?.58+.84*force:1),t,.009)
-   g.gain.setTargetAtTime(0,t+(soft?.036:.056),soft?.012:.022)
+   const fold=wool?1+.25*Math.sin(15*travel)+.12*Math.sin(32*travel):1
+   g.gain.setTargetAtTime(level*power*fold*(edge?.58+.84*force:1),t,wool?.033:.009)
+   g.gain.setTargetAtTime(0,t+(soft?.036:.056),wool?.038:soft?.012:.022)
   }
   last=t
  }

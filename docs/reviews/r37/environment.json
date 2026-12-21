@@ -1,0 +1,31 @@
+{
+  "round_id": "r37",
+  "critic": "environment",
+  "candidate_sha256": "eb0e1ddcedd6afeaec7f806e39607677422f2edd466711093cbda406e59afd7d",
+  "reviewer": "Space37",
+  "score": 7.1,
+  "evidence": [
+    "targets/overlook.png vs overlook.jpg and overlook-clay.jpg — the exposed rafters, pallet stacks and tent triangulate well. The far cabin faces us squarely, its gable merges with the main one and the skyline swaps the steep left rock face for open pink sky. The two houses feel crowded together on a flat shelf.",
+    "stone.jpg and stone-clay.jpg — the scaffold feet have clear bearing pads, ladder and poles cast onto masonry, and the lintel frames the lit room. camp.jpg and camp-clay.jpg retain clear stakes, platform lip, gathered opening and bed depth. The bright high tent dominates more of the ensemble than in the illustration.",
+    "trail.jpg and trail-clay.jpg — the graded path and red sign read past the first bend. hike.webm at 24.8 and 25.8 seconds shows two featureless, rounded dark masses immediately left of the Le Rocce sign. Nearby small stones have sharper planes and much stronger surface relief than this landmark.",
+    "foot/gather-1.jpg to foot/gather-done.jpg retains the picked plant. In harvest-2.jpg the fungi grow on cut timber between the grass and a pair of trail stones. In harvest-done.jpg that patch is empty, including the wood. The camera retreats, but the adjacent stones remain visible.",
+    "thresholds.webm at 12, 17 and 20 seconds shows a clear route past the tent and into Casa del Sole. At 34 and 40 seconds the second approach passes the slate stacks and reaches the green shutters with the open door and stove visible.",
+    "interior.jpg and interior-clay.jpg retain legible shelf and floor contacts. thresholds/A-door.jpg and B-door.jpg repeat the stove, stacked fuel, shelves, window and lantern desk from left to right. The jars and wall dressing vary. campaign/waking-A.jpg and waking-B.jpg reinforce the repeated exit framing despite distinct weather outside.",
+    "season-winter.jpg, trail-winter.jpg, trail-spring.jpg and trail-summer.jpg preserve the routes through strong canopy and snow changes. winter-night.jpg clearly separates the lamp, stove and entrance. thresholds/daylight-000.jpg and moonrise-000.jpg match their respective 360 views. The overhead branch ends in an abrupt spiky cluster visible against both skies.",
+    "audit.json records Aentry and Bentry and zero bad geometry. geometry-audit.json reports zero zero-area triangles for both houses. telemetry.json and foot/input-log.json report empty error arrays."
+  ],
+  "fixes": [
+    "Keep the cut logs in the persistent landscape. Remove only the picked fans when returning to the walk camera. Give the Le Rocce stones angular broken planes, a buried base, strata and the same light response as nearby scree.",
+    "Change the second cabin's layout. Move its writing desk under a side window, make its drying rack visible through the entry and keep the central approach clear. Shift the far cabin in the overlook so a strip of lit ground separates the gables. Build a rocky left shoulder behind it and reduce the bright sky above that slope.",
+    "Thin the large flat leaf clusters above the panorama camera and attach smaller sprays to tapered twigs. Review close branches from below while walking."
+  ],
+  "verify": [
+    "Record a spring harvest before, during and after gathering and revisit the same patch after reload. The same cut timber must remain registered against the adjacent stones with all picked fans gone. Approach Le Rocce from both directions and verify continuous rock shading and grounded bases.",
+    "Repeat the manifest overlook in color and clay. Both gables must read separately at thumbnail size with the uphill rock wall visible. Walk both routes with prompts hidden and identify the rooms by different furniture silhouettes from the sill. Reach both workstations without obstruction.",
+    "Capture slow, continuous daylight and moonrise rotations and repeat both walks across all seasons. Inspect each frame for card edges, abrupt visibility changes, horizon jumps and threshold clipping."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Packet review only. Continuous frame-by-frame coverage of both doorway walks under all season and night combinations and independent collision testing were unavailable."
+  ]
+}

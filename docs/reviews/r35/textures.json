@@ -1,0 +1,38 @@
+{
+  "round_id": "r35",
+  "critic": "textures",
+  "candidate_sha256": "9207e372a61d30a5f1603318b8a8db7f849e299e68b19513acf9a22606bbe09a",
+  "reviewer": "Surface35",
+  "score": 6.6,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg with overlook-clay.jpg, main roof. The gold rafters separate well from the weathered roof. The reference catches light along broken, layered slate edges. Here the roofs flatten into regular grey grids. At hand distance slate-12.jpg and batten/batten.jpg show soft horizontal clouds over uniformly dark edges.",
+    "stone.jpg and stone-clay.jpg, front scaffold. Pale bark, sawn bracing and old shutters read distinctly. The wall and much smaller wheelbarrow rubble show similar broad cloudy markings. In mortar-3.jpg the same angular hairline and stain recur on the wide lower centre blocks in two courses.",
+    "workshop.webm at 54.3 to 55.7 seconds, mortar-3.jpg through mortar-done.jpg, west wall. The joint below the central square stone remains black across the trowel pass. Tiny cream patches show at the ends, then light fill appears in multiple joints together. The finished fill already carries green stains.",
+    "winch/crank/crank-first-moving.jpg and winch/hand/hand-first-moving.jpg, upper beam. The grain runs along the beam, but the drum coils and sling read as smooth orange tubing. writing.jpg and pivot.jpg show several nearly identical oval knots and dark, evenly spaced end rings on the picnic table.",
+    "espresso-3.jpg, espresso-6.jpg and workshop.webm at 16 to 17.8 seconds. The moka pot catches a moving highlight. Large white panels, the pristine cup rim and nearly solid black stove give little indication of different finishes, heat or handling. The coffee bed is a flat brown disc.",
+    "camp.jpg with camp-clay.jpg, tentjoin.jpg and bedroll.jpg. Seams, warp and weft, and a stitched blanket edge follow the folds well. The rug has broad flat stripes and the wool has conspicuous pale flecks. Neither has much change at the compressed edges.",
+    "interior.jpg with interior-clay.jpg and thresholds/A-inside.jpg. Golden light across the varied floorboards works well. The equally dark band at the foot of both walls, near-solid jar colors and concentric discs on the pans weaken the firelit corner.",
+    "trail.jpg and trail-clay.jpg, right verge, foot/bend8.jpg and hike.webm at 37 to 40 seconds. The ochre canopy and broken light work at distance. The same bright fan shape repeats along the path, and the nearest yellow branches become long flat streaks when seen edge-on.",
+    "foot/bend10.jpg, foreground. The slate stacks have soft, blurred edges next to crisp timbers. In foot/gather-1.jpg the wicker weave is legible but the uniformly red glossy fruit and cutout leaf litter compete with the painted ground.",
+    "trail-spring.jpg, trail-winter.jpg and season-winter.jpg. Rain is clearer in the air than in the matte path. Snow outlines individual roof slates, log tops and paving stones with very even coverage. The winter and autumn paths remain easy to follow."
+  ],
+  "fixes": [
+    "Give the wet lime a visible moving front. Place the joint mask just behind each block lip, reveal it along the blade path, then compress the bead on the return stroke. Reserve aged green deposits for the adjoining stones and retain the repaired surface at completion.",
+    "Give the sling and drum windings a continuous twisted hemp pattern along the rope, with wear at the pulley. Separate brushed metal, glossy enamel and sooty iron with different highlight widths. Add localized scuffs at the spout, burner and grip, and coarse grounds in the basket.",
+    "Paint directional clefts and thin interrupted edge bands on slate. Use separate fine aggregate on rubble, irregular fracture masks on masonry and varied knot placement and ring spacing on timber. Retain beam grain direction and control detail scale per metre.",
+    "Break up the black wall base with contact shading around individual stones. Give jars and pans a glazed rim and rubbed metal edges. Add directional nap to the blanket and worn yarns at the rug edge.",
+    "Use shallow depressions and slope to guide damp patches and snow. Let a few drifts bridge roof courses. Keep sheltered vertical faces dry.",
+    "Vary grass clumps and leaf litter. Cross the nearest foliage cards at additional angles and preserve alpha coverage across mip levels. Vary fruit ripeness and add small surface marks while keeping the target readable."
+  ],
+  "verify": [
+    "Replay the west wall in both houses at quarter, half and full travel, return and reload. A contiguous fresh line must grow to the blade, stay visible behind it and persist after smoothing without adjacent seams suddenly changing.",
+    "Record a slow sweep across the winch, coffee pour and tent bed under daylight and lamplight. Rope twist must stay fixed to the sling, enamel highlights must be narrower than the boiler reflections and wool must stay diffuse without sparkling.",
+    "Revisit the five manifest cameras and walk from the overlook to the eaves in dry weather, rain and snow. Check at native size for repeated adjacent crack or knot patterns, readable chipped slate edges, wet sheen confined to exposed ground and stable grass coverage.",
+    "Repeat the last bend and berry gathering at walking speed on the target device. Check that the nearest yellow branches keep a leafy profile, the verge has no flickering outlines and the berry cluster still reads distinctly against the path."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The compressed, intermittently repeated frames in trail.webm and hike.webm limit judgments of subpixel shimmer. A continuous native frame-rate pass under the near branches and along the eaves remains unverified.",
+    "Only the overlook has a matched illustration per targets/manifest.json. The other four views were assessed for consistency with that art direction."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "round_id": "r31",
+  "candidate_sha256": "7bf3e46aa70778c97e25b7590157b60e98f0a7775a4670d28eb1043d6d3cf1de",
+  "critic": "gameplay",
+  "reviewer": "GameplayReview31",
+  "score": 7.1,
+  "evidence": [
+    "Starter stones took twelve batten actions with one forced order.",
+    "Slate, the loaded batten and cloth shared much of their short release sound."
+  ],
+  "fixes": [
+    "Make either end a usable grip and save seating order.",
+    "Give the player reasons to stop on the walk and separate the material sounds."
+  ],
+  "verify": [
+    "Play both leading orders. Interrupt a route, take a detour and return on foot. Compare unlabeled clips."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No separate unaided play sample or blind listening result on this build."
+  ]
+}

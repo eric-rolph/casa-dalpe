@@ -1,0 +1,26 @@
+[
+  {
+    "id": "A",
+    "strokeSamples": 101,
+    "minimumEndClearanceMm": 9.5,
+    "openEdges": 0,
+    "deckClearanceMm": [
+      2,
+      2
+    ],
+    "railTopMm": 323,
+    "maxCenterlineAirMm": 8.02
+  },
+  {
+    "id": "B",
+    "strokeSamples": 101,
+    "minimumEndClearanceMm": 9.5,
+    "openEdges": 0,
+    "deckClearanceMm": [
+      2,
+      2
+    ],
+    "railTopMm": 323,
+    "maxCenterlineAirMm": 8.02
+  }
+]

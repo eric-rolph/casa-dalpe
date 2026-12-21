@@ -1,0 +1,34 @@
+{
+  "round_id": "r43",
+  "critic": "textures",
+  "candidate_sha256": "2bf52c2a61d63a0877b89990180abbc7155f86deeaa9d107fddafb5ab99184b6",
+  "reviewer": "Surface43",
+  "score": 7.4,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg preserve the illustration's separation of slate, fresh rafters and canvas. Compared with targets/overlook.png the ground between paving stones is unusually smooth and the workbench timber is much more orange and uniform.",
+    "stone.jpg and stone-clay.jpg show convincing pale scaffold bark and weathered masonry. mortar-3.jpg reveals convincing mineral veins and moss, but also broad smooth bevels. slate-11.jpg and campaign/Broof8-done.jpg show many similarly brushed horizontal bands on tiles whose side faces lack the fine layers of split slate.",
+    "inspection-clean/Agutter-normal-135.jpg shows a row of separate growth-ring centers along the U-shaped cut end of one trough. The matched clay view shows a continuous cross section. stretcher.jpg shows a much more credible single center on a whole log. writing.jpg repeats similar dark oval knots almost directly above one another on adjacent boards.",
+    "camp.jpg and camp-clay.jpg show taut canvas and stitched edging. bedroll.jpg carries the stripe around folds, though its bright, coarse flecks compete with the weave. Plaid follows the folds convincingly on both campaign/Ahome1-done.jpg and campaign/Bhome1-done.jpg.",
+    "interior.jpg and interior-clay.jpg show convincing pools of window and lantern light over varied plank lengths. The jars, book covers and curtains have much flatter surfaces than the adjoining weathered wall and desk.",
+    "trail.jpg and trail-clay.jpg show dense, angular, repeated tufts against a softly mottled path. In hike.webm at 21–27 s the sign and trail stones persist through the Le Rocce approach. Fine grass tips break up during the turn. The compressed recording limits attribution.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, trail-winter.jpg and winter-night.jpg preserve readable surfaces through fog, snow accumulation and warm light. weather/Agutter-rain.jpg shows darker slate and a broken edge reflection absent in weather/Agutter-dry.jpg. In the coffee and pick6 dry/rain pairs the visible difference on exposed timber and soil is mostly loss of sunlight.",
+    "harvest-2.jpg shows distinct wicker and spotted fungi but nearly identical growth rings and radial splits on four stumps. In supper-3.jpg repeated upright mushroom slices sit on a flat orange surface. workshop.webm at 17.6–18.4 s shows a crisp daisy and gold rim but little reflected light across the teal cup body. The liquid has a regular ring of flat dots.",
+    "campaign/Bgutter8-pour-52.jpg shows a pale water strip over bright dry-looking grain. The blank iron brackets and smooth cup look freshly manufactured next to the distressed slate."
+  ],
+  "fixes": [
+    "Map each trough end in one shared plane perpendicular to the log axis, with a single growth center and continuous arcs across the cut. Vary pith offset, checks and knot locations by timber piece while preserving longitudinal grain.",
+    "Give exposed slate edges thin split layers, interrupt the uniform bevel highlights and vary mineral band widths and lichen placement between neighboring tiles. Keep the existing wet glint. Add localized darkening along the gutter waterline and exposed wood pores.",
+    "Give the enamel, coffee and broth distinct reflection and roughness responses. Break up the regular foam dots, vary ingredient submersion and rotation, and add contact shading where the liquid meets solids. Carry subtle handling wear into the iron fittings and shelf props.",
+    "Break up the smooth trail and work yard with scale-appropriate packed grit and uneven grass margins. Check fine foliage coverage in motion before adjusting filtering."
+  ],
+  "verify": [
+    "Repeat the 135° gutter view and its opposite for both houses. Trace each growth arc through adjacent end faces without a reset. Compare the notebook tabletop and four stumps side by side for duplicate knots and splits.",
+    "Replay both roof courses in direct and grazing light. Adjacent tile edges should reveal distinct thin layers. Compare the same dry and raining gutter views and the 22%, 52% and 81% pour frames. The wet area should follow the stream and leave a darker channel.",
+    "Repeat the espresso reveal and supper stir under daylight and lantern light. Reflections should travel across glaze and liquid, and ingredient edges should disappear into the broth at varying depths.",
+    "Repeat the Le Rocce turn and roof approach at native resolution with a lossless frame sequence. Grass coverage and stone detail should remain stable between consecutive frames without crawling bright pixels."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The 25 fps WebM samples show motion but cannot separate subpixel foliage shimmer from compression. A native lossless sequence is needed to settle that point."
+  ]
+}

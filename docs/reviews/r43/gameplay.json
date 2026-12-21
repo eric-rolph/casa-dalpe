@@ -1,0 +1,37 @@
+{
+  "round_id": "r43",
+  "critic": "gameplay",
+  "candidate_sha256": "2bf52c2a61d63a0877b89990180abbc7155f86deeaa9d107fddafb5ab99184b6",
+  "reviewer": "Game43",
+  "score": 8.3,
+  "evidence": [
+    "Overlook. targets/overlook.png and arrival.jpg make the damaged roof the clearest first project. campaign/return-view.jpg revisits that sightline with two closed roofs, the scaffolding gone and a personal observation about keeping the rain out.",
+    "Interior. campaign/input-log.json records all ten repair counters at 8 on waking-B and waking-A. The mornings advance to days 2 and 3 in the correct houses, retaining madder and bracken wool respectively. campaign/waking-B.jpg announces a visitor and waking-A.jpg shows rain.",
+    "Stone. pacing/rolling.json records a 6.2 ms p95 alongside four intervals over 50 ms on first gutter and approach. These include 430.3 ms walking to Agutter and 103 ms on step 1. Walk entry also peaks at 97 ms. This is the weakest part of the experience.",
+    "Stone. materials/batten-1.jpg and new-work.webm at 26.3 s show three grips, a highlighted centre and a destination ring. The instruction explains the choice of grip but leaves the drag and release implicit. contact/miss.jpg explicitly teaches release after a miss. contact/input-log.json restores one seated slate after reload.",
+    "Stone. orders/left and orders/right input logs preserve opposite sequences of six slates plus stone 7 through mode changes and reload. touch/result.json and touch/resumed.jpg show three slates retained with hand placement available. resumed/input-log.json returns moving gestures to their start while preserving completed steps. The root input-log.json records a cancelled bed with zero Ahome credit.",
+    "Campaign. The 529 recorded gestures span six modes. Hand-setting Aroof takes 179 gestures across eight repairs, including 142 repetitions of three placement prompts. Broof takes 36. Both houses run the same scrub, drag, place and tap sequence for every gutter bay, with a pour added in seven bays.",
+    "Interior. winch/hand/input-log.json and winch/crank/input-log.json preserve the chosen lift on the next beam. Halfway through the resumed lift, strain and tooth cues distinguish the two methods. herbs/0/input-log.json restores fennel first and finishes in order 2, 1, 0.",
+    "Camp and trail. decisions/input-log.json links the pipe to fresh lime mixing. decisions/green-done.jpg shows the selected blanket. foot/input-log.json retains rose hips on returning home. The main input-log.json consumes one harvested mushroom for spring stew. hike.webm around 12 to 15 s gives three distinct picking sounds.",
+    "Audio. workshop.webm at 8 to 18 s distinguishes grinding, bubbling and cup contact. Repeated slate strokes at 20 to 25 s and the pickups in hike.webm have conspicuously similar short, noisy attacks. In new-work.webm the first batten moves near 26.48 s with audible transients around 26.46 and 26.56 s, close to motion and seating at 25 fps.",
+    "HUD. responsive.json reports no layout issues. work-390.jpg keeps the crank and instruction legible. guides/marked.jpg and guides/unmarked.jpg show optional targeting aids. The initial drop ring in materials/batten-1.jpg blends into the timber more readily than the bright source."
+  ],
+  "fixes": [
+    "Profile the first journal navigation and gutter entry separately. Prepare expensive assets or rendering work before control returns, and split any remaining long task across frames.",
+    "Teach one unambiguous first batten move with a persistent high-contrast target and a short prompt such as Drag the centre to the ring and release. Introduce the optional side grips on the next row.",
+    "Offer the batten again after the first long hand-set course while respecting a deliberate hand-only preference. Give later gutter bays a distinct decision such as adjusting the fall after watching a test pour.",
+    "Vary slate attack and resonance with stone size and contact speed. Give the berries a softer rustle and a separate basket landing so repeated picking has a different sound from tool scraping."
+  ],
+  "verify": [
+    "On each named target device, record five cold starts through journal, approach and first gutter with video recording disabled. Require no interval above 50 ms while controls are active and compare the maximum with the current 430.3 ms.",
+    "Have first-time mouse and touch players seat the first three stones without help, then intentionally miss and reload. Confirm zero credit for the miss, exactly three retained stones and a visible retry target. Repeat with both side grips and the hand toggle.",
+    "Replay all 80 jobs, cancel a bed, interrupt a lift and switch roof modes. Require both wool colours, herb order, chosen lift and all ten final counters to survive reload and both mornings. Verify the last gutter decision changes the visible water flow.",
+    "Capture synchronized input, contact and audio times for both winch choices, five slate drops and three harvests. Check each seating cue against the visible contact within one recorded frame and listen for distinct material and impact responses."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This is a review of recorded play and telemetry. There is no independent hands-on first-use trial or uninterrupted real-time recording of all 80 jobs to establish fatigue and discoverability.",
+    "The packet does not identify a target hardware matrix or provide repeated cold-start measurements. Touch evidence covers a short roof interaction, with no full physical-device campaign.",
+    "The recordings support approximate synchronization. No shared input-to-output clock or audible comparison of both resumed winch paths establishes end-to-end sound latency."
+  ]
+}

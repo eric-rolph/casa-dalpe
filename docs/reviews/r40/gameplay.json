@@ -1,0 +1,34 @@
+{
+  "round_id": "r40",
+  "critic": "gameplay",
+  "candidate_sha256": "e8fe7a3493ffab0b9c9ea4e8450d66d789c4c26c72f1a4025d6a42b5ac0d445c",
+  "reviewer": "Game40",
+  "score": 8.2,
+  "evidence": [
+    "contact/miss.jpg shows a specific retry prompt and no credit. contact/input-log.json preserves one slate across reload. decisions/input-log.json preserves the narrow slate, green cover through spring and a revised lime mixing step after drawing water. The lamp rises to 0.875 for night sketching. guides/settings.jpg shows optional tool guides and a slate starting method.",
+    "campaign/input-log.json, Broof8-done frame 38434, completed after reload, waking-B and waking-A show 8/8 in ten tracks, preserved covers, and successive mornings inside B then A. The completion message appears over a close-up of tiles in campaign/Broof8-done.jpg. Both restored houses are visible in campaign/completed.jpg.",
+    "campaign/input-log.json records 179 Aroof gestures in 529 overall. Three placement prompts account for 142 of those 179. The batten helps substantially. batten/input-log.json third-1 through third-done still uses four rotations and seven group drops in fourteen actions. The complete repair run stays on day 0, hour 2 until the player sleeps.",
+    "winch/crank and winch/hand input logs retain turning the drum versus lifting the timber for the second beam. The resumed moving frames log tooth clicks versus strain. orders/left and orders/right preserve opposite seating orders plus stone 7 after reload. touch/result.json preserves [0,2,1] and shows no errors.",
+    "herbs/0/input-log.json restores fennel before winding, then saves [2,1,0]. resumed/input-log.json restores the sage, gutter pour and batten steps. input-log.json shows a clean cancellation and a saved sketch, followed by a chestnut gift, Castagnaccio, one spring harvest and one Spring stew consuming it.",
+    "hike.webm at 13s and 42s shows the forage and return routes. foot/input-log.json keeps one Rose hips at home. trail.webm at 32s, 49s and 81s connects camp, the spring woods and cooking. Footsteps and weather are distinct at 31-36s. thresholds/input-log.json confirms entries into both houses.",
+    "workshop.webm at 26-31s repeats a similar scrape and short pitched click. In new-work.webm, audio rises at 31.72s and the batten visibly turns by 31.84s, then the next attack and downward movement occur near 32.56s. The rack has lighter rustling at 12-17s.",
+    "responsive.json reports no layout issues at five widths. work-390.jpg and work-844.jpg keep the prompt visible. In touch/before.jpg and touch/resumed.jpg the B keycap persists and a small dashed target nearly disappears against wood.",
+    "input-log.json arrival frame 96 reports 84.8 ms p95. campaign/input-log.json Agutter1-2 through Agutter1-4 report 66.7 ms p95 against a 6.1 ms median. These samples may share the same timing window. Broof8-2 reports 24.2 ms. No corresponding errors were logged."
+  ],
+  "fixes": [
+    "Give later A courses a distinct repair decision. Let an aligned batten carry its angle across intact courses, then ask the player to find a proud edge from a visible rocking stone or water path and choose a corrective shim. Retain individual placement.",
+    "Offer a short optional walk back to the overlook on the final repair and record a before-and-after sketch with the two chosen interiors. Link the first overnight invitation directly to that view. Keep time progression voluntary.",
+    "Trace startup and first gutter entry without capture overhead. Stage any verified resource uploads before interaction. Record input, first movement and audio onset on a shared clock. Vary repeated slate contact sounds by weight and seating order.",
+    "Hide the keyboard badge on touch input and contrast the receiving socket with a dark outer stroke and a wider, offset landing preview that remains visible under a thumb."
+  ],
+  "verify": [
+    "Run both houses manually and with the batten. Compare the final four A courses with the first four. Confirm fewer repeated alignments on straight runs, a visible correction on uneven runs, 80 retained repairs, an accessible final vista and two distinct overnight returns after reload.",
+    "Miss each edge grip, release outside the socket, cancel, reload, switch methods and finish on mouse and a physical phone. Misses must award zero stones and each valid drop must survive exactly once. Confirm both loft choices and alternate herb orders persist.",
+    "Repeat cold arrival, first gutter, late roof and trail on named target devices with and without recording. For a 60 Hz target require active-play p95 at or below 16.7 ms and no repeated input stalls. Compare synchronized contact and recorded impact within one 25 fps video frame.",
+    "At 390 and 844 widths confirm that the active grip and destination stay legible with a finger over the dragged object and that both alternate actions can be completed without a physical keyboard."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This was an evidence review. Independent hands-on completion, physical touchscreen play, hardware-specific frame traces without capture and end-to-end input-to-audio latency remain unverified."
+  ]
+}

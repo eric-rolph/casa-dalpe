@@ -1,0 +1,32 @@
+{
+  "round_id": "r41",
+  "critic": "gameplay",
+  "candidate_sha256": "e63692fa03f52c18514f47f0156efd8d5d50f002ab66a37894f5a441d65b7531",
+  "reviewer": "Game41",
+  "score": 8.1,
+  "evidence": [
+    "campaign/input-log.json records 529 gestures. All ten counters reach 8. The repaired silhouette at campaign/return-view.jpg matches the arrival framing, with scaffolding removed and a bell. Progress holds at completed, waking-B on day 2 and waking-A on day 3. Both wake views point straight out through similar doorways.",
+    "The hand route for Casa del Sole takes 179 gestures on its roof alone. Aroof1 starts with 21 consecutive placements. The batten helps, with 12 starter gestures in materials/input-log.json and 14 for the third course in batten/input-log.json. Agutter8 and Bgutter8 still end both houses with the same five actions and almost identical Last spillway shots.",
+    "decisions/returned.jpg explains a missed drop with the count still at zero. narrow-first records slate 1. input-log.json shows cancelled with no activity credited. orders/left and orders/right retain opposite runs of six plus slate 7 across reload. touch/result.json preserves the alternate order 0,2,1.",
+    "winch/crank and winch/hand resume the chosen lift with tooth versus strain cues and finish two beams apiece. herbs/0/input-log.json resumes the fennel tie and finishes with order 2,1,0 visible in on-the-wall.jpg. resumed/input-log.json carries interrupted herbs, pouring and roof work to completion.",
+    "foot/input-log.json credits one portion of rose hips and returns to the bench. In input-log.json the spring harvest becomes a serving of stew. At 84 s the trail video and companion audio convey the pot bubbling and utensil contact. At 17-20 s the hike has clear regular footfalls. The repeated scrape and tick at 25-28 s of workshop becomes very conspicuous over many placements. The rack in new-work at 14 s has much subtler rustling.",
+    "input-log.json reports 78.8 ms p95 at arrival over the initial 99 frames and 24.2 ms at chestnuts-done against a 6.1 ms median. Most later samples sit near 6.2 ms p95. The small, faint destination ring blends with the wood in both campaign/Agutter8-1.jpg and campaign/Bgutter8-1.jpg."
+  ],
+  "fixes": [
+    "After the first hand course, demonstrate the batten beside the next loose row and remember the preferred method. Give the final gutter on the second house a different problem, such as adjusting the low support by following the stream into a catch basin. Keep the short hand route available.",
+    "Make each first overnight stay reveal a saved choice such as the blanket or drying rack before turning toward the weather. Let the player skip the reveal or turn immediately.",
+    "Use a contrasting rim and stronger proximity cue on the receiving socket. Vary the slate scrape and impact with travel speed and seating force.",
+    "Profile the arrival and cooking transitions with frame markers. Move any costly first-use preparation ahead of interactive input and capture synchronized contact, audio onset and presentation times."
+  ],
+  "verify": [
+    "Replay both houses by hand and with the batten. Confirm that a new player finds the faster method by the second course, that the last two spillways require different decisions, and that all 80 repairs, tool choices and room details persist through reload and both stays.",
+    "At 390 and 844 pixel widths, miss and retry the gutter and slate drops using touch and pointer. Keep the receiving rim visible over pale timber and dark slate. Verify no credit for the miss and exactly one credit for the retry.",
+    "Repeat five cold starts and cooking transitions on each named target. For a 60 Hz target, check interactive p95 under 16.7 ms. Record slate, winch, tie and footstep contacts with sound on one clock and check onset within 50 ms."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Packet review only. Independent hands-on completion, sustained comfort across both houses and unaided discovery of the batten remain untested.",
+    "The packet lacks a device-specific cold-start trace and end-to-end input and sound timing. Separate video and audio samples establish broad correspondence, with no precise contact latency measurement.",
+    "No full touch or keyboard-only completion run through both houses was demonstrated."
+  ]
+}

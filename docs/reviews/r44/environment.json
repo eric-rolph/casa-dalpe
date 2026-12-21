@@ -1,0 +1,34 @@
+{
+  "round_id": "r44",
+  "critic": "environment",
+  "candidate_sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
+  "reviewer": "Space44",
+  "score": 7.8,
+  "evidence": [
+    "targets/manifest.json identifies one direct match. In targets/overlook.png the open roof, scaffold and lower wall dominate nearly the entire middle of the frame. In overlook.jpg and overlook-clay.jpg the main house is smaller, with more open yard. The tent and second house compete with the repair. Peaks, layered mist, the workbench and slate stacks convey the setting well.",
+    "stone.jpg and stone-clay.jpg preserve useful depth between the wheelbarrow, ladder, scaffold, step and illuminated desk. In camp.jpg and camp-clay.jpg the folds, guy lines, stakes and raised floor read at eye height. The very regular log pyramids and bright, clean circular plinth feel more staged than the rough ground in the illustration.",
+    "trail.jpg and trail-clay.jpg establish a clear bend with a foreground post, bank and distant marker. Right of the mushrooms several green blades stretch across the bank. The near grass has a repeated fan silhouette. thresholds/daylight-000.jpg and daylight-270.jpg expose long pointed branch tips and flat leaf clusters seen edge-on above both cabins.",
+    "I compared all 325 successive frame pairs in hike.webm from 22 to 35 s at 320 by 180 and inspected the largest changes around 26.80, 29.52, 32.04 and 35.00 s. These coincide with rapid viewpoint turns. I found no clear disappearing cabin or jumping ridge. Le Rocce, Il Gomito and Il Rivo guide the reveal, although the similar posts and understory do more to identify the bends than the terrain does.",
+    "foot/map.jpg, saddle.jpg, patch.jpg, gather-1.jpg through gather-done.jpg, bend0 to bend10 and home.jpg show the route back to the bench. The harvested rose hips leave a rooted plant. harvest-1.jpg and harvest-done.jpg retain the cut logs. foot/input-log.json records the return with no errors.",
+    "weather/input-log.json and the dry and rain pairs show a convincing wet slate edge at Agutter. Exposed coffee equipment, notebook and pick6 basket remain visually dry apart from the lighting change. Agutter-rain.jpg also shows a large solid orange polygon at lower left, consistent with a leaf passing near the lens.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg and the corresponding trail views maintain landmarks, with credible winter canopy loss and snow. night.jpg and winter-night.jpg use warm windows and tent light effectively. In thresholds/moonrise-090.jpg the shaded trail is much harder to separate from the bank. The daylight and moonrise sweeps in thresholds.webm at 52 to 85 s return to matching ridges at 000 and 360 degrees without an obvious seam.",
+    "thresholds.webm at 15.75 to 18.50 and 33.50 to 36.25 s shows both entries with stable jambs, floor continuity and a visible destination. interior.jpg and interior-clay.jpg show convincing rafter shadows and grounded furniture. The left stove, shelves, central window and right desk occupy almost identical locations in both door views. campaign/waking-A.jpg and waking-B.jpg repeat the bed, two windows and rug with different blanket colors.",
+    "audit.json reports zero bad meshes across the 677 checked. geometry-audit.json records zero bad or degenerate results for both houses. thresholds/input-log.json reports no errors over 17 views."
+  ],
+  "fixes": [
+    "First repair close canopy silhouettes along the trail and above the panorama point. Shorten protruding blade geometry, add small forked twigs and overlapping leaf sprays at different angles, and fade airborne leaves near the camera. Give each named bend a recognizable rock, bank or tree silhouette visible in moonlight.",
+    "Bring the overlook closer to the illustrated composition by enlarging the main cabin in frame and lowering its base in the composition. Preserve the tent and the valley gap while reducing the visual weight of the bright canvas, foreground benches and bare yard.",
+    "Differentiate the second cabin at the scale of furniture and wall silhouettes. Move one work area or sleeping nook to a different wall and compose the doorway around its distinctive use. Preserve clearance on both walking routes.",
+    "Carry rain response onto exposed table boards, basket rims and trail stones. Add localized wet patches and distinct protected areas under objects, with restrained highlights and splash cues."
+  ],
+  "verify": [
+    "Replay hike.webm's 22 to 35 s route slowly at eye height in both directions. Repeat both 360 degree sweeps from the logged position near x -9.33 and z 15.01. Require no edge-on spikes, large solid leaf flashes, suddenly lost trees or ridge seams. Check each bend in moonlight with the HUD off.",
+    "Compare the same five cameras in color and clay. Overlay the normalized roof ridge and foundation corners against targets/overlook.png. The repair should occupy the central frame with the tent, wood supply, workbench and valley gap still readable.",
+    "Repeat the two door approaches, exits and wake-ups before and after repair. Verify distinct rooms in desaturated screenshots without labels, stable light and no obstruction at either threshold.",
+    "Repeat the matched weather shots after sustained rain. Exposed boards and soil should visibly darken in patches while sheltered surfaces remain drier and interaction targets stay legible."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The packet demonstrates the complete doorway walk in autumn. I could not verify the same moving route to both doors under winter moonlight or spring rain."
+  ]
+}

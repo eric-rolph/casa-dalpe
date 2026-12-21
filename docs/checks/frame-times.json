@@ -1,0 +1,100 @@
+{
+  "overlook": {
+    "frames": 539,
+    "screen": "walk",
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.199999999998909,
+    "drawCalls": 328,
+    "triangles": 1177100
+  },
+  "walk entry": {
+    "frames": 191,
+    "medianFrameMs": 6.099999999999454,
+    "p95FrameMs": 6.199999999999818,
+    "maxFrameMs": 91.0,
+    "intervalsAbove50ms": 2,
+    "stalls": [
+      {
+        "atMs": 97,
+        "ms": 66.70000000000073,
+        "screen": "walk",
+        "target": null,
+        "task": null,
+        "step": 0
+      },
+      {
+        "atMs": 194,
+        "ms": 91,
+        "screen": "walk",
+        "target": null,
+        "task": null,
+        "step": 0
+      }
+    ]
+  },
+  "first gutter and approach": {
+    "frames": 1390,
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.199999999998909,
+    "maxFrameMs": 381.90000000000146,
+    "intervalsAbove50ms": 4,
+    "stalls": [
+      {
+        "atMs": 133.39999999999964,
+        "ms": 115.19999999999891,
+        "screen": "journal",
+        "target": null,
+        "task": null,
+        "step": 0
+      },
+      {
+        "atMs": 194,
+        "ms": 60.600000000000364,
+        "screen": "journal",
+        "target": null,
+        "task": null,
+        "step": 0
+      },
+      {
+        "atMs": 606.2000000000007,
+        "ms": 381.90000000000146,
+        "screen": "walk",
+        "target": "Agutter",
+        "task": null,
+        "step": 0
+      },
+      {
+        "atMs": 7957.799999999999,
+        "ms": 90.89999999999782,
+        "screen": "work",
+        "target": null,
+        "task": "Agutter",
+        "step": 1
+      }
+    ]
+  },
+  "coffee": {
+    "frames": 2202,
+    "screen": "work",
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.100000000002183,
+    "drawCalls": 338,
+    "triangles": 935378
+  },
+  "loft": {
+    "frames": 3133,
+    "screen": "work",
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.200000000000728,
+    "drawCalls": 168,
+    "triangles": 980920
+  },
+  "gather": {
+    "frames": 5037,
+    "screen": "work",
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.100000000005822,
+    "drawCalls": 143,
+    "triangles": 818148
+  }
+}

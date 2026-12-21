@@ -1,0 +1,34 @@
+{
+  "round_id": "r36",
+  "critic": "assets",
+  "candidate_sha256": "86704d67f87cd93587e303a65b20d620382efabd842e006e5ff099cfe50bcd7f",
+  "reviewer": "Model36",
+  "score": 5.8,
+  "evidence": [
+    "The weakest asset is the supporting jack. In campaign/Abeam8-3.jpg and campaign/Bbeam1-4.jpg the pad overlaps the timber in projection. In cabin coordinates src/houses.js line 557 puts the underside at 3.479 - 0.187/2 = 3.3855 m. The raised pad in src/restoration.js beam() reaches only 3.310 - 0.027 + 0.105/2 = 3.3355 m.",
+    "Both winch/crank/crank-resumed-moving.jpg and winch/hand/hand-resumed-moving.jpg show the North wall plate target behind a broad overhang and upright. The crank is invisible. The first lift and both completion logs show that the gestures still work. The second eye position in beam() is x = -2.506 - 1.450 = -3.956 m, beyond the west edge of the floor.",
+    "lift-audit.json samples 101 poses on each of 16 tracks. Minimum rail side and end gaps are 2.5 and 28 mm. The B drum clears the mast by 10 mm. These measurements cover the intended lift path and exclude the subsequent screw prop.",
+    "geometry-audit.json reports zero bad and degenerate elements in both houses. The gutter cup has 8.1 mm minimum sampled free span and over 77 mm eave clearance. The loop and rim separate clearly in campaign/Agutter2-pour-52.jpg and the B gutter sequence.",
+    "Against targets/overlook.png the scaffolds, exposed rafters, strapped slates and tent survive the clay pass in overlook-clay.jpg. In stone-clay.jpg the sill, ladder rungs and scaffold lashings have depth. The slab edges in slate-22.jpg and slate-done.jpg repeat a short clipped-corner profile more often than in the painting.",
+    "In camp-clay.jpg the guy ropes, pulled curtain and layered canopy read well. Trail-clay.jpg shows repeated planar tufts and sharp tree branch junctions. Interior-clay.jpg retains believable desk and shelf supports. Campaign A and B bedstead completions show plaid draping over the mattress, with a thin exposed hem.",
+    "In campaign/Awall8-5.jpg the chock sits in a sharply peaked bead of lime. At campaign/Bwall2-4.jpg the trowel reads as a flat cutout against the narrow joint. Espresso-4.jpg through espresso-6.jpg show a distinct cup loop and raised moka spout with a blunt junction at the pot body."
+  ],
+  "fixes": [
+    "Plant the screw prop foot on the finished boards. Extend the spindle separately until the pad meets the sagged tie, then move pad and tie together through the 45 mm rise. Retract the spindle before tipping the prop about the foot to withdraw it.",
+    "Reframe track two from inside the west wall in both cabins. Limit the eye offset using the wall plane and check visibility to the grip, guide and seat from the chosen side before entering work.",
+    "Constrain hand-lift movement to the guide axis. The place branch in src/rig.js supplies camera-plane offsets that fit() and raise() add to the timber without checking the 2.5 mm side clearance.",
+    "Break up the repeated slate corner cuts, model a rolled edge on the blanket, vary the lime bead around individual recesses and give the blade and moka spout a more legible bevel at handling distance."
+  ],
+  "verify": [
+    "Sample jack approach, lift, hold and withdrawal on A tracks 4 and 8 and B tracks 1, 3, 6 and 8 in 1% increments. Require at most 1 mm pad separation under load and at most 1 mm penetration below the floor at any time. Capture a side-on clay view with the pad and foot visible.",
+    "Replay first and resumed lifts in both modes at all eight stations in both cabins. Ray-test to grip and guide at start, midpoint and end. No unrelated opaque geometry may cover either control or the final joint. Drag sideways beyond the target and check the shoes stay inside the rails.",
+    "Repeat the house and lift audits, then record orbit and profile views of slate seating, trowel contact, the blanket edge and both pours. Check for a continuous contact surface, no visible seams or clipping and a clear handle opening throughout each gesture."
+  ],
+  "hard_flags": [
+    "Structural defect in the temporary screw prop. Its pad remains 50 mm below the supported timber at full extension. The whole prop translates vertically, placing its foot at -0.014 m against a 0.107 m finished floor at the start of jacking."
+  ],
+  "missing_checks": [
+    "No independent live orbit around the active tools or uninterrupted clay sequence of the moving pad, slate undersides, trowel and espresso pour was available in the reviewed captures.",
+    "The house geometry and intended-path lift checks do not measure transient tool and furniture meshes, off-axis hand drags or all camera sightlines."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "round_id": "r33",
+  "critic": "assets",
+  "candidate_sha256": "d12f0ad6af56c467a3bf501f4f58441b151c7deea292e76e8a69e8f0b59f0b96",
+  "reviewer": "Shape33",
+  "score": 8.2,
+  "evidence": [
+    "targets/overlook.png, overlook.jpg and overlook-clay.jpg show a legible scaffold, open timber roof and tent. Compared with the illustration, the slates have much straighter edges and repeated clipped corners. Their thickness survives in clay. season-spring.jpg, season-summer.jpg and season-winter.jpg retain the roof opening and camp silhouettes.",
+    "stone-clay.jpg, yard-clay.jpg and crosspiece-clay.jpg retain the ladder rails, wheelbarrow frame, planked bench and splayed braces. In slate-done.jpg and campaign/Aroof-mid.jpg neighboring stone ends make repeated near-vertical seams across courses. The top view alone cannot establish whether these joints leak.",
+    "In workshop.webm at 53.4 s and campaign/Awall3-4.jpg the fresh mortar forms a round strand with a blunt end across several differently angled stone faces. In campaign/Awall3-5.jpg the chock reads as a thin brown lozenge. This is the weakest close-up.",
+    "campaign/Abeam8-3.jpg and Abeam8-6.jpg show the threaded prop bearing under the timber. Agutter2-pour-52.jpg, Agutter5-pour-52.jpg and Agutter8-pour-52.jpg in campaign show a distinct handle opening and a tipped cup clear of the eave.",
+    "camp-clay.jpg, tentjoin-clay.jpg and bedroll-clay.jpg preserve the tied folds, stitched fly profile and draped blanket. workshop.webm at 17.6 to 18.8 s shows the stream entering the cup. At 20.6 s the teal cup has a left handle and saucer. By 21 s it is a white right-handled mug with no saucer, also visible in espresso-done.jpg.",
+    "trail-clay.jpg and trail-winter.jpg retain distinct trunks and a readable sign. In foot/gather-1.jpg through foot/gather-3.jpg and hike.webm at 12.4 to 14.4 s the arched basket handle, woven sides and accumulating fruit read well against the ground.",
+    "interior-clay.jpg preserves the stone reveals, bracketed shelves and stool. The jars repeat a single turned profile and the books read as squared blocks. bed-done.jpg shows a convincing tucked blanket and supported frame.",
+    "geometry-audit.json reports zero bad and degenerate geometry for A and B, with minimum cup clearances of 0.0778 m and 0.0862 m. audit.json reports zero bad across 610 scene meshes."
+  ],
+  "fixes": [
+    "Shape wet lime from the opposing stone edges. Sample the gap along the stroke, recess a flattened ribbon behind the arrises, taper its ends and compress it locally beneath a chipped wedge with a visible side face.",
+    "Reuse the espresso cup, saucer, filled surface and handle orientation in the stove scene after pouring. In espresso-3.jpg the flat grounds disk obscures most of the boiler lip. Inset the grounds within a thin raised filter ring.",
+    "Break up repeated slate ends with asymmetric chips and varied shoulders. Offset the joints on consecutive courses while preserving batten bearing, overlap and the intended placement targets.",
+    "Capture side and underside views of installed courses, tool contact, gutter pours and finished joints on both houses. Include a clay pass for the handled props."
+  ],
+  "verify": [
+    "Repeat the west wall and threshold repairs in frontal and grazing light. The wet bead must vary with the bed, terminate within the seam and compress around a seated wedge without a circular free end.",
+    "Record the complete espresso sequence through the first two seconds of free walking. A continuous metal filter lip must frame the grounds. The filled cup must retain its profile, left handle and saucer across the return to camp.",
+    "Orbit both repaired roofs at eave height in clay and textured modes. Every installed slate must bear on a support, lap the course below and cover its neighboring lower joint without flicker or exposed through-gaps.",
+    "Record tool strikes and pours from the side on A and B. Contact faces must meet the intended pin, slate or shoulder at impact and clear it on withdrawal. The cup must clear the eave throughout the tilt and return, with the stream entering the trough."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The supplied campaign images cover house A. House B has geometry results but no equivalent close-up repair sequence.",
+    "No complete tool or furnishing orbits, underside roof views, isolated clay views of working tools or continuous side views of the gutter pour were supplied. Contact throughout every gesture remains unverified."
+  ]
+}

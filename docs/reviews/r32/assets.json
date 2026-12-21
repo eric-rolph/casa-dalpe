@@ -1,0 +1,32 @@
+{
+  "round_id": "r32",
+  "critic": "assets",
+  "candidate_sha256": "20597d4d7f79bc17cdb81571b48e5bbe2f4869a704d38b049f41cbc815d97a2a",
+  "reviewer": "Model32",
+  "score": 8.1,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png — both houses, chimneys, scaffolds, exposed rafters, tent and slate stacks read in silhouette. The slate courses and wall corners are more regular and square than the broken edges of the reference.",
+    "stone-clay.jpg, stone.jpg and yard.jpg — lashings, scaffold feet, shutter ledges and barrow hub survive close inspection. The small perfectly rectangular slabs on the platform lack the cut profiles of the roof slates.",
+    "boards-clay.jpg, crosspiece.jpg and stretcher.jpg — planks have individual thicknesses and staggered ends. The bench has visible pegs and bracing, though its large log is almost a perfect cylinder with long straight scoring.",
+    "camp.jpg, tentjoin-clay.jpg, guy.jpg and bedroll.jpg — distinct folds, rivets, a reinforced eyelet, twisted rope and knotted tails hold up. Adjacent raised brown strips stop with blunt exposed ends above the fly hem. The pillow has the continuous rounded corners of an upholstered block.",
+    "trail.jpg, trail-clay.jpg, trail-summer.jpg and trail-winter.jpg — the weakest section. The right conifer exposes thin straight foliage planes. The sign-side tree's snow-covered roots taper to sharp spikes, and the mushroom cluster has nearly identical smooth caps and straight stems.",
+    "interior-clay.jpg, interior.jpg and rack-session/drying-done.jpg — convincing shelf brackets, desk rails, hanging ties and substantial masonry. Repeated angular jar shoulders and straight curtain hems are visible from the room entrance.",
+    "new-work.webm at 28.1–30.5 s and rack-session/water-pour-52.jpg — cup handle stays joined throughout the sampled tilt and return. The prominently visible cup bottom is a flat disc with a sharp rim.",
+    "new-work.webm at 34.72–34.96 s and 36.36–36.68 s — slates remain in place as the carrier withdraws. At the second step the near scaffold post obscures the handle during withdrawal. No collision can be established from that projection.",
+    "geometry-audit.json records zero bad or degenerate results for A and B, minimum cup clearances of 0.0798 and 0.0882 m and freeSpan of 0.0081 m. audit.json records zero bad results across 594 meshes."
+  ],
+  "fixes": [
+    "Give near-trail conifers branched, overlapping sprays at varied angles, blend the exposed roots into the slope and vary the caps and stem bends of the collectible mushrooms.",
+    "Finish the tent seam strips into stitched tabs or the hem. Soften the pillow with a pinched edge and some compression. Add a rolled foot to the pouring cup and break up the uniform scaffold slate edges.",
+    "Add side and underside inspection views of the loaded carrier, the grip and post during release, and the seated slates. Include close orbit views of the furniture and tools."
+  ],
+  "verify": [
+    "Use the trail camera in targets/manifest.json, move two metres either side of the sign in autumn and winter and inspect clay and colour. No bare planar strips should appear edge-on, roots should enter the slope and caps should have distinct contours.",
+    "Repeat camp, guy, tentjoin, stone and water-pour-52 views. Check for finished strip ends, compressed bedding, varied cut slate corners and a visible rolled edge around the cup base.",
+    "Replay Starter stones steps 2 and 4 from both sides. Verify positive post-to-handle clearance through release and stable supported slates thereafter. Orbit the workbench and shelves to check contact and normals. Repeat the geometry audit with zero bad and degenerate results."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The supplied views do not show a full orbit of the furnishings, tools and roof joints or a reverse view of carrier clearance behind the post. I could not independently verify all hidden contacts and back-face normals."
+  ]
+}

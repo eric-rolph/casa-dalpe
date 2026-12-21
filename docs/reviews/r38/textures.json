@@ -1,0 +1,36 @@
+{
+  "round_id": "r38",
+  "critic": "textures",
+  "candidate_sha256": "b2d201fb9384187007f6173c9b75afd0d408506b8892abebdbab7004a6fc3f6d",
+  "reviewer": "Surface38",
+  "score": 6.7,
+  "evidence": [
+    "Overlook, overlook.jpg and overlook-clay.jpg against targets/overlook.png. The separate slate courses, fresh rafters, birch supports and golden larches read across the valley. The dark, regular slate faces and broad bare soil lose the target's pale broken roof edges, scattered grit and tufted meadow at the front of the frame. Only this angle has a direct target.",
+    "Stone, stone.jpg and stone-clay.jpg. Dappled shadows and bark scars separate scaffold from weathered shutters. In mortar-3.jpg the long block behind the trowel has streaked underside mapping, and the two lower-right blocks carry sharply bounded green patches. The lime in mortar-1.jpg and campaign/Awall8-4.jpg is smooth and cream-colored with little visible sand between large lumps. The filled joints are readable in mortar-done.jpg.",
+    "Roof and winch, slate-1.jpg, slate-20.jpg, winch/crank/crank-first-moving.jpg and winch/hand/hand-5-moving.jpg. Grain follows the beam through the lift and cut ends differ from the lengths. The slates share much of the wall's cloudy mottling. The wound drum, pulley and dark iron guides have little visible fiber or edge wear.",
+    "Camp, camp.jpg, camp-clay.jpg, tentjoin.jpg and bedroll.jpg. Stitches follow the canvas hem and blanket stripes hold across folds. The orange blanket, rug and timber lose much of their shading contrast under the warm light. The oval knots repeat across the writing.jpg tabletop, and the cut face at lower right in boards.jpg has much broader, darker rings than adjacent lumber.",
+    "Camp tools, espresso-1.jpg, espresso-5.jpg and espresso-6.jpg. A broad highlight travels across the pot as it tilts. Its unblemished cream finish competes with the enamel cup, while the stove reads as a flat black field. The repeated flat orange leaf shapes and white rectangles split precisely at cell borders in winter-sun-1.jpg and winter-sun-2.jpg make the snow-covered panel look tiled.",
+    "Trail, trail.jpg, trail-clay.jpg, foot/bend2.jpg and foot/gather-1.jpg. Fine leaf veins and a readable basket weave stand out against soft dirt. The dark, angular bases of repeated grass fans and the sharp, nearly shadowless litter are conspicuous at gathering distance. These edges remain visible in sampled hike.webm frames near 26.5 seconds. In harvest-1.jpg and harvest-2.jpg foliage and picked mushrooms intersect the basket.",
+    "Seasons, season-summer.jpg, season-spring.jpg, season-winter.jpg, trail-summer.jpg, trail-spring.jpg and trail-winter.jpg. The winter roof, frosted trees and canvas are legible. The trail is a smooth blue strip between white banks, and the spring path shows little wet sheen beside the summer comparison. winter-night.jpg and firelight.jpg retain the inviting amber tent entrance.",
+    "Interior, interior.jpg and interior-clay.jpg. Slanting light reveals plank direction and worn floor colors. A nearly black, continuous band at the wall base and the plain jar and book surfaces contrast with the individual glints on the ceramics in rack-session/drying-6.jpg."
+  ],
+  "fixes": [
+    "First resolve the basket intersection. Suppress ground cover within its footprint while gathering and constrain the rotated caps to the usable radius at each height, stacking or scaling the contents as needed.",
+    "Break up the trail and yard with a world-scale layer of embedded grit, fine root litter, irregular turf boundaries and small contact shadows at pebbles and tufts. Vary grass silhouettes, blend their bases into terrain color and preserve alpha coverage through mip levels. Carry compaction, dampness and broken snow edges through that same mask.",
+    "Give the solar panel one continuous snow and melt pattern across its glass. Vary the leaf contours and add contact shading. Distinguish brushed aluminum, glazed enamel and cast iron through different highlight widths, restrained abrasion near handled edges and soot around the burner. Give the winch wraps a visible twisted fiber pattern.",
+    "Map stone bevels at a consistent scale, use irregular moisture masks across neighboring blocks and add fine aggregate to fresh mortar. Reserve directional cleavage, chipped pale edges and thin darker strata for slate.",
+    "Vary the knot map per plank and keep end-grain spacing consistent in world units. Reduce blanket and deck color spill, break up the uniform dark line along the indoor wall base and carry the glazed jar highlights into the furnished room."
+  ],
+  "verify": [
+    "Replay spring harvesting from the harvest-1.jpg camera and inspect every drop from above and from the side. No grass should enter the empty basket, and every mushroom must fit inside the weave throughout settling.",
+    "Repeat the hike past I Faggi and the foot/bend2.jpg and foot/gather-1.jpg stops at native resolution in all seasons. Inspect consecutive full-rate frames for flickering grass edges, sliding ground detail and repeated cutouts. Pebbles should look embedded and rain and packed snow should preserve visible surface variation.",
+    "Repeat the winter panel sweep and tilt. Snow should span cell borders and the exposed glass should retain a continuous reflection. Replay the espresso pour and winch lift under sun and lamplight. Metal, enamel, rope and timber should remain distinguishable in grayscale during motion.",
+    "Compare the matched overlook and clay views at the original field of view, then repeat mortar, slate, writing desk, bedroll and indoor shelf close-ups at grazing angles. Require no stretched stone undersides or paired knot stamps, a visibly gritty lime joint, fine slate layers and visible textile folds without crushed contact shadows."
+  ],
+  "hard_flags": [
+    "Spring harvest basket intersection in harvest-1.jpg and harvest-2.jpg. Grass penetrates the basket floor and picked mushroom caps extend through the front and right wicker walls."
+  ],
+  "missing_checks": [
+    "Compressed video samples cannot establish shimmer-free motion at native frame rate. Matched full-rate light sweeps and reverse angles of the handled materials across seasons were unavailable."
+  ]
+}

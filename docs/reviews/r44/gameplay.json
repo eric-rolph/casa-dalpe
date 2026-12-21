@@ -1,0 +1,37 @@
+{
+  "round_id": "r44",
+  "critic": "gameplay",
+  "candidate_sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
+  "reviewer": "Game44",
+  "score": 7.8,
+  "evidence": [
+    "Matched targets/manifest.json and targets/overlook.png to play.jpg and campaign/return-view.jpg. The two rooflines and camp anchor the opening view. The final camera returns to the same hillside with closed roofs and scaffolding gone. The message connects finishing work with sleeping indoors.",
+    "In campaign/input-log.json, return-view and completed have all ten counters at 8. Waking-B and waking-A retain 80 repairs at day indices 1 and 2, respectively. The matching screenshots distinguish the green and red bedcovers, mist and rain. All 80 repairs fit into day index 0 at hour 2 without a meal, so weather and hospitality can remain peripheral throughout the restoration.",
+    "Grouped campaign/input-log.json gestures by repair and compared ordered pairs of mode and hint within each trade. 21 of 40 Casa del Faggio jobs repeat a complete sequence from Casa del Sole, including all eight walls, seven gutters and six furnishing jobs. The bedstead shots Ahome1-1 and Bhome1-1 even share the same framing and targets. The winch and drying rack stand out because they change what the player does.",
+    "The eight manual Aroof jobs take 179 of the 517 repair gestures, including 161 slate placements and four copper keeper placements. In batten/input-log.json, third-1 through third-done reduce one course to 14 actions with turns, grouped lifts, an edge check and a tap. workshop.webm at 23 s offers the batten shortcut on the first course.",
+    "In contact/input-log.json, miss gives no slate credit and contact/miss.jpg explains where to release. One stone survives reload. orders/left and orders/right each retain seven stones in the chosen order after switching tools and reloading. The root input-log.json cancelled event returns to walking with no repair credited.",
+    "The two winch input logs preserve crank versus hand for the next beam and emit tooth versus strain while moving. herbs/0/after-reload.jpg retains fennel on the left hook. resumed/Bhome-resumed.jpg and resumed/Bgutter-resumed.jpg preserve visible steps 6 of 8 and 5 of 5, respectively. Both tasks subsequently finish.",
+    "foot/patch.jpg gives a distance and a Gather prompt. foot/ledger.jpg crosses out rose hips after collection. hike.webm at 14, 29 and 43 s shows collection, compass guidance and the approach home. In the root input-log.json, harvest-done adds one Dryad's saddle, supper-done consumes it and adds one Spring stew with a guest present. The winter solar sequence and saved sketch add reasons to revisit camp.",
+    "Compared sampled WebM frames with their separate audio tracks. Footfalls and birds fit workshop at 4–8 s, grinding and metal contacts fit espresso at 9–15 s, and the repeated slate scrapes at 29–33 s have a very similar attack each time. In new-work at 35–39 s, the turn, seating and final tap have distinct sounds. thresholds at 23–28 s and hike at 32–36 s carry a readable walking cadence.",
+    "responsive.json reports no issues across the five widths. The portrait espresso prompt fits work-390.jpg. touch/before.jpg, seated.jpg and resumed.jpg and touch/result.json show three stones retained when switching to hand placement. screen-390.jpg gives no visible hint for starting movement, unlike the desktop controls in play.jpg.",
+    "pacing/rolling.json records a 6.2 ms p95 for walk entry and the first gutter route, yet walk entry has 66.7 and 91 ms stalls. The first gutter route has four intervals above 50 ms, including 381.9 ms at 606.2 ms while walking to Agutter and 90.9 ms at the first work step. No progression failure or logged exception appeared in the reviewed runs."
+  ],
+  "fixes": [
+    "Profile the initial journal open, first route selection and first drawknife interaction on a cold start. Move measured one-time work before control is granted or spread it across frames. Keep camera and tool input responsive during the transitions.",
+    "Give the second house its own repair problems. For example, allow a choice of gutter fall, reveal pooling on the pour and let the player shim a low saddle. Use the repaired water supply or a visitor's request to change a later task. Preserve the relaxed timing and freedom to ignore side activities.",
+    "After the player demonstrates a sound course, offer to repeat its spacing on regular sections and keep hand placement for unusual gaps or personal preference. Vary the repeated scrape with distance and weight. Keep the current order and tool-switch persistence.",
+    "On the first portrait walk, show a dismissible touch movement and look hint. Check that a new player can reach a worksite and return without consulting keyboard instructions."
+  ],
+  "verify": [
+    "Repeat ten cold starts with recording off. Log the longest frame from control handoff through opening the journal, approaching Agutter and completing its first stroke. Require no active-play interval above 50 ms and no lost first input on the stated test hardware.",
+    "Repeat both houses from a fresh save and compare ordered mode and hint sequences by trade. Verify that a second-house wall or gutter requires a distinct diagnosis and that two different repair choices yield visibly different, saved results. Check 80 repairs, both beds and both dawns after reload.",
+    "Complete one roof by hand, one with the batten and one while switching. Miss deliberately, cancel, reload and finish. Inspect unique slate identities, seating order and copper keepers for skips or duplicate credit. Compare total repeated placements and record contact and audio timestamps on the same clock.",
+    "On physical portrait and landscape touch devices, ask a first-time player to walk from the overlook to the bench, complete a repair, forage and cook without coaching. Check reachability, prompt visibility, accidental drops and frame pacing."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This was an evidence-only review of recorded play. Independent hands-on completion, unassisted discovery and sustained comfort were not tested.",
+    "Separate picture and sound samples support approximate cue timing. There is no shared input, contact and audible-output trace for measuring end-to-end latency, particularly on mobile.",
+    "The available touch and viewport tests do not establish a full campaign or sustained frame pacing on named physical mobile hardware."
+  ]
+}

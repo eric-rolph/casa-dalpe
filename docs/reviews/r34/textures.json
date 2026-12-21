@@ -1,0 +1,35 @@
+{
+  "round_id": "r34",
+  "critic": "textures",
+  "candidate_sha256": "174619d6ab1753ae8d6792c7267a85e5ac43b20d3669208f827e612a46829989",
+  "reviewer": "Surface34",
+  "score": 6.8,
+  "evidence": [
+    "Compared overlook.jpg to the single matched illustration in targets/overlook.png. The warm rafters, cool stone and pale canvas separate well. The roof courses, bare dirt and dark slate bundles lose much of the illustration's chipped, mottled surface variation.",
+    "The closest stockpile view in foot/bend10.jpg and the approach in thresholds.webm at 30–31 s show nearly solid charcoal faces on all three stacks. The same material on the roof in slate-16.jpg has mineral bands, lichen and distinctly lighter edges. This inconsistency is visible along the main route.",
+    "In foot/gather-1.jpg through foot/gather-3.jpg the weave is legible, but the red hips have nearly identical smooth skins, the leaves repeat the same light stripe and the basket casts little visible contact shadow. The angular fallen leaves and soft earth texture are conspicuous at picking distance.",
+    "In trail.jpg and thresholds/daylight-090.jpg the foliage catches sunlight attractively. The near right trunk repeats the same dark knot vertically and the pale tips of the grass show stair-stepped outlines. In thresholds/moonrise-090.jpg most detail is lost in the foreground shrubs.",
+    "stone.jpg and mortar-4.jpg have convincing chipped block edges, fine cracks and moss. In workshop.webm around 53–58 s the lime changes from gritty to smooth, but little damp residue or trowel wear is visible as the joint fills.",
+    "In workshop.webm at 18.5–21 s the teal cup, gold stripe and flower stay distinct during the pour. Broad clean highlights on the moka pot, the near-black stove and evenly spaced dots in the coffee make the close view feel freshly manufactured.",
+    "camp.jpg, guy.jpg and firelight.jpg show readable canvas seams and twisted rope across different light levels. The wool stitching follows the folds in bedroll.jpg and the plaid remains legible in bed-7.jpg. The tent runner has a much flatter, almost printed finish.",
+    "In thresholds/A-inside.jpg and thresholds/B-inside.jpg, the grain runs correctly along the planks and the coloured light describes the stone. The pans, jars and stove sides remain broad flat fields. In lantern.jpg two near-identical oval knots sit at the same height on the tabletop.",
+    "season-spring.jpg, season-summer.jpg and season-winter.jpg establish distinct weather. Winter picks out upper surfaces well but leaves a similarly even white coat on almost every roof tile. Spring mist makes wet highlights hard to distinguish from darker diffuse colour."
+  ],
+  "fixes": [
+    "Share the roof slate material with the strapped stock, including split edges and vein scale. Vary texture offsets by slab, retain bright chips in shade and deepen creases under the ties.",
+    "Give rose hips varied ripening gradients and small calyx marks. Add contact shading beneath the basket and between picked fruit. Vary leaf masks, introduce fine litter at picking distance and break up the repeated trunk knots.",
+    "Paint restrained wear and roughness into the stove, pots, jars and blade. Add a damp margin along fresh lime and break up the regular ring of coffee bubbles. Keep the cup decoration clear.",
+    "Offset repeated wood knots without rotating the grain. Soften the runner stripes with weave. Vary snow and rain by exposure and local slope, then check the foreground foliage at native resolution in motion."
+  ],
+  "verify": [
+    "Walk the route shown at 30–31 s in thresholds.webm, stop at foot/bend10.jpg and pick up a roofing piece. Mineral scale, chipped edges and colour should remain consistent across all three views.",
+    "Replay all three rose hip picks in golden light and shade. Each collected hip should be visibly grounded in the basket, the basket should contact the soil and adjacent leaves should show different markings.",
+    "Record slow, full-resolution pans across both doorways, the tent, stove, workbench and trail in dry light, rain and moonlight. Check for distinct highlights on metal, enamel and cloth, continuous grain, stable grass edges and no visible repeated knot pairs.",
+    "Replay the pour and pointing sequence at handling distance. Check for irregular moving foam, readable enamel decoration and a damp mortar boundary that follows the blade without a jump."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Only the overlook has a matched reference. The other four views were judged against the illustration's art direction.",
+    "Sampled compressed video frames and stills cannot establish native-resolution shimmer or full UV continuity. Matching close rotations in rain, sun and moonlight were unavailable for the handling props."
+  ]
+}

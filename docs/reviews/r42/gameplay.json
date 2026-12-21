@@ -1,0 +1,35 @@
+{
+  "round_id": "r42",
+  "critic": "gameplay",
+  "candidate_sha256": "2af6fd1ba079b1eda95f19cf582b336ee2bde47051718daaa2c99953c88322dd",
+  "reviewer": "Game42",
+  "score": 7.6,
+  "evidence": [
+    "campaign/input-log.json records 529 gestures including four ancillary jobs. All ten repair counts reach eight at completed and stay there at waking-B and waking-A. The madder and bracken covers and three herb selections survive both nights. No campaign errors were logged.",
+    "targets/overlook.png, play.jpg and campaign/return-view.jpg give the player a clear before and after from the same ridge. The scaffold and roof gap disappear. Both waking images instead face the exit, with a prompt to walk 3 m to the house the player is already inside.",
+    "campaign/input-log.json captures 179 gestures for Aroof alone, including long strings of placements. All 16 gutter tasks start with the same shave and finish with the same pin tap before any optional water test. The second loft and drying rack provide much stronger variation.",
+    "batten/input-log.json third-1 through third-done shows the alignment turn and completion in 14 actions. Both orders logs retain opposite seating orders and a seventh hand-set slate through reload. The two winch logs restore distinct turn and place actions. herbs/0/input-log.json resumes the fennel tie.",
+    "decisions/input-log.json loose to returned shows the missed slate returning from phase 0.308 to zero with no credit. The subsequent narrow stone persists at one-restored. The charged lamp reads 0.875 at writing-at-night. resumed/input-log.json records interrupted rack, gutter and batten work through completion.",
+    "input-log.json records no repair credit on bed cancellation. The visitor's chestnuts become Castagnaccio. The spring harvest is spent once on stew. foot/input-log.json tracks three berry drags, one pantry unit and a successful return to the bench. See trail.webm at 55–60 s and 83–87 s and hike.webm at 11–16 s.",
+    "work-390.jpg keeps the grinder and hint legible. touch/result.json shows three slates seated in order 0,2,1. In orders/left/by-hand.jpg the destination ring almost disappears against the timber.",
+    "new-work.webm at 0–4 s and 10–14 s has distinct step and handling sounds. workshop.webm at 14–18 s has sharp metal cues, while 28–32 s repeats a very similar scrape on successive stones. Timing sounds plausible at this sampling resolution.",
+    "pacing/rolling.json reports 6.2 ms p95 on first gutter and approach, yet seven intervals exceed 50 ms and one reaches 3006.1 ms. Walk entry peaks at 96.8 ms. The sampled recordings do not establish the cause or reproduce a three-second freeze."
+  ],
+  "fixes": [
+    "Trace the first gutter transition with foreground state, long tasks, input, frame presentation and shader compilation on one clock. If construction blocks play, stage the trough and materials during the approach. If the capture paused, separate that interval explicitly.",
+    "Offer the batten directly after the first successful course and remember the tool preference. Let later courses focus on edge fitting or fastening. Vary later gutter work by letting the pour reveal a low saddle the player can shim.",
+    "Use the current room to label the threshold as an exit. Frame the chosen bed or herb rack on waking before directing the player outdoors.",
+    "Give the active slate destination a light and dark outline over timber, and vary the contact sound with slate size, impact speed and seating success."
+  ],
+  "verify": [
+    "Run ten cold foreground starts through first gutter on each declared target. Keep the largest active frame below 50 ms and verify the first stroke responds while the pointer is down.",
+    "Replay all 80 repairs by hand and with assists, switch tools after a partial course, miss a target, cancel and reload. Only accepted unique seats should count. Verify the second gutter can require a different correction from the first.",
+    "Wake in each restored house and verify the chosen furnishings are visible, the exit prompt names the outside destination and crossing the threshold clears it.",
+    "At 390 and 1280 pixels test the brightest and darkest roof views. Confirm the selected destination remains visible through a drag. Measure impact-to-audio onset on the same clock and keep it within 50 ms."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This is a packet review. Independent hands-on completion, unaided player discovery and a full touch campaign remain unverified.",
+    "The pacing outlier needs a synchronized foreground trace and declared hardware. Audio samples establish audible feedback but cannot certify input-to-output latency."
+  ]
+}

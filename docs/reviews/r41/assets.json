@@ -1,0 +1,36 @@
+{
+  "round_id": "r41",
+  "critic": "assets",
+  "candidate_sha256": "e63692fa03f52c18514f47f0156efd8d5d50f002ab66a37894f5a441d65b7531",
+  "reviewer": "Model41",
+  "score": 7.4,
+  "evidence": [
+    "overlook-clay.jpg and overlook.jpg retain the distinct open roof, scaffold stages, ladders and conical shelter seen in targets/overlook.png. The eaves and masonry courses are much straighter and more uniform than the illustration.",
+    "stone-clay.jpg and slate-9.jpg show substantial slate edges, visible battens, pegged rafters and distinct returns on the iron hooks. geometry-audit.json reports zero bad or degenerate elements on both houses and minimum cup clearances of 77.8 and 86.2 mm.",
+    "campaign/Agutter8-2.jpg and Agutter8-3.jpg bracket the lift. bearing.json measures 44 seated supports, maximum bearing error 0.0015 mm and minimum upturn clearance 12.0621 mm. The intervening movement fails the clearance check in the frozen source.",
+    "campaign/Agutter8-pour-22.jpg, Agutter8-pour-52.jpg and Agutter8-pour-81.jpg show a distinct handle opening, rolled rim, foot ring and outlet flow. The dark pin projects below the circular sleeve at the right end.",
+    "winch/crank/crank-first-moving.jpg resolves rope, sheaves and drum. lift-audit.json reports 101 samples per track, 2.5 mm minimum side clearance, zero loaded jack gap and maximum sling contact error below 0.00005 mm.",
+    "camp-clay.jpg and camp.jpg retain rolled flaps, rope tails, stakes and blanket folds. espresso-4.jpg has clear separation between the pot handle and body. winter-sun-2.jpg retains the crank and panel frame. chestnuts-3.jpg repeats nearly identical round toppings in five radial clusters.",
+    "trail-clay.jpg, trail.jpg, foot/gather-2.jpg and harvest-1.jpg through harvest-2.jpg show distinct pickable silhouettes and woven basket ribs. fans.json reports all 240 roots and tips embedded. The four sawn stumps and the logs in axe.jpg have unnaturally regular cylindrical profiles.",
+    "interior-clay.jpg and interior.jpg retain the bracketed shelves, stool feet and hanging herbs. bed-5.jpg shows the exposed slats during placement. cot-audit.json reports 101 samples per house, 9.5 mm minimum end clearance and zero open edges."
+  ],
+  "fixes": [
+    "1. Raise the gutter while outboard, cross above each forged return and lower onto the saddle. Verify clearance against the eave and adjacent trough throughout the path.",
+    "2. Derive the sleeve, pin, insertion path and mallet target from one socket axis. Keep the sleeve attached to the trough and the shaft clear of its rim.",
+    "3. Vary stump taper, break up the circular log ends, and give chestnuts unequal, slightly flattened profiles and less regular spacing. Vary the exposed slate edge silhouettes while preserving the bearing surface.",
+    "4. Capture matched side, underside and oblique clay views through the working strokes for both houses to verify contact and face orientation."
+  ],
+  "verify": [
+    "Sample every gutter length on both houses at 1% increments plus p=0.706716. Require zero positive-volume intersection of any stave with returns, saddles or eaves, followed by the existing seated bearing tolerance.",
+    "Inspect an axial cut through the eye from entry through hammering. Require center offset plus 9.5 mm pin radius below 16 mm while crossing the ring and less than 1 mm center offset when seated. Check the result with the marker hidden.",
+    "Repeat the four geometry audits and the house mesh checks. Compare clay and textured close views of slate seating, cup tipping, harvest and cooking through complete strokes. Require continuous intended contact and recognizable silhouettes without shading defects."
+  ],
+  "hard_flags": [
+    "Gutter lift intersects solid iron. In src/restoration.js lines 716–719 and src/houses.js lines 592–608, at progress 0.706716 the center of stave k=5 at x=4.18 m is at z=3.744 m, y=cy−83.63 mm, inside the return centered at z=3.744 m spanning cy−128 to cy+16 mm. The same motion runs on both houses.",
+    "Installed tie pin misses its sleeve. src/houses.js places the shaft at cy(b−0.062)−0.115 m. src/restoration.js places the sleeve at cy(x)−0.096 m where x is the trough midpoint. The resulting 24.994 mm vertical offset exceeds the 16 mm clear eye radius even before accounting for the 9.5 mm shaft radius. See campaign/Agutter8-pour-52.jpg."
+  ],
+  "missing_checks": [
+    "Continuous 360-degree clay and textured inspection of tool undersides, hidden slate supports, both sides of the cup and furnishing joints was unavailable. The review used supplied stills, sampled audits and frozen movement code.",
+    "No complete swept-contact measurements for individual slates, drawknife, pin, cup handle or all seasonal pick and drop paths. The direct reference view covers only the overlook."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "round_id": "r34",
+  "critic": "assets",
+  "candidate_sha256": "174619d6ab1753ae8d6792c7267a85e5ac43b20d3669208f827e612a46829989",
+  "reviewer": "Model34",
+  "score": 6.7,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg show a readable missing roof panel, stack chimney, braced scaffold and pitched camp. Compared with the illustration, two ladders and overlapping posts crowd the main cottage. The roof courses and open bay survive in overlook-clay.jpg.",
+    "In the stone, yard, boards, crosspiece and stretcher pairs, the cut stone returns, wedged log, bench stretcher, braces and barrow seem substantial without color. The shoulder and shoe joints are easier to read in crosspiece-clay.jpg than the dense scaffold joints in stone-clay.jpg.",
+    "The camp, bedroll, guy and tentjoin pairs hold folds and tension in clay, especially where the cords gather the doorway. The blanket has regular, nearly parallel ridges. The lantern, pivot and writing pairs show an articulated lamp but the open notebook becomes two flat slabs with a sharp gutter.",
+    "trail-clay.jpg and thresholds/daylight-270.jpg show hard straight branch forks and conspicuously flat clusters at their tips. interior-clay.jpg and thresholds/A-inside.jpg and B-inside.jpg show bracketed shelving and real wall depth. The three identical pan profiles and boxy book blocks look generic at this distance.",
+    "espresso-1.jpg through espresso-6.jpg and workshop.webm around 18 to 22 seconds show a legible moka joint, a spout aligned with the cup during the pour and a visible handle opening. mortar-1.jpg through mortar-done.jpg show a raised bowl rim and a thin blade. The analogous Bwall3 first step loses both bowl and tool behind timber.",
+    "campaign/input-log.json gives Bwall3 step 1 ready at (543,374) for 1.4 turns. In campaign/Bwall3-1.jpg that target lies on a close piece of wood. campaign/Bwall4-1.jpg clearly shows the expected bowl and its tool.",
+    "winch/crank/crank-first-moving.jpg shows the triangular sling under the tie. winch/hand/hand-first-moving.jpg omits the rig as expected. In frozen build/game.js the unloaded beam underside begins at 3.479 - 0.187/2 - 0.62 = 2.7655 m, while the upper surface of the bottom rope begins at 3.23 - 0.39 - 0.145 + 0.013 = 2.708 m. Both rise 0.62 m. The inward slopes intersect the timber before reaching the eye.",
+    "slate-4.jpg to slate-done.jpg and campaign/Aroof-mid.jpg and Broof-mid.jpg show distinct beveled edges and courses. The cup clears the eave in Agutter8-pour-52.jpg and Bgutter1-pour-52.jpg. geometry-audit.json reports zero bad and degenerate triangles for both house checks and calculated cup clearances of 77.8 and 86.2 mm. Those checks exclude the sling.",
+    "The campaign images show coherent bed, drying rack, planter, solar panel, pipe, stove and barrow stages. The finished houses retain distinct shutters and complete roof silhouettes in campaign/completed.jpg."
+  ],
+  "fixes": [
+    "Lower the Bwall3 mixing tray and aim the mixer camera below the projecting timber. Test line of sight to the bowl rim and the moving handle before showing the gesture.",
+    "Make the B winch rope follow the beam section. Run a 13 mm radius bottom rope 106.5 mm below the tie center, carry its sides up outside the half width of 74.5 mm, then converge above the top corners. Update the free rope length from that eye.",
+    "Break up the repeated blanket ridges, add page curl at the notebook gutter and taper the visible trail branch forks into smaller supports for the leaf clusters."
+  ],
+  "verify": [
+    "Start Bwall3 at both wide and narrow aspect ratios. At ready, mid-turn and release, the mixing bowl, tool tip and handle must be visible. Ray tests from the eye to the center and four rim points must encounter no timber first.",
+    "Run both winch choices on the first and resumed ties. At every 5 percent of crank travel, the rope underside support should touch the timber within 2 mm and no rope segment should cut through the beam. Orbit above and below and inspect a cross section. The manual choice must remove the entire rig.",
+    "Repeat the paired captures, inspect each slate at a grazing angle and orbit the cup, notebook, bed, winch and trail fork under neutral lighting. Require continuous support, no revealed backfaces or clipping and a readable silhouette after removing color."
+  ],
+  "hard_flags": [
+    "The B winch sling passes through the lifted beam and leaves 57.5 mm between its bottom support and the underside of the timber.",
+    "A foreground structural member obscures the entire active mortar bowl and stirrer in campaign/Bwall3-1.jpg."
+  ],
+  "missing_checks": [
+    "The packet supplied clay pairs and numeric mesh reports. Full wireframe rotations, section cuts at all slate contacts, per-face normal inspection and continuous clearance checks through every gesture were unavailable."
+  ]
+}

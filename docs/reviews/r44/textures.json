@@ -1,0 +1,29 @@
+{
+  "round_id": "r44",
+  "critic": "textures",
+  "candidate_sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
+  "reviewer": "Surface44",
+  "score": 7.8,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg with overlook-clay.jpg show convincing separation of warm rafters, stone, canvas and cool slate. The reference has finer broken ground cover, paler timber and more irregular weathering along tile lips. The other four camera targets are inferred per targets/manifest.json.",
+    "stone.jpg and interior.jpg versus their clay views show strong raking light and contact around the reveals. campaign/Awall1-2.jpg has distinct hairline cracks and moss. In slate-3.jpg, campaign/Aroof-mid.jpg and campaign/Broof3-2.jpg, many adjacent roof faces share soft, parallel gray bands and a similar clean bevel. The dark slate edges show little split layering.",
+    "inspection-clean/Agutter-normal-135.jpg and -315.jpg show a conspicuous rectangular step at each brass-to-grip boundary. At 090 degrees the blade catches a bright stripe. At 135 degrees it is a smooth, unmarked strip next to a pronounced concentric end-grain pattern. The lengthwise grain follows the channel well. weather/Agutter-dry.jpg also shows the stepped upper collar at the play camera.",
+    "camp.jpg and camp-clay.jpg show strong fold lighting. bedroll.jpg and decisions/green-done.jpg retain stripes, plaid and edge stitching as wool drapes. campaign/Bhome4-7.jpg and herbs/0/fennel.jpg give glazed jars individual reflections. In contrast the stove, batter and repeating glossy clusters in chestnuts-3.jpg have little variation across large areas.",
+    "weather/Agutter-rain.jpg darkens the slate and adds a broken glint on its lip. The exposed coffee board and basket barely change. On the matched 1280x720 weather/coffee-dry.jpg and weather/coffee-rain.jpg frames, mean absolute RGB change in tray pixels x508–651 y525–589 is 3.2/255. The weather/pick6 weave region x751–1033 y247–453 changes by 5.0/255. The pot does respond to light, also visible in workshop.webm around 16 s and espresso-6.jpg.",
+    "foot/gather-1.jpg shows distinct leaf veins and detailed basket weave against a soft dirt surface. In trail.jpg and trail-clay.jpg, dense repeated light-tipped grass clumps contrast with the bare trail. hike.webm at 20–27 s through Le Rocce shows stable rock placement, fine vegetation edges that break into speckles, and little small-scale texture on the path as it fills the screen. trail-winter.jpg preserves path contrast under snow. season-spring.jpg and season-summer.jpg convincingly separate damp and sunlit roofs."
+  ],
+  "fixes": [
+    "Finish the close tools first. Make the brass ferrules continuous around each grip, keep steel edge polish distinct from the broad blade and vary the spacing and contrast of growth rings on exposed ends.",
+    "Give exposed coffee boards and wicker their own rain response. Vary damp color and roughness by exposure, preserving sheltered undersides. Add subtle heat wear to the stove and irregular toast and crumb detail to the cooking surface.",
+    "Break up the parallel roof bands with varied cleavage direction, chipped laminations and localized mineral deposits on exposed lips. Introduce fine gravel and worn soil at path edges, vary grass clustering and preserve alpha coverage in distant foliage mip levels."
+  ],
+  "verify": [
+    "Repeat the normal gutter stroke in both houses and all eight inspection angles. Both brass rings should close without a square notch, and the blade highlight should track the curve as the angle changes.",
+    "Reproduce the three weather pairs with weather/input-log.json poses. Check for a visible wet response on upper wicker strands and exposed board faces with sheltered recesses still matte. Verify similar response through a slow tilt without flicker.",
+    "Compare adjacent slate courses from handling distance to overlook, then replay hike.webm at 20–27 s at native size. Distinct broken edges should survive downsampling, fine soil should remain fixed underfoot and pale grass tips should remain coherent during movement."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The compressed hike.webm cannot isolate fine vegetation shimmer from video compression. A short lossless sequence through Le Rocce would resolve this."
+  ]
+}

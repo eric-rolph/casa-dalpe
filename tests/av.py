@@ -155,6 +155,6 @@ def stop(a, path):
             "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "6",
             "-threads", "6", "-b:v", "3200k", "-g", "50", "-c:a", "copy",
             str(path)
-        ], cwd=folder, check=True, timeout=180,
+        ], cwd=folder, check=True, timeout=480,
            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return path

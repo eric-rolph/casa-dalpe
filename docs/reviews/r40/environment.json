@@ -1,0 +1,32 @@
+{
+  "round_id": "r40",
+  "critic": "environment",
+  "candidate_sha256": "e8fe7a3493ffab0b9c9ea4e8450d66d789c4c26c72f1a4025d6a42b5ac0d445c",
+  "reviewer": "Space40",
+  "score": 7.1,
+  "evidence": [
+    "Only targets/overlook.png has a matching pose per targets/manifest.json. In overlook.jpg and overlook-clay.jpg the exposed roof, scaffold and tent read immediately. The tent peak is at 44% of frame height versus 51% in the painting. The tent occupies about 18% of frame width versus 16%, competing with the central house. The left rocky terraces give way to a soft green ridge and distant blue peaks.",
+    "stone.jpg, stone-clay.jpg and yard.jpg show a clear sightline past both ladders to the lit desk. The barrow masks the nearest ladder feet and the paired triangles of firewood look staged. In camp.jpg and camp-clay.jpg the flaps and guy ropes read well, but the bright platform and tidy interior lack the contrast and wear of a working mountain camp.",
+    "trail.jpg and trail-clay.jpg show a clear dip between the signs. hike.webm sampled across 0–52.8 s and more densely at 31–37 and 40–45 s shows a good house reveal after Il Gomito. No obvious skyline break there. foot/bend4.jpg shows repeated cutout tufts at eye level, and foot/bend8.jpg shows nearly spherical fruit on a very low plant by the path.",
+    "foot/gather-1.jpg to foot/gather-done.jpg and harvest-1.jpg to harvest-done.jpg preserve patch positions as produce disappears. Spring is the weakest view. Four upright log sections, sharply polygonal stones and dark isolated grass clumps sit on flat, nearly featureless ground around the basket.",
+    "interior.jpg and interior-clay.jpg show credible sunlight through the roof opening. workshop.webm at 69–71 s holds the desk in view on entry. campaign/Ahome1-1.jpg and campaign/Bhome1-1.jpg repeat the same bedside window, candle, floor and desk arrangement despite the different shutters outside.",
+    "thresholds/A-door.jpg and B-door.jpg repeat the stove, window and desk rhythm. A-inside.jpg and B-inside.jpg give the kitchens different hanging props and pot colors. trail.webm at 42–74 s shows the misted spring trail, gathering and return to the scaffold without losing the camp silhouette.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg and the three corresponding trail views preserve landmarks. Snow makes the dark, smooth loop around the bench and paired stepping stones conspicuous. In night.jpg the tent and far doorway draw the eye while the central entrance recedes. winter-night.jpg gives strong warm and cool separation at camp.",
+    "geometry-audit.json reports zero bad or degenerate elements for both houses. foot/input-log.json and walk.json report empty error lists.",
+    "thresholds/daylight-000.jpg through daylight-360.jpg and the equivalent moonrise sequence return to consistent mountain and chimney contours. The foliage cluster above the left roof presents a conspicuous flat edge against the sky."
+  ],
+  "fixes": [
+    "First rebuild the spring gathering patch at the working camera distance. Group fungi around a weathered, partly buried fallen bole with broken bark, moss and damp leaf litter. Blend stone bases and grass roots into the slope with localized contact shadows, and vary grass height and lean. Break up the overhead foliage plane with staggered, differently angled leaf clusters.",
+    "Give the second house its own silhouette inside the doorway. Keep the approach clear and change the bedside arrangement, textile, shelf profile and light placement. Add restrained light spill across the first house sill at night.",
+    "Recover a stepped rocky midground on the left behind the houses. Lower the apparent tent peak and soften its sunlit value, then break up the even courtyard paving arc with buried slabs, gravel and irregular grass edges. Carry the same wear pattern into the snow mask."
+  ],
+  "verify": [
+    "Repeat both full harvests from three approach angles in rain and sun. At 1280 × 720 confirm the bark, grass and pebbles meet the ground without exposed card edges, and the plant base and basket stay anchored through the last pick.",
+    "Replay the walk from I Faggi through each doorway in daylight and moonlight. Check every transition for occlusion or abrupt exposure changes, then hide the HUD and verify each house can be identified from both doorway and bedside crops.",
+    "Compare matched autumn and winter overlook frames against the painting. Keep the roof opening dominant, the tent apex near mid-height, and the valley visibly layered. Scrub a continuous pan over both ridges and the Il Gomito return in each season to check for skyline seams, abrupt vegetation swaps and changes in snow coverage."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The packet shows the two routes in stages. Continuous traversal of both sills under all four seasonal conditions and in darkness remains unverified."
+  ]
+}

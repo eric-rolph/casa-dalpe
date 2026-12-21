@@ -1,0 +1,33 @@
+{
+  "round_id": "r37",
+  "critic": "gameplay",
+  "candidate_sha256": "eb0e1ddcedd6afeaec7f806e39607677422f2edd466711093cbda406e59afd7d",
+  "reviewer": "Game37",
+  "score": 7.4,
+  "evidence": [
+    "Reviewed recorded inputs, state transitions, stills, 12 frame samples per video and excerpts of the three audio tracks. Section ratings [playability_feel, audio_sync] out of five are overlook [4,4], stone [3,4], camp [4,4], trail [4,4], interior [4,4]. Audio ratings reflect observed cue fit and approximate timing.",
+    "campaign/input-log.json records 509 gestures. All ten repair counters reach 8. campaign/waking-B.jpg and waking-A.jpg match the logged consecutive mornings in B then A with bracken and madder covers retained. The doorway and camera staging are nearly identical on both mornings.",
+    "The stone house is the weakest stretch. Aroof consumes 169 gestures including 161 placements and just five distinct prompts. Seven consecutive stages take 21 gestures apiece. Broof takes 26 total. workshop.webm at 31.7, 38.8 and 46.0 seconds shows the same close view and three-stone rhythm. The optional batten helps but the manual route offers little new judgment after the opening course.",
+    "winch/hand/input-log.json and winch/crank/input-log.json each show first, resumed and lifts 3 through 8 advancing Bbeam once each. All eight moving samples per path retain the chosen action with strain versus tooth cues. Each route has 41 gestures and shares the brace and heel work.",
+    "herbs/0/input-log.json retains fennel [2] through reload and finishes [2,1,0] on the wall. input-log.json shows cancellation leaving no repair progress and Teresa's chestnut gift moving from one to zero after cooking. hike.webm at 14.8 and 45.0 seconds and foot/input-log.json show gathering and returning with one rose hip.",
+    "The first orders/left/input-log.json recorded four connection refusals and three unavailable schist asset reports. The replacement left and right logs are clean, retaining opposite course orders plus slate 7 through reload. No repeatable standalone failure observed.",
+    "screen-390.jpg and work-390.jpg have legible status and task text. The walk view omits the desktop movement hint from arrival.jpg. guides/marked.jpg and unmarked.jpg demonstrate guide toggling. responsive.json reports no layout issues on its five widths.",
+    "workshop-audio.webm samples at 1, 22.6, 30.8 and 80 seconds give footsteps, liquid, a repeated scrape and strike, then softer handling sounds consistent with the video. hike-audio.webm near 18.6 seconds has clear footfalls and birds. trail.webm near 43.3 and 67.1 seconds shows the spring approach and harvest. Separate recordings limit timing precision.",
+    "foot/input-log.json peaks at 6.3 ms reported p95. input-log.json reaches 48.6 ms at espresso-3 and materials/input-log.json reaches 115.2 ms at batten-6. The workload and capture setup could contribute."
+  ],
+  "fixes": [
+    "Give later manual roof courses distinctive problems such as fitting a valley or staggering a seam to shed water. Demonstrate the existing batten after the first mastered course and preserve individual placement as an option.",
+    "Profile the slow espresso and batten windows on an isolated target device. Trace input, render and sound start together before changing rendering or audio code.",
+    "Give each completed house a different wake-up view featuring a saved furnishing or a working repair. Show touch movement and interaction hints on first mobile entry."
+  ],
+  "verify": [
+    "Play all eight courses manually and with assistance. Confirm different fitting decisions appear after the introduction, then miss a drop, cancel, switch method and reload. Check that only correctly seated stones persist once and that both routes finish.",
+    "Repeat hand and crank through eight lifts, reload after the choice, vary the herb order, finish both homes and sleep in each. Confirm saved work is visible at waking and no console errors occur.",
+    "Record a continuous touch and desktop run through espresso, batten, trail and bedtime with synchronized sound. Check every impact against visible contact and log frame times per gesture. Target p95 below 16.7 ms at 60 Hz and no audible delay on release."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence-only review. No independent live play, verified miss-and-retry across all tool modes, or complete keyboard and physical touch playthrough.",
+    "Target device specifications, isolated frame pacing, shared-clock audio onset measurements and direct recordings of both winch sound paths were unavailable."
+  ]
+}

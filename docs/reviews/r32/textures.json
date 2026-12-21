@@ -1,0 +1,30 @@
+{
+  "round_id": "r32",
+  "critic": "textures",
+  "candidate_sha256": "20597d4d7f79bc17cdb81571b48e5bbe2f4869a704d38b049f41cbc815d97a2a",
+  "reviewer": "Shader32",
+  "score": 7.3,
+  "evidence": [
+    "overlook.jpg and walk.jpg retain the warm timber, cool slate and atmospheric depth of targets/overlook.png. The roof has less edge wear and the wood is more saturated than the painting.",
+    "stone.jpg and rack-session/rack-12.jpg show mineral streaks, varied grey slate and lengthwise rafter grain. The sharply defined white caps on every paving stone in season-winter.jpg expose the individual mesh outlines.",
+    "camp.jpg, tentjoin.jpg, guy.jpg and bedroll.jpg show fine canvas grain and plaid that follows folds. The ties, rug and blanket edges are evenly smooth even at handling distance.",
+    "pivot.jpg shows the same centered growth rings across all five plank ends. boards.jpg and writing.jpg repeat dark oval knots. crosspiece.jpg shows coarse square grain in the dirt under the bench.",
+    "trail.jpg and trail-spring.jpg show convincing ground color and canopy depth. In foot/gather-1.jpg through foot/gather-3.jpg the rose hips are uniformly red, leaves lack veins and the basket bands lack cane texture against the detailed soil. This is the weakest close view.",
+    "interior.jpg separates timber, masonry and warm lantern light well. rack-session/drying-8.jpg shows glossy jar rims beside a smooth solid teal wool wrap.",
+    "new-work.webm at 29.72 to 30.16 seconds shows a moving enamel highlight as the cup tilts. The cream rim remains pristine. At 33 to 45 seconds the slates retain their varied grain during placement."
+  ],
+  "fixes": [
+    "Give rose hips a varied blush, dark calyx and waxy highlights. Paint leaf veins and edge variation, add lengthwise wicker grain and filter the coarse ground detail.",
+    "Vary ring spacing and cut position per board. Use partial arcs on plank ends, fewer repeated knots, and restrained wear on exposed timber edges.",
+    "Add directional wool fibers, stitched hems and localized wear at canvas ties, enamel rims and slate edges. Blend snow in world space across path stones and surrounding soil."
+  ],
+  "verify": [
+    "Replay all three rose hip transfers at 1280 by 720. Fruit should retain varied highlights in the basket, leaf veins should remain visible and no soil pixels should sparkle during approach.",
+    "Recreate pivot.jpg and writing.jpg. The five board ends must have distinct growth patterns and adjacent faces must show no duplicated knot clusters. Grain must follow each board.",
+    "Pan slowly from the trail to the tent and through the doorway in sun, rain and moonlight. Check woven hems, ties, stone and enamel for stable detail with no UV jumps or flicker. Repeat in winter and check that snow crosses some paving joints."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Autumn trail footage and the repair tasks cover motion in sunlight. A continuous close pass across tent textiles in shifting light is still unverified."
+  ]
+}

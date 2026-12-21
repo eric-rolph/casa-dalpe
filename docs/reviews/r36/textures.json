@@ -1,0 +1,35 @@
+{
+  "round_id": "r36",
+  "critic": "textures",
+  "candidate_sha256": "86704d67f87cd93587e303a65b20d620382efabd842e006e5ff099cfe50bcd7f",
+  "reviewer": "Surface36",
+  "score": 6.8,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg versus targets/overlook.png. Strong separation of amber framing, grey roofs and pale canvas. The illustrated slates have brighter broken overlaps. Here the far roof resolves into an even grey grid, with far less gravel or dry grass breaking up the yard.",
+    "stone.jpg and stone-clay.jpg. Birch scars, cut ends and long grain distinguish the scaffold parts well. The old wall and barrow rubble have similar cloudy mottling despite the difference in size. mortar-2.jpg to mortar-done.jpg clearly fills the joint, but the lime inherits the stone's blotches and green marks.",
+    "slate-12.jpg and foot/bend10.jpg. Thin edges are legible individually. Long parallel streaks across the faces and the uniformly dark borders make adjacent slates look mechanically finished.",
+    "camp.jpg, camp-clay.jpg, tentjoin.jpg and bedroll.jpg. Double stitching follows the hem and the blanket stripes follow the folds. Clean canvas corners, smooth bindings and flat rug bands lack the wear and varied surface response of the wool.",
+    "trail.jpg, trail-clay.jpg and foot/gather-1.jpg. Atmospheric canopy and clear basket weave. The foreground ground texture goes soft beside sharply cut flat leaves. Saturated berries have nearly identical smooth skin from stem to tip. The gathering view is the weakest section.",
+    "interior.jpg and interior-clay.jpg. Convincing window and lamp light reveal wood direction but also rows of repeated dark knots. In writing.jpg two pairs of very similar oval knots line up across adjacent boards. In stretcher.jpg broad dark rings dominate the log end while the flank looks nearly unmarked.",
+    "winch/crank/crank-first-moving.jpg compared with winch/hand/hand-first-moving.jpg. Beam grain reads well. The orange drum coils, shaft and frame merge tonally. Pulley faces lose detail in shadow.",
+    "espresso-2.jpg, espresso-5.jpg and campaign/Agutter8-pour-52.jpg. The pot catches a broad highlight and the flower stands out against teal. The enamel, iron top and gutter cup lack small variations in polish around handles, rims and the hot plate.",
+    "season-spring.jpg and trail-spring.jpg. Misted depth is convincing but the path stays broadly matte. season-winter.jpg and trail-winter.jpg show convincing directional snow on the canopy and tent, with uniformly pale pavers sitting on a smooth blue strip."
+  ],
+  "fixes": [
+    "First improve the gathering view and trail. Blend a near-field soil and crushed-leaf layer into the existing path by slope and wear. Vary leaf veins, translucency and contact darkening. Give each hip a muted stem gradient, bloom and a small broken highlight.",
+    "Vary board texture offsets and knot placement per plank while retaining longitudinal grain. Reduce end-ring contrast and add bark remnants or drawknife marks to stripped logs. Differentiate braided hemp, rubbed timber, forged iron and glazed enamel with local roughness masks and worn contact areas.",
+    "Give slate edges fractured pale layers and mineral variation. Use finer, distinctly chalky aggregate and shallow tool marks for lime. Add low-contrast dirt along tent hems and visible pile on the rug.",
+    "Break up wet highlights and snow by exposure and foot traffic. Use filtered, coverage-preserving mip levels on foliage. Capture a higher bitrate moving pass to check stability before adjusting filtering further."
+  ],
+  "verify": [
+    "Repeat foot/gather-1.jpg and walk slowly to foot/bend10.jpg at native resolution. Ground detail should fade gradually, each berry should retain its surface variation and thin grasses should remain stable over consecutive frames.",
+    "Inspect writing.jpg, interior.jpg and stretcher.jpg in daylight and lantern light. Adjacent boards should have different knot clusters, consistent grain scale and visible wear even outside the brightest patch.",
+    "Rotate the winch and espresso pot through the same lighting with prompts hidden. Rope should remain distinct from drum and metal fittings, with tighter highlights on the enamel rim than on iron.",
+    "Repeat the mortar and slate tasks, then compare dry, wet and snowy close views at fixed exposure. Lime should remain identifiable by aggregate, slate by broken edge layering, and wet pavement by local sheen. Sheltered edges should carry visibly less snow."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Consecutive frames sampled from workshop.webm around 4.2 seconds contain visible compression blocks. Fine foliage and roof shimmer remain unverified at native display quality.",
+    "Matched close camera sweeps across dry, wet and snow-covered surfaces under constant light were unavailable. Only the overlook has a directly matched illustration per targets/manifest.json."
+  ]
+}

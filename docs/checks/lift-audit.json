@@ -1,0 +1,309 @@
+{
+  "units": "mm",
+  "tolerance": 0.001,
+  "guideFaceAbsZ": 2248,
+  "travel": 620,
+  "method": "Axis-aligned bounds of mesh vertices in cabin coordinates, sampled at 1% increments on the intended lift path.",
+  "report": [
+    {
+      "id": "A",
+      "samplesPerTrack": 101,
+      "handOffsetSamplesPerTrack": 101,
+      "tracks": [
+        {
+          "track": 1,
+          "x": -3341,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040
+          }
+        },
+        {
+          "track": 2,
+          "x": -2506,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205
+          }
+        },
+        {
+          "track": 3,
+          "x": -1671,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205
+          }
+        },
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 4,
+          "x": -836,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040
+          }
+        },
+        {
+          "track": 5,
+          "x": -1,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040
+          }
+        },
+        {
+          "track": 6,
+          "x": 834,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205
+          }
+        },
+        {
+          "track": 7,
+          "x": 1669,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205
+          }
+        },
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 8,
+          "x": 2504,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040
+          }
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "samplesPerTrack": 101,
+      "handOffsetSamplesPerTrack": 101,
+      "tracks": [
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 1,
+          "x": -3341,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 522.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "track": 2,
+          "x": -2506,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 178.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 3,
+          "x": -1671,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 178.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "track": 4,
+          "x": -836,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 522.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "track": 5,
+          "x": -1,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 1013.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 6,
+          "x": 834,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 178.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "track": 7,
+          "x": 1669,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 205,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 178.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        },
+        {
+          "jack": {
+            "strokeSamples": 101,
+            "baseAbovePlank": 0,
+            "maxLoadedGap": 0
+          },
+          "track": 8,
+          "x": 2504,
+          "timber": [
+            149,
+            187,
+            4448
+          ],
+          "minimumGaps": {
+            "railSide": 2.5,
+            "railEnd": 28,
+            "tieAndShoesToFrame": 1040,
+            "wheelToMast": 10,
+            "topLineToMast": 22.583,
+            "hoistToFrame": 522.5
+          },
+          "maxAbsSlingContactError": 4.6045e-05
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "round_id": "r41",
+  "critic": "textures",
+  "candidate_sha256": "e63692fa03f52c18514f47f0156efd8d5d50f002ab66a37894f5a441d65b7531",
+  "reviewer": "Surface41",
+  "score": 6.6,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg with overlook-clay.jpg show a legible mix of birch, masonry, canvas and slate. The near roof has cooler, more uniform faces and less separation at overlapping edges than the illustration. The paths have much larger areas of uninterrupted brown.",
+    "stone.jpg and interior.jpg against their clay pairs show effective mineral variation in the wall and directional timber grain. The blocks share a soft cloudy surface even at arm's length in campaign/Awall8-4.jpg, where the fresh lime forms a nearly plain ribbon.",
+    "camp.jpg and camp-clay.jpg show strong folds and good transmitted warmth. tentjoin.jpg adds hem stitching. The bands in bedroll.jpg and the tartan in campaign/Bhome1-7.jpg follow the folds well. The mattress has broad dark bands across the fine pinstripes.",
+    "trail.jpg and trail-clay.jpg place the palest rock right beside the trail sign. In hike.webm at 21 to 24.48 s the two boulders grow into diffuse yellow and green blobs with scant fissure or ground stain compared with the much smaller dark path stones. A second fragment of the Le Rocce lettering appears to the right of the first at 24.92 to 25.08 s.",
+    "harvest-2.jpg shows four near-uniform brown stumps with heavy contour rings, much less bark relief than axe.jpg and little shadow at their feet. The basket weave reads clearly. The speckled caps are hard to separate from the cut wood in value.",
+    "weather/Agutter-dry.jpg and weather/Agutter-rain.jpg show a strong change in slate reflectance. The wood and black hooks show little comparable localized wetting. weather/pick6-dry.jpg and weather/pick6-rain.jpg preserve nearly the same cap, stump and soil finish. weather/coffee-dry.jpg and weather/coffee-rain.jpg show a subtler change in the pot highlight.",
+    "workshop.webm at 15 and 21 s shows a clean floral cup and a highlight on the moka pot. At 27 to 39 s the slate layers and wood read separately. In campaign/Agutter8-pour-52.jpg the tilted enamel cup and brackets remain almost solid fills beside the water and grained trough.",
+    "writing.jpg repeats a dark oval knot and nested rings in adjacent boards. The large end grain in stretcher.jpg reads as a drawn outline. The grain follows the length of the beams in campaign/Abeam8-2.jpg.",
+    "season-spring.jpg through season-summer.jpg and season-winter.jpg show distinct cover and palette changes. In trail-winter.jpg the sign boulder stays yellow while nearby stones carry snow. winter-night.jpg preserves warm canvas and blue snow separation."
+  ],
+  "fixes": [
+    "1. Match the boulders and harvest stumps to nearby assets at the same physical scale. Use rock fracture and bark relief at two scales, add irregular dirt and moss at ground contacts, and drive snow from upward exposure. Break the rings with radial checks and give the caps a lighter, fibrous rim.",
+    "2. Check both faces of the Le Rocce sign at a grazing angle. Keep text on the outward faces only and use a separate unlettered edge material so the trailing letters cannot appear twice.",
+    "3. Extend the wetness response from slate to exposed timber, bark, soil and caps using runoff and shelter masks. Give glazed enamel a moving reflection, iron worn high points and the gutter a darker wet channel after the pour.",
+    "4. Vary knot count, shape and offset per board while retaining longitudinal grain. Reduce the contrast of cut rings. Add fine mineral chips to exposed stone, cleft edges to slate and granular relief to fresh lime."
+  ],
+  "verify": [
+    "Replay hike.webm's route from 21 through 28 s in summer and winter. Check each frame from 24.88 through 25.16 s for a single visible inscription. At closest approach require rock fractures fixed to the surface, a grounded base and snow on exposed winter tops.",
+    "Repeat all three weather pairs at fixed exposure and orbit under grazing light. Require localized highlight or roughness changes on wet surfaces, dry patches beneath shelter and a moving enamel highlight that stays distinct from matte iron.",
+    "Compare harvest-2.jpg with axe.jpg at native resolution. All four stumps should show distinct bark and cut surfaces, contact darkening and clearly separable cap edges.",
+    "Pan the writing table, pull out both blankets and pass along both roofs at native resolution. Check for repeated knot silhouettes, bands crawling across the weave, visible UV jumps and flashing slate edges."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No controlled grazing-light rotation or isolated roughness and UV views for the handled materials. The compressed videos and stills do not establish full-resolution temporal stability of the moving wool or wet specular highlights.",
+    "Only the overlook has a directly matched illustration. The other four views were evaluated using its art direction."
+  ]
+}

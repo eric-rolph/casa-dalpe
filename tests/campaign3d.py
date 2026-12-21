@@ -11,10 +11,18 @@ with sync_playwright() as p:
     v.click('job:'+name)
     for i in range(8):
      if i:v.click('again')
-     v.operate(name+str(i+1),name=='Bhome' and i==3 or i in (0,7) and kind!='roof' or kind=='wall' and i in (1,2,3,4))
+     v.operate(name+str(i+1),name=='Bhome' and i==3 or name=='Broof' and i in (1,2,7) or i in (0,7) and kind!='roof' or kind=='wall' and i in (1,2,3,4))
      assert v.tele()['repairs'][name]==i+1
      if i==3:v.snap(name+'-mid')
-    v.key('Escape')
+    if sum(v.tele()['repairs'].values())==80:
+     v.click('vista')
+     v.wait(500)
+     a.wait_for_function('app.telemetry.player.route===null',timeout=32000)
+     v.wait(870)
+     at=v.tele()['player']
+     assert abs(at['z']-18.48)<.01 and abs(at['yaw']+.025)<.01,at
+     v.snap('return-view')
+    else:v.key('Escape')
   assert sum(v.tele()['repairs'].values())==80
   a.reload();a.wait_for_function('app?.ready');v.wait(700);v.start()
   assert sum(v.tele()['repairs'].values())==80

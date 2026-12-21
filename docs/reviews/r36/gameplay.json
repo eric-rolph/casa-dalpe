@@ -1,0 +1,38 @@
+{
+  "round_id": "r36",
+  "critic": "gameplay",
+  "candidate_sha256": "86704d67f87cd93587e303a65b20d620382efabd842e006e5ff099cfe50bcd7f",
+  "reviewer": "Play36",
+  "score": 6.4,
+  "evidence": [
+    "winch/crank/crank-first-moving.jpg clearly shows the drum. In crank-resumed.jpg and crank-resumed-moving.jpg the same instruction points to a ring over foreground timber. The drum and sling are hidden. winch/hand/hand-resumed-moving.jpg loses the lift and guides too. Both input logs reach Bbeam 2, so following markers can conceal this problem in automated completion tests.",
+    "campaign/input-log.json records 509 gestures, 285 placements and no reported errors. Aroof alone takes 169 gestures against Broof's 26. The prompts to select a loose slate and close a gap each recur 58 times. The batten offers real relief, but the long hand route adds little new judgment after the first course.",
+    "campaign/waking-B.jpg and waking-A.jpg show consecutive mornings with mist and light rain. The matching log shows locations B then A, all ten repairs at 8, madder and bracken retained, and herb order [0,1,2]. The doorway still offers a walk to the named house while already indoors.",
+    "contact/input-log.json leaves a miss uncommitted and restores one seated slate on reload. orders/left and orders/right input logs preserve opposite first triples and the seventh placement across tool changes and reload. batten/third-1.jpg introduces alignment and third-done records Aroof 3.",
+    "herbs/0 and herbs/1 input logs both retain fennel [2] at the winding step, then [2,1,0] on the wall. The campaign retained a different arrangement. input-log.json shows cancellation returning to walking and an interrupted session retaining the sketch page.",
+    "foot/map.jpg and foot/ledger.jpg show the heading relative to the marked trail. foot/input-log.json retains one portion of rose hips through interruption. A sampled hike.webm segment at 20–24 s has distinct walking beats over continuous ambience.",
+    "workshop.webm samples at 15–19 s and 34–38 s show the grinder, drawer and slate interactions with distinct rattles and hard contacts audible. The sample supports broad action feedback only. The capture and game clocks were not calibrated.",
+    "screen-390.jpg and screen-844.jpg keep the top controls clear but lack the walking hint in play.jpg. work-390.jpg retains the instruction and circle but crops the crank grip at the left edge. work-844.jpg fits the action.",
+    "campaign/input-log.json reports p95 over 16.7 ms at 75 of 206 snapshots, reaching 84.9 ms at Bgutter4-pour-81 and Bgutter-mid. foot/input-log.json stays at or below 12.2 ms. Snapshot windows can overlap and capture overhead is unknown."
+  ],
+  "fixes": [
+    "First, rebuild the North wall plate work camera from the current beam and guides after loading a save. Check the sightlines to both grips, the moving load and its destination before enabling input. Move the camera or hide only the intervening foreground geometry when blocked.",
+    "Give the hand roof route milestones that change the task, such as choosing the stagger around a joint or testing runoff. Offer the batten directly after the first successful manual row and show how many stones it places.",
+    "Profile gutter pours with capture disabled, isolate frame spikes and defer nonessential work outside the pour. Measure sound onset against the visible contact on a shared clock.",
+    "Frame the entire crank sweep on portrait displays, teach touch movement on first arrival and label the interior doorway as an exit."
+  ],
+  "verify": [
+    "Choose each Bbeam method in separate saves. Complete the first tie, reload and start North wall plate with guides disabled. At rest, halfway and completion the active tool, load and destination must be identifiable. Repeat on all eight beams at 390, 844 and 1280 px widths. Require one credit per finished beam.",
+    "Play both roofs by hand and with the batten. Miss a drop, switch methods after a partial row, reload and check the exact order and remaining count. Confirm the first manual row offers the shortcut and the two houses introduce different fitting decisions.",
+    "Repeat both stays after changing the herb order and covers. Verify the correct interior, exit label, retained choices and next morning weather. Walk the trail and interrupt the return route on touch and keyboard.",
+    "Record three uncaptured timing runs per target device and a separate synchronized audiovisual pass. For a 60 Hz target, require p95 at or below 16.7 ms during pours and compare ten visible tool contacts to their audio onsets within 50 ms."
+  ],
+  "hard_flags": [
+    "The resumed North wall plate work camera is obstructed in both saved lift modes. Foreground timber hides the required tool and motion throughout the sampled views. Guided inputs still advance progression."
+  ],
+  "missing_checks": [
+    "Evidence review only. No independent hands-on campaign, unaided beam attempt, physical touchscreen run or full alternate-control playthrough.",
+    "Only sampled portions of the available WebM streams were assessed. Continuous hike and workshop playback, precise audio offsets, and synchronized sound for resumed lifts and overnight stays remain unverified.",
+    "No identified target hardware or independent uncaptured frame-time trace to distinguish runtime stalls from recording overhead."
+  ]
+}

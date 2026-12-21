@@ -1,0 +1,37 @@
+{
+  "round_id": "r43",
+  "critic": "assets",
+  "candidate_sha256": "2bf52c2a61d63a0877b89990180abbc7155f86deeaa9d107fddafb5ab99184b6",
+  "reviewer": "Model43",
+  "score": 7.3,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png retain the two staggered stone houses, the open rafter grid, braced decks and a separate canvas silhouette. The slate edges and individual stepped courses carry well into stone.jpg and stone-clay.jpg.",
+    "camp.jpg, camp-clay.jpg and tentjoin.jpg show convincing gathered canvas, a layered hem and a guy line attached at a reinforced tab. The weakest asset interaction is at this camp's shared table.",
+    "chestnuts-1.jpg, Castagnaccio step 1 of 4, shows the rolling pin cutting through the visitor's mug rim at lower left. The mug also extends into the prep board. Frozen neighbors.js lines 140–148 and group placement give mug XZ (5.640, 6.290) m. Frozen kitchen.js lines 62, 371–377 and 435–455 give the initial roller axis Z 6.215 m and Y 0.993 m at that X. The 75 mm separation is less than the combined barrel and cup radii of about 96 mm. world.js line 255 seats the visitor on odd days before moonrise.",
+    "trail.jpg and trail-clay.jpg preserve the forks in the trunks and the waypost, though the dense understory merges into angular clusters in clay. foot/gather-3.jpg resolves the basket weave and picked fruit. fans.json records both endpoints embedded for 240 of 240 shelves.",
+    "interior.jpg, interior-clay.jpg, campaign/Ahome1-done.jpg and campaign/Bhome4-done.jpg show supported desk and shelf forms, a believable quilt overhang and separate drying bundles. cot-audit.json records zero open edges and 9.5 mm minimum end clearance on both beds.",
+    "inspection-clean/Agutter-normal-135.jpg and its clay match show the curved knife between the handles. gutter-1.jpg and campaign/Agutter8-1.jpg confirm clear playable views. The extra rail in inspection/Agutter-normal-045.jpg is absent from the corrected inspection and playable poses.",
+    "knife.json reports zero open edges through both sets of eight bays. bearing.json gives at most 0.0031 mm bearing error. gutter.json gives at least 2.7668 mm roof clearance. campaign/Agutter8-pour-52.jpg and campaign/Bgutter8-pour-81.jpg show distinct cup and eave silhouettes at the sampled pours.",
+    "campaign/Bbeam1-1.jpg and campaign/Bbeam8-3.jpg show the hoist and screw jack in use. lift-audit.json reports a minimum 2.5 mm rail-side gap and zero maximum loaded gap on the tested jacks. geometry-audit.json reports zero bad and degenerate vertices or faces in both house checks.",
+    "inspection-clean/Aroof-normal-225.jpg and Aroof-clay-225.jpg expose daylight below the loose starter slates before pickup. In slate-1.jpg they are presented above the frame without a visible carrier. workshop.webm at about 21–39 s and slate-done.jpg distinguish the staged pieces from the finished staggered course.",
+    "espresso-5.jpg and workshop.webm at about 13–17 s show a readable handle opening, decorated cup and aligned pour. At handling distance the moka spout has a blunt tube-to-body junction and a dark flat cap at the outlet, consistent with the two solid rods in kitchen.js. The lamp crossing inspection-clean/coffee-normal-225.jpg is outside the normal gameplay view."
+  ],
+  "fixes": [
+    "P0. Separate the visitor and kitchen work areas. Move the visitor, mittens and cup together to a clear seat or temporarily hide the seated group while the board is in use. Restore the correct visitor on exit and cancellation. Include espresso, whose board occupies the same spot.",
+    "P1. Give the loose roof stones a visible support or retaining ledge tied to the battens through selection. Preserve the final course spacing and the distinction between a loose stone and a deliberately raised edge awaiting the mallet.",
+    "P2. Blend the moka spout into the vessel and model a short recessed throat and rolled lip. Check the bevel and normals at the actual lift and tilt angles."
+  ],
+  "verify": [
+    "On each of the first three visitor mornings, start Castagnaccio before talking to the visitor. Inspect the board, both mittens, mug and rolling pin throughout all three passes, then cancel and repeat with espresso through the drawer transfer. Require no intersections with the guest, clear grips and correct visitor visibility on exit.",
+    "Compare the starter and resumed partial roof courses for A and B in clay and color at 45 degree intervals, including a grazing side view. Require visible support for every waiting stone, no unintended penetration of the carrier, and continuous seating after the last tap.",
+    "Record the pot lift and full pour side-on and from the gameplay camera. Require a recessed spout opening, stream starting inside the lip, clean handle clearance and a continuous cup rim. Repeat both gutter pours with the cup, eave and handle in view.",
+    "Repeat geometry, bearing, knife, gutter, lift, fan and cot audits on the same frozen build. Require no invalid geometry, no new open edges and no regression in the reported clearances."
+  ],
+  "hard_flags": [
+    "Confirmed solid intersection at the shared camp table in chestnuts-1.jpg. The seated visitor's mug intersects both the rolling pin and the board within the playable cooking view."
+  ],
+  "missing_checks": [
+    "No continuous clearance sweep of the kitchen work area with each seated visitor across cooking and espresso, including cancel and return.",
+    "The eight-angle inspection covers selected A roof, A gutter and grinder poses. Full rotations of the two houses' finished slate bearings, furniture joints, jack, winch and pot at mid-pour remain unverified. Sampled campaign poses and the supplied audits cover only parts of these motions."
+  ]
+}

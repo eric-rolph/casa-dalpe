@@ -1,0 +1,39 @@
+{
+  "round_id": "r39",
+  "critic": "assets",
+  "candidate_sha256": "923d9a9caaa1359ad4089097eaeaa16aad1860236d201232cc50e2909be1b634",
+  "reviewer": "Model39",
+  "score": 6.8,
+  "evidence": [
+    "Section pairs [silhouette_clay, structural_integrity] out of five from matched JPGs and the connected work sequences are overlook [4,4], stone [4,3], camp [4,4], trail [3,3], interior [4,3]. Only targets/overlook.png provides a direct match per targets/manifest.json.",
+    "overlook-clay.jpg and overlook.jpg preserve the paired gables, exposed rafter grid and peaked shelter. The distant house reads more frontally and the stacked slate and benches lose the broken outline of the illustration. stone-clay.jpg and yard.jpg show the two front diagonals as a convincing X from straight ahead, but the outer lower joint fails in depth.",
+    "camp-clay.jpg, tentjoin.jpg, guy-clay.jpg and bedroll.jpg show a gathered hem, closed tiebacks, reinforced rope anchor and draped bedding that survive removal of the surface maps. writing-clay.jpg reduces the book to two flat slabs. interior-clay.jpg retains separate shelf brackets, stools and sill returns.",
+    "geometry-audit.json shows zero bad or degenerate elements in the two house reports. lift-audit.json covers 101 samples per track with minimum side and end gaps of 2.5 and 28 mm, zero loaded jack gap and 10 mm wheel-to-mast clearance. winch/crank/crank-first-moving.jpg and crank-resumed-moving.jpg show the tensioned sling from opposite sides.",
+    "cot-audit.json reports zero open edges, 2 mm deck clearances and 8.02 mm maximum centerline air in each house. campaign/Ahome1-1.jpg through Ahome1-done.jpg and bed-done.jpg show readable stages and a well-shaped plaid hem. The near headboard breaks through the mattress under the pillow at about 68.08 s in workshop.webm.",
+    "At half travel on the intended path in src/restoration.js lines 82-88 and 907, the ticking bottom is 407 + 183.5 + 55 = 645.5 mm high and starts at z = -455 mm. The solid headboard in src/houses.js spans z = -445 to -377 mm up to y = 693.5 mm. The overlap covers all 68 mm of its depth and 48 mm of its height before the cap.",
+    "espresso-1.jpg through espresso-6.jpg and workshop.webm at 18.3–20.8 s show a legible grinder crank, cup handle, continuous stream into the bowl and rising fill. The moka loses the valve, hinge, rim detail and curved grip on return to espresso-done.jpg. Compare the separate models in kitchen.js and camp.js.",
+    "campaign/Awall3-3.jpg, Awall8-done.jpg, slate-22.jpg and campaign/Broof8-4.jpg through Broof8-done.jpg show distinct stone reveals, lapped edges and a closing copper keeper. The repeated flat corner cuts are conspicuous at mallet distance.",
+    "trail-clay.jpg exposes fan-shaped vegetation cards. In harvest-1.jpg and harvest-2.jpg a ground-colored patch interrupts the rear lining and cane floor of the spring basket. The floor is continuous in foot/gather-1.jpg at the rose hips."
+  ],
+  "fixes": [
+    "P0. Shorten the 2055 mm ticking to about 2030 mm to clear the 2047 mm opening at the widest pegs. Center it longitudinally above the posts, then lower it with lateral drift constrained by the actual end geometry. Keep the pillow attached.",
+    "P0. Seat the outer front scaffold brace against a shaped spacer or move it to the inner face with real fastenings at both ends. Resolve the 7 mm overlap at the crossing with a shallow lap or a small separation.",
+    "P0. Check the basket footprint against rendered ground triangles and nearby overdraw before choosing a site. Fit the base to the bank or choose a flatter spot. Keep the packed produce in the same local coordinates. Isolate the interfering draw with a depth and object-ID pass.",
+    "P1. Reuse the detailed work moka on the range. Give the open book a joined spine, rolled page edges and a shallow gutter. Break up the repeated slate corner profile and add distinct curled margins to the harvested fans."
+  ],
+  "verify": [
+    "Sample steps 3 and 5 of Ahome1 and Bhome1 at 1% increments, including maximum hand offsets and a reversed drag. Test mesh clearance against both end boards, caps and pegs. Require zero intersections, seated ticking at y = 407 mm and no wood appearing through fabric in an oblique replay.",
+    "Inspect the scaffold side-on in clay and measure both ends of each brace to its fastener and bearing surface. Require a continuous connection at every end with no unsupported gap or uncut crossing.",
+    "Replay spring dryad's saddle and autumn rose hips at the same camera poses. In empty and loaded top and side views require uninterrupted inner lining, visible cane floor wherever uncovered, no ground inside the basket and contact beneath the foot.",
+    "Capture both roofs edge-on through the last mallet stroke and both winch paths through a full rotation. Require positive non-contact clearances and seated bearing faces. Match the moka outline, handle, valve and hinge before and after the return to camp."
+  ],
+  "hard_flags": [
+    "Ahome1 and Bhome1 step 5 intersect the solid headboard during insertion. The static cot checks do not sample this motion.",
+    "The lower end of the outer front scaffold diagonal misses its attachment. In src/camp.js lines 700-714 the centerline offset is 157 mm, greater than the 46 mm brace radius plus even the 100 mm outer radius of the rope wrap. At least 11 mm of air remains.",
+    "The spring harvest basket has a visible interruption across its inside rear wall and floor in harvest-1.jpg and harvest-2.jpg. The specific occluding mesh remains unidentified."
+  ],
+  "missing_checks": [
+    "No independent full orbit or underside inspection of the slate beds, brace ends, tool grips or winch during a complete turn. The lift bounds audit does not establish triangle-level handle or slate clearance.",
+    "No object-ID or depth capture isolates the spring basket obstruction. No full-path bedding collision report or normal-orientation audit across all props was supplied."
+  ]
+}

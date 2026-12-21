@@ -1,0 +1,33 @@
+{
+  "round_id": "r42",
+  "critic": "textures",
+  "candidate_sha256": "2af6fd1ba079b1eda95f19cf582b336ee2bde47051718daaa2c99953c88322dd",
+  "reviewer": "Surface42",
+  "score": 8.1,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg preserve the target's distinction between old slate, fresh rafters and warm canvas. Against targets/overlook.png the roof reads darker, with more regular stripes across the courses and less pale broken wear at the lips.",
+    "stone.jpg and stone-clay.jpg show clear bark, rope, timber and coursed masonry separation. campaign/Awall5-2.jpg and campaign/Bwall8-2.jpg carry mineral flecks and hairline cracks up to the tool. On slate-18.jpg similarly directed broad grey streaks repeat across the lower stones.",
+    "camp.jpg and camp-clay.jpg show actual folds carrying the canvas trim. bedroll.jpg and the two campaign Ahome1-done.jpg and Bhome1-done.jpg views preserve the stitched and checked fabric around folds. interior.jpg and interior-clay.jpg show grain aligned to floorboards and a convincing warm pool on the writing desk.",
+    "writing.jpg shows two pairs of near-identical oval knots above and to the right of the notebook. In boards.jpg the broad cut face at lower right has much coarser and darker growth rings than the planks beside it or the ends in pivot.jpg.",
+    "trail.jpg and trail-clay.jpg show convincing ground cover. In hike.webm from 21 to 27 s the Le Rocce sign stays legible as it approaches, with no large texture jump apparent. Up close at 24.68 s several leaves read as flat saturated shapes against soft soil. winter-sun-1.jpg shows the same issue across the glass.",
+    "season-spring.jpg, season-summer.jpg, gold.jpg and season-winter.jpg keep roof and tent materials distinct. trail-winter.jpg loses most of the path's small surface variation under a smooth blue-grey band.",
+    "weather/Agutter-dry.jpg and Agutter-rain.jpg show a strong wet slate lip and darkened grain. In the matching coffee and pick6 pairs rain is much easier to see in the air and shadows than on the exposed board, soil and cap surfaces.",
+    "workshop.webm at 18 s and espresso-5.jpg show a readable cup motif and a bright pot rim. The large body faces have little surface variation. The tilted green enamel cups in campaign/Agutter8-pour-52.jpg and campaign/Bgutter8-pour-52.jpg read almost matte beside the moving water."
+  ],
+  "fixes": [
+    "Vary knot shapes and spacing independently by plank. Use consistent physical growth-ring spacing on cut faces, with finer, lower-contrast latewood on the large face beside the board stack.",
+    "Break up the uniform leaf fills with vein shading, mottling and softer edges. Add patches of compressed, granular snow along the winter trail and damp soil around embedded stones in rain.",
+    "Vary wet roughness locally on exposed boards and mushroom caps. Give the pot and enamel cup moving highlights at the lip and handle, with restrained scuffing where handled.",
+    "Introduce a few distinct slate cleavage patterns and irregular pale abrasion on exposed edges. Retain the existing wet response.",
+    "Capture a high-bitrate close pass for checking the finest moving texture details."
+  ],
+  "verify": [
+    "Repeat writing.jpg, boards.jpg and pivot.jpg at 1280 by 720. Adjacent boards should no longer show paired copies of one knot, and ring spacing should stay comparable across equally sized cuts.",
+    "Repeat the 21 to 27 s Le Rocce walk in autumn and winter at native frame rate. Leaves should retain internal shading, snow should show tread variation and grass tips should remain stable on consecutive frames.",
+    "Repeat all three weather pairs at locked camera positions and hide rain streaks for comparison. Wet exposed surfaces should remain identifiable by the way they catch light. Inspect the moving cup, slate edges and folded plaid at native size for crawling or stretching."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The compressed workshop and hike recordings do not resolve subpixel shimmer reliably. No native-frame-rate close pass of the moving plaid was available in the reviewed packet."
+  ]
+}

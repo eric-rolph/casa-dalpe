@@ -125,7 +125,7 @@ export function walker(game){
    camera.position.set(x,y+(smooth?.037*Math.sin(stride*3.81)*bob:0),z)
    camera.rotation.set(pitch,yaw,smooth?Math.cos(stride*3.8)*bob*.005:0)
   }
-  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-9.4*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),43,81)
+  let fov=menu?clamp(53*1.777/camera.aspect,43,75):clamp((60-11.06*Math.max(0,1-Math.hypot(x+2.78,z-18.48)/5))*Math.pow(1.78/camera.aspect,.34),43,81)
   if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
  }

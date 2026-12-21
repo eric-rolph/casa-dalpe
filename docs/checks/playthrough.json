@@ -1,0 +1,324 @@
+{
+  "revision": 44,
+  "sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
+  "webGameSha256": "d2fd3a2126ca16f7ec800ece5aa74399ca97117da5f7a2d59918549fedcc6f5f",
+  "device": "Windows, NVIDIA RTX 5090, Edge headless with hardware acceleration. The phone test uses touch emulation.",
+  "runs": {
+    "tour": {
+      "gestures": 66,
+      "captures": 92,
+      "reportedErrors": []
+    },
+    "batten": {
+      "gestures": 56,
+      "captures": 16,
+      "reportedErrors": []
+    },
+    "campaign": {
+      "gestures": 529,
+      "captures": 224,
+      "reportedErrors": []
+    },
+    "contact": {
+      "gestures": 21,
+      "captures": 3,
+      "reportedErrors": []
+    },
+    "decisions": {
+      "gestures": 31,
+      "captures": 16,
+      "reportedErrors": []
+    },
+    "foot": {
+      "gestures": 3,
+      "captures": 15,
+      "reportedErrors": []
+    },
+    "guides": {
+      "gestures": 0,
+      "captures": 4,
+      "reportedErrors": []
+    },
+    "inspection-clean": {
+      "gestures": 0,
+      "captures": 48,
+      "reportedErrors": []
+    },
+    "materials": {
+      "gestures": 15,
+      "captures": 17,
+      "reportedErrors": []
+    },
+    "pacing": {
+      "gestures": 4,
+      "captures": 0,
+      "reportedErrors": []
+    },
+    "rack-session": {
+      "gestures": 42,
+      "captures": 31,
+      "reportedErrors": []
+    },
+    "resumed": {
+      "gestures": 66,
+      "captures": 30,
+      "reportedErrors": []
+    },
+    "thresholds": {
+      "gestures": 0,
+      "captures": 17,
+      "reportedErrors": []
+    },
+    "visits": {
+      "gestures": 0,
+      "captures": 15,
+      "reportedErrors": []
+    },
+    "weather": {
+      "gestures": 0,
+      "captures": 6,
+      "reportedErrors": []
+    },
+    "winch/crank": {
+      "gestures": 11,
+      "captures": 7,
+      "reportedErrors": []
+    },
+    "winch/hand": {
+      "gestures": 11,
+      "captures": 7,
+      "reportedErrors": []
+    },
+    "orders/left": {
+      "gestures": 3,
+      "captures": 6,
+      "reportedErrors": []
+    },
+    "orders/right": {
+      "gestures": 3,
+      "captures": 6,
+      "reportedErrors": []
+    },
+    "herbs/0": {
+      "gestures": 24,
+      "captures": 4,
+      "reportedErrors": []
+    }
+  },
+  "milestones": {
+    "return-view": {
+      "frames": 38678,
+      "day": 0,
+      "hour": 2,
+      "repairs": {
+        "Abeam": 8,
+        "Aroof": 8,
+        "Awall": 8,
+        "Agutter": 8,
+        "Ahome": 8,
+        "Bbeam": 8,
+        "Broof": 8,
+        "Bwall": 8,
+        "Bgutter": 8,
+        "Bhome": 8
+      },
+      "covers": {
+        "A": "madder",
+        "B": "bracken"
+      },
+      "herbs": [
+        0,
+        1,
+        2
+      ],
+      "activity": {
+        "home": 16,
+        "beam": 16,
+        "gutter": 16,
+        "wall": 16,
+        "roof": 16
+      },
+      "player": {
+        "x": -2.78,
+        "z": 18.48,
+        "yaw": -0.025,
+        "pitch": -0.196,
+        "vx": 0,
+        "vz": 0,
+        "location": "",
+        "route": null
+      },
+      "screen": "walk",
+      "errors": []
+    },
+    "completed": {
+      "frames": 136,
+      "day": 0,
+      "hour": 2,
+      "repairs": {
+        "Abeam": 8,
+        "Aroof": 8,
+        "Awall": 8,
+        "Agutter": 8,
+        "Ahome": 8,
+        "Bbeam": 8,
+        "Broof": 8,
+        "Bwall": 8,
+        "Bgutter": 8,
+        "Bhome": 8
+      },
+      "covers": {
+        "A": "madder",
+        "B": "bracken"
+      },
+      "herbs": [
+        0,
+        1,
+        2
+      ],
+      "activity": {
+        "home": 16,
+        "beam": 16,
+        "gutter": 16,
+        "wall": 16,
+        "roof": 16
+      },
+      "player": {
+        "x": -2.78,
+        "z": 18.48,
+        "yaw": -0.025,
+        "pitch": -0.196,
+        "vx": 0,
+        "vz": 0,
+        "location": "",
+        "route": null
+      },
+      "screen": "walk",
+      "errors": []
+    },
+    "waking-B": {
+      "frames": 6243,
+      "day": 1,
+      "hour": 0,
+      "repairs": {
+        "Abeam": 8,
+        "Aroof": 8,
+        "Awall": 8,
+        "Agutter": 8,
+        "Ahome": 8,
+        "Bbeam": 8,
+        "Broof": 8,
+        "Bwall": 8,
+        "Bgutter": 8,
+        "Bhome": 8
+      },
+      "covers": {
+        "A": "madder",
+        "B": "bracken"
+      },
+      "herbs": [
+        0,
+        1,
+        2
+      ],
+      "activity": {
+        "home": 16,
+        "beam": 16,
+        "gutter": 16,
+        "wall": 16,
+        "roof": 16,
+        "solar": 1,
+        "barrow": 1,
+        "pipe": 1,
+        "fire": 1
+      },
+      "player": {
+        "x": -15,
+        "z": -8,
+        "yaw": -2.0100000000000002,
+        "pitch": -0.338,
+        "vx": 0,
+        "vz": 0,
+        "location": "B",
+        "route": null
+      },
+      "screen": "walk",
+      "errors": []
+    },
+    "waking-A": {
+      "frames": 6475,
+      "day": 2,
+      "hour": 0,
+      "repairs": {
+        "Abeam": 8,
+        "Aroof": 8,
+        "Awall": 8,
+        "Agutter": 8,
+        "Ahome": 8,
+        "Bbeam": 8,
+        "Broof": 8,
+        "Bwall": 8,
+        "Bgutter": 8,
+        "Bhome": 8
+      },
+      "covers": {
+        "A": "madder",
+        "B": "bracken"
+      },
+      "herbs": [
+        0,
+        1,
+        2
+      ],
+      "activity": {
+        "home": 16,
+        "beam": 16,
+        "gutter": 16,
+        "wall": 16,
+        "roof": 16,
+        "solar": 1,
+        "barrow": 1,
+        "pipe": 1,
+        "fire": 1
+      },
+      "player": {
+        "x": -3,
+        "z": 0,
+        "yaw": -1,
+        "pitch": -0.338,
+        "vx": 0,
+        "vz": 0,
+        "location": "A",
+        "route": null
+      },
+      "screen": "walk",
+      "errors": []
+    }
+  },
+  "guestVisibleAtTable": {
+    "0-welcome": 0,
+    "0-coffee": null,
+    "0-cooking": null,
+    "0-drawing": null,
+    "0-returned": 0,
+    "1-welcome": 1,
+    "1-coffee": null,
+    "1-cooking": null,
+    "1-drawing": null,
+    "1-returned": 1,
+    "2-welcome": 2,
+    "2-coffee": null,
+    "2-cooking": null,
+    "2-drawing": null,
+    "2-returned": 2
+  },
+  "touchErrors": [],
+  "touchSlatesAfterReload": {
+    "Aroof": [
+      0,
+      2,
+      1
+    ]
+  },
+  "responsiveErrors": []
+}

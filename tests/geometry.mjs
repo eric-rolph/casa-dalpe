@@ -33,7 +33,7 @@ for(const id of ['A','B']){
   data.stages.push(visible)
  }
  // The cup pivots about X. Bound rim, body and handle over the entire pour.
- const extent=Math.max(Math.hypot(.082,.071),.055+.011)
+ const extent=Math.max(Math.hypot(.082,.074),.055+.011)
  // The handle runs down the exterior, below the rolled lip.
  const handle=new T.CubicBezierCurve3(new T.Vector3(-.076,.031,0),new T.Vector3(-.149,.043,0),new T.Vector3(-.149,-.055,0),new T.Vector3(-.071,-.042,0))
  const tube=handle.getPoints(200)

@@ -1,0 +1,31 @@
+{
+  "round_id": "r43",
+  "critic": "environment",
+  "candidate_sha256": "2bf52c2a61d63a0877b89990180abbc7155f86deeaa9d107fddafb5ab99184b6",
+  "reviewer": "Space43",
+  "score": 7.8,
+  "evidence": [
+    "Only the overlook is directly matched per targets/manifest.json. Reference fit out of five is overlook 4, stone 4, camp 4, trail 4 and interior 3. The last four are judgments of art direction.",
+    "overlook.jpg and overlook-clay.jpg preserve the scaffold, roof opening, two-house grouping and tent. The main house spans about 39% of frame width against about 51% in targets/overlook.png. It competes with a larger, brighter tent and a second front-facing facade. The distant snowy skyline is cooler and more prominent than the rocky, wooded target.",
+    "stone.jpg and stone-clay.jpg show clear scaffold footings and readable doorway depth. camp.jpg and camp-clay.jpg carry the folds and ropes into silhouette, though the raised tent deck and exposed stove give this corner more visual weight than in the painting.",
+    "trail.jpg, trail-clay.jpg and foot/bend0.jpg through bend10.jpg show a legible path, signs and a convincing return to the scaffold. hike.webm at 22–35 s shows houses emerging between trunks near 30–32 s. The abrupt view change at 32.40–32.48 s obscures the intervening sweep. No definite geometry pop was visible.",
+    "thresholds/daylight-000.jpg and daylight-270.jpg expose flat leaf clusters and needle-like branch tips against sky at eye level. Daylight and moonrise 000 and 360 views agree. In moonrise-090.jpg the trail edge and waypost almost disappear into the undergrowth.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, corresponding trail views and winter-night.jpg keep landmarks legible in mist and snow. weather/Agutter-rain.jpg shows dark glossy slate. The soil around the basket in weather/pick6-rain.jpg and the harvested stumps in harvest-done.jpg communicate wetness mainly through dimmer light.",
+    "interior.jpg and interior-clay.jpg show attractive rafter shadows and contact at the desk. thresholds/A-door.jpg and B-door.jpg repeat the stove, log stack, shelf, window and desk in the same sequence. The pans, hanging plants and colored jars in the inside views are small differences. Room identity is the weakest section.",
+    "audit.json lists 677 meshes with zero bad entries. geometry-audit.json reports no degenerate faces in either house. thresholds/input-log.json reports no errors."
+  ],
+  "fixes": [
+    "Give the second house a distinct silhouette from its doorway. Move the desk to a side window and group drying racks, baskets and tools around the work area while preserving clear routes to the hearth and exit.",
+    "Bring the main roof and scaffold forward in the overlook framing, reduce the tent’s projected area and turn the second house enough to reveal its gable. Restore the near wooded slope as a stronger layer in front of the distant peaks.",
+    "Break up broad flat leaf clusters above the return path, taper exposed branch ends and preserve enough moonlit contrast on the path and sign to guide a walk without markers. Add local wet soil, bark and rock response at the harvest patch."
+  ],
+  "verify": [
+    "Repeat both threshold walks before and after furnishing, then compare grayscale doorway stills with labels hidden. Each cabin should be identifiable by furniture placement. The stove and exit must remain accessible.",
+    "Overlay the matched overlook with the target at 16:9. Aim for a main-house span near half the frame and a tent near one sixth, with an uninterrupted roof opening and a visible valley between the slopes.",
+    "Record continuous slow turns at the saddle and a complete walk into each doorway in sun and moonlight. Check every frame for skyline seams, abrupt foliage changes, clipping and lost trail edges. Compare fixed dry and rainy harvest views for visible local surface response."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The target supplies no separate close-up or interior paintings. The evidence review did not include live traversal or uninterrupted moving views through both thresholds and full day and night rotations."
+  ]
+}

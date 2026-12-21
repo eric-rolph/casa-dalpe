@@ -1,0 +1,35 @@
+{
+  "round_id": "r39",
+  "critic": "gameplay",
+  "candidate_sha256": "923d9a9caaa1359ad4089097eaeaa16aad1860236d201232cc50e2909be1b634",
+  "reviewer": "Game39",
+  "score": 8.3,
+  "evidence": [
+    "campaign/input-log.json records 517 repair gestures and 12 ancillary gestures. Broof8-done, completed, waking-B and waking-A each preserve 8/8 in all ten tracks. The sleepers wake in B on day index 1 and A on day index 2, keeping both quilt colors.",
+    "campaign/input-log.json shows 179 hand gestures for Aroof1–8 alone, 21 to 23 per section versus 36 across Broof. Three recurring slate prompts account for 156 gestures. The batten eases this load. batten/input-log.json third-1 to third-done takes 14 steps with rotation and grip choices.",
+    "campaign/Broof8-done.jpg places the final message over a tight slate view. campaign/completed.jpg shows a satisfying restored skyline after reload, with the ordinary walking HUD. The recorded 80 repairs all occur on day index 0 at hour index 2.",
+    "contact/miss.jpg explains the failed release. contact/input-log.json leaves zero stones after the miss and preserves one accepted stone across reload. input-log.json cancelled also awards no repairs. orders/left and orders/right input-log.json retain distinct seven-stone sequences after reload.",
+    "winch/crank and winch/hand input-log.json show different lift gestures and tooth versus strain cues after reload. herbs/0/input-log.json preserves fennel first, finishing in order 2,1,0. resumed/input-log.json finishes interrupted herb, gutter and roof work.",
+    "foot/input-log.json patch to gather-done credits rose hips after three drags. input-log.json gift through chestnuts-done and harvest-done through supper-done each spend one ingredient, with both meal counts intact in summer. trail.webm at 58 s shows the spring harvest.",
+    "At 25 fps, new-work.webm shows batten motion near 32.24 and 33.20 s with audible impact peaks near 32.24 and 33.24 s. workshop.webm shows a coffee transition around 14.40 s and bed placement near 65.08 s with sound peaks around 14.36 and 65.08 s. Repeated paired knocks sound very similar.",
+    "screen-390.jpg shows a reticle and icons with no visible walk or look hint. work-390.jpg keeps the grinder and prompt clear. touch/result.json preserves three stones in order 0,2,1. touch/resumed.jpg shows a B keycap on the batten control.",
+    "input-log.json arrival and guides/input-log.json dates show p95 frame times of 78.9 and 90.7 ms respectively. Most sampled work is near 6.2 ms, with 24.2 ms peak sampled p95 in rack-session/input-log.json. No logged progression or console failure observed."
+  ],
+  "fixes": [
+    "Vary the later Casa del Sole courses with a visible overlap or drainage problem the player can diagnose and correct. Introduce the batten through a short in-world demonstration after the first hand course and retain full manual play.",
+    "Give the last repair an optional immediate walk back to the overlook and a persistent before and after journal entry. Let the next rain visibly test the finished spillway and lead to a small indoor payoff.",
+    "Add a dismissible touch movement hint on first arrival and use a touch icon on the batten toggle. Separate startup from active frame measurements and prewarm whichever effects cause first-use stalls.",
+    "Vary tool attacks and tails with contact speed, material and room. Distinguish a loose slate from a seated one by ear."
+  ],
+  "verify": [
+    "Replay the eight A courses by hand and with the batten. Confirm that both routes produce the same 8/8 roof, retain partial stone order after a missed drop and reload, and that new players can identify a later overlap fault without the guide.",
+    "Complete both houses in reverse order, invoke the completion view before reload, sleep in both homes and verify the journal image, discharge in rain, quilt choices and 80 repairs persist.",
+    "On physical portrait and landscape phones, have first-time players walk, rotate, cancel, switch batten mode and complete a course unassisted. Capture active frame times across the first input and journal open, targeting p95 below 16.7 ms on the 60 fps target.",
+    "Capture synchronized 60 fps video and audio of ten repeated stone, timber and herb contacts. Check attack within 50 ms of contact and blind identification of loose versus seated responses."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence review only. No direct play or unassisted human campaign on documented target hardware. Physical touch onboarding and complete non-pointer control coverage remain unverified.",
+    "No continuous frame-time capture for the full campaign or calibrated input-to-speaker latency measurement. The short synchronized samples support approximate timing only."
+  ]
+}

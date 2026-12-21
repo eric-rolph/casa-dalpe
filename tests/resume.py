@@ -43,7 +43,7 @@ with sync_playwright() as p:
   at_bench();v.click('job:Bgutter');cancel('Bgutter','Tip a cup')
   at_bench();v.click('job:Aroof');v.operate('starter');v.key('Escape')
   v.key('Escape');v.click('settings');v.click('rack');v.key('Escape')
-  at_bench();v.click('job:Aroof');cancel('Aroof','batten in')
+  at_bench();v.click('job:Aroof');cancel('Aroof','leather grip')
   assert not v.errors
   print('PASS checkpoints',v.errors)
  finally:v.end()

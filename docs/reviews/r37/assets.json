@@ -1,0 +1,35 @@
+{
+  "round_id": "r37",
+  "critic": "assets",
+  "candidate_sha256": "eb0e1ddcedd6afeaec7f806e39607677422f2edd466711093cbda406e59afd7d",
+  "reviewer": "Model37",
+  "score": 7.6,
+  "evidence": [
+    "overlook-clay.jpg and overlook.jpg preserve the two roof masses, open battens, scaffold, slate stacks and bell tent seen in targets/overlook.png. The slate edges and wall courses are markedly more regular than the illustration. The other four views have inferred targets.",
+    "stone-clay.jpg and stone.jpg show discrete rafter tails, gutter hooks, scaffold lashings and feet. In mortar-4.jpg the fresh lime forms a raised cord across the faces of several blocks. In mortar-done.jpg it settles into the joint. The repeated clipped corners still form conspicuous diamond pockets.",
+    "camp-clay.jpg, camp.jpg and tentjoin.jpg show distinct hems, tied pleats and rope anchors. Trail foliage in trail-clay.jpg and trail.jpg has thin cutout edges and several trunks meet the slope abruptly. The sign and tree silhouettes remain legible.",
+    "interior-clay.jpg and interior.jpg show supported shelves and a well-braced writing table, but four jars share one profile. bed-1.jpg through bed-7.jpg and bed-done.jpg show readable rail, slat, pillow and cover layers. The intermediate slats read as a thick solid slab.",
+    "geometry-audit.json reports zero zero-area triangles in both houses. audit.json records 630 meshes and zero bad entries. lift-audit.json samples 101 positions on each of 16 ideal tracks. Minimum rail side clearance is 2.5 mm, minimum wheel clearance is 10 mm and jack loaded gap is zero.",
+    "winch/crank and winch/hand each show all eight moving frames, the correct tool on resume and an 8/8 completion. Both input-log.json files have empty errors arrays. campaign/Bbeam1-3.jpg and Bbeam8-3.jpg show the screw support, with discrete stacked rings and a plain square pad. The mast obscures the sling connection in crank-resumed-moving.jpg.",
+    "For winch/hand/input-log.json first lift, projecting the camera in src/restoration.js reproduces both screen endpoints. Applying src/rig.js lines 203–215 at their midpoint (620.21, 479.89) yields a local drag offset of about −4.72 mm in X and +12.28 mm in Z. This is a source calculation, not a recorded collision frame.",
+    "slate-1.jpg, slate-6.jpg, slate-16.jpg and slate-done.jpg show shaped edges and two overlapping courses. campaign/Agutter2, 5 and 8 pour frames at 22%, 52% and 81% retain an open cup handle and visible wall thickness. espresso-4.jpg through espresso-6.jpg show a clear pot grip and rolled cup rim. The spout ends in a dark flat cap."
+  ],
+  "fixes": [
+    "Constrain both cabins’ guided hand lifts to 620 mm of local vertical travel. Use pointer deviation for drop acceptance and feedback while keeping the shoes centered. Preserve free movement for loose objects.",
+    "Shape the wet lime against both bordering stone profiles and soften the repeated corner cuts. Keep a small irregular excess for the smoothing pass.",
+    "Expose the sling contact from one side of the mast and model a continuous jack thread, a bearing collar and a recessed moka spout. Give the slats visible separation and vary the interior pottery profiles.",
+    "Broaden the nearest trail trunk bases into the terrain and vary the planes of the foreground groundcover."
+  ],
+  "verify": [
+    "Replay 101 screen-space samples on each hand lift, including the logged first midpoint, ±40 px lateral misses, release, cancel and resume. Record both shoe transforms each frame. Require at least 2.5 mm nominal rail clearance, no penetration into either backing, and a return to the starting seat on cancellation.",
+    "Repeat crank and hand routes through 8/8 with a reload after 1/8. Capture side and end views of sling, rail, jack and brace at contact and withdrawal. Require uninterrupted support and no clipping.",
+    "Orbit a partly seated slate course, wet and finished seams, bed and coffee set in clay and shade. Inspect low-angle frames at 25%, 50% and 75% of each gesture. Require bearing contact, an open grip, a stream beginning at the spout and no exposed mesh seams or reversed faces."
+  ],
+  "hard_flags": [
+    "Guided hand lifts allow shoe penetration. src/restoration.js lines 86 and 1151–1152 apply unrestricted pointer offsets to the tie. The first B hand lift’s calculated straight midpoint exceeds side clearance by 2.22 mm and moves one shoe 12.28 mm into its backing. lift-audit.json tests only the intended vertical path."
+  ],
+  "missing_checks": [
+    "No recorded frame-by-frame shoe transforms during pointer drags, off-axis misses or cancellation. The interference finding is calculated from the frozen source and logged camera anchors.",
+    "No complete orbit or underside inspection of every moving tool, slate seating surface and furnishing. Continuous coffee stream contact and dynamic normals were not verified from the stills."
+  ]
+}

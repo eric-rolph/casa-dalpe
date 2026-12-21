@@ -69,7 +69,8 @@ class Visitor:
    self.a.wait_for_function('last=>!app.telemetry.work||(app.telemetry.work.ready&&app.telemetry.work.step!==last)',arg=prev,timeout=6300)
    w=self.tele().get('work')
    if not w:break
-   if not prev or slow:self.wait(395)
+   if 'copper keeper' in w['hint']:self.wait(600)
+   elif not prev or slow:self.wait(395)
    elif snap:self.wait(107)
    else:self.wait(34)
    w=self.tele()['work']

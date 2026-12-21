@@ -1,0 +1,39 @@
+{
+  "round_id": "r38",
+  "critic": "assets",
+  "candidate_sha256": "b2d201fb9384187007f6173c9b75afd0d408506b8892abebdbab7004a6fc3f6d",
+  "reviewer": "Model38",
+  "score": 6.9,
+  "evidence": [
+    "overlook-clay.jpg and overlook.jpg retain the two cabins, roof opening, scaffold, slate stacks, tent and solar array from targets/overlook.png. The roof edges and near-identical chimneys are more uniform than in the painting. The second cabin presents a different facade.",
+    "stone-clay.jpg and stone.jpg show separate eave brackets, scaffold lashings and staggered masonry. batten/third-14.jpg and slate-22.jpg show thick individual slates but a repeated clipped lower corner and straight side profile.",
+    "camp-clay.jpg, camp.jpg, guy-clay.jpg and tentjoin.jpg show layered folds, a rolled hem, separate reinforced rope eyes and wound guy lines. The sharply pleated doorway reads clearly in clay.",
+    "trail-clay.jpg and trail.jpg show a readable fork of the near beech and angular sprays in the right foreground. foot/gather-1.jpg through gather-done.jpg show the basket ribs, plaited wall and handle bindings. Fruit accumulates in separated groups. utilities.js places group centers at fixed heights of 101, 148 and 195 mm without testing support.",
+    "interior-clay.jpg and interior.jpg preserve the furniture silhouettes and shelf braces. The jars repeat a single turned profile and the curtains read as stiff wedges.",
+    "bed-2.jpg through bed-4.jpg show four broad boards and post ends breaking the deck. src/houses.js lines 825–839 and 945–959 place both middle boards 96.28 mm above the long rails. The corner posts top out at 413.5 mm against a deck top of 407 mm. Each end panel occupies 59.5 mm of the deck length for 63 mm of its height.",
+    "bed-5.jpg exposes the square-cut mattress end. src/houses.js lines 975–1020 leave the mattress ends uncapped and pillow faces 12 mm apart at the perimeter. Across the flat center the blanket stays at or above 619 mm while the mattress peaks at 592 mm. bed-7.jpg to bed-done.jpg and src/restoration.js lines 925–931 show the wool stretching out from 21.6 percent length.",
+    "mortar-1.jpg shows radial pinching at the center of the bowl. In mortar-3.jpg to mortar-4.jpg the loaded trowel leaves a raised rope of lime across varying stone edges. mortar-done.jpg replaces that bead with broad recessed fill across several joints.",
+    "espresso-1.jpg through espresso-6.jpg show a clear octagonal boiler, projecting spout, rolled rim and open cup grip. espresso-done.jpg switches to a simpler stove model. geometry-audit.json reports zero bad or degenerate elements for both houses, freeSpan 0.00810 m and minCupClearance 0.07781 and 0.08624 m.",
+    "winch/hand and winch/crank moving views for all eight ties plus resumed and resumed-done show the shoes following the guides and the same seated second tie. lift-audit.json reports 101 samples per track, 2.5 mm minimum rail side clearance, 28 mm end clearance and less than 0.000047 mm sling contact error. The crank mast masks part of the sling in crank-resumed-moving.jpg."
+  ],
+  "fixes": [
+    "Rebuild the cot around the deck underside at 323 mm. Seat every slat on both rails, trim post and crossbar tops to the bearing plane, and stop the deck at the inner end panels. Check the other uses of table() for the same unsupported boards.",
+    "Close both mattress ends, stitch the pillow perimeter and derive the underside of the wool from the mattress surface. Reveal folds as the cover advances while retaining the weave spacing.",
+    "Fit wet lime to the actual cavity depth, keep the local repair visible on commit and break up the bowl's central radial pinch. Give the slate lips more distinct split profiles.",
+    "Settle picked fruit against the basket floor and earlier fruit. Soften the repeated interior vessel and curtain silhouettes, and keep the moka details consistent after leaving the close view."
+  ],
+  "verify": [
+    "Show the underside of the assembled deck in both houses at step 3 and after reload. Test each board against both rails with a maximum 1 mm seat gap. No post should emerge through the deck or intersect the path of a lowering board.",
+    "Orbit the bedding before and after placement. Require closed mattress ends and pillow perimeter, visible blanket contact across the center and no exposed air gap under the flat run. Track one plaid square from folded to extended and check for stable dimensions.",
+    "Capture low side views of the wall joint, lower eave, gathering basket and pour through the full gestures. Check that lime stays in the joint after commit, slate edges rest on support, berries settle on a surface and the stream clears the cup rim.",
+    "Repeat both geometry and lift audits, then film both ends of each moving tie and the crank from the reverse angle. Require positive clearances to static parts, continuous bearing under the load and matching seated transforms after resume."
+  ],
+  "hard_flags": [
+    "The bed has two unsupported center boards and intersecting end panels. The middle boards clear the rails by 96.28 mm. The mesh validity audit does not test these contacts.",
+    "The bed mattress and pillow meshes have open ends or seams, and the middle of the finished wool cover is suspended at least 27 mm above the mattress."
+  ],
+  "missing_checks": [
+    "Full reverse and underside rotations of the tools, furniture, slate laps and both sling ends were not available in the inspected stills. Contact through every intermediate pose, including the pouring stream, cup motion and berry settling, remains unverified.",
+    "Only the overlook has a direct illustration match per targets/manifest.json. The other four sections were assessed against its art direction."
+  ]
+}

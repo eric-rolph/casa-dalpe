@@ -1,0 +1,41 @@
+{
+  "round_id": "r40",
+  "critic": "assets",
+  "candidate_sha256": "e8fe7a3493ffab0b9c9ea4e8450d66d789c4c26c72f1a4025d6a42b5ac0d445c",
+  "reviewer": "Model40",
+  "score": 7.5,
+  "evidence": [
+    "Clay silhouette and structural integrity scores, in that order, are overlook [4,4], stone [4,3], camp [4,4], trail [3,3], interior [4,4]. The spring harvest is the weakest handling view.",
+    "targets/overlook.png, overlook.jpg and overlook-clay.jpg. Both roof openings, scaffold diagonals and the bell tent survive the material change. The repeated straight cuts on the slate and perfectly round log stacks lack the broken outlines of the illustration.",
+    "stone-clay.jpg, slate-10.jpg, batten/batten.jpg and campaign/Broof8-done.jpg. Course thickness, separate battens, nails and keeper tabs read clearly. Many neighboring stones repeat a flat front edge with paired diagonal cuts. campaign/Awall1-done.jpg and campaign/Bwall1-4.jpg show similarly regular bevels and a nearly continuous raised rope of wet lime.",
+    "campaign/Agutter8-pour-52.jpg and campaign/Bgutter8-pour-81.jpg. A dark rectangle appears inside the trough directly behind the right hook. In src/houses.js at x=4.18 and z=3.603 the sloped iron bar rises to 59.09 mm below cy, while the inner floor lies 68.50 mm below cy. The 9.41 mm intrusion is independent of the cup clearance test.",
+    "camp-clay.jpg, tentjoin-clay.jpg and guy-clay.jpg. Coiled ties, the stitched edge, eyelet and two-strand rope hold up from both sides. espresso-4.jpg and espresso-6.jpg clearly separate the cup handle, saucer, valve and hinge. The moka spout is a round tube capped by a dark disk in src/kitchen.js, with a blunt connection to the faceted pot.",
+    "trail.jpg, trail-clay.jpg and harvest-1.jpg through harvest-done.jpg. The basket weave is distinct. The speckled fans resemble separate oval pads and shrink conspicuously in transit. src/utilities.js scales each whole cluster into half a basket and a layer no higher than 78 mm. The cut stumps remain after collection.",
+    "src/camp.js lines 969–977. Each stump ends 183 mm above ground. On the first spring stump, the highest underside starts at 219 mm with a maximum downward extent of 21.15 mm after scaling and tilt. It clears the wood by at least 14.85 mm. On the fourth stump the gap exceeds 21.5 mm.",
+    "interior-clay.jpg, interior.jpg, campaign/Ahome1-3.jpg, campaign/Ahome1-done.jpg and bed-6.jpg through bed-done.jpg. The end boards seat around a separate deck. The completed blanket drapes past its edge with a distinct hem. cot-audit.json reports 101 placement samples per cabin, 9.5 mm end clearance, 2 mm deck margins, zero open ticking edges and 8.02 mm maximum centerline air under the wool.",
+    "winch/crank/crank-first-moving.jpg, winch/crank/crank-resumed-moving.jpg and winch/hand/hand-first-moving.jpg. The sling bears under the timber and the hand option leaves the guide shoe readable. lift-audit.json samples 101 positions per track, with 2.5 mm side clearance, 28 mm end clearance and 10 mm minimum wheel clearance to the mast.",
+    "geometry-audit.json reports zero invalid attributes and zero degenerate triangles in both house batches. The gutter cup has 8.10 mm minimum sampled free span and at least 77.8 mm roof clearance. audit.json reports zero bad values across 663 meshes."
+  ],
+  "fixes": [
+    "First, lower the sloped iron supports in src/houses.js. Give each a short horizontal seat tangent to the underside of the central stave at cy minus 105.5 mm. Bend the outer leg beyond the wood and use the local fall at every support.",
+    "Attach each high fan to the bark with a short tapered base. Model the cap with a narrower root and an uneven flared rim. Keep the bases in the moving mesh and preserve equal batch sizes per stump for shoots().",
+    "Pack the picked fans individually at their original scale. Rotate and nest them from the basket floor up, using a larger basket or fewer picks per trip if needed. Keep the wood stationary.",
+    "Break up the slate noses and wall corners with asymmetric chipped profiles while keeping flat bearing patches. Derive the lime width and front depth from the adjacent stone edges so the tool compresses it into the recess.",
+    "Give the moka spout a hollow flared lip and a shaped root. Add an inner wall to the gutter cup, whose current body in src/restoration.js is a single double-sided cylinder.",
+    "Capture low-angle clay and textured views through the tool and furnishing gestures and add contact checks for the unsampled moving parts."
+  ],
+  "verify": [
+    "Section all eleven hook positions on each eave in both houses. Require underside contact within 1 mm and no iron in the open channel. Repeat the 22%, 52% and 81% pour captures, especially the final spillway.",
+    "On spring day 16, inspect all sixteen fan attachments from below and at stump height. Require contact with bark before release, no detached caps, unchanged world scale throughout packing, and no cap through the wicker, ground or handle.",
+    "Repeat geometry, lift and cot audits on the new freeze. Preserve zero bad values and degenerate house triangles, zero open ticking edges, positive end and rail clearance, and sling contact error below 0.001 mm over all 101 positions.",
+    "Orbit a seated slate course, finished joint, cot, crank and both cups in clay and color. Check for daylight under bearing faces, exposed open rims, clipping during the full crank rotation and a continuous espresso stream into the cup."
+  ],
+  "hard_flags": [
+    "The iron gutter support penetrates the floor of the last spillway in both houses by about 9.4 mm at the channel center.",
+    "Upper spring mushroom fans have no direct contact with their stumps. The first and fourth have at least 14.8 mm and 21.5 mm of air beneath them respectively."
+  ],
+  "missing_checks": [
+    "No full orbit or continuous close-range normal inspection of the moving tools and furnishings was available in the stills reviewed. Only the overlook has a directly matched reference.",
+    "Individual slate bearing areas, the full blanket sweep, fingertip clearance on the rotating crank and espresso flow during the pour were not independently measured."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "round_id": "r35",
+  "critic": "assets",
+  "candidate_sha256": "9207e372a61d30a5f1603318b8a8db7f849e299e68b19513acf9a22606bbe09a",
+  "reviewer": "Model35",
+  "score": 6.2,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg / overlook-clay.jpg share a strong silhouette of the exposed roof, scaffold, split slate stacks and tent. The second roof faces the viewer differently, and both chimneys have nearly identical caps. The orderly, squared roof courses lose the softer broken edges of the painting.",
+    "stone.jpg / stone-clay.jpg show actual depth at the shutters, rafter tails, ladder and scaffold lashings. slate-1.jpg and slate-done.jpg show the cleft edges and fitted rows. Dark rectangular backing remains visible under some leading corners.",
+    "camp.jpg / camp-clay.jpg and tentjoin-clay.jpg show convincing seam piping, rope strands, pegged guy lines and tied curtain folds. The regular pleats leave little compression under the ties. trail.jpg / trail-clay.jpg preserve clear branching but reveal broad, flat foliage planes on the right.",
+    "interior.jpg / interior-clay.jpg and bed-4.jpg through bed-done.jpg show pegged boards, rolled cushion edges and draped wool. The two folded choices in bed-6.jpg have unusually rigid rectangular profiles. The finished cover hangs naturally over the side.",
+    "beam-1.jpg, beam-done.jpg and winch/crank/crank-resumed-moving.jpg show the beam lifted directly along the wall. In the resumed shot the replacement merges into the dark tie beneath it. The completed frame in crank-resumed-done.jpg separates the two members again.",
+    "winch/hand/hand-first-choice.jpg and winch/crank/crank-first-moving.jpg show a sling seated under the timber and an identifiable grip. The drum's inboard cheek disappears into the mast. The hoist dimensions in src/restoration.js and permanent frame dimensions in src/houses.js agree with the frozen HTML.",
+    "campaign/Bwall3-1.jpg shows good separation between the mixing bowl, blade and shutter. A radial star forms at the center of the lime and grit looks like flat discs. mortar-2.jpg and mortar-done.jpg show the whole backing plane brightening behind the same sharply clipped stone outlines.",
+    "espresso-1.jpg and espresso-4.jpg through espresso-6.jpg show a readable grinder, cup lip, handle opening and boiler valve. The moka spout is a capped cylinder with a dark end, confirmed in src/kitchen.js. campaign/Agutter8-pour-52.jpg and -81.jpg show iron breaking the inside surface of the trough.",
+    "geometry-audit.json reports no invalid or degenerate house geometry and at least 77.8 mm of estimated gutter cup clearance. tests/geometry.mjs checks the house batches and an analytic cup bound. It does not test moving ties against the trusses or the rotating drum against its support."
+  ],
+  "fixes": [
+    "Give each replacement tie its own unobstructed bay. Move the surviving king-post frames clear of the tie, brace and hoist paths, or make those two jobs repairs to the existing frames. Form actual wall seats and use a staged insertion path with a visible shoulder bearing on the plate.",
+    "Space the drum outboard on a short axle with a visible bearing. At 370 mm from the lift center the inboard flange starts at 258 mm, clear of the mast. Move the lead rope with the drum and guide it around a grooved pulley clear of the post. Align the crank indicator with the revised spindle.",
+    "Bend the iron hooks around the exterior underside of the trough. Check a cross-section at each support, particularly at the low outlet. Give the moka spout a rolled rim and a recessed bore at the point where the stream begins.",
+    "Blend angular displacement and tint to a shared center vertex in the lime, seat grit on the displaced surface, and trace fresh pointing along the actual exposed joints. Break up long straight slate corners while retaining their bearing surfaces. Compress the folded wool and tent pleats at their restraints.",
+    "Add reverse and side clay captures for the timber lift, seated slate, tool grips, fold transitions and both pouring actions. Include the dynamic meshes in the collision audit."
+  ],
+  "verify": [
+    "Run all eight tie placements in both cabins, including both Faggio lift choices and a resumed second lift. Sample the moving timber at 1 percent intervals with side and end sections. Require zero overlap with retained trusses and intact masonry, and visible bearing on both seats at completion.",
+    "Rotate the winch through the full 6.82 radians on both sides. Check clearance at the inner cheek, spindle, rope and grip. Require a positive gap between rotating cheek and mast, no rope entering the post, and the sling in contact with the tie throughout the lift.",
+    "Replay gutter sections 2 and 8 at 22, 52 and 81 percent. Require an uninterrupted trough interior and visible exterior hook contact. Inspect the espresso tilt from the spout axis and confirm the stream originates inside the opening.",
+    "Orbit a starter course, the mixing bowl and bed at handling distance in clay and color. Check for exposed backing, floating grains, radial pinching and cloth clipping from the reverse side."
+  ],
+  "hard_flags": [
+    "Both cabins have a solid collision in tie jobs 2 and 7. src/houses.js places the new ties at x = -2.506 and 1.669 m, within 3 mm of the fixed trusses at -2.508 and 1.672 m. During the 0.62 m lift the new tie crosses the entire 5.22 m retained beam at y = 3.142 m, then intersects the center post at its final height of 3.479 m.",
+    "The Faggio drum rotates through its mast. In faggioLift the inboard flange spans 208 to 226 mm from the sling axis. At shaft height the 189 mm mast center plus roughly 51 mm radius reaches 240 mm. The upper rope endpoint at 210 mm also lies inside the mast."
+  ],
+  "missing_checks": [
+    "No free orbit or continuous reverse-angle inspection of all grips, slate undersides, moving furnishings or the full espresso pour. This review used the supplied stills, audit and source dimensions.",
+    "No measured swept collision results for the dynamic workshop assemblies."
+  ]
+}

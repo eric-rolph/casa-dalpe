@@ -1,0 +1,34 @@
+{
+  "round_id": "r34",
+  "critic": "gameplay",
+  "candidate_sha256": "174619d6ab1753ae8d6792c7267a85e5ac43b20d3669208f827e612a46829989",
+  "reviewer": "Play34",
+  "score": 8.1,
+  "evidence": [
+    "campaign/input-log.json records 497 repair gestures across 80 jobs and 12 more for solar, barrow, pipe and fire. At completed, frame 145, all ten tracks show 8 and the covers are madder and bracken. waking-B and waking-A retain all 80 jobs on successive mornings in the correct rooms. campaign/waking-B.jpg announces Teresa's visit.",
+    "The hand route through Aroof alone takes 169 of 497 repair gestures, with 161 placements and eight finishing taps. Broof takes 26. batten/input-log.json demonstrates a useful alternative with alignment turns and groups of three on the third course. All 16 gutter jobs start with the same drawknife action, with seven adding the pour.",
+    "winch/hand and winch/crank input logs and resumed-moving images show a real persistent change. At half travel on the second job the hand route places a loose beam and the crank route turns a visible drum. Both reach Bbeam 2. Both log hardwood during motion, with little audible differentiation demonstrated for the mechanism.",
+    "contact/miss.jpg and input-log.json show zero credit at frame 1017. A single stone survives reload without completing a course. decisions/input-log.json shows an interrupted loose slate returning to phase zero and a nondefault first slate surviving reload. cancelled in input-log.json leaves repairs at zero.",
+    "resumed/Bhome-resumed.jpg and Bgutter-resumed.jpg correctly show 06 of 8 and 05 of 5 despite the remaining input sequences restarting at 1 of 3 and 1 of 1. The completed rack displays three tied bunches. In orders/right, by-hand.jpg shows 08 of 22, batten-again.jpg and reloaded.jpg show 01 of 9, and retained.jpg returns to 08 of 22. Seven slates stay set throughout. The changing counter makes saved work hard to read.",
+    "foot/patch.jpg, gather-done.jpg and home.jpg show a marked patch, picked stems, a jelly suggestion and a return to the bench. The log retains one portion. In hike.webm at 13–16 s three similar rustles follow the basket drags. In thresholds.webm at 17–21 s outdoor steps change to softer floor sounds inside. thresholds/input-log.json confirms floor events in both interiors.",
+    "workshop.webm at 37–39 s pairs successive slate movements with scrape and impact sounds. new-work.webm at 18–22 s distinguishes shaving, lifting and pinning the trough. guides/marked.jpg and unmarked.jpg show the ring toggle retaining the written instruction. responsive.json reports no layout issues at five widths.",
+    "Typical samples are near 6.2 ms p95. Windowed p95 reaches 36.3 ms at campaign/Ahome8-1 and thresholds/daylight-360, 24.3 ms at foot/bend8 and 84.9 ms at guides/dates shortly after startup. No console errors appear in the reviewed logs."
+  ],
+  "fixes": [
+    "Break up the longest roof run with distinct tasks at the edges, ridge and chimney. Offer the batten with a preview of its time saving after the first hand course. Let the player diagnose a leak or adjust the slope on later gutters before testing the flow.",
+    "Keep a stable count of slates seated across both methods. Show batten moves remaining separately. After a missed drop, briefly indicate the intended bed and give a quiet rejection cue distinct from the seating impact.",
+    "Give the crank a speed-dependent ratchet and a stop click. Tie quieter timber friction to hand travel. Vary repeated gathering and slate sounds with contact strength and material.",
+    "Profile cold journal opening, first planter interaction and turning across the valley separately. Preload expensive materials or stagger scene preparation where measured stalls occur. Test the lighter graphics setting on the same route."
+  ],
+  "verify": [
+    "Repeat both 80-job routes using different beam and roofing choices. Reload after completion, sleep in B then A and confirm ten tracks at 8, distinct covers and successive mornings in the chosen rooms. Compare repeated actions in courses two through eight.",
+    "Place seven slates using both grip orders, switch tools twice, miss and reload. Confirm a visible seven seated throughout, no extra credit, no success sound on the miss and one increment on a valid retry. Repeat the rack and cup interruptions and preserve their current labels.",
+    "Synchronize recorded input, displayed contact and waveform onset for ten hand and crank lifts, slate releases, harvests and doorway crossings. Check for separate crank and hand cues within 80 ms of contact and no sound continuing after cancellation.",
+    "Record three cold and warm passes per target device with capture disabled. Report frame-time distributions and longest stalls for journal opening, planting, bend 8 and the daylight turn. For a 60 fps target verify warm p95 at or below 16.7 ms."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The packet demonstrates scripted play. Independent first-time player testing, sustained touch-only or keyboard-only work and full campaigns with guides hidden or the alternate tools selected were not observed.",
+    "No target hardware matrix, unrecorded frame traces or synchronized physical input and acoustic latency measurements were available. The winch branches have stills and event logs without paired sound recordings."
+  ]
+}

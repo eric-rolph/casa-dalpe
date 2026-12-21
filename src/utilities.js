@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {climate as patchClimate} from './life.js'
 
 const {sin,cos,PI,abs,max,min}=Math, tau=2*PI
 const v=(...a)=>new T.Vector3(...a), sat=x=>max(0,min(x,1))
@@ -66,7 +67,7 @@ function scatter(r,parent,color,size,gravity){
 }
 
 function solar(r){
- const {panel}=r.game.props,stand=r.group([9,.897,4])
+ const {panel}=r.game.props,stand=r.group(panel.position.toArray())
  r.total=3
  r.view([1.18,1.44,2.64],[.08,0,0],44,stand)
  r.light([.5,.93,1.08],.54,2.5,stand)
@@ -542,16 +543,36 @@ function snow(r){
 
 function wicker(r,p){
  const basket=r.group(p)
- const cane=r.wood(0xd69d58),oak=r.wood(0x92552e),lining=r.mat(0x795638,{side:T.DoubleSide})
+ const cane=r.wood(0xd69d58),oak=r.wood(0x92552e),lining=r.mat(0x583b23,{side:T.DoubleSide})
  r.mesh(new T.CylinderGeometry(.214,.161,.231,32,1,true),lining,[0,.117,0],basket)
  r.rod(oak,[0,0,0],[0,.023,0],.16,.165,basket,32)
- for(let i=0;i<16;i++)hoop(r,i%3?cane:oak,[0,.012+i*.0146,0],.164+.00343*i,.008,basket)
+ const strips=[oak,cane,r.wood(0xc18b50),r.wood(0xe5bd77)]
+ for(let j=0;j<11;j++){
+  const z=(j-5)*.027,d=Math.sqrt(.158**2-z*z)
+  r.rod(strips[1+j%2],[-d,.021,z],[d,.021,z],.008,.008,basket,6)
+ }
+ for(let i=0;i<16;i++){
+  const points=[]
+  for(let j=0;j<96;j++){
+   const a=j*tau/96,radius=.165+.00343*i+.0046*cos(12*a+PI*i)
+   points.push(v(radius*cos(a),.012+i*.0146+.0022*sin(a*4+i*.26),radius*sin(a)))
+  }
+  const braid=new T.TubeGeometry(new T.CatmullRomCurve3(points,true),96,.008,6,true)
+  const uv=braid.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*3.3,uv.getY(j)*.135+i*.051)
+  r.mesh(braid,strips[i%5===0?0:1+(i*i+i)%3],[0,0,0],basket)
+ }
  for(let i=0;i<24;i++){
   const a=i*tau/24
   r.rod(cane,[.172*cos(a),.003,.172*sin(a)],[.224*cos(a),.233,.224*sin(a)],.006,.009,basket,6)
  }
  hoop(r,cane,[0,.236,0],.221,.014,basket)
  tube(r,oak,[[-.221,.237,0],[-.183,.37,-.12],[0,.417,-.163],[.183,.37,-.12],[.221,.237,0]],.014,basket)
+ for(const s of [-1,1])for(let j=0;j<6;j++){
+  const t=.009+j*.0055
+  const wrap=hoop(r,j%3?strips[3]:cane,[s*(.221-t*.19),.237+t,-t*.94],.0146,.003,basket,PI/2-.74)
+  wrap.rotation.z=.14*s
+ }
  return basket
 }
 
@@ -574,17 +595,20 @@ function shoots(r,patch,pos,kind,season){
     geo.setAttribute(name,new T.BufferAttribute(buffer.array.slice(off,off+size*count),size))
    }
    const mat=m.material.clone()
-   // Stems and the deadwood bearing oyster fans stay rooted when picked.
+    if(fungi&&patchClimate(r.state).rain){
+     mat.color.multiplyScalar(.68)
+     mat.roughness=.32
+    }
+   // Bare woody shoots stay rooted. The mushroom logs live outside this batch.
    const stem=mat.color.getHex()===0x6b882b&&kind!==2
-   const anchor=fans&&mat.color.getHex()===0x845437
-   if(stem||anchor)r.mesh(geo,mat)
+   if(stem)r.mesh(geo,mat)
    else {
     geo.translate(-base.x,-base.y,-base.z)
     const mesh=r.mesh(geo,mat,[0,0,0],g)
     const title=r.title
     if(kind===3&&/blackberr|sloe|juniper|bilberr|elderberr/i.test(title))mat.color.setHex(0x46365d)
-    if(kind===1&&/plum/i.test(title))mat.color.setHex(0x703760)
-    if(kind===1&&/apple/i.test(title))mat.color.setHex(0xbb4628)
+    if(kind===1&&mat.vertexColors&&/plum/i.test(title))mat.color.setHex(0x703760)
+    if(kind===1&&mat.vertexColors&&/apple/i.test(title))mat.color.setHex(0xbb4628)
     if(kind===2&&/violet/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0x9868b1)
     if(kind===2&&/primrose|dandelion/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0xf6bc34)
     if(fungi&&/chanterelle/i.test(title)&&mat.color.getHex()!==0xe7c18c)mat.color.setHex(0xe6a532)
@@ -595,7 +619,7 @@ function shoots(r,patch,pos,kind,season){
   const grip=bounds.getCenter(v())
   if(fungi||kind===2)grip.y+=.037
   if(kind===2)grip.y=base.y+.124
-  for(const o of g.children)o.position.y-=grip.y-base.y
+  for(const o of g.children)o.position.copy(base).sub(grip)
   g.position.copy(grip)
   group.push({g,base,grip})
  }
@@ -631,8 +655,36 @@ function gather(r){
   const cost=slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
   if(cost<best){angle=a;best=cost;place=v(x,h,z)}
  }
+ // Probe the rendered triangles. The path mesh interpolates ground
+ // heights, especially on the shoulders, where its tangent can change.
+ const groundMeshes=[]
+ r.scene.traverse(o=>{if(o.name==='Piedmont pasture')groundMeshes.push(o)})
+ const ray=new T.Raycaster(place.clone(),v(0,-1,0),0,3)
+ const h0=place.y
+ for(let k=-1;k<12;k++){
+  const d=k<0?0:plants.length===4?.213:.17,a=k*PI/6
+  ray.ray.origin.set(place.x+d*cos(a),h0+1.5,place.z+d*sin(a))
+  const hit=ray.intersectObjects(groundMeshes,false)[0]
+  if(hit)place.y=max(place.y,hit.point.y+.005)
+ }
  const basket=wicker(r,place)
+ const fans=fungi&&plants.length===4
+ if(fans)basket.scale.setScalar(1.24)
  basket.rotation.y=angle
+ r.game.basketCenter.copy(place)
+ r.cleanup(()=>r.game.basketCenter.set(0,-999,0))
+ // One continuous penumbra sampled against the bank under the wicker foot.
+ const contact=new T.PlaneGeometry(.65,.65,14,14).rotateX(-PI/2)
+ const p=contact.attributes.position,rgba=[]
+ for(let k=0;k<p.count;k++){
+  const x=p.getX(k),z=p.getZ(k),d=Math.hypot(x,z)
+  p.setY(k,r.ground(place.x+x,place.z+z)-place.y+.012)
+  rgba.push(.015,.008,.003,.72*(1-ease((d-.113)/.188)))
+ }
+ contact.setAttribute('color',new T.Float32BufferAttribute(rgba,4))
+ const tint=new T.MeshBasicMaterial({vertexColors:true,depthWrite:false,transparent:true})
+ const shade=r.mesh(contact,tint,place)
+ shade.castShadow=shade.receiveShadow=false
  const right=v(cos(angle),0,-sin(angle)),front=v(sin(angle),0,cos(angle))
  const aim=v(pos.x,y+(herb?.236:.186),pos.z).addScaledVector(right,.225)
  const eye=aim.clone().addScaledVector(front,1.05)
@@ -646,6 +698,32 @@ function gather(r){
  const ripe=plants.sort((a,b)=>front.dot(b.grip)-front.dot(a.grip))
  r.total=ripe.length/2
  const turn=fungi||kind===1
+ // Pack a pair into opposite semicircles. Measure the actual vertices after
+ // tilting the sprigs, including the off-centre lobes of a shelf mushroom.
+ let floor=fans?.038:.031
+ function pack(g,side,layer){
+  // Turn the broad edge along the length of the basket.
+  const bearing=Math.atan2(g.position.z-pos.z,g.position.x-pos.x)
+  const tilt=new T.Quaternion().setFromEuler(new T.Euler(herb?1.44:fans?0:fungi?.12:.42,fans?bearing:side*.41+layer*.73,0,'YXZ'))
+  const box=new T.Box3(),point=v()
+  function vertices(visit){
+   for(const o of g.children){
+    const p=o.geometry.attributes.position
+    for(let n=0;n<p.count;n++)visit(point.fromBufferAttribute(p,n).add(o.position).applyQuaternion(tilt))
+   }
+  }
+  vertices(p=>box.expandByPoint(p))
+  const center=box.getCenter(v()),edge=side<0?box.max.x:box.min.x
+  let radius=0
+  vertices(p=>{radius=max(radius,Math.hypot(p.x-edge,p.z-center.z))})
+  // The innermost cane clears .149 + .23*y. Allow for the centre gap,
+  // then keep each layer below the handle even with three stacked pairs.
+  const scale=fans?min(1,(.177+.20*floor)/radius,.157/(box.max.y-box.min.y)):
+   min(1,(.14+.20*floor)/radius,.078/(box.max.y-box.min.y))
+  const target=world(place,side*.002-edge*scale,floor-box.min.y*scale,-center.z*scale)
+  const rotation=basket.quaternion.clone().multiply(tilt)
+  return {target,rotation,scale,top:floor+(box.max.y-box.min.y)*scale}
+ }
  const hint=fungi?(/dryad/i.test(r.title)?'Ease the speckled fans off the wood':/morels/i.test(r.title)?'Twist the morels free':/oyster/i.test(r.title)?'Turn the oyster fans off the stump':'Twist the caps free of the moss'):
   herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':kind===1?'Twist the fruit off the stem':'Draw the ripe berries into the basket'
  function pick(index){
@@ -662,7 +740,7 @@ function gather(r){
    pair.forEach(({grip,g},j)=>{
     const u=sat((p-.15*j)/(1-.15*j))
     if(drag){
-     const target=world(dest,(j-.5)*.13,.07,0)
+     const target=world(dest,(j-.5)*.13,.16,.028)
      g.position.lerpVectors(grip,target,u)
      g.position.y+=.195*sin(PI*u);g.rotation.y=u*1.4
     }else{
@@ -674,19 +752,23 @@ function gather(r){
   },done(){
    r.sound(herb?'snip':'leaves',.72)
    for(const {base} of pair)specks(base.toArray(),9,.63)
-   const starts=pair.map(({g})=>g.position.clone())
+   const slots=pair.map(({g},j)=>({
+    ...pack(g,j?1:-1,index),start:g.position.clone(),initial:g.quaternion.clone()
+   }))
+   floor=max(...slots.map(s=>s.top))+.001
    const toolStart=clippers?.position.clone()
-   r.tween(drag?.31:.5,t=>{
+   r.tween(drag?.36:.58,t=>{
     if(herb){
      clippers.position.copy(world(toolStart,.22*t,.066*t,.16*t));clippers.visible=t<.81
     }
     pair.forEach(({g},j)=>{
-     const p=sat((t-.13*j)/(1-.13*j)),a=2.4*(index*2+j)
-     const target=world(place,.102*cos(a),.101+index*.047,.089*sin(a))
-     g.position.lerpVectors(starts[j],target,ease(p))
-     g.position.y+=(drag?.054:.38)*sin(PI*p)
-     g.rotation.x=mix(0,herb?1.23:.83,ease(p))
-     g.rotation.y=mix(drag?1.4:herb?.21:2.1,angle+a,ease(p))
+     const p=sat((t-.13*j)/(1-.13*j)),cross=drag?.46:.67
+     const travel=ease(p/cross),drop=ease((p-cross)/(1-cross))
+     const {target,rotation,scale,start,initial}=slots[j]
+     g.position.lerpVectors(start,target,travel)
+     g.position.y+=travel*(1-drop)*(place.y+(fans?.496:.365)-target.y)+(drag?.03:.147)*sin(PI*travel)
+     g.quaternion.slerpQuaternions(initial,rotation,travel)
+     g.scale.setScalar(mix(1,scale,travel))
     })
    },()=>{
     r.sound(nuts?'wood':'leaves',.47)

@@ -1,0 +1,29 @@
+{
+  "round_id": "r33",
+  "critic": "environment",
+  "candidate_sha256": "d12f0ad6af56c467a3bf501f4f58441b151c7deea292e76e8a69e8f0b59f0b96",
+  "reviewer": "Space33",
+  "score": 8.1,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg share an immediately legible open roof, second cabin, tent and valley. The visible valley narrows behind the taller treeline and tent. The exposed slate stacks and bench sit in a comparatively bare foreground.",
+    "stone.jpg, camp.jpg and interior.jpg show convincing overhead shadows, door scale and warm lantern pools. The stove, pans, woodpile, jars and desk repeat almost exactly between thresholds/A-door.jpg and thresholds/B-door.jpg, weakening the second cabin's identity.",
+    "trail.jpg, foot/bend4.jpg, foot/bend8.jpg and hike.webm 28-41s show a clear return route. The two gables emerge through distinct layers of trees without an obvious landmark pop in the sampled frames.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg and the corresponding trail views retain the path and structures through rain, summer foliage and snow. night.jpg and winter-night.jpg keep the tent and hearth readable.",
+    "thresholds.webm 16-19s and 35-38s show both doorways opening onto coherent indoor spaces. At 36-37s a green shrub comes through cabin B's boards between the woodpile and desk. It is also visible in thresholds/B-door.jpg near pixel (546,451) and beside the desk in thresholds/B-inside.jpg.",
+    "thresholds.webm 57-74s and 76-92s return to consistent skylines. In thresholds/daylight-270.jpg and thresholds/moonrise-270.jpg the mountain ravine near (790,300) is visibly mirrored above a smooth strip of ridge. Flat leaf clusters meet at sharp intersecting angles on the foreground branch above the tent."
+  ],
+  "fixes": [
+    "Exclude vegetation from both cabin footprints in local coordinates, expanding the bounds by each shrub's spread. Remove the intrusion at B's back wall first.",
+    "Break the reflected ravine with an asymmetric spur and extend scattered distant fir silhouettes across the bare ridge below it. Rework the near branch above the tent with tapered twigs and staggered leaf clusters.",
+    "Give cabin B a distinct profile visible from its door. Replace the repeated jar shelves and pan rail with a drying rack and provisions, keeping the hearth and desk interactions clear."
+  ],
+  "verify": [
+    "Replay I Faggi to A to B and turn back along each rear wall. Pass when no outdoor foliage penetrates boards or walls and no jamb clips the camera.",
+    "Repeat both 360-degree sweeps from x -9.33, z 15.01. At 250-290 degrees the ravine should be asymmetric and the near leaves retain volume. At 360 degrees the skyline must align with the initial frame without a jump.",
+    "Compare both door views without the HUD. Each cabin should be identifiable from its furnishings alone, with an unobstructed line to its desk."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The footage covers both crossings in autumn. Seasonal stills do not demonstrate moving doorway transitions in snow, rain or at night."
+  ]
+}

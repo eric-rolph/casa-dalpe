@@ -1,0 +1,33 @@
+{
+  "round_id": "r35",
+  "critic": "environment",
+  "candidate_sha256": "9207e372a61d30a5f1603318b8a8db7f849e299e68b19513acf9a22606bbe09a",
+  "reviewer": "Space35",
+  "score": 7.3,
+  "evidence": [
+    "targets/manifest.json supplies a direct composition comparison only for overlook.jpg. Against targets/overlook.png the exposed rafters, paired houses and misty valley read immediately. The front-facing second house and larger, brighter tent compete with the main roof. The two gables nearly touch in overlook-clay.jpg.",
+    "stone.jpg and stone-clay.jpg show a clear working height, scaffold pads and a passable entrance. In camp.jpg and camp-clay.jpg the ropes and plinth give the tent a convincing footprint. The lamp and bed have weak contact with an evenly lit tent floor.",
+    "trail.jpg and trail-clay.jpg make the I Faggi descent legible. The weakest section follows at Le Rocce. A hard light boundary spans path, foliage and rocks by the mushrooms in foot/bend2.jpg, frame 3418 of foot/input-log.json. It persists through several steps in hike.webm at 22–26 s.",
+    "foot/patch.jpg through foot/gather-done.jpg, frames 1201–2034, show the hips leaving the plant and the rooted greenery remaining. In foot/gather-1.jpg the glossy fruit and flat polygonal litter appear detached from the shaded soil. The boulder by the sign in foot/bend0.jpg has visibly fewer surface details than the small trail stones.",
+    "thresholds.webm at 8–19 s and 26–39 s shows uninterrupted approaches through both doorways. interior.jpg and interior-clay.jpg show a clear lattice of roof shadows. thresholds/A-door.jpg and thresholds/B-door.jpg repeat the stove, shelves, desk and stool in almost the same arrangement despite different fittings.",
+    "thresholds/daylight-000.jpg through daylight-360.jpg and the moonrise series close on consistent roof and ridge silhouettes. In thresholds.webm at 59–72 s and 75–88 s, flat overhead leaf clusters turn edge-on. The long pointed sheets are especially clear in daylight-270.jpg and foot/bend8.jpg.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg and their trail counterparts retain the route and landmarks. night.jpg and winter-night.jpg preserve the warm camp against the valley. snow.jpg shows white strips at both interior canvas joins and thin white slivers on the right wall, absent in spring.jpg and summer.jpg.",
+    "thresholds/input-log.json and foot/input-log.json record no errors. geometry-audit.json reports zero bad or degenerate elements for both houses."
+  ],
+  "fixes": [
+    "Inspect the directional shadow footprint at Le Rocce. Extend coverage over the full switchback and its uphill casters, blending any shadow-map limit into distant ambient shading. Preserve the fine canopy shadows on both sides.",
+    "Replace the nearest crossed leaf sheets with smaller bent sprays around tapered branches. Break up the repeated grass clumps, add grounded leaf litter and give the Le Rocce boulder the same weathering and contact shading as nearby rocks.",
+    "Check the winter snow shell against the inside canvas. Lift and trim it at the eaves, then add local contact shading beneath the bed and lamp.",
+    "Separate the distant gable from the main scaffold silhouette and reduce the visual weight of the tent in the overlook. Give the second cabin a distinct work area visible from its entrance while preserving its walking clearance."
+  ],
+  "verify": [
+    "Replay hike.webm at the foot/bend2 pose x −16.69 m, z 30.94 m, yaw −4.53 radians, then reverse direction. Pass when dappled shadows carry across the bend without a continuous bright edge on the trail or rocks.",
+    "Repeat the day and moonrise sweeps at x −9.33 m, z 15.01 m and circle the tree at bend8. The same peaks must align after a full turn, with no abrupt loss of leaf volume or needle-like sheets crossing the view.",
+    "Compare the tent opening from the sleeping position before snowfall, with settled snow and after brushing it away. Both inner canvas seams should stay continuous. Check the lamp and bed feet at floor level.",
+    "Repeat the marked hike and harvest followed by both doorway walks in rain and snow, then at night. Verify that the path stays visible, harvested stems remain in place and each room can be identified without the HUD."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The recordings cover both doorway walks in autumn and a spring return to camp. Full doorway walks and complete rotations in the other seasons are unverified. The four secondary views have no separate painted targets."
+  ]
+}

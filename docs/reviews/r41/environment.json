@@ -1,0 +1,37 @@
+{
+  "round_id": "r41",
+  "critic": "environment",
+  "candidate_sha256": "e63692fa03f52c18514f47f0156efd8d5d50f002ab66a37894f5a441d65b7531",
+  "reviewer": "Space41",
+  "score": 7.7,
+  "evidence": [
+    "targets/manifest.json supplies one direct match. Against targets/overlook.png, overlook.jpg and overlook-clay.jpg preserve the exposed roof, second house, work yard and tent against layered mist. The near house spans roughly 38% of the frame versus 50% in the illustration. The brighter tent and equally prominent back house compete for attention. Reference fit out of five is overlook 4, stone 4, camp 4, trail 3, interior 4. The latter four judge consistency with the illustration.",
+    "stone.jpg and stone-clay.jpg show a firm sill and scaffold footings. camp.jpg and camp-clay.jpg keep the guy lines clear of the visible entrance. interior.jpg and interior-clay.jpg carry the open roof grid into the desk shadows. The repeated dark band along the foot of both walls flattens the corners.",
+    "The weakest stretch is hike.webm at 27.5–31.5 s and foot/bend4.jpg. The trail runs across a steep bank at Il Gomito with no distinct level tread. The dirt points into grass, while the view opens down the fall line toward the houses. At 33–41 s the skyline stays coherent and the scaffold becomes an effective return landmark.",
+    "trail.jpg, trail-clay.jpg and trail-winter.jpg retain the red and white sign as the canopy changes. Winter exposes straight, abruptly ending limbs and conspicuously flat, uniformly frosted grass clumps. In harvest-1.jpg and harvest-done.jpg the pale green blades overlap the rear stump's cut face, and the four clean cylinders have little contact darkening at their bases.",
+    "season-spring.jpg, season-summer.jpg, gold.jpg, season-winter.jpg and night.jpg maintain the same site layout. Winter brings out a conspicuously regular ring of pale pavers on the dark track. winter-night.jpg separates warm canvas and cold mountains well. The smoke column and coffee steam both read as smooth, nearly rigid cones.",
+    "weather/Agutter-rain.jpg darkens the slate and catches a wet edge highlight. Against weather/coffee-dry.jpg and weather/pick6-dry.jpg the corresponding wet views mostly lose sunlight. The tabletop, soil and stones show little local wetting.",
+    "thresholds/A-door.jpg and thresholds/B-door.jpg show a clear sightline to the lit desk. Both repeat the stove, shelves, window and desk in the same order. The pans in A-inside.jpg and hanging produce in B-inside.jpg only distinguish them after turning.",
+    "thresholds/daylight-000.jpg and daylight-360.jpg agree at the horizon. In daylight-270.jpg the foreground branch exposes flat intersecting fans of yellow foliage against the sky.",
+    "thresholds.webm at 8–22 s and 30–40 s shows both autumn approaches and entry into each room. No major sky discontinuity or sudden building swap appears in the sampled daylight and moonrise pans at 58–89 s. thresholds/input-log.json records no errors."
+  ],
+  "fixes": [
+    "Cut a gently graded walking shelf through the Il Gomito bend. Blend the cross-slope into a rocky uphill bank and trace the outside edge with grass or stones. Keep a view of the outgoing tread past sign 04.",
+    "Increase the near roof's prominence from the overlook by adjusting the foreground camera distance and angle. Leave the panel in frame and separate both gables. Break the regular yard paving into clusters around the main approach with irregular, half-buried edges.",
+    "Break up the close canopy fans with angled leaf sprays. Vary the exposed winter branch forks and taper the twig ends. Give foreground grasses some curved blades and broken snow cover. Mask vegetation at stump footprints and add small, terrain-following pockets of shadow and litter around the bases.",
+    "Add localized rain response to exposed wood and path depressions, then break up steam and smoke with varying opacity, expansion and crosswind.",
+    "Give one house a distinct landmark visible from outside, such as a blue wall loom beside the window, and vary the placement of the working area. Soften the continuous black wall-to-floor band into local occlusion behind furnishings."
+  ],
+  "verify": [
+    "Walk both directions between Le Rocce and Il Rivo with navigation hints hidden. At 1.635 m eye height, the outer edge and outgoing dirt track should stay traceable through sign 04 in amber light, spring rain and snow.",
+    "Repeat the five poses from targets/manifest.json in clay and color. Compare normalized roof spans against the illustration. Keep both doorways and the solar panel readable, with no new skyline gap or object popping during a slow pan.",
+    "Orbit the harvested stumps at ground level, then replay harvest-1 through harvest-done. No vegetation should cross a cut face and each base should meet the soil with continuous contact shade.",
+    "Replay the weather pairs and the winter camp at night. The wet path and table should remain distinguishable with precipitation hidden. Smoke and kettle steam should disperse at visibly different rates.",
+    "Repeat both threshold walks from I Faggi with the HUD hidden, in sunlight and moonlight. Pause one pace outside each door. The rooms should be recognizable from furniture silhouettes, with neither jamb clipping the camera.",
+    "Record the same two approaches through the doors in rain and snow. Step through the captured frames and check for sky seams, single-frame visibility changes, precipitation through solid ceilings and abrupt exposure changes."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence includes autumn entries and day and night rotations. No continuous walk through both thresholds in rain, snow or moonlight was observed. Video inspection used sampled frames, so single-frame flicker remains unverified."
+  ]
+}

@@ -13,7 +13,7 @@ with sync_playwright() as p:
   toggle()
   v.go('bench',mode='bench');v.click('job:Aroof');v.wait(740)
   w=v.tele()['work'];v.snap('batten')
-  assert w['total']<full and 'batten' in w['hint'],w
+  assert w['total']<full and w['mode']=='place' and len(w['choices'])==3,w
   v.use(w,True);v.wait(650)
   count=len(v.tele()['slates']['Aroof'])
   assert count in (2,3)

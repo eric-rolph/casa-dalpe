@@ -1,0 +1,130 @@
+[
+  {
+    "id": "A",
+    "bay": 1,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00133
+  },
+  {
+    "id": "A",
+    "bay": 2,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.0014
+  },
+  {
+    "id": "A",
+    "bay": 3,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00136
+  },
+  {
+    "id": "A",
+    "bay": 4,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00142
+  },
+  {
+    "id": "A",
+    "bay": 5,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00136
+  },
+  {
+    "id": "A",
+    "bay": 6,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00143
+  },
+  {
+    "id": "A",
+    "bay": 7,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00139
+  },
+  {
+    "id": "A",
+    "bay": 8,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00132
+  },
+  {
+    "id": "B",
+    "bay": 1,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00133
+  },
+  {
+    "id": "B",
+    "bay": 2,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.0014
+  },
+  {
+    "id": "B",
+    "bay": 3,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00136
+  },
+  {
+    "id": "B",
+    "bay": 4,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00142
+  },
+  {
+    "id": "B",
+    "bay": 5,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00136
+  },
+  {
+    "id": "B",
+    "bay": 6,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00143
+  },
+  {
+    "id": "B",
+    "bay": 7,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00139
+  },
+  {
+    "id": "B",
+    "bay": 8,
+    "openEdges": 0,
+    "strokeSamples": 101,
+    "tangencies": 707,
+    "worstGapMm": 0.00132
+  }
+]

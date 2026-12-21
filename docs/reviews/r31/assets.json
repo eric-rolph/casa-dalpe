@@ -1,0 +1,20 @@
+{
+  "round_id": "r31",
+  "candidate_sha256": "7bf3e46aa70778c97e25b7590157b60e98f0a7775a4670d28eb1043d6d3cf1de",
+  "critic": "assets",
+  "reviewer": "AssetReview31",
+  "score": 7.8,
+  "evidence": [
+    "The tent edge showed bright breaks and inconsistent guyline attachment. The clay trail lost the cutouts in the canopy."
+  ],
+  "fixes": [
+    "Join panels to the hem, model tabs and anchors, vary stone profiles and preserve cutout coverage."
+  ],
+  "verify": [
+    "Inspect guy lines at walking height and both clay and textured trail sections. Look for gaps at the hem."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The close beam sightline still needs inspection."
+  ]
+}

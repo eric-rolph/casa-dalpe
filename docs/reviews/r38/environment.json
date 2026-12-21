@@ -1,0 +1,33 @@
+{
+  "round_id": "r38",
+  "critic": "environment",
+  "candidate_sha256": "b2d201fb9384187007f6173c9b75afd0d408506b8892abebdbab7004a6fc3f6d",
+  "reviewer": "Space38",
+  "score": 6.9,
+  "evidence": [
+    "targets/manifest.json provides a direct view only for overlook. Reference match out of 5 is overlook 4, stone 4, camp 4, trail 3, interior 3. The last four assess the illustration’s art direction from inferred angles.",
+    "overlook.jpg and overlook-clay.jpg preserve the two cabins, open roof, scaffold and camp triangle. The main cabin spans about 39% of frame width against roughly 49% in targets/overlook.png. The near-level clearing, vivid tent and tree line reduce its visual dominance. The left slope lacks the reference's rock terraces and the middle distance loses detail in bright haze.",
+    "stone.jpg and stone-clay.jpg show a convincing slab step, shaded eaves and a clear route past the ladder. camp.jpg and camp-clay.jpg show the canvas anchored to its platform with legible tie-downs. The regular log pyramids and hard, clean circular deck look freshly staged.",
+    "trail.jpg, trail-clay.jpg, foot/bend4.jpg and foot/bend8.jpg show a readable path with red and white markers. Repeated upright grass fans, planar branches and sparse root transitions are conspicuous at walking distance. hike.webm sampled at 4.88–5.40, 34.96–38.20 and 43.56–47.00 seconds shows the valley and roof reappearing between trees with no obvious skyline crack. The view swings abruptly around 38.08 seconds.",
+    "foot/gather-1.jpg and foot/gather-done.jpg preserve the harvested rose bush. In harvest-1.jpg the slope cuts across the basket floor and leaves enter the basket. In harvest-2.jpg mushrooms cross its front and right walls. In harvest-done.jpg the two cut wood supports disappear with the fungi. This is the weakest section.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, night.jpg and winter-night.jpg preserve landmarks and contrast warm shelter with a cold valley. trail-winter.jpg keeps a readable track and bare crowns, but the winter yard has a smooth, dark path halo and little disturbance at the steps or bench.",
+    "interior.jpg and interior-clay.jpg show effective rafter shadows through the opening. thresholds/A-door.jpg, thresholds/B-door.jpg, both inside views, bed-done.jpg and campaign/Bhome1-done.jpg show the same stove, log pile, shelves, desk and bed arrangement in both houses. The pan and herb rails, jar colors and blankets distinguish them only at closer range.",
+    "thresholds.webm at 15.2–19.8 and 33.4–38.0 seconds shows passage to both lit rooms. The daylight and moonrise sweeps at 57.8–71.4 and 73.0–86.6 seconds return to the same skyline. No clear seam is visible in the samples. thresholds/daylight-270.jpg exposes leaf planes nearly edge-on against the sky at upper left, and the trail sign is very dim in thresholds/moonrise-090.jpg.",
+    "geometry-audit.json reports zero bad or degenerate elements for both houses. audit.json reports zero bad entries across 661 meshes. foot/input-log.json ends with an empty errors array. thresholds/input-log.json also ends with an empty errors array."
+  ],
+  "fixes": [
+    "Fit a clear basket footprint to the local terrain using several ground samples around the base. Suppress intersecting vegetation, pack the actual mushroom shapes within the tapered basket and keep the wood supports in the world after picking.",
+    "Move the overlook camera slightly nearer and reframe the tent lower at right. Break the left skyline with rock ledges, reveal a strip of valley floor and group distant trees into irregular masses. Keep the route to both doors open.",
+    "Break up the repeating grass fans with mixed heights, bare soil, exposed roots and leaf drifts. Add compacted tracks in snow and vary accumulation around the steps, table and workbench. Replace the nearest flat branch tips with tapered twigs carrying small, angled leaf clusters and raise the sign lettering contrast in moonlight.",
+    "Give the second cabin a different work area visible through its doorway. Move the drying rack or worktable to a side window and contrast its silhouette with the first cabin's stove and desk."
+  ],
+  "verify": [
+    "Replay both mushroom drags in spring and the rose hip sequence in autumn, then leave and return. Require an unobstructed woven floor, contents contained by the walls and visible wood supports after harvest.",
+    "Repeat the five manifest poses in color and clay. Compare at thumbnail size and aim for the repair roof to dominate, the main cabin to occupy 45–50% of the width and the distant slope to read against the peaks.",
+    "Walk the full trail to both doorways and back at normal speed in all four seasons and at night. Inspect adjacent frames on each turn for abrupt visibility changes, floating vegetation, skyline seams or camera penetration. Confirm the houses are distinguishable from the threshold without HUD labels."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The supplied autumn traversals and day and night sweeps do not cover both door crossings in motion at night or in the other three seasons. Frame sampling cannot rule out brief popping."
+  ]
+}

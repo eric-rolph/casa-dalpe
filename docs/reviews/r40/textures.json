@@ -1,0 +1,32 @@
+{
+  "round_id": "r40",
+  "critic": "textures",
+  "candidate_sha256": "e8fe7a3493ffab0b9c9ea4e8450d66d789c4c26c72f1a4025d6a42b5ac0d445c",
+  "reviewer": "Surface40",
+  "score": 6.6,
+  "evidence": [
+    "targets/overlook.png vs overlook.jpg and overlook-clay.jpg. Warm rafters, cool slate and pale canvas separate well at valley scale. Roof courses have a uniform dark grid and the dirt between paving stones has much less grit and broken grass than the painting.",
+    "stone.jpg and stone-clay.jpg. The ladder and diagonals have credible long grain, end cuts show rings, and scaffold bark has distinct marks. In slate-10.jpg, similarly banded faces and continuous bright bevels repeat. In mortar-3.jpg and mortar-done.jpg the pale joint fills clearly, but the same diagonal vein and two cracks repeat on two wide stones in the lower center.",
+    "camp.jpg and camp-clay.jpg. Stitching, twisted cord and warm light through the flaps sell the canvas. The log ends repeat regular ring patterns. interior.jpg and interior-clay.jpg show good depth in the lantern-lit masonry and floor grain. bed-7.jpg to bed-done.jpg preserves the plaid across draped folds and distinguishes wool from light ticking.",
+    "espresso-6.jpg and workshop.webm 17.4–20.0 s. A broad white reflection moves across the lower chamber. The upper chamber, dark handle and cooker retain very even surfaces. The teal cup decoration is crisp but glaze and rim wear are hard to read.",
+    "trail.jpg and trail-clay.jpg. Dappled light and orange foliage give strong depth. The weakest section is the trail at close range. In hike.webm 24–26 s, the boulder left of Le Rocce stays blurry and nearly plain at arm's length while much smaller stones have sharply mottled faces.",
+    "foot/bend2.jpg, foot/bend4.jpg and foot/gather-1.jpg. Repeated grass fans have jagged ends and conspicuous straight bases. Fallen leaves look like flat colored lozenges beside carefully veined rose leaves. In harvest-1.jpg and harvest-2.jpg the speckled caps and basket weave read clearly against three very similar dark bullseye stump ends.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, trail-spring.jpg, trail-summer.jpg, trail-winter.jpg and winter-night.jpg. Snow coverage and palettes change legibly. Spring moisture reads mostly from mist and rain streaks. In campaign/Agutter8-pour-81.jpg the blue strip and drops are clear but the grain beside the water looks dry."
+  ],
+  "fixes": [
+    "Give the Le Rocce boulder world-scale blended rock projections with broad mineral planes, fine fractures, broken lichen and soil staining at the base. Match detail scale to nearby stones. Blend grit, embedded chips and flattened leaf litter into the trail edge.",
+    "Vary grass masks, angles and seed heads. Bury rectangular bases, soften root color into soil and preserve alpha coverage through the mip chain. Add leaf veins and contact shade. Give stump cuts irregular off-center rings, changing crack directions and a bark band.",
+    "Vary masonry crack placement independently of the stone color. Break slate bevel brightness with layered chips and overlap shadows. Bias wear toward exposed lips and add lime grit along the filled joint.",
+    "Localize damp darkening and smoother reflections to runoff, low trail patches and exposed rock. Add fine directional scuffs to the boiler, a tighter glaze highlight to the cup and subtle handling wear at contact points. Capture matched dry and rainy close passes for comparison."
+  ],
+  "verify": [
+    "Replay hike.webm 20–27 s at native resolution and stop beside Le Rocce. Mineral detail should persist on both visible faces without stretching. Grass should stay continuous without sparkling tips or exposed straight cutoffs through the turn.",
+    "Repeat both harvest steps and the rose hip pickup. Check at 100% that adjacent stumps have unique rings, leaf litter sits in the soil and nearby tuft bases fade into ground cover.",
+    "Repeat mortar-3 through completion, slate-10 and the overlook camera. Check the two lower central blocks for duplicated cracks and the eaves for unbroken highlight strips. Confirm blanket lines remain continuous as the cover unfolds.",
+    "Hold viewpoint and light fixed between dry and wet tests. Check for a narrow wet margin trailing the pour and distinct damp patches under rain. Tilt the espresso pot and compare moving highlights on metal, glaze and handle."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No matched close dry and rainy pass under identical lighting for roughness comparison. The compressed hiking clip limits assessment of fine foliage shimmer at native render cadence."
+  ]
+}

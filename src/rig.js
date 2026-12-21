@@ -27,9 +27,27 @@ function woodgrain(){
  return grain
 }
 
+// Compile the tool surfaces under the same lighting, fog and render
+// target as the game while the loading screen still covers the canvas.
+// Retain the three programs when the last working tool is put away.
+export function prepareTools(scene){
+ const t=woodgrain()
+ const geometry=new T.BoxGeometry(.1,.1,.1)
+ const fixtures=new T.Group()
+ for(const settings of [{},{map:t,bumpMap:t,bumpScale:.008},{map:t}]){
+  const m=new T.Mesh(geometry,new T.MeshStandardMaterial(settings))
+  m.frustumCulled=false;m.receiveShadow=true
+  m.position.set(0,-47,0)
+  fixtures.add(m)
+ }
+ scene.add(fixtures)
+ return ()=>{fixtures.removeFromParent();geometry.dispose()}
+}
+
 export function rig(settings){
  const {game,kind,title,sound,finish,cancel}=settings
- const {scene,camera,renderer}=game
+ const {scene,camera,renderer,workLights}=game
+ let lightCount=0
  const touch=friction(kind)
  const root=new T.Group();scene.add(root)
  const dispose=[],listeners=[],updates=[],tweens=new Set(),materials=new Set()
@@ -47,6 +65,18 @@ export function rig(settings){
  const start=el('.contact'),end=el('.landing'),guide=el('svg.line>path'),progress=el('b')
  el('h2').textContent=title
  el('.leave').onclick=cancel
+ if(kind==='roof'){
+   const toggle=document.createElement('button')
+   toggle.className='switchTool glass';toggle.type='button'
+   toggle.innerHTML='<kbd>B</kbd>'+(settings.state.rack?'By hand':'Use batten')
+   const swap=()=>{if(!gesture&&step&&!dead)settings.switchTool()}
+   if(settings.level>0&&!settings.state.rack&&!settings.state.freehand){
+    toggle.classList.add('battenTip')
+    toggle.title='Carry two or three stones together'
+   }
+   toggle.onclick=swap;layer.append(toggle)
+   listen(window,'keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyB')swap()})
+ }
  const entered={p:camera.position.clone(),q:camera.quaternion.clone(),f:camera.fov}
  let shot=null
  function frameCamera(t){
@@ -82,10 +112,15 @@ export function rig(settings){
  }
  function locate(){
    start.hidden=!step;end.hidden=!step?.to;guide.style.display=step?.to?'':'none'
-   if(!step)return
+   if(!step){layer.querySelectorAll('.gripMark').forEach(o=>o.hidden=true);return}
    if(!gesture)anchors()
    const at=(o,p)=>o.style.transform='translate(-50%, -50%) translate('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px)'
    at(start,from)
+   for(const [i,o] of [...layer.querySelectorAll('.gripMark')].entries()){
+    const pt=step.choices?.().filter((q,k)=>k!==(step.choiceIndex??0))[i]
+    o.hidden=!!gesture||!pt
+    if(pt)at(o,projected(pt.from))
+   }
    if(to){
     at(end,to)
     const dx=to.x-from.x,dy=to.y-from.y,s=Math.min(.36,19/Math.hypot(dx,dy))
@@ -107,17 +142,28 @@ export function rig(settings){
      o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return o
    },
    light(pos,p=1.1,d=3,parent=root){
-     const l=new T.PointLight(0xffdda8,p,d);l.position.copy(v(pos));parent.add(l);r.cleanup(()=>l.removeFromParent());return l
+     const l=workLights[lightCount++]
+     l.position.copy(v(pos));l.intensity=p;l.distance=d
+     parent.add(l)
+     r.cleanup(()=>{l.intensity=0;scene.add(l)})
+     return l
    },
    cleanup(fn){dispose.push(fn)},
    update(fn){updates.push(fn)},
    hide(o){if(!o)return;const was=o.visible;o.visible=false;dispose.push(()=>o.visible=was)},
    tween(seconds,move,done){tweens.add({when:elapsed,seconds:Math.max(.001,seconds),move,done})},
-   hint(t){el('.instruction').textContent=t},
+   hint(t){el('.instruction').textContent=(step?.mode==='hold'&&!t.startsWith('Hold')?'Hold · ':'')+t},
    step(s){
      if(dead)return
      count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
-     el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):'')
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount()
+     layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
+     if(step.grips)for(let i=1;i<step.choices().length;i++){
+      const o=document.createElement('i');o.className='gripMark';layer.append(o)
+     }
+     guide.getAnimations().forEach(a=>a.cancel())
+     if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
      progress.style.width='0%';r.hint(step.hint);step.move?.(0);anchors();locate()
    },
@@ -127,7 +173,7 @@ export function rig(settings){
    const s=step;if(!s)return
    if((s.mode==='place'||s.mode==='drag'||s.mode==='scrub'||s.mode==='turn')&&kind!=='coffee'&&kind!=='cook'){
     const x=to?from.x+(to.x-from.x)*p:from.x
-    touch.slide(s.hint,Math.abs(phase-p),x/innerWidth*2-1,gesture?.pressure||.5,kind)
+    touch.slide(s.contactHint?.()||s.hint,Math.abs(phase-p),x/innerWidth*2-1,gesture?.pressure||.5,s.surface||kind)
    }
    phase=clamp(p);s.move?.(phase,delta)
    progress.style.width=(phase*100)+'%'
@@ -141,8 +187,12 @@ export function rig(settings){
  function stop(){
    touch.stop()
    if(gesture&&step?.mode==='place'){
+    guide.getAnimations().forEach(a=>a.cancel())
     phase=0;progress.style.width='0%';step.move?.(0)
-    r.hint(step.hint)
+    if(r.slateCount){
+     sound('brush',.19)
+     r.hint('Still loose · release inside the far ring')
+    }else r.hint(step.hint)
     renderer.shadowMap.needsUpdate=true
    }
    gesture=null;layer.classList.remove('held')
@@ -154,7 +204,7 @@ export function rig(settings){
     const distance=p=>Math.hypot(x-p.x,y-p.y)
     const closest=step.choices().map(q=>[q,distance(projected(q.from))]).sort((a,b)=>a[1]-b[1])[0]
     if(closest&&closest[1]<Math.max(60,innerHeight*.166)){
-     step.choose(closest[0]);step.from=closest[0].from;step.to=closest[0].to
+     step.choiceIndex=step.choices().indexOf(closest[0]);step.choose(closest[0]);step.from=closest[0].from;step.to=closest[0].to
      anchors();locate()
      r.hint(closest[0].label)
     }
@@ -163,7 +213,7 @@ export function rig(settings){
    let comfort=Math.max(44,(step.radius||74)*Math.min(1.4,innerHeight/720))
    if(step.mode==='place')comfort=Math.max(comfort,innerHeight*.166)
    if(step.mode==='turn')comfort=Math.max(comfort,Math.min(innerWidth,innerHeight)*.35)
-   if(dist>comfort){start.animate([{boxShadow:'0 0 0 16px #ffedbfab'},{boxShadow:'0 0 0 1px #fff2'}],{duration:470});return}
+   if(dist>comfort){guide.getAnimations().forEach(a=>a.cancel());start.animate([{boxShadow:'0 0 0 16px #ffedbfab'},{boxShadow:'0 0 0 1px #fff2'}],{duration:470});return}
    layer.setPointerCapture(e.pointerId)
    gesture={id:e.pointerId,x,y,lastX:x,lastY:y,prev:Math.atan2(y-from.y,x-from.x),p:phase}
    layer.classList.add('held')
@@ -253,9 +303,16 @@ export function rig(settings){
  }
  try{
    const setup=kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep
-   if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6){
+   if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
+   }
+   // The picnic table is shared by all three visitors and the kitchen.
+   // Give them room to step away for the board, then restore the visit
+   // on cancellation, completion or switching tools.
+   if(kind==='coffee'||kind==='cook'||kind==='sketch'){
+    game.props.tableInUse=true
+    r.cleanup(()=>{game.props.tableInUse=false})
    }
    setup(r);tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}

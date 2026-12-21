@@ -1,0 +1,38 @@
+[
+  {
+    "id": "A",
+    "side": 1,
+    "hooks": 11,
+    "probesPerSeat": 3,
+    "maxBearingErrorMm": 0.0031,
+    "minCrownToFloorMm": 36.9996,
+    "minUpturnClearanceMm": 12.0621
+  },
+  {
+    "id": "A",
+    "side": -1,
+    "hooks": 11,
+    "probesPerSeat": 3,
+    "maxBearingErrorMm": 0.0031,
+    "minCrownToFloorMm": 36.9996,
+    "minUpturnClearanceMm": 12.0621
+  },
+  {
+    "id": "B",
+    "side": 1,
+    "hooks": 11,
+    "probesPerSeat": 3,
+    "maxBearingErrorMm": 0.0031,
+    "minCrownToFloorMm": 36.9996,
+    "minUpturnClearanceMm": 12.0621
+  },
+  {
+    "id": "B",
+    "side": -1,
+    "hooks": 11,
+    "probesPerSeat": 3,
+    "maxBearingErrorMm": 0.0031,
+    "minCrownToFloorMm": 36.9996,
+    "minUpturnClearanceMm": 12.0621
+  }
+]

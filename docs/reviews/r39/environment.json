@@ -1,0 +1,37 @@
+{
+  "round_id": "r39",
+  "critic": "environment",
+  "candidate_sha256": "923d9a9caaa1359ad4089097eaeaa16aad1860236d201232cc50e2909be1b634",
+  "reviewer": "Space39",
+  "score": 7.4,
+  "evidence": [
+    "targets/manifest.json gives only the overlook a direct illustration. In targets/overlook.png the main roof and gable span approximately half the frame. In overlook.jpg and overlook-clay.jpg the house spans about 40 percent. The tent has gained similar visual weight to the front gable. The white valley cleft ends above the tent where the target continues down to a wooded ravine behind camp.",
+    "stone.jpg and stone-clay.jpg show scaffold feet on pads and an open step beside the ladder. camp.jpg and camp-clay.jpg show a readable tent platform, tied entrance, bedding and stakes. The yard lacks the target's irregular boulders, grass and wildflower banks in the lower corners.",
+    "trail.jpg and trail-clay.jpg show a winding graded route. The Le Rocce boulder beside marker 03 at 00:24 in hike.webm is a soft gray lump beside sharply patterned small stones. It stands out again near 00:49 in trail.webm and remains brown-gray among snow-covered stones in trail-winter.jpg.",
+    "foot/bend8.jpg and hike.webm at 00:38 to 00:41 reveal the chimney, then the work yard as the golden tree passes. No obvious skyline tear in sampled frames. The bare trunk at left is almost black and the bright green fruit at right reads as a cluster of balls.",
+    "foot/gather-2.jpg shows wicker across the floor behind the berries. In harvest-1.jpg and harvest-2.jpg a green-brown surface covers the back half of the basket floor, with a hard diagonal meeting its woven front. This persists in trail.webm at 00:56. The cleared wood remains in harvest-done.jpg.",
+    "season-winter.jpg preserves the route but leaves a broad, almost uniformly dark band around pale stepping stones. Snow on the tent, green spring rain haze in season-spring.jpg and warm door and window cues in night.jpg and winter-night.jpg clearly distinguish conditions.",
+    "interior.jpg and interior-clay.jpg show light across the desk and planks through the unfinished roof. thresholds/A-door.jpg, B-door.jpg, A-inside.jpg and B-inside.jpg show traversable rooms with warm stoves but very similar desk and hearth silhouettes. The pan rack and drying herbs distinguish them up close.",
+    "thresholds/daylight-000.jpg and daylight-360.jpg close on the same ridge. At daylight-270.jpg the nearby tree has an obvious fan of intersecting flat leaf shapes and needle-straight exposed twigs against the sky.",
+    "thresholds.webm around 00:16 to 00:20 and 00:34 to 00:38 shows entry through each autumn doorway. The stove and window lighting remain visible on approach. The moonrise-000.jpg and moonrise-360.jpg pair returns to the same roof, moon and peaks."
+  ],
+  "fixes": [
+    "First correct the spring basket contact. Fit a support plane to terrain samples around the full base and translate the basket and contents together. Reject steep or obstructed placements and use an adjacent level patch.",
+    "Break the Le Rocce silhouette with fractured planes, paint a weathered face consistent with nearby rock and apply snow to upward surfaces. Vary bark values, fruit silhouettes and the winter path edge with banked snow and foot wear.",
+    "Bring the central roof closer to the illustrated scale by shifting the overlook slightly toward the house and adjusting yaw. Retain the camp and both door routes. Reopen a view down past the tent with overlapping descending ridges and lower mist. Add broken stone and flowered grass banks at the edge of the foreground.",
+    "Rebuild the nearest overhead foliage clusters with angled secondary twigs, loose groups of leaves and shorter bare ends. Use the two houses' different trades to distinguish their interior silhouettes from the doorway.",
+    "Capture both doorstep walks in the remaining seasons and at night, including slow turns along the skyline and low side views of the harvest basket."
+  ],
+  "verify": [
+    "At all 14 patches record the empty and first filled basket from above and at ground level. Fail for any terrain, stone or vegetation visible through the woven floor or any unsupported base. Compare the same spring harvest against foot/gather-2.jpg.",
+    "Walk from I Faggi past marker 03 and back into the yard in all seasons. Check frame by frame for abrupt geometry switches and skyline seams. Rock strata should survive close approach and snow should settle on the upper facets.",
+    "Overlay a new 16:9 overlook against the target. The main house should occupy near half the width, the tent apex should sit below the visible valley, and the rear cottage and paths must remain readable. Recheck at night.",
+    "Rotate through 360 degrees at the overlook by day and at moonrise. Check that the near canopy keeps volume and that the first and last horizon line up. Enter both doors at a walk, checking for clipping and visible differences from the sill."
+  ],
+  "hard_flags": [
+    "Ground contact fails at the spring mushroom patch. A surface visibly cuts across the inside of the basket floor in harvest-1.jpg and harvest-2.jpg, also seen in trail.webm at 00:56."
+  ],
+  "missing_checks": [
+    "Video sampling may miss a single-frame pop. Full trail-to-door walks in winter, spring, summer and at night were not seen for both houses. Basket clearance was assessed visually, with no geometry measurements at each patch."
+  ]
+}

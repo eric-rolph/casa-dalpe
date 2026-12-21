@@ -1,0 +1,37 @@
+{
+  "round_id": "r32",
+  "critic": "gameplay",
+  "candidate_sha256": "20597d4d7f79bc17cdb81571b48e5bbe2f4869a704d38b049f41cbc815d97a2a",
+  "reviewer": "Play32",
+  "score": 7.1,
+  "evidence": [
+    "Section ratings as [playability feel, audio sync] out of five are overlook [4,4], stone [4,3], camp [3,3], trail [4,4], interior [4,3]. Camp ratings cover approach and visible controls only. These are observations from recorded play.",
+    "Overlook in new-work.webm at 00:01–00:05 clearly frames both homes, exposed rafters and tent. Footsteps accompany the approach, and the destination and stop key remain visible. telemetry.json at frame 485 reports 6.1 ms median, 6.9 ms p95.",
+    "Camp in work-390.jpg gives the coffee grinder a readable cue and ample clearance from the instruction. screen-390.jpg still teaches keyboard shortcuts in portrait. The bottom entries of journal.jpg are partially clipped with little indication to scroll.",
+    "Trail in hike.webm at 00:13–00:16 repeats the same short rustle and berry transfer three times. foot/input-log.json records one Rose hips pantry item at frame 2059 and still has it at home, frame 7498. Footfalls change from leaves to steps between bends 4 and 6. The terrain shows through the fine print of foot/ledger.jpg.",
+    "Stone in orders/left/input-log.json frame 920 and orders/right/input-log.json frame 926 preserves opposite course orders plus the seventh-index slate after switching to hand laying and reloading. The same small cluster of pops dominates each row at 00:33–00:45 in new-work.webm. The consequences of leading with different grips are easier to see in the logs than during play.",
+    "Interior at 00:07–00:23 in new-work.webm builds a pleasing shelf of tied herbs, but all three bundles use the same lift and wind sequence. At 00:25–00:31 the gutter has a better rhythm, with a distinct metal tap and a sustained pour. rack-session/input-log.json reports 24.4 ms p95 at drying-4, frame 1284, versus 6.2 ms at water-done, frame 4577.",
+    "resumed/input-log.json shows the interrupted winding, pour and batten placements restarting at phase zero. Completed steps survive and the final activity totals reach home 4, gutter 1 and roof 2 without a logged error.",
+    "Blind listening to work/foley/blind/A.wav, B.wav and C.wav produced guesses slate, batten and wool. Against key.json only slate was correct. The rolling rumble suggested wood and the softer hiss suggested fabric. All three had abrupt endings."
+  ],
+  "fixes": [
+    "Give the loaded batten a short creak and offset the three stone contacts according to the leading grip. Let the player see the first edge settle. Fade cloth friction with hand speed and soften the knot closure. Keep individual slate impacts sharp.",
+    "Let the player choose which bundle to hang next and where to put it. Preserve that arrangement when revisiting the house. Offer the dotted path as help after hesitation or a miss so routine actions can be performed by sight.",
+    "Raise the trail map paper opacity behind labels, expose the journal scroll affordance and present input hints appropriate to the active device. Show a hold cue on the cup so the drag-like wording does not mislead.",
+    "Profile the first transition into the drying rack on a cold load. Measure asset setup and frame timing separately, then prewarm the expensive resources if the spike repeats.",
+    "Capture the entire two-house route on this exact build, including camp sound and a failure-recovery pass, before judging sustained variety or endgame stability."
+  ],
+  "verify": [
+    "Repeat left-first and right-first roof placement, switch to hand laying, deliberately miss a target, cancel, reload and finish. Each settled stone must persist exactly once, a miss must spend nothing and the leading edge must visibly and audibly make first contact.",
+    "Randomize nine unseen clips across three materials. Require at least eight correct identifications per listener and check capture timestamps against first contact within two frames at 25 fps. Verify that cancelling a drag stops friction.",
+    "Start fresh, brew coffee, hike and gather, then restore both homes and reload after each milestone. Confirm persistent arrangements, stock and completion counters, reachable final states, and no console errors.",
+    "Replay the map, journal and cup interactions at 390 and 1280 pixels with supported input alternatives. Ensure every prompt is legible, the last row is reachable and first-time players can pour without guessing the input.",
+    "Repeat five cold entries into the herb rack with per-frame traces on the target devices. At a 60 fps target require p95 below 16.7 ms during manipulation and compare against the later gutter session."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No complete two-house playthrough or final saved-state inspection for this digest. Recorded runs cannot establish long-session variety or substitute for independent hands-on play.",
+    "Deliberate bad drops, explicit gesture cancellation, and complete alternative-input routes were not demonstrated in the reviewed r32 evidence.",
+    "Camp coffee and cooking lack full synchronized action recordings. Exact input-to-audio latency, physical touch controls and sustained frame pacing across target devices remain unverified."
+  ]
+}

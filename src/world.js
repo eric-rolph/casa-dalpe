@@ -1,3 +1,5 @@
+import {cairns} from './waymarks.js'
+import {valley} from './valley.js'
 import {setupWater} from './utilities.js'
 import {exposure} from './exposure.js'
 import {firewood} from './firewood.js'
@@ -7,6 +9,7 @@ import {guests} from './neighbors.js'
 import * as T from 'three'
 import {landscape,ground,trail} from './landscape.js'
 import {house,weave} from './houses.js'
+import {rackLayout} from './loft.js'
 import {camp} from './camp.js'
 import {climate,kinds,visitor} from './life.js'
 export {ground,trail}
@@ -20,7 +23,7 @@ export function world(canvas,state){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.info.autoReset=false
  const sun=new T.DirectionalLight(0xffdb99,2.9),skyFill=new T.HemisphereLight(0xfff5ed,0xc89978,1.45)
- sun.target.position.set(-3,0,2);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:1,far:105});sun.shadow.normalBias=.025;sun.shadow.bias=-.00017;sun.shadow.radius=2
+ sun.target.position.set(-3,0,2);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-39,right:25,top:28,bottom:-36,near:1,far:132});sun.shadow.normalBias=.025;sun.shadow.bias=-.00017;sun.shadow.radius=2
  scene.add(sun,sun.target,skyFill);scene.fog=new T.FogExp2(0xffdfba,.016)
  const solids=[],spots=[],thickets=[]
  function block(x1,z1,x2,z2,h,owner){solids.push([Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),h,owner])}
@@ -35,7 +38,8 @@ export function world(canvas,state){
    }return false
  }
  function spot(id,x,y,z,label,verb){spots.push({id,pos:new V(x,y,z),label,verb})}
- const wild=landscape({scene,block(a,b,c,d){
+ const basketCenter=new T.Vector3(0,-999,0)
+ const wild=landscape({scene,basketCenter,block(a,b,c,d){
    block(a,b,c,d)
    if(Math.abs(c-a-(d-b))<.0001&&(b>16||a< -19))thickets.push([(a+c)*.5,(b+d)*.5,(c-a)*.5])
  }})
@@ -44,6 +48,8 @@ export function world(canvas,state){
    for(const [tx,tz,r] of thickets)if((tx-x)**2+(tz-z)**2<(r+margin)**2)return true
    return false
  }
+ cairns({scene,block})
+ const horizon=valley(scene)
  groundContacts(scene)
  const houses=cabins.map(h=>{
    const place=(kind,u,y,w,label,verb)=>{let [x,z]=coords(h,u,w);spot(h.id+kind,x,y,z,label,verb)}
@@ -58,6 +64,7 @@ export function world(canvas,state){
  })
  // A workday can end between any two stones. The preview and the final
  // roof share positions and materials, including their snow shader.
+ const arrangeHerbs=rackLayout(scene)
  const partial=cabins.map(({id})=>{
    const source=scene.getObjectByName(id+'roof/schist'),overlay=new T.Group()
    overlay.name='Inlaid '+id;source.parent.add(overlay)
@@ -106,9 +113,16 @@ export function world(canvas,state){
     return mix(hash(vec2(floor(t),.27)),hash(vec2(floor(t)+1.,.27)),smoothstep(.0,1.,f));
   }
   void main(){
-    vec3 d=normalize(dir);float yaw=atan(d.x,-d.z);float u=1.-abs(mod(yaw/3.141593+.493,2.)-1.);
+    vec3 d=normalize(dir);float yaw=atan(d.x,-d.z);
+    // Carry the painting forward around the back of the dome. Overlap
+    // the two rocky shoulders narrowly, feathering wider in open sky.
+    float turn=mod(yaw/3.141593+.403,2.)+.09;
     float v=asin(d.y)*1.042+.501;
-    vec3 rgb=texture2D(art,vec2(u,clamp(v,.005,.992))).rgb;
+    float width=mix(.012,.037,smoothstep(.74,.85,v));
+    float back=smoothstep(.962-width,.962+width,turn)*(1.-smoothstep(2.045-width,2.045+width,turn));
+    float row=clamp(v,.005,.992);
+    vec3 rgb=mix(texture2D(art,vec2(fract(turn),row)).rgb,
+                 texture2D(art,vec2((turn-.91)/1.18,row)).rgb,back);
     rgb=mix(rgb,vec3(.445,.635,.805),smoothstep(.82,1.06,v));rgb=mix(rgb,vec3(.85,.78,.7),smoothstep(.17,-.16,v));
     rgb=mix(rgb,rgb*vec3(.89,1.,1.12),daylight*.76);
     rgb=mix(rgb,vec3(.89,.938,1.),snow*.32*(1.-smoothstep(.3,.8,v)));
@@ -123,7 +137,7 @@ export function world(canvas,state){
     vec3 woods=mix(shade*vec3(.54,.57,.58),vec3(.32,.40,.435),.48-.12*crease);
     float fog=exp(-pow(abs(d.y-edge+.059+.073*folds(yaw*5.))/.061,2.0));
     woods=mix(woods,vec3(.86,.89,.89),.19+.14*snow+.36*fog+.22*air);
-    rgb=mix(rgb,woods,layer*.62);
+    rgb=mix(rgb,woods,layer*.21);
     vec3 dusk=vec3(.042,.098,.20)+rgb*rgb*vec3(.241,.284,.364);
     float disc=distance(d,normalize(vec3(.42,.446,-1.)));
     dusk+=vec3(.13,.16,.19)*exp(-disc*14.)+vec3(.97,.92,.79)*(1.-smoothstep(.036,.037,disc));
@@ -152,6 +166,13 @@ export function world(canvas,state){
  flurry.frustumCulled=false;scene.add(flurry)
  const leaf=new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.049),new T.Vector2(-.024,.011),new T.Vector2(-.014,-.024),new T.Vector2(0,-.048),new T.Vector2(.023,-.015),new T.Vector2(.017,.022)])),new T.MeshStandardMaterial({color:0xffb83d,side:T.DoubleSide}),180);leaf.frustumCulled=false;scene.add(leaf);const lh=new T.Object3D()
  const candles=[];scene.traverse(o=>{if(o.isPointLight&&o.power<6)candles.push(o)})
+ // Keep the number of point lights stable. Changing it while picking
+ // up a tool would recompile every lit material in the landscape.
+ const workLights=Array.from({length:2},()=>{
+  const lamp=new T.PointLight(0xffdda8,0,3)
+  scene.add(lamp)
+  return lamp
+ })
  let sky,night=0,season=0,snow=0,prev='',air=0,clay=false
  function preview(h,k,n){
    if(k==='wall')stonework(h,n)
@@ -159,14 +180,14 @@ export function world(canvas,state){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.wood,state.gravel,state.slates,state.covers])
+  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.wood,state.gravel,state.slates,state.covers,state.dryOrder])
   if(prev==next)return
-  prev=next;partial.forEach(fn=>fn());weathered(sky);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
+  prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
   let noon=sky.daylight
-  scene.fog.color.set(0xffdfb8).lerp(new C(0xc1d3de),air).lerp(new C(0x51617e),night)
+  scene.fog.color.set(0xffe8ce).lerp(new C(0xc1d3de),air).lerp(new C(0x51617e),night)
   scene.fog.density=.008+air*(sky.fog?.037:.014)
-  sun.position.set(5+noon*7,26+noon*13,34);sun.color.set(0xffdcae).lerp(new C(0xffeed2),noon).lerp(new C(0xb1caff),night)
+  sun.position.set(5+noon*7,26+noon*13,34).lerp(sun.target.position,-.6);sun.color.set(0xffe3be).lerp(new C(0xffeed2),noon).lerp(new C(0xb1caff),night)
   sun.intensity=(3.55-noon*.34-night*2.54)*(1-air*.86)
   skyFill.color.set(0xfff6ed).lerp(new C(0xb6cbec),.49+air*.38).lerp(new C(0x8db4ec),night)
   skyFill.groundColor.set(0xb1a2a0).lerp(new C(0x854e3b),night)
@@ -212,7 +233,7 @@ export function world(canvas,state){
     c=c*(1.-vign*.33);
     c=min(c,vec3(.66))+max(c-.66,0.)/(1.+max(c-.66,0.)*2.87);
     c=pow(c,vec3(.455));float lum=dot(c,vec3(.22,.68,.1));
-    c=mix(vec3(lum),c,1.07);c=(c-.4)*1.12+.4;
+    c=mix(vec3(lum),c,1.025);c=(c-.4)*1.10+.4;
     c+=vec3(.011,.024,.037)*(1.-smoothstep(.04,.47,lum));
     c+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5)*.013;
     gl_FragColor=vec4(c,1.);
@@ -231,7 +252,9 @@ export function world(canvas,state){
  }
  function render(t){
   water(state,t)
-  seated(state.day%2===1&&state.hour!==3?Math.floor(state.day/2)%3:-1,t);wild(season,snow,t);dome.position.copy(camera.position)
+  const caller=!props.tableInUse&&state.day%2===1&&state.hour!==3?Math.floor(state.day/2)%3:-1
+  props.visitorAtTable=seated(caller,t)
+  wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){
    s.visible=!clay
    if(!type){s.position.set(x+Math.sin(t*.031+i)*8,y+Math.sin(t*.12+i)*.4,z);s.material.opacity=(.184+air*.2)*(1-night*.71);s.material.color.copy(scene.fog.color)}
@@ -264,7 +287,7 @@ export function world(canvas,state){
   renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
- return {crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
 }
 
 

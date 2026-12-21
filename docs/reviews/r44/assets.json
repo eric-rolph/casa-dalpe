@@ -1,0 +1,32 @@
+{
+  "round_id": "r44",
+  "critic": "assets",
+  "candidate_sha256": "426ab307cca86a7b7a760b49b639731c648112ee97a9c225829006561a122cc0",
+  "reviewer": "Model44",
+  "score": 8.6,
+  "evidence": [
+    "targets/manifest.json and targets/overlook.png provide one directly matched illustration. At the 48.94 degree overlook pose, overlook.jpg and overlook-clay.jpg preserve the two roof masses, exposed framing, scaffold, tent and stacked supplies. The roof has thicker, squarer, more evenly spaced slate noses than the illustration.",
+    "At the four 62 degree poses, stone.jpg and stone-clay.jpg separate the ladders, lashings, recessed windows and wall courses. camp.jpg and camp-clay.jpg retain folds and tied flaps through the doorway. trail.jpg and trail-clay.jpg retain forked trunks, waymark and mushroom stems. interior.jpg and interior-clay.jpg show the shelf braces and stool feet clearly, though the shelf jars and nearly straight curtains have much simpler profiles than the tent fabric.",
+    "slate-1.jpg, slate-2.jpg and workshop.webm at 21–39 s show the loose selection and seated course. inspection-clean/Aroof-normal-225.jpg and the matched clay view expose daylight under the loose group. src/restoration.js lines 171–191 position the selection 112 mm outward from the calculated tray origin and hide the bedding until placement. The final tap resets the last raised stone. The staged gap does not establish a failed installed roof.",
+    "gutter-1.jpg and inspection-clean/Agutter-clay-135.jpg show uninterrupted blade curvature and clearance at the wings. The handles end in flat cuts and the saddle arms have conspicuously square ends. bearing.json reports at most 0.0031 mm seat error across 44 hooks. gutter.json gives 2.7668 mm minimum roof gap, 2.9968 mm slide gap and -0.0032 mm signed seat minimum. knife.json shows zero open edges and at most 0.00143 mm tangency error across both houses.",
+    "campaign/Agutter2-pour-22.jpg through -81.jpg and the corresponding B bays 1, 4, 6 and 8 show the rolled rim and handle clearing the eave during tipping. geometry-audit.json reports 77.8 and 86.2 mm minimum cup clearance and zero bad or degenerate results for both houses.",
+    "espresso-1.jpg, visits/0-coffee.jpg and inspection-clean/coffee-normal-045.jpg show a readable grinder, crank and separate chambers. The moka spout ends in a dark flat disk in src/kitchen.js. In workshop.webm at 15.25–18.25 s the stream enters the cup, the surface rises and the pot returns clear of the rim. The lamp masking the grinder at diagnostic angle 225 does not obstruct the playable view.",
+    "visits/input-log.json and visits/0-welcome.jpg through 2-welcome.jpg show Teresa, Aldo and Viola visible at the table, absent from active workspace captures and restored in the log. src/neighbors.js batches the resting mug with the breathing torso, so the mug foot moves vertically by plus or minus 1.4 mm relative to the fixed 883 mm tabletop in src/camp.js. This is subpixel at the welcome pose.",
+    "campaign/Abeam8-2.jpg, campaign/Bbeam1-3.jpg and lift-audit.json agree on jack contact, with zero maximum loaded gap, 2.5 mm minimum rail side clearance and 28 mm end clearance. bed-7.jpg, bed-done.jpg and cot-audit.json show the drape settling on the cot with 9.5 mm end clearance and zero open edges. fans.json confirms all 240 branch shelves connect at both ends."
+  ],
+  "fixes": [
+    "1. Give the waiting loose slates a visible temporary support or align their undersides to the actual staging battens. Keep the existing installed bed, raised final edge and tap sequence intact.",
+    "2. Recess the moka outlet behind a narrow lip and soften the cut ends of the drawknife grips and exposed iron arms. Preserve the cutting edge, bearing planes and measured clearances.",
+    "3. Keep each visitor's mug in a fixed table-relative group and animate the shoulders and head independently. Add a little variation to curtain hems and gathered fabric where the interior clay silhouette is weakest."
+  ],
+  "verify": [
+    "Repeat the first and third roof courses by hand and with both batten grips. Compare the normal camera with side-on clay views before pickup, after release and after tapping. Require visible support under the waiting pieces and positive bed contact after the tap, with the same roof after reloading.",
+    "Replay the espresso pour and both houses' gutter pours. Check a recessed outlet in clay, stream contact with the opening and unobstructed handles. Repeat the bearing, gutter, knife, geometry, lift, cot and fans surveys with no new open edges, degeneracies, lost contacts or reduced working gaps.",
+    "For all three visitors, capture a close tabletop view over a full breath and nod. Track the mug foot against the plank and verify it stays planted. Compare interior clay and color from the manifest pose for visibly gathered, continuous curtain hems."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The supplied roof orbit shows the loose selection. A side view or signed contact survey of the final seated undersides across both houses and both placement modes is missing.",
+    "The caller images cover the welcome view and work transitions. Close moving views of hands, cup and bench contact throughout a breathing cycle are absent."
+  ]
+}

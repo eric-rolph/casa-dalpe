@@ -1,0 +1,34 @@
+{
+  "round_id": "r38",
+  "critic": "gameplay",
+  "candidate_sha256": "b2d201fb9384187007f6173c9b75afd0d408506b8892abebdbab7004a6fc3f6d",
+  "reviewer": "Game38",
+  "score": 7.6,
+  "evidence": [
+    "campaign/input-log.json groups 517 repair gestures into 80 jobs with 36 distinct ordered lists of gesture mode and instruction. Of the 40 second-house jobs, 21 exactly reuse a first-house list, including all eight walls, seven gutters and six interiors. Positions may differ. Repeated wall and gutter work is the weakest stretch.",
+    "campaign/Broof2-4.jpg, Broof2-5.jpg and Broof3-4.jpg show an intelligible keeper placement, mallet closure and uphill rule sweep. All three still show 2/2 seated. The log records two metal cues at 329245 and 330130 ms, then wood at 333446 ms on the next course. Broof2, 4, 6 and 8 all use the same five instructions.",
+    "campaign/input-log.json reaches eight repairs in each of ten categories at Broof8-done. The completed, waking-B and waking-A events retain 80 repairs, two cover colors and herb order across days 0, 1 and 2. campaign/completed.jpg shows both roofs intact. Both waking images face nearly identical doorways and offer to walk 3 m to the house the player is already in.",
+    "winch/hand and winch/crank input logs both reach eight ties. The resumed moving shots and events distinguish lifting with strain sound from turning with tooth sound. batten/input-log.json ends its 14-step third roof job with the rule. orders/left and orders/right retain different seven-stone orders after reload.",
+    "contact/miss.jpg explains how to recover with zero seats. contact/input-log.json keeps the subsequent single seat after reload. The tour log returns to walk on cancellation. herbs/0/input-log.json retains fennel index 2 and ends in order 2,1,0. resumed/input-log.json completes interrupted rack, gutter and batten jobs.",
+    "Sampled workshop.webm around 17 s and 73 s, new-work.webm around 10 s and 45 s, trail.webm around 24 s and 45 s and hike.webm around 17 s and 45 s. Coffee, bedding, gathering and seasonal chores offer substantial variety. foot/ledger.jpg crosses off rose hips and foot/input-log.json retains one on return to the bench.",
+    "Audio excerpts include distinct footfalls, axe impacts and fabric movement. contact-samples/nine.json reports 20 to 40 ms onsets in isolated renders. Samples 1 to 3 separate the coarse slate scrape, softer fabric and low batten vibration. thresholds/input-log.json changes step to floor inside each house.",
+    "screen-390.jpg has no visible movement instruction. work-390.jpg and work-844.jpg show readable coffee controls. responsive.json reports no layout errors. telemetry.json and walk.json report p95 frame times of 115.3 and 109 ms at a 6.1 ms median. Campaign snapshots peak at 36.4 ms p95. Recording overhead is unknown."
+  ],
+  "fixes": [
+    "Give the second house a different practical problem in each repeated trade. For example, let the player discover a low gutter support during the pour, adjust it and see the flow change. Let experienced players batch repeated sound joints.",
+    "Show the remaining roof operation beside the seated count. Make the rule catch a high edge with a distinct response and allow a local correction. On waking, frame a saved furnishing and label the outward destination clearly.",
+    "Profile the initial walk and first work transitions on named devices with capture off. Trace long frames before reducing quality. Add a dismissible first-touch movement cue and check small targets in both phone orientations.",
+    "Record actual device input, visible contact and audible onset on a shared timeline, including a miss, the copper keeper and the rule."
+  ],
+  "verify": [
+    "Replay both houses and compare gesture lists. Confirm a different player decision changes an observable result for each revised second-house trade. Reopen the save and sleep in B then A with all ten counters still at eight.",
+    "Miss a keeper, leave a slate proud, then correct both with guides on and off. Confirm the current unfinished operation stays identifiable, sound follows contact and exactly one job is credited.",
+    "Repeat the walk, coffee, hand lift, crank, batten and overnight routes on real touch and desktop hardware. Check that first-time players can start moving unaided, no active target is obscured and p95 remains within the declared frame budget. Compare contact frames and sound onsets against synchronized capture."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence review only. I did not personally play the campaign or test keyboard-only and real touchscreen completion. Phone captures show a subset of tasks.",
+    "Separate WebM tracks and isolated audio samples provide no verified common clock for end-to-end latency. Keeper and rule contact timing remains unverified.",
+    "No device-specific unrecorded frame trace or comparative feedback from first-time players was supplied."
+  ]
+}

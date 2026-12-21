@@ -1,0 +1,35 @@
+{
+  "round_id": "r33",
+  "critic": "textures",
+  "candidate_sha256": "d12f0ad6af56c467a3bf501f4f58441b151c7deea292e76e8a69e8f0b59f0b96",
+  "reviewer": "Surface33",
+  "score": 7.5,
+  "evidence": [
+    "targets/overlook.png, overlook.jpg and campaign/completed.jpg show a convincing separation of pale stone, dark slate and fresh rafters. The target has stronger broken highlights on exposed slate lips and more variation in the grass and earth at the front of the yard.",
+    "stone.jpg, campaign/Bwall1-3.jpg and campaign/Awall8-4.jpg show fine cracks and isolated patches of moss. The wet lime and the chock are conspicuously smooth alongside that stone. In slate-21.jpg and campaign/Broof-mid.jpg the cut faces vary in hue, but the many evenly shaded edges look machined.",
+    "trail.jpg, foot/bend4.jpg and foot/gather-1.jpg through foot/gather-done.jpg show the weakest treatment. The sunlit path resolves into square speckles, several foreground grass tips have visible stipple, and scattered flat orange leaves sit on blurry turf. Veins on the living leaves and the basket weave hold up better.",
+    "hike.webm at 12–15 s and 27.88–28.20 s shows this contrast through the pick and the uphill turn. The fine grit loses definition in motion. Compression limits attribution of flicker to the renderer.",
+    "trail.webm near 57–59 s and harvest-1.jpg show speckled, fan-shaped mushrooms. At 79–83 s and in supper-1.jpg and supper-3.jpg the same recipe uses five nearly identical plain brown caps followed by uniformly pale slices in flat orange soup. The harvest loses its identifying markings.",
+    "camp.jpg, tentjoin.jpg and bedroll.jpg show hem stitching and a blanket border that follows the folds. writing.jpg repeats the distinctive oval knot with the same fine trailing line on adjacent boards. In axe.jpg the wooden handle appears banded around its circumference.",
+    "workshop.webm at 16–20 s and espresso-5.jpg and espresso-6.jpg show the highlight moving over the lifted pot. The boiler has an almost unbroken cream finish. The teal floral cup and saucer disappear into a plain white mug in espresso-done.jpg. The green enamel in campaign/Bgutter8-pour-81.jpg has a readable highlight but similarly spotless edges.",
+    "interior.jpg, bed-6.jpg, bed-7.jpg and thresholds.webm near 18–22 s and 37–42 s show directional timbers, distinct plaid and ticking, and warm light grazing textured walls in both houses. The hanging pans and book spines are much flatter than the wood.",
+    "new-work.webm near 9–15 s and 27–35 s, rack-session/drying-8.jpg and rack-session/rack-10.jpg show glossy patterned jars and slate grain that follows the batten rotation. The teal wool around the fennel reads as a solid smooth cuff at this distance.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, trail-winter.jpg and winter-night.jpg give clear seasonal changes. Snow traces nearly every individual roof tile with a sharp dark boundary. The foreground rocks in the snowy path lose nearly all surface variation."
+  ],
+  "fixes": [
+    "Prioritize the trail approach and harvest camera. Filter and mip the gravel, reduce single-texel contrast, and blend in a second scale of irregular compacted earth. Use coverage-preserving grass mips and a small atlas of veined, curled leaf litter with contact darkening.",
+    "Carry the harvested cap markings into the cutting and stirring stages, with uneven tan rims and a pale cut surface. Vary berry skin roughness and add a dark blossom scar. Keep the floral cup visible on return from espresso and add localized heat staining at the boiler base and wear at the enamel rim.",
+    "Select different knot masks or offsets per adjacent board while keeping the grain longitudinal. Align the axe haft grain to its shaft. Break up exposed slate edges with shallow cleavage lines and chipped highlights, then vary snow retention across neighboring tiles by exposure.",
+    "Give the wool ties a fine diagonal twist and a matte edge so the colored wrapping still reads as yarn beside the glossy jars. Capture an uncompressed slow pass from the trail sign to the basket and along the eaves, plus a close orbit of the same handled materials in direct, overcast and lantern light."
+  ],
+  "verify": [
+    "At 1280 by 720 replay the bend, all three rose hip picks and the return to walking. Inspect native-size consecutive frames. The dirt should hold irregular grit without a visible square grid, and grass tips should keep their coverage during the turn.",
+    "Follow the spring mushroom from the stump through slicing and stirring. Its spotted skin should be recognizable at each stage. Complete the espresso pour and return to the stove. The cup should keep its color and motif, and the moving metal highlight should remain distinct from enamel.",
+    "Revisit writing.jpg and axe.jpg viewpoints. No two adjacent boards should repeat the same knot and tail, and exposed handle grain should run lengthwise. Compare completed roofs in summer and winter for broken mineral highlights and variable snow cover at the eaves.",
+    "Review the lighting orbit frame by frame. Wear marks should remain attached at UV boundaries and fine wool, foliage and slate detail should stay stable as the viewing angle changes."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The compressed motion captures do not isolate renderer shimmer from encoding loss. A continuous close orbit of the same wool, enamel, timber and slate under matched changing light was unavailable for checking hidden seams and roughness."
+  ]
+}

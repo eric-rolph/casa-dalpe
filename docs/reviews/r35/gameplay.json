@@ -1,0 +1,33 @@
+{
+  "round_id": "r35",
+  "critic": "gameplay",
+  "candidate_sha256": "9207e372a61d30a5f1603318b8a8db7f849e299e68b19513acf9a22606bbe09a",
+  "reviewer": "Game35",
+  "score": 8.1,
+  "evidence": [
+    "campaign/input-log.json has 509 gestures. At completed, waking-B and waking-A all ten repairs are 8/8. The two mornings retain madder and bracken and open inside the correct homes, first in mist with a visitor, then in light rain. The completed view still reads Day 1 at golden hour after all the work.",
+    "Roof work accounts for 195 gestures. Casa del Sole alone has 169. Aroof3 has 20 placements and one tap. The batten in batten/third-2.jpg improves pace, but the repeated hand courses seldom change what the player needs to judge.",
+    "contact/input-log.json records no slate on miss, then one seated stone after reload. orders/left and orders/right retain different sequences through a tool swap and reload. The two winch runs retain separate lift and winding gestures. All five herbs runs restore fennel first. resumed/input-log.json returns to the correct interrupted sage, water and roof steps. cancelled.jpg shows the cabin prompt again.",
+    "foot/map.jpg to foot/home.jpg shows a readable bearing, three gathering gestures, one pantry unit and a struck-through find. hike.webm at 5-10 s pairs the walk with regular footfalls and birds. thresholds.webm at 41 s shows the quiet interior. workshop.webm at 18 s pairs the espresso pour with a liquid sound. trail.webm at 13 and 41 s covers the kitchen and rainy trail.",
+    "In new-work.webm the loud batten sounds near 34.62 and 36.40 s precede the visible seated rows around 34.80 and 36.52 s. The recording leaves little distinct sound for contact after the lift. Capture latency remains possible.",
+    "campaign/input-log.json reports p95 above 16.7 ms in 33 of 206 snapshots. Bhome1-6 and Bhome1-7 report 48.5 ms during the cover choice and pull, despite medians below 7 ms. The foot and threshold runs stay near 6.2 ms at p95.",
+    "work-390.jpg and work-844.jpg keep the grinder hint readable. screen-390.jpg lacks an obvious walk or look instruction. guides/marked.jpg and guides/unmarked.jpg demonstrate optional guidance. No logged errors or failed geometry checks were found."
+  ],
+  "fixes": [
+    "Give later hand courses distinct fitting problems such as selecting a staggered seam or trimming a verge. Offer the batten directly after the first full course with a preview of how much work it saves.",
+    "Profile the second cabin during a long session. Separate capture stalls from game stalls with continuous frame timing before changing asset loading or rendering.",
+    "Separate the grip and landing sounds. Check the mix against the seated slate frame and trigger a distinct stone sound on each actual contact if the early cue reproduces live.",
+    "Show a dismissible first-touch movement hint on small screens. Give the fully restored homes a short journal entry that recalls the player's choices and offers a first overnight stay."
+  ],
+  "verify": [
+    "Replay both roofs by hand and by batten. Check that each later section introduces a fitting decision or a clear shortcut and that switching after a partial course preserves every stone exactly once.",
+    "Run both cabins three times on named target devices with and without capture. Log raw frame times at the second bedstead and aim for p95 below 16.7 ms at 60 Hz.",
+    "Capture ten left, right and level drops each with one clock for contact, video and audio. Require a distinct impact within 50 ms of seating and no landing sound on a miss.",
+    "On real portrait and landscape touch devices, have a new player reach the bench, grind coffee, cancel and resume, finish both homes, then wake in each with the correct choices retained."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Packet review only. No independent live playthrough, physical touch test or full keyboard-only completion.",
+    "Continuous target-device performance without recording, measured end-to-end audio latency and player fatigue across a normal-length campaign remain unverified."
+  ]
+}

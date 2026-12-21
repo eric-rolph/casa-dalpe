@@ -1,0 +1,35 @@
+{
+  "round_id": "r36",
+  "critic": "environment",
+  "candidate_sha256": "86704d67f87cd93587e303a65b20d620382efabd842e006e5ff099cfe50bcd7f",
+  "reviewer": "Space36",
+  "score": 7.6,
+  "evidence": [
+    "targets/manifest.json gives only the overlook a direct match. In overlook.jpg and overlook-clay.jpg the exposed roof, second house, tent and supplies read immediately. Against targets/overlook.png, the main roof ends near 66% of frame width versus 72%, the bright tent rises above the eave, and the table overlaps its entrance. The tighter valley opening loses the painting's distant inhabited slope.",
+    "stone.jpg and stone-clay.jpg show substantial masonry, a convincing sill and a clear door to the right of the scaffold. The barrow fills the bottom of the walking view. In camp.jpg and camp-clay.jpg the tied opening frames a warm bed and floor lantern, though the apron is a conspicuously regular raised circle.",
+    "thresholds.webm around 17–21 s and 37–41 s shows clean entry into both cabins. interior.jpg and interior-clay.jpg show light broken by the open roof. thresholds/A-inside.jpg and B-door.jpg repeat the stove, logs, two shelves and curtained window in the same order. The blue pots and hanging produce in B-inside.jpg are small cues at the doorway.",
+    "trail.jpg and trail-clay.jpg show a legible hollow way. The weakest views are eye-level turns and gathering. In thresholds/daylight-000.jpg and daylight-270.jpg, the nearest branch ends in a fan of flat, pointed leaf planes against the sky. foot/bend4.jpg shows the same stepped edges in foreground grasses. foot/saddle.jpg shows large yellow fruit on thin straight shoots.",
+    "hike.webm around 9–17 s and foot/gather-1.jpg through gather-done.jpg show the patch being depleted in place. Saturated fruit, upright stems, scattered polygonal leaves and weak shadow under the basket stand apart from the softer, mottled ground. The scaffold reappears as a strong return landmark around 41–45 s.",
+    "thresholds.webm around 60–91 s and the 000 to 360 daylight and moonrise stills retain ridge and chimney alignment. No obvious skyline split in sampled views. The moon is a featureless white disk and the trail marker almost disappears in moonrise-090.jpg. night.jpg keeps camp and window lights legible.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg and their trail counterparts preserve routes across weather. Winter has convincing bare canopy and a readable packed path, but trail-winter.jpg exposes nearly horizontal, blade-like evergreen tiers on the right. winter-night.jpg maintains a warm tent against snow.",
+    "audit.json records 630 meshes with zero bad entries. geometry-audit.json reports zero bad and degenerate counts for A and B. No errors appear in the foot or thresholds input logs."
+  ],
+  "fixes": [
+    "First improve near vegetation on the path and at the rotation point. Split broad leaf planes into offset curved sprays on tapering twigs, vary lean and length of verge grasses, preserve alpha coverage in mipmaps and blend distant variants by projected size.",
+    "Give each harvest species its own branching habit, fruit size and droop. Bed stems into litter and add local occlusion beneath the basket, fruit clusters and bench feet. Preserve a clear picking silhouette.",
+    "Rebalance the overlook by bringing the main roof and scaffold forward in frame, lowering the tent silhouette and shifting the table down and right. Open a narrow gap through the right trees onto a layered slope with tiny fields and distant roofs.",
+    "Give the second cabin a different large-scale room arrangement, for example a side-wall pantry and a drying rack across the rear wall. Preserve the walking lane, desk reach and stove clearance.",
+    "Soften the moon core and halo and lift cool reflected light on trail blazes at junctions. Keep forest shadows darker than the path. Capture the missing seasonal walks for review."
+  ],
+  "verify": [
+    "Repeat the manifest overlook at 16:9 and compare a thumbnail and clay render with the illustration. The main cabin should dominate, the tent peak should sit below the eave, and the tabletop and entrance should have separate silhouettes.",
+    "Replay the full daylight and moonrise turns with lateral steps under the same branch. Inspect adjacent frames at native resolution for edge-on fans, silhouette jumps, sparkling alpha edges and ridge seams. Check that each trail junction is readable without the HUD.",
+    "Walk both directions through each doorway at noon and at night, then compare unlabeled grayscale doorway frames. Each cabin should be identifiable by layout, with no camera penetration or light discontinuity.",
+    "Record a continuous circuit in each season. Inspect the pick site from both sides before and after gathering. Stems and basket should have grounded shadows, fruit should stay connected until picked, and no harvested cluster should return on backing away."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The packet shows autumn approaches and rotations plus seasonal stills. Continuous spring, summer and winter walks through both doors and a moonlit trail circuit remain unverified.",
+    "Sampled motion and stills cannot exclude single-frame foliage transitions or shimmer across all devices. Only the overlook has a directly matched illustration."
+  ]
+}

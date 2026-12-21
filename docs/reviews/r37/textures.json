@@ -1,0 +1,36 @@
+{
+  "round_id": "r37",
+  "critic": "textures",
+  "candidate_sha256": "eb0e1ddcedd6afeaec7f806e39607677422f2edd466711093cbda406e59afd7d",
+  "reviewer": "Surface37",
+  "score": 6.8,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png show good timber and slate separation. The darker roof courses lose the pale broken edges of the painted slates. Orange benches and repeated cool paving spots draw attention away from the roof opening.",
+    "stone.jpg and stone-clay.jpg show distinct birch, aged ladder and fresh braces. In slate-12.jpg most tile faces share a soft horizontal wash with little fissile edge detail. In foot/bend10.jpg the stacked edges look similarly soft.",
+    "mortar-1.jpg and mortar-4.jpg show convincing fissures and lichen beside smooth cream-colored lime. In mortar-done.jpg the worked bead disappears into uniformly filled joints across the wall. The new pointing has little trace of grit, dampness or trowel direction.",
+    "camp.jpg and camp-clay.jpg show that the canvas folds carry much of the fabric impression. The hem stitching is convincing. In bedroll.jpg the rug looks flat next to the flecked wool and the decking, bedding and rug share an orange cast.",
+    "espresso-5.jpg and espresso-6.jpg show a moving highlight on the lower moka chamber. The upper chamber has an even ivory finish. The black stove in chestnuts-2.jpg and the pot lid in moon.jpg lose nearly all surface detail.",
+    "interior.jpg and interior-clay.jpg show good light separation around the writing desk. The floor grain follows the planks, but black checks recur in rows and the jars share identical label strokes. In winch/crank/crank-first-moving.jpg the near line is blurry compared with the grain on the raised beam and the twist on the rear line. The iron guides look uniformly dark in winch/hand/hand-4-moving.jpg.",
+    "trail.jpg and trail-clay.jpg show strong dappled light. The close trunk in foot/bend6.jpg repeats the same pale scar over a dark knot. In foot/bend4.jpg grass tips form jagged blocks, and foot/gather-2.jpg shows almost uniformly red berries over soft soil. These handling views set the score.",
+    "season-spring.jpg and season-summer.jpg separate mist and sunlight clearly. In season-winter.jpg and trail-winter.jpg bright white stones stand out on a smooth blue path with few compression or thaw marks. The spring trail reads mostly dry in trail-spring.jpg.",
+    "Sampled hike.webm through the gathering stop and return. Consecutive trail.webm frames around 51.0 s and 83.4 s retain broad grass and stone patterns. Compression obscures fine edge stability."
+  ],
+  "fixes": [
+    "Vary bark offsets and branch scars independently from the base grain. Replace coarse cutouts on the nearest grass with finer masks and coverage-preserving mipmaps. Blend grit, fallen leaves and dark contact patches into worn ground around stones and plants.",
+    "Give fresh lime granular relief, a wet sheen and directional trowel marks that persist at the worked joint after completion. Add pale flaked slate edges and vary the scale and angle of cleft lines across adjacent slabs.",
+    "Use separate roughness and wear masks for brushed aluminum, glazed enamel, stove iron and brass. Add fine abrasion at grips and seams, soot around the burner and enough sky reflection for dark metal edges to read at night.",
+    "Map rope twist at consistent real-world spacing along its length. Stagger board checks, soften repeated knots and give woven rugs a muted fiber response. Use local wear and warm light falloff to separate wood from wool.",
+    "Blend snow and rain by exposure, foot traffic and surface height. Break the winter path into irregular pressed and loose areas and let damp surfaces catch light selectively."
+  ],
+  "verify": [
+    "Repeat foot/bend4.jpg through foot/bend8.jpg and the gathering close-up at native resolution. No two consecutive bark scars share the same outline, foliage tips stay stable on a slow pan and the soil visibly meets each tuft and stone.",
+    "Compare both houses before pointing, while smoothing, after completion and after reload. A textured, worked joint should remain visible along the stroke. Check that individual slate lips remain distinct at the roof and overlook.",
+    "Repeat espresso steps 5 and 6 and the winch lift in daylight and lamplight. Highlights must follow each surface, dark metal edges stay visible, and rope twist and wood grain stay attached while moving.",
+    "Compare camp, interior, overlook and trail from the manifest poses at matching exposure. Check fabric weave at the bed, staggered floor checks, wet highlights in rain and broken snow coverage at worn edges."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No direct target is supplied for the four secondary views. Their material direction is inferred from targets/overlook.png.",
+    "Fine shimmer and UV continuity around unseen faces remain unverified. A native-resolution lossless slow camera sweep around the close props and through the trail would settle both."
+  ]
+}

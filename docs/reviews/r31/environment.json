@@ -1,0 +1,20 @@
+{
+  "round_id": "r31",
+  "candidate_sha256": "7bf3e46aa70778c97e25b7590157b60e98f0a7775a4670d28eb1043d6d3cf1de",
+  "critic": "environment",
+  "reviewer": "EnvironmentReview31",
+  "score": 6.5,
+  "evidence": [
+    "The overlook lacks a distinct middle distance. The main roof feels small against the reference and snow hides the woodland tread."
+  ],
+  "fixes": [
+    "Add descending forested spurs and a hamlet. Add landmarks, worn ground and legible winter bends."
+  ],
+  "verify": [
+    "Check the tent and approach for separate ridge lines, both doors in frame, and walk the trail through each season."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "A continuous four-season walk was not evaluated."
+  ]
+}

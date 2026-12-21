@@ -1,0 +1,24 @@
+[
+  {
+    "id": "A",
+    "bays": 8,
+    "hooks": 11,
+    "samplesPerStroke": 201,
+    "minRoofGapMm": 2.7668,
+    "minSlideGapMm": 2.9968,
+    "minSignedSeatGapMm": -0.0032,
+    "minStopGapMm": 12.0621,
+    "minDowelGapMm": 12.8845
+  },
+  {
+    "id": "B",
+    "bays": 8,
+    "hooks": 11,
+    "samplesPerStroke": 201,
+    "minRoofGapMm": 2.7668,
+    "minSlideGapMm": 2.9968,
+    "minSignedSeatGapMm": -0.0032,
+    "minStopGapMm": 12.0621,
+    "minDowelGapMm": 12.8845
+  }
+]

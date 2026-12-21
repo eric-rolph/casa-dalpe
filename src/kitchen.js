@@ -1,10 +1,59 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const {sin,cos,PI}=Math, TAU=2*PI, V=(...a)=>new T.Vector3(...a)
 const clamp=x=>Math.max(0,Math.min(1,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 const phase=(x,a,b)=>smooth((x-a)/(b-a))
 const origin=[0,0,0]
+
+// Keep the pottery and crema in separate batches so the pour can raise the surface.
+export function espressoCup(mat){
+ const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27})
+ const brass=mat(0xe4a448,{metalness:.38,roughness:.31})
+ const crema=mat(0xc9803a,{roughness:.27}),brew=mat(0x57210d,{roughness:.14})
+ const cup=new T.Group(),level=new T.Group(),parts=new Map()
+ function add(m,g){
+   if(!parts.has(m))parts.set(m,[])
+   parts.get(m).push(g)
+ }
+ function assemble(parent){
+   for(const [m,gs] of parts){
+     const o=new T.Mesh(mergeGeometries(gs),m)
+     o.castShadow=o.receiveShadow=true
+     parent.add(o)
+     gs.forEach(g=>g.dispose())
+   }
+   parts.clear()
+ }
+ const lathe=(m,path)=>add(m,new T.LatheGeometry(path.map(q=>new T.Vector2(...q)),40))
+ const band=(m,r,w,y)=>add(m,new T.TorusGeometry(r,w,8,48).rotateX(PI/2).translate(0,y,0))
+ lathe(cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
+ band(blue,.104,.002,.023)
+ band(brass,.092,.0014,.019)
+ lathe(blue,[[0,.011],[.049,.011],[.054,.016],[.066,.123],[.065,.127],[.06,.127],[.059,.12],[.047,.022],[0,.022]])
+ lathe(cream,[[.064,.127],[.060,.128],[.058,.118],[.046,.023],[0,.023]])
+ band(cream,.063,.004,.128)
+ band(brass,.06,.0016,.061)
+ const handle=[[-.056,.103,0],[-.092,.105,0],[-.104,.081,0],[-.09,.048,0],[-.052,.04,0]]
+ add(blue,new T.TubeGeometry(new T.CatmullRomCurve3(handle.map(q=>V(...q))),24,.008,9))
+ add(brass,new T.SphereGeometry(1,12,7).scale(.006,.006,.002).translate(0,.081,.062))
+ for(let i=0;i<8;i++){
+   const a=i*PI/4
+   add(cream,new T.SphereGeometry(1,12,7).scale(.008,.003,.002).translate(.013,0,-.001).rotateZ(a).rotateX(.11).translate(0,.081,.062))
+ }
+ assemble(cup)
+ add(brew,new T.CylinderGeometry(.0575,.057,.005,40).translate(0,-.0025,0))
+ band(crema,.054,.003,.001)
+ for(let i=0;i<21;i++){
+   const a=i*2.4,d=.049-.008*(1+cos(i))
+   add(crema,new T.SphereGeometry(1,9,5).scale(.003,.001,.002+i%5*.001).translate(d*cos(a),.001,d*sin(a)))
+ }
+ assemble(level)
+ level.position.y=.114
+ cup.add(level)
+ return {cup,level,crema}
+}
 
 export function setup(r){
  const {mat,group,box,rod,sphere,mesh,sound}=r
@@ -87,34 +136,14 @@ export function setup(r){
    shadow(p,0,.001,0,.291,.191)
    return group([0,.032,0],p)
  }
- function saucer(p){
-   lathe(p,cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
-   ring(p,blue,.104,.002,.023)
-   ring(p,brass,.092,.0014,.019)
- }
- function mug(p){
-   saucer(p)
-   lathe(p,blue,[[0,.011],[.049,.011],[.054,.016],[.066,.123],[.065,.127],[.06,.127],[.059,.12],[.047,.022],[0,.022]])
-   lathe(p,cream,[[.064,.127],[.060,.128],[.058,.118],[.046,.023],[0,.023]])
-   ring(p,cream,.063,.004,.128)
-   ring(p,brass,.06,.0016,.061)
-   tube(p,blue,[[-.056,.103,0],[-.092,.105,0],[-.104,.081,0],[-.09,.048,0],[-.052,.04,0]],.008)
-   const motif=group([0,.081,.062],p)
-   motif.rotation.x=.11
-   sphere(brass,origin,[.006,.006,.002],motif)
-   for(let i=0;i<8;i++){
-     const a=i*PI/4
-     sphere(cream,[.013*cos(a),.013*sin(a),-.001],[.008,.003,.002],motif).rotation.z=a
-   }
- }
  r.light([-.25,.76,.42],.64,1.7,table)
  r.light([-.37,.72,.42],.71,1.8,stove)
- const kit={r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust,lathe,ring,tube,disk,sync,shadow,steam,burner,board,saucer,mug}
+ const kit={r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust,lathe,ring,tube,disk,sync,shadow,steam,burner,board}
  if(r.kind==='coffee')coffee(kit)
  else cook(kit)
 }
 
-function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,lathe,ring,tube,disk,sync,shadow,steam,burner,board,mug}){
+function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tube,disk,sync,shadow,steam,burner,board}){
  const {mat,group,box,rod,sphere,mesh,sound}=r
  r.total=6
  const surface=board(table),mill=group([-.153,0,-.063],surface)
@@ -165,8 +194,10 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,la
  for(let j=0;j<3;j++)ring(base,iron,.062,.002,.119+j*.005,0,0,8)
  rod(brass,[0,.085,.063],[0,.085,.081],.011,.011,base,6)
  sphere(iron,[0,.085,.082],[.006,.006,.002],base)
- disk(base,iron,.124,.059)
- const filled=disk(base,grounds,.133,.058,.009)
+ disk(base,iron,.124,.058)
+ lathe(base,steel,[[.058,.123],[.058,.132],[.056,.134],[.052,.134],[.051,.132],[.051,.123]])
+ ring(base,steel,.054,.0013,.134)
+ const filled=disk(base,grounds,.1305,.0511,.007)
  filled.visible=false
  lathe(top,steel,[[0,0],[.065,0],[.068,.022],[.097,.153],[.094,.166],[.023,.19],[0,.19]],origin,8)
  ring(top,iron,.065,.006,.011,0,0,8)
@@ -226,18 +257,11 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,la
    base.position.set(0,0,0)
    top.position.set(0,.132,0)
    const fire=burner(plate,.14),vent=steam(top,[-.137,.18,0],.006,.17)
-   const cup=group([-.195,0,.054],stove)
-   mug(cup)
+   const {cup,level,crema}=espressoCup(mat)
+   stove.add(cup)
+   cup.position.set(-.195,0,.054)
    shadow(stove,-.195,.001,.054,.113)
    const vapour=steam(cup,[0,.112,0],.022,.155)
-   const crema=mat(0xc9803a,{roughness:.27}),brew=mat(0x57210d,{roughness:.14})
-   const level=group([0,.024,0],cup)
-   disk(level,brew,0,.056)
-   ring(level,crema,.052,.003,.001)
-   for(let i=0;i<21;i++){
-     let a=i*2.4,d=.049-.008*(1+cos(i))
-     sphere(crema,[d*cos(a),.001,d*sin(a)],[.003,.001,.002+i%5*.001],level)
-   }
    level.visible=false
    const ripple=ring(level,crema,.021,.0014,.001)
    const stream=mesh(new T.CylinderGeometry(.005,.0036,1,12),mat(0x8f4016,{roughness:.18}),origin,stove)
@@ -323,7 +347,27 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
    19:0xa2502a,21:0xc7b699,22:0x3e445c,24:0xd9862d,26:0xda3821,29:0xff7130,31:0xed7a1d,37:0x935ba5,40:0xfff1c1,45:0xffe56b,
    46:0x43312a,47:0x414270,49:0xed9b18,51:0x732257,59:0xf68c34
  })[n]||(berry?0xbe203f:herb?0x538037:0x9d562b)
- const skin=mat(pigment,{roughness:.45})
+ const fan=/dryad|oyster/i.test(item)
+ const skin=mat(/dryad/i.test(item)?0xae813e:/oyster/i.test(item)?0xbeb5a4:pigment,{roughness:.45})
+ const capRim=fungus&&mat(0xe7c18c),fleck=fungus&&mat(0x654126)
+ function mushroomCap(q,i,cut=false){
+   const x=(cut?.021:fan?.038:.033)*(1+.075*sin(i*9)),z=cut?.016:fan?.024:.031
+   const y=cut?.009:fan?.011:n===32?.043:.021
+   const cap=group(cut?[0,.009,-.015]:[0,.039,0],q)
+   cap.rotation.z=.065*sin(i*5)
+   sphere(capRim,[0,-.002,0],[x*1.03,y*.93,z*1.02],cap)
+   sphere(skin,origin,[x,y,z],cap)
+   if(cut)sphere(pale,[0,.006,.004],[x*.78,.005,z*.59],cap)
+   const count=cut?8:fan?21:13
+   for(let k=0;k<count;k++){
+     const a=k*2.4+.83*i,d=cut?.62+.25*sin(k*7)**2:.87*Math.sqrt((k+.8)/count)
+     const u=d*cos(a),v=cut?-Math.abs(d*sin(a)):d*sin(a)
+     const h=Math.sqrt(1-u*u-v*v)
+     const dot=mesh(new T.SphereGeometry(1,7,4),fleck,[x*u,y*h,z*v],cap)
+     dot.quaternion.setFromUnitVectors(V(0,1,0),V(u/x,h/y,v/z).normalize())
+     dot.scale.set(cut?.0024:.0032,.00085,cut?.0013:.0018)
+   }
+ }
  const board=r.group([0,0,0],table)
  box(walnut,[0,.014,0],[.598,.028,.403],.012,board)
  box(maple,[0,.023,0],[.588,.019,.394],.009,board)
@@ -348,9 +392,8 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
  function piece(p){
    const q=group(origin,p)
    if(fungus){
-     rod(pale,[0,0,0],[0,.043,0],.016,.01,q)
-     disk(q,pale,.039,.03,.006,18)
-     mesh(new T.SphereGeometry(.033,18,9,0,TAU,0,PI*.53),skin,[0,.039,0],q).scale.y=n===32?1.42:.68
+     rod(pale,[0,0,0],[0,.039,fan?.009:0],.014,.01,q)
+     mushroomCap(q,ingredients.length)
      if(n===32)for(let i=0;i<14;i++)sphere(toast,[.028*cos(i*2.4),.04+.0022*i,.028*sin(i*2.4)],[.006,.009,.006],q)
    }else if(herb){
      if(flower){
@@ -453,8 +496,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
        if(herb)sprig(h,0,.003,0,1.3*s,.62)
        else if(fungus){
          box(pale,[0,.008,.005],[.023,.015,.045],.005,h)
-         sphere(skin,[0,.008,-.017],[.023,.009,.016],h)
-         sphere(pale,[0,.013,-.015],[.019,.006,.01],h)
+         mushroomCap(h,i+.31*s,true)
        }else if(n===0||n===1){
          box(n===1?skin:egg,[0,.011,0],[.029,.023,.06],.004,h)
          box(pale,[0,.022,0],[.023,.003,.054],.001,h)

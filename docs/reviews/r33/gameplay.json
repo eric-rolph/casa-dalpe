@@ -1,0 +1,32 @@
+{
+  "round_id": "r33",
+  "critic": "gameplay",
+  "candidate_sha256": "d12f0ad6af56c467a3bf501f4f58441b151c7deea292e76e8a69e8f0b59f0b96",
+  "reviewer": "Play33",
+  "score": 8.4,
+  "evidence": [
+    "campaign/input-log.json records 508 gestures across six input modes. Both waking-B and waking-A retain 8/8 in all ten repair tracks. The matching photographs show mornings on days 2 and 3 at the correct houses. The log reports no errors.",
+    "Interior is the weakest stretch. In campaign/input-log.json the two houses use identical ordered input modes and instructions on home jobs 1, 2, 5, 6, 7 and 8. All 16 beam jobs share hoisting the tie, sliding braces under the purlin and tapping the heel home.",
+    "new-work.webm at 8-16 s gives the second house its own herb ritual. At 21-24 s a tipped cup sends water down the gutter with a rushing sound. Both are strong examples of visible consequences worth carrying into later repairs.",
+    "workshop.webm at 17-20 s couples the audible pour with a rising coffee level and the pot returning to the stove. At 26-28 s a distinct scrape and strike accompanies each slate. The reported blind 9/9 sound identification supports recognizability.",
+    "hike.webm at 2-18 s shows the mapped trail, rose hips, a walk prompt with a stop key, then three harvesting gestures with rustling sounds. trail.webm at 10-16 s moves from rolling dough to browning a cake for two. These activities provide good breaks from construction.",
+    "decisions/loose.jpg, returned.jpg and narrow-first.jpg show a miss returning to 01/22 with a dotted guide, then the narrow slate accepted at 02/22. orders/left and orders/right input logs preserve opposite course orders plus slate 7 after switching tools and reloading.",
+    "resumed/input-log.json shows interrupted wool, cup and batten gestures at phases 0.25, 0.30 and 0.52. Each resumes at phase zero on the same instruction and completes once. work-390.jpg keeps the grinder instruction and close control legible. guides/unmarked.jpg retains the instruction with guides off.",
+    "Frame pacing is usually strong at a 6.1 ms median. Sampled p95 reaches 48.5 ms at arrival in input-log.json, 42.4 ms at Bwall8-1 in campaign/input-log.json and 60.7 ms at moonrise-000 in thresholds/input-log.json. These samples do not isolate recording overhead."
+  ],
+  "fixes": [
+    "Make at least one late Casa del Faggio repair depend on a prior choice. For example, let a gutter outlet choice determine which side receives a rain barrel, then let collected water shorten the next mortar mix. Show the consequence in the room or yard and retain it after reload.",
+    "Profile arrival, moonrise and Bwall8-1 with capture disabled. Separate transition costs from active input, then move any confirmed blocking setup ahead of the first usable frame.",
+    "Record a continuous human play sample on the target device with a shared clock for pointer input, visible contact and audible output. Check the timing of quick repeated strokes as well as long pours."
+  ],
+  "verify": [
+    "Run both outlet choices from the same save, reload and complete the next dependent repair. The selected placement and resulting change in required work must be visible and persist, with both routes still allowing both overnight stays.",
+    "Repeat the three suspect transitions five times on named hardware with and without recording. For a 60 fps target, check that active play stays within 16.7 ms at p95 and no transition swallows the first gesture.",
+    "Compare twenty slate contacts, five pours and five cancelled gestures with synchronized audio and input. Confirm one impact per contact, flow during the visible stream and no completion sound after cancellation."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Reviewed recorded play and automated input logs. Continuous unaided human play through both houses and physical input-to-speaker latency were not independently measured.",
+    "The packet does not establish uncaptured frame pacing on named target hardware during the observed p95 spikes."
+  ]
+}

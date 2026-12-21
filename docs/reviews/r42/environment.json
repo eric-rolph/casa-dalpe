@@ -1,0 +1,33 @@
+{
+  "round_id": "r42",
+  "critic": "environment",
+  "candidate_sha256": "2af6fd1ba079b1eda95f19cf582b336ee2bde47051718daaa2c99953c88322dd",
+  "reviewer": "Space42",
+  "score": 8.6,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg share the exposed roof, second dwelling at left, camp at right and mist-filled valley. In overlook-clay.jpg the near house is narrower and the rear facade faces the viewer squarely. The wide gap at left and even spacing of foreground stock make the yard feel more open and staged than the illustration.",
+    "stone.jpg, stone-clay.jpg, yard.jpg, camp.jpg and camp-clay.jpg show scaffold feet on pads, convincing timber and masonry scale, a clear stone approach beside the barrow, and pegged lines framing a raised and inviting tent entrance. Long tree shadows span several objects.",
+    "hike.webm at 22–35 s shows Le Rocce readable by 24 s, Il Gomito by 29 s and both houses through the trees by 33 s. The turn at 31.04–31.12 s is fast, but foreground branches track across the distant ridges without an obvious skyline jump. Red and white posts and the light trail bed work well together.",
+    "trail.jpg, trail-clay.jpg and foot/bend4.jpg show an undulating bank and clear path, but the slope above the sloes repeats small upright fans of grass and isolated faceted stones. In trail-winter.jpg straight, abruptly ending branches stand out above I Faggi. The snow exposes the same angular stones against a very smooth track. This is the weakest view.",
+    "foot/map.jpg and foot/input-log.json show a successful rose hip gather and return to the bench via bends 0–10 with no recorded errors. foot/bend8.jpg shows the main chimney visible again from the path. audit.json lists both entry routes and geometry-audit.json records no bad or degenerate house geometry.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, night.jpg and winter-night.jpg retain a readable cabin and tent silhouette. Mist changes the visibility of successive slopes, snow sits on the scaffold and roof, and the warm interior remains visible across the camp. The prominent peach cloud shapes over the ridge persist across the clear and wet morning variants. weather/Agutter-rain.jpg shows a convincing wet slate reflection relative to the dry view.",
+    "workshop.webm at 63.24–65.00 s moves smoothly from the yard through the first doorway to the desk. interior.jpg and interior-clay.jpg show daylight across the shelving, a grounded stool and lantern light reaching the corner. bed-done.jpg adds an occupied scale reference under the sill."
+  ],
+  "fixes": [
+    "1. Refine the banks from I Faggi past Il Gomito. Break up repeated grass fans with rooted patches, exposed rock beds and fallen wood. Taper and subdivide the most visible winter branches and let snow soften the bases and top edges of stones.",
+    "2. Restore more of the illustration's depth at the overlook by increasing the projected size of the near gable, letting it overlap the rear cottage a little more, and framing the foreground supplies with broken stone and meadow cover. Preserve the walking lane and sightline to the tent.",
+    "3. Vary the distant cloud bank and its illumination with rain and snow so that the same warm shapes do not anchor every morning. Keep the distinct valley layers and warm night landmarks.",
+    "4. Include uninterrupted walks through both entries, a reverse walk in snow or darkness and a full horizon turn in the next evidence packet."
+  ],
+  "verify": [
+    "Replay the 22–35 s segment in both directions in autumn and winter at walking speed. Each sign should be legible before passing, the trail should remain distinct against snow, and nearby branches and stones should retain contact and silhouette without popping.",
+    "Recapture both overlook passes from targets/manifest.json and compare the near home's width and its overlap with the far house against targets/overlook.png. Confirm the foreground still leads to an unobstructed doorway and a recognizable camp.",
+    "At the same overlook switch from clear morning to rain and snow, then pan through 360 degrees at night. Check for changed cloud forms, continuous ridge and fog edges, and no visible joins or brightness steps.",
+    "Walk directly from the return bend to Aentry and Bentry and through both doors in daylight and at night. Verify no collision stops, floor jumps, shadow leaks or vanishing furnishings when crossing either sill."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The hike ends at the bench. The first entry is visible in separate workshop footage. The second doorway crossing and room approach are not shown in motion.",
+    "No full horizon sweep or continuous winter or night traversal is demonstrated. Seasonal stills cannot establish moving skyline and shadow continuity in those states."
+  ]
+}

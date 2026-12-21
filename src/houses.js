@@ -88,6 +88,16 @@ function details(){
  map.generateMipmaps=true;map.needsUpdate=true
  return textures.details=map
 }
+export function texture(key){
+  if(!textures[key]){
+   const map=new T.TextureLoader().load('./assets/'+key+'.webp')
+   map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+   if(!key.endsWith('-n'))map.colorSpace=T.SRGBColorSpace
+   textures[key]=map
+  }
+  return textures[key]
+}
+
 function material(name){
  let options={vertexColors:true,roughness:.88}
  if(['ticking','madder','bracken'].includes(name)){
@@ -101,18 +111,14 @@ function material(name){
  if(name==='glow')return new T.MeshBasicMaterial({vertexColors:true})
  if(name==='glass')return new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
  if(['larch','schist'].includes(name)){
-  const texture=(key)=>{
-    if(!textures[key]){
-     const map=new T.TextureLoader().load('./assets/'+key+'.webp')
-     map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
-     if(!key.endsWith('-n'))map.colorSpace=T.SRGBColorSpace
-     textures[key]=map
-    }
-    return textures[key]
-  }
   options.map=texture(name)
   options.normalMap=texture(name+'-n')
-  options.normalScale=new T.Vector2(.73,.73)
+  const larch=name==='larch',scale=larch?.62:.88
+  options.normalScale=new T.Vector2(scale,scale)
+  options.defines=larch?{CASA_LARCH:1}:{CASA_STONE:1}
+  const mat=new T.MeshStandardMaterial(options)
+  mat.userData.casaSurface={wet:{value:0}}
+  return mat
  }
  if(name==='iron')Object.assign(options,{metalness:.38,roughness:.55})
  return new T.MeshStandardMaterial(options)
@@ -180,7 +186,7 @@ export function house({scene,x,y,z,angle,id,block}){
  const slate=()=>tint(pick([0x83898b,0x9c9a8d,0xa8a596,0x858886,0x767e80,0x92948c]),r(.82,1.12))
  let F=identity
  // Axial bar with aligned grain and facet bevels. Optional polygonal roundwood.
- function bar(a,b,w,h,color,type='larch',sides=0,up=Y){
+ function bar(a,b,w,h,color,type='larch',sides=0,up=Y,logEnd=null){
   const buf=batch(type),dir=minus(b,a),L=Math.hypot(...dir),u=norm(dir)
   if(Math.abs(u[0]*up[0]+u[1]*up[1]+u[2]*up[2])>.998)up=Z
   const q=norm(cross(u,up)),v=cross(q,u),G=frame(a,u,v,q),col=tint(color),iw=w/2,ih=h/2
@@ -193,10 +199,23 @@ export function house({scene,x,y,z,angle,id,block}){
   for(let i=0;i<corners.length;i++){
    const j=(i+1)%corners.length
    const b0=corners[i],b1=corners[j],len=Math.hypot(b1[0]-b0[0],b1[1]-b0[1])
-   buf.face(lo[j],hi[j],hi[i],lo[i],col,s,m+i*.125,L*.48,len*.54)
+   const timber=type==='larch'
+   buf.face(lo[j],hi[j],hi[i],lo[i],col,s,m+i*.125,L*(timber?.35+.28*m:.48),len*(timber?.43+.25*s:.54))
    if(i>0&&j){
-    buf.tri(lo[0],lo[j],lo[i],col,s,m,s+b1[0],m+b1[1],s+b0[0],m+b0[1])
-    buf.tri(hi[0],hi[i],hi[j],col,s,m,s+b0[0],m+b0[1],s+b1[0],m+b1[1])
+    // Negative U marks the cut plane. Coordinates are metres from the pith,
+    // so the ring centre stays fixed across every triangle of both ends.
+    if(logEnd){
+      // The seven faces are hewn from one log. All cuts share a pith
+      // in the same cross section, including the fall along its length.
+      const uv=p=>[-4+p[1]+.012*logEnd*p[0]-3.275,logEnd*p[2]-3.597]
+      const cut=(a,b,c)=>buf.tri(a,b,c,col,...uv(a),...uv(b),...uv(c))
+      cut(lo[0],lo[j],lo[i]);cut(hi[0],hi[i],hi[j])
+      continue
+     }
+    const a=timber?-4+(s-.5)*.86*ih:s,b=timber?(m-.5)*.86*iw:m
+    const x=a+corners[0][0],y=b+corners[0][1]
+    buf.tri(lo[0],lo[j],lo[i],col,x,y,a+b1[0],b+b1[1],a+b0[0],b+b0[1])
+    buf.tri(hi[0],hi[i],hi[j],col,x,y,a+b0[0],b+b0[1],a+b1[0],b+b1[1])
    }
   }
  }
@@ -206,6 +225,10 @@ export function house({scene,x,y,z,angle,id,block}){
   else bar(F(x-w/2,y,z),F(x+w/2,y,z),d,h,c,type,s,minus(F(0,1),F()))
  }
  function pole(a,b,d,c,type='larch',n=9){bar(F(...a),F(...b),d,d,c,type,n)}
+ // Keep separate sequences so a course has tight, broad and chipped edges
+ // without spending draws from the layout RNG.
+ const profiles=[0,2,1,0,1,2,1,0,2,0]
+ let dressed=0,cleft=0
  // Hammer-dressed polygon slab, tapering from broken arris to irregular face.
  function stone(x,y,z,w,h,d,c,tile=false,bed=null){
   const buf=batch('schist'),a=w/2,b=h/2,l=Math.min(a,b),bev=Math.min(d*.26,l*.19),s=rand(),t=rand()
@@ -220,28 +243,48 @@ export function house({scene,x,y,z,angle,id,block}){
    const f=(v+y-bed[0])/(bed[1]-bed[0])
    return y+v+(1-f)*bedShift(x+u,bed[0])+f*bedShift(x+u,bed[1])
   }
+  const cut=profiles[(tile?cleft++:dressed++)%10]
+  // Integer offsets wrap on the maps and identify slate in this shared batch.
+  const u0=tile?s+4:s
   for(const [u,v] of outer){
-   const f=u*(1-bev/a),g=v*(1-bev/b),k=r(-.35,.35)*bev
+   const i=mid.length,k=r(-.35,.35)*bev
+   const spall=(i+Math.floor(t*outer.length))%outer.length
+   const width=bev*(cut===0?.34:cut===1?1.08:spall<2?1.66:.58)*(1+.27*Math.sin(i*2.7+s*51))
+   const f=u*(1-width/a),g=v*(1-width/b)
    back.push(F(x+u,warp(u,v),z-d/2))
-   mid.push(F(x+u,warp(u,v),z+d/2-bev+k))
+   mid.push(F(x+u,warp(u,v),z+d/2-width*(cut===1?.56:.92)+k))
    top.push(F(x+f,warp(f,g),z+d/2+k))
-   uv.push(tile?[s+f*.49,t+g*.95+f*(s-.5)*.24]:[s+f*.63,t+g*.63])
+   uv.push(tile?[u0+f*.49,t+g*.95+f*(s-.5)*.24]:[s+f*.63,t+g*.63])
   }
   const col=tint(c),shade=tint(c,.59),side=tint(c,tile?.56:.79)
   // Expose a second cleavage plane along the rough lower edge of each lose.
   // The common line around the two corners keeps the broken lip watertight.
   const split=tile&&back.map((p,i)=>{
+    if(i!==0&&i!==1&&i!==(s<.5?2:5))return null
     const line=plus(p,minus(mid[i],p),.30+t*.27+.055*Math.sin(i*6.8+31*s))
     return plus(line,minus(mid[i],mid[(i+3)%6]),.012+.008*Math.cos(t*24+i*3))
   })
   for(let i=0;i<outer.length;i++){
    let j=(i+1)%outer.length
    const len=Math.hypot(outer[i][0]-outer[j][0],outer[i][1]-outer[j][1])
-   if(tile&&(i<2||!j)){
-    buf.face(back[i],back[j],split[j],split[i],tint(col,.37),s,t,len*.56,d*.37)
-    buf.face(split[i],split[j],mid[j],mid[i],tint(col,.76),s,t+.11,len*.56,d*.59)
-   }else buf.face(back[i],back[j],mid[j],mid[i],side,s,t,len*.56,d*.63)
-   buf.face(mid[i],mid[j],top[j],top[i],tile?tint(col,1.22):col,s,t,len*.56,bev*.76)
+   if(tile&&split[i]&&split[j]){
+    buf.face(back[i],back[j],split[j],split[i],tint(col,.37),u0,t,len*.56,d*.37)
+    buf.face(split[i],split[j],mid[j],mid[i],tint(col,.76),u0,t+.11,len*.56,d*.59)
+   }else if(tile&&(split[i]||split[j])){
+    // Taper the split to the next corner. Two five-sided patches close
+    // the cleavage plane without a T-junction or any extra triangles.
+    const u1=u0+len*.56,v1=t+d*.63,vm=(t+v1)*.5
+    if(split[i]){
+     buf.tri(back[i],back[j],split[i],shade,u0,t,u1,t,u0,vm)
+     buf.tri(split[i],back[j],mid[j],side,u0,vm,u1,t,u1,v1)
+     buf.tri(split[i],mid[j],mid[i],side,u0,vm,u1,v1,u0,v1)
+    }else{
+     buf.tri(back[i],back[j],split[j],shade,u0,t,u1,t,u1,vm)
+     buf.tri(back[i],split[j],mid[i],side,u0,t,u1,vm,u0,v1)
+     buf.tri(mid[i],split[j],mid[j],side,u0,v1,u1,vm,u1,v1)
+    }
+   }else buf.face(back[i],back[j],mid[j],mid[i],side,u0,t,len*.56,d*.63)
+   buf.face(mid[i],mid[j],top[j],top[i],tile?tint(col,1.16):col,u0,t,len*.56,bev*.76)
    if(i>0&&j){
     buf.tri(top[0],top[i],top[j],col,...uv[0],...uv[i],...uv[j])
     buf.tri(back[0],back[j],back[i],shade,...uv[0],...uv[j],...uv[i])
@@ -350,10 +393,10 @@ export function house({scene,x,y,z,angle,id,block}){
   // Counterclockwise viewed from above.
   const outline=[[-w+cut(),-d],[-w,-d+cut()],[-w,d-cut()],[-w+cut(),d],[w-cut(),d],[w,d-cut()],[w,-d+cut()],[w-cut(),-d]]
   const col=tint(rock(),j<0?.48:j===0?.63:j===1?.84:j===13?.74:1.123)
-  const bevel=r(.016,.033),u=rand(),v=rand()
+  const bevel=r(.016,.033),u=rand(),v=rand(),profile=profiles[dressed++%10]
   const buf=batch('schist')
-  const rings=[.005,.005+bevel,h-.006-bevel,h-.006].map((y,k)=>outline.map(([x,z])=>{
-    const inset=k===0||k===3?bevel:0
+  const rings=[.005,.005+bevel,h-.006-bevel,h-.006].map((y,k)=>outline.map(([x,z],i)=>{
+    const inset=k===0||k===3?bevel*(profile===0?.44:profile===1?1.24:.92+.59*Math.sin(2*i+u*21)):0
     return [cxFace+x*(1-inset/w)+r(-.006,.006),lo+y+r(-.005,.005),czFace+z*(1-inset/d)+r(-.006,.006)]
   }))
   for(let i=0;i<8;i++){
@@ -501,6 +544,20 @@ export function house({scene,x,y,z,angle,id,block}){
   })
   phase()
  }
+ // Copper storm clips on alternate courses engage the lower lip.
+ // Keep the iron batch independent from the fixed slate vertex ranges.
+ for(let pass=2;pass<=8;pass+=2){
+  const slot=missing[Math.ceil((pass-1)*missing.length/8)]
+  phase('roof',pass)
+  F=slot.f
+  const x=slot.x,y=slot.y-slot.stepLen*.5-.019,copper=0xbb7040
+  box(x,y+.037,.234,.043,.082,.02,0x76503a,'iron')
+  box(x,y-.012,.28,.043,.023,.109,copper,'iron')
+  box(x,y+.024,.33,.043,.086,.014,copper,'iron')
+  pole([x,y+.035,.332],[x,y+.035,.346],.022,brass,'iron',8)
+  for(const k of [-1,1])box(x+.017*k,y+.024,.337,.004,.063,.003,0x74442b,'iron')
+ }
+ phase()
  // The ridge bedding bears directly on the timber. Paired stones run down
  // both slopes, bridging the setback of the top course even above open bays.
  F=identity
@@ -519,7 +576,16 @@ export function house({scene,x,y,z,angle,id,block}){
  for(let j=0;j<8;j++){
   phase('beam',j+1)
   const at=-3.341+.835*j
-  box(at,3.479,0,.149,.187,5.82,pine)
+  box(at,3.479,0,.149,.187,4.448,pine)
+  // A pair of forged shoes travels with the timber up the inside rails.
+  for(const s of [-1,1]){
+   box(at,3.3675,s*2.128,.182,.036,.192,coal,'iron')
+   box(at,3.486,s*2.236,.211,.272,.024,coal,'iron')
+   for(const k of [-1,1]){
+    box(at+k*.0835,3.444,s*2.139,.018,.164,.17,coal,'iron')
+    pole([at+k*.091,3.467,s*2.125],[at+k*.105,3.467,s*2.125],.021,brass,'iron',8)
+   }
+  }
   for(let k of [-1,1]){
    bar([at+.076,3.457,k*1.618],[at+.076,4.358,k*1.511],.077,.131,fresh)
    bar([at-.076,3.439,k*2.224],[at-.076,4.305,k*1.535],.078,.122,pine)
@@ -532,8 +598,14 @@ export function house({scene,x,y,z,angle,id,block}){
   const cy=x=>3.295-.012*x
   for(let j=-5;j<=5;j++){
     const x=j*.836
-    bar(F(x,3.245,3.22),F(x,cy(x)-.101,3.691),.043,.045,coal,'iron')
-    bar(F(x,cy(x)-.101,3.691),F(x,cy(x)+.049,3.719),.045,.042,coal,'iron')
+    // Keep the forged return outside the stave envelope. The saddle
+    // bears on the underside of the central stave over the entire fall.
+    const low=cy(x)-.128, stream=seed
+    bar(F(x,3.245,3.22),F(x,low,3.466),.043,.045,coal,'iron')
+    seed=stream
+    bar(F(x,low,3.456),F(x,low,3.723),.043,.045,coal,'iron',0,[side*.012,1,0])
+    if(side===-1)bar(F(x,low,3.744),F(x,cy(x)+.016,3.744),.045,.042,coal,'iron')
+    else {rand();rand()}
   }
   for(let j=0;j<8;j++){
    if(side===1)phase('gutter',j+1)
@@ -541,9 +613,18 @@ export function house({scene,x,y,z,angle,id,block}){
    for(let k=0;k<7;k++){
     const t=(k-3)*.443,off=-Math.cos(t)*.087,d=3.603+Math.sin(t)*.087
     const c=side===1?tint(fresh,r(.75,1)):wood()
-    bar(F(a,cy(a)+off,d),F(b,cy(b)+off,d),.046,.037,c,'larch',-1,[0,Math.cos(t),-side*Math.sin(t)])
+    bar(F(a,cy(a)+off,d),F(b,cy(b)+off,d),.046,.037,c,'larch',-1,[0,Math.cos(t),-side*Math.sin(t)],side)
    }
-   pole([b-.062,cy(b)-.09,3.499],[b-.062,cy(b)-.09,3.705],.019,coal,'iron',6)
+   // A detachable stop is driven in from the outside after seating the
+   // length on the open arms. Each saddle carries its own coaxial dowel.
+   const stream=seed
+   for(let n=-5;n<=5;n++){
+    const x=.836*n,low=cy(x)-.128
+    if(Math.floor((x+4.49)/1.1225)!==j)continue
+    if(side===1)bar(F(x,low,3.744),F(x,cy(x)+.016,3.744),.045,.042,coal,'iron')
+    pole([x,low,3.49],[x,low,3.781],.019,coal,'iron',8)
+   }
+   seed=stream;rand();rand()
   }
   phase()
  }
@@ -646,8 +727,15 @@ export function house({scene,x,y,z,angle,id,block}){
   pole([-.811,h-.086,2.336],[-.811,h+.086,2.336],.062,coal,'iron')
   box(-.811,h,2.377,.086,.103,.098,coal,'iron')
  }
+ // Guide faces sit at ±2.248. The stone and the wall plate remain behind them.
+ for(let j=0;j<8;j++)for(const s of [-1,1]){
+  const at=-3.341+.835*j
+  box(at,3.152,s*2.332,.255,.996,.168,old)
+  for(const k of [-1,1])box(at+.121*k,3.152,s*2.231,.026,.996,.034,coal,'iron')
+  for(const k of [-1,1])for(const h of [2.709,3.585])pole([at+k*.121,h,s*2.23],[at+k*.121,h,s*2.2],.022,brass,'iron',8)
+ }
  // The original king-post ties survive even before the ceiling joists are reset.
- for(let x of [-2.508,1.672]){
+ for(let x of [-2.0885,1.2515]){
   box(x,3.142,0,.183,.243,5.22,old)
   box(x,4.287,0,.177,2.319,.188,wood())
   box(x,3.267,0,.203,.271,.212,coal,'iron')
@@ -757,20 +845,23 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([x,y,-1.789],[x,y,-1.762],.122,pine)
  }
  block(-2.221,-2.383,-1.61,-1.702)
- function table(tx,tz,w,d,h){
-   for(let a of [-1,1])for(let b of [-1,1])box(tx+a*(w*.5-.093),.052+h*.5,tz+b*(d*.5-.069),.094,h-.091,.087,wood())
-   for(let a of [-1,1])box(tx,h-.129,tz+a*(d*.5-.068),w-.108,.129,.071,old)
-   for(let j=0;j<4;j++)box(tx,h-.042,tz-d*.5+d*(j+.5)/4,w,.084,d*.25-.004,tint(pine,r(.68,.91)))
-   for(let k of [-1,1]){
-     const xx=tx+k*(w*.5-.093)
-     box(xx,h*.46,tz,.068,.079,d-.087,old)
-     for(let s of [-1,1]){
+ function table(tx,tz,w,d,h,cot=false){
+   const deck=h-.084,seat=deck-.079,half=w*.5-.093,run=cot?2.066:d
+   const start=.1815
+   for(const a of [-1,1])for(const b of [-1,1])
+    box(tx+a*half,(start+seat)*.5,tz+b*(d*.5-.069),.094,seat-start,.087,wood())
+   for(const a of [-1,1])box(tx,deck-.0395,tz+a*(d*.5-.068),2*half-.068,.079,.071,old)
+   for(let j=0;j<4;j++)box(tx,h-.042,tz-run*.5+run*(j+.5)/4,w,.084,run*.25-.004,tint(pine,r(.68,.91)))
+   for(const k of [-1,1]){
+     const xx=tx+k*half
+     box(xx,deck-.0395,tz,.068,.079,d-.01,old)
+     for(const s of [-1,1]){
       const zz=tz+s*(d*.5-.069)
-      box(xx,.137,zz,.111,.089,.103,old)
-      pole([xx,h-.138,zz],[xx,h-.138,zz+s*.063],.029,brass,'iron')
+      box(xx,.14425,zz,.111,.0745,.103,old)
+      pole([xx,deck-.0395,zz],[xx,deck-.0395,zz+s*.074],.029,brass,'iron')
      }
    }
-   box(tx,h*.46,tz,w-.193,.073,.082,old)
+   box(tx,deck-.0365,tz,2*half-.068,.073,.082,old)
  }
  table(1.512,-1.867,1.827,.803,.947)
  block(.586,-2.31,2.45,-1.39)
@@ -843,8 +934,8 @@ export function house({scene,x,y,z,angle,id,block}){
    }
  }
  for(let j=0;j<4;j++){
-   let x=-2.095+j*.341,s=r(.71,1.069)
-   pot(x,1.313,-2.164,s,pick([0xba7445,0x76664c,0x536644,0xa9604e]))
+   let x=-2.095+j*.341+(A?0:.049*Math.sin(j*4)),s=r(.71,1.069)*(A?1:.86+.22*Math.sin(j*1.27))
+   pot(x,1.313,-2.164,s,pick(A?[0xba7445,0x76664c,0x536644,0xa9604e]:[0x35676b,0x82705a,0x618493,0x287780]))
    pole([x,1.313+s*.308,-2.164],[x,1.33+s*.308,-2.164],s*.251,pine,'larch',14)
    pole([x,1.33+s*.308,-2.164],[x,1.365+s*.308,-2.164],s*.065,wood())
    box(x,1.313+.15*s,-2.164+.137*s,.138*s,.062,.018,0xe2c087,'plain')
@@ -878,9 +969,9 @@ export function house({scene,x,y,z,angle,id,block}){
  }
  // Rough-sawn cot fitted to the cottage's short wall.
  phase('home',1)
- table(2.981,.656,1.054,2.189,.407)
+ table(2.981,.656,1.054,2.189,.407,true)
  block(2.423,-.516,3.562,1.796,{get visible(){return present>=1}})
- for(let j of [-1,1])box(2.981,.523,.656+1.067*j,1.062,.358,.068,old)
+ for(let j of [-1,1])box(2.981,.50825,.656+1.067*j,1.062,.3705,.068,old)
  // Rounded caps, turned corner pegs and a narrow inset band above the wool.
  // Keep them with the end boards, after the trestle and slat slices.
  const cotSeed=seed
@@ -904,23 +995,37 @@ export function house({scene,x,y,z,angle,id,block}){
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
    const a=grid[j][i],b=grid[j+1][i],c=grid[j+1][i+1],d=grid[j][i+1]
    const col=shade((i+.5)/cols,(j+.5)/rows)
+   // The two sewn faces must not share a diagonal inside a corner.
+   if((i===cols-1&&j===0)||(i===0&&j===rows-1)){
+    buf.tri(a.p,b.p,d.p,col,...a.uv,...b.uv,...d.uv)
+    buf.tri(b.p,c.p,d.p,col,...b.uv,...c.uv,...d.uv)
+    continue
+   }
    buf.tri(a.p,b.p,c.p,col,...a.uv,...b.uv,...c.uv)
    buf.tri(a.p,c.p,d.p,col,...a.uv,...c.uv,...d.uv)
   }
  }
  // Mattress sections are rounded where the fabric turns down over the frame.
- const rounded=t=>Math.sign(t)*Math.abs(t)**.42
- clothGrid(fabric,24,18,(u,v)=>{
+ const rounded=t=>Math.abs(t)<1e-8?0:Math.sign(t)*Math.abs(t)**.42
+ function ticking(u,v){
   const a=Math.PI*(u*2-1),x=rounded(Math.sin(a)),y=rounded(Math.cos(a))
-  return [2.981+x*.507,.493+y*(.094+.005*Math.sin(29*v+3*x)),.656+(v-.5)*2.055]
- },u=>tint(0xf7dfc2,.79+.21*Math.cos(6.28*(u-.5))))
+  return [2.981+x*.507,.507+y*.1,.656+(v-.5)*2.028]
+ }
+ clothGrid(fabric,24,18,ticking,u=>tint(0xf7dfc2,.79+.21*Math.cos(6.28*(u-.5))))
+ for(const end of [0,1]){
+  const center=[2.981,.507,.656+(end-.5)*2.028]
+  for(let i=0;i<24;i++){
+   const a=ticking((i+end)/24,end),b=ticking((i+1-end)/24,end)
+   fabric.tri(center,a,b,tint(0xf7dfc2,.82),.5,.5,(a[0]-2.981)*.95+.5,(a[1]-.507)*4+.5,(b[0]-2.981)*.95+.5,(b[1]-.507)*4+.5)
+  }
+ }
  for(const side of [-1,1]){
   clothGrid(fabric,28,16,(u,v)=>{
    const x=2*u-1,z=2*v-1
    const edge=(1-x*x)*(1-z*z),lift=Math.max(0,edge)**.46
    const gathers=(Math.sin(42*x+z*1.44)+Math.sin(23*z+x*2.6))*(1-lift)*.008
    return [2.978+x*(.393+.017*z*z)+.014*z,
-    .648-.026*z+gathers+side*(.006+lift*(side===1?.102:.084)),
+    .607+(.069-.009*z+gathers)*(1-lift)+lift*(side===1?.157:0),
     -.129+z*(.197+.014*x*x)-.008*x]
   },u=>{
    const b=Math.abs(u-.5)
@@ -938,8 +1043,9 @@ export function house({scene,x,y,z,angle,id,block}){
   const shift=.008*Math.cos(dx*12)+.009*Math.sin(dx*6)
   const fold=.028*Math.exp(-(((v-.055)/.055)**2))+.013*Math.exp(-(((v-.11)/.014)**2))
   const x=side*(Math.min(.447,a)+Math.sin(angle)*.09+fall*(.014+wave))
-  const y=.642+.01*Math.sin(8*dx+17*v)+.006*Math.cos(10*v-17*dx)
-    +.007*Math.cos(dx*5)+fold-.09*(1-Math.cos(angle))-hang+.031*fall*Math.sin(8*v+side)
+  const support=.507+.1*Math.pow(1-Math.pow(Math.min(.447,a)/.507,2/.42),.21)
+  const y=support+.002+.003*(1+Math.sin(8*dx+17*v))+.002*Math.cos(10*v-17*dx)
+    +fold-.09*(1-Math.cos(angle))-hang+.031*fall*Math.sin(8*v+side)
   const z=.121+1.538*v+shift+fall*(.024*Math.sin(10*v)-.014)
   return [2.981+x,y,z]
  }
@@ -1005,6 +1111,24 @@ export function house({scene,x,y,z,angle,id,block}){
  for(let z of [-.81,.651])pole([-3.635,2.026,z],[-3.371,2.026,z],.043,coal,'iron')
  for(let j=0;j<3;j++){
   const z=-.544+.473*j,h=1.542+.069*j,w=.438-.047*j
+   if(!A){
+    // Hang onions, garlic and peppers to dry in B's old pantry.
+    const linen=0xd5b980
+    pole([-3.374,2.06,z],[-3.374,1.48,z],.016,linen,'plain',7)
+    for(let k=0;k<7;k++){
+      const b=k*2.4+j,x=-3.374+.052*Math.cos(b),u=z+.052*Math.sin(b),y=1.98-.065*k
+      const color=[0xb77132,0xe5cfac,0xad3215][j]
+      const at=(d,off=0)=>F(x+off,y+d,u+off*.76)
+      const size=j===2?.052:.095+.017*Math.cos(7*k)
+      pole([-3.374,y+.047,z],[x,y,u],.012,0x758040,'plain',6)
+      clothGrid(batch('plain'),10,9,(f,t)=>{
+        const a=f*Math.PI*2,d=size*.52*(.044+Math.sin(Math.PI*t)**.69)*(j===2?1.1-.85*t:1)
+        return F(x+d*Math.cos(a)+.023*t*t,y+.007-(j===2?.16:.09)*t,u+d*Math.sin(a))
+      },(f,t)=>tint(color,.85+.22*Math.cos(f*Math.PI*8)-.16*t))
+    }
+    for(const direction of [-1,1])pole([-3.374,2.03,z],[-3.351,1.947,z+.08*direction],.012,linen,'plain')
+    continue
+   }
   pole([-3.376,2.054,z],[-3.376,h,z],.041,coal,'iron')
   pole([-3.433,h,z],[-3.335,h,z],w,0xb36233,'iron',19)
   pole([-3.335,h,z],[-3.317,h,z],w*.83,0x99481e,'iron',19)
@@ -1119,12 +1243,67 @@ export function house({scene,x,y,z,angle,id,block}){
    // Local coordinates avoid snow under the eaves and on indoor objects.
    mat.onBeforeCompile=shader=>{
     shader.uniforms.casaSnow=snow
+    if(mat.userData.casaSurface)shader.uniforms.casaRain=mat.userData.casaSurface.wet
     shader.uniforms.casaOcclusion={value:aoMap}
     shader.uniforms.shelfFeet={value:shelfFeet}
     shader.uniforms.shelfStocked=stocked
     shader.vertexShader='varying vec3 vCasaP; varying vec3 vCasaN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
      '#include <begin_vertex>\nvCasaP=position;vCasaN=normal;')
-    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow,casaRain; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
+     #if defined(CASA_STONE) || defined(CASA_LARCH)
+     vec2 facade=abs(vCasaP.xz)-vec2(4.,2.8);
+     float outside=smoothstep(-.115,-.025,max(facade.x,facade.y));
+     float crest=vCasaP.y+abs(vCasaP.z)*.687;
+     float faceRain=outside*(1.-.85*smoothstep(2.38,3.35,vCasaP.y));
+     float reach=max(faceRain,max(smoothstep(5.735,5.87,crest),smoothstep(.18,.55,max(facade.x,facade.y))));
+     float grainCasa=sampledDiffuseColor.g;
+     float sheet=0.,relief=0.,crosscut=0.;
+     #ifdef CASA_STONE
+       sheet=step(3.,vMapUv.x);
+       // Recover neutral stone from the baked lichen tint under cover.
+       float lichen=smoothstep(.011,.088,sampledDiffuseColor.g-sampledDiffuseColor.r);
+       float colony=mix(.99*outside*(1.-smoothstep(.71,2.12,vCasaP.y)),.45,sheet);
+       float mineral=dot(sampledDiffuseColor.rgb,vec3(.23,.62,.15))+.14*lichen;
+       float grit=texture2D(map,vMapUv.yx*2.93).r;
+       vec3 chalk=vec3(mineral)*(.86+.25*grit);
+       chalk*=mix(vec3(1.),vec3(.82,.915,1.065),sheet);
+       diffuseColor.rgb=mix(chalk,sampledDiffuseColor.rgb,colony*lichen);
+       if(sheet>.5){
+         // Irregular laminated breaks with a light shoulder and dark recess.
+         float bed=vMapUv.y*19.+vMapUv.x*2.7+.76*grainCasa+.25*grit;
+         float band=fract(bed),fade=1.-smoothstep(.21,.74,fwidth(bed));
+         relief=(smoothstep(.52,.83,band)-smoothstep(.83,1.,band)-.24)*fade;
+         diffuseColor.rgb*=1.+.31*relief;
+       }
+     #else
+       if(vMapUv.x<0.){
+         crosscut=1.;
+         vec2 radial=vMapUv+vec2(4.,0.);
+         float radius=length(radial);
+         float cycle=radius*145.+.38*sin(radius*84.)+.19*sin(dot(radial,vec2(113.,57.)))+.13*grainCasa;
+         float contrast=1.-smoothstep(.28,1.02,fwidth(cycle));
+         float latewood=pow(.5+.5*cos(6.2831853*cycle),3.);
+         float spoke=abs(radial.y+.51*radial.x+.0015*grainCasa);
+         float check=(1.-smoothstep(.0003,.0016+fwidth(spoke),spoke))*smoothstep(.024,.069,radius);
+         diffuseColor.rgb=vec3(.84,.75,.64)*(.83+.22*grainCasa+contrast*(.18-.64*latewood))*(1.-.74*check);
+       }else{
+         // Scattered knots and fine drying checks, aligned to each rail.
+         vec2 grid=vMapUv*vec2(3.7,13.2);
+         vec2 cell=floor(grid);
+         vec2 seedWood=fract(sin(vec2(dot(cell,vec2(12.79,51.37)),dot(cell,vec2(41.73,16.21))))*7154.);
+         vec2 p=fract(grid)-.19-.62*seedWood;
+         float eye=length(p*vec2(1.,.68)+vec2(0.,p.x*.28*seedWood.y))*(6.+8.*seedWood.x);
+         float knot=(1.-smoothstep(.32,1.14,eye))*smoothstep(.64,.78,seedWood.y);
+         float shake=abs(p.y+.014*sin(22.*p.x)+.044*(grainCasa-.54)+p.x*.134);
+         float splitWood=(1.-smoothstep(.002,.011+fwidth(grid.y),shake))*(1.-smoothstep(.04,.19,abs(p.x)));
+         float wear=smoothstep(.57,.94,grainCasa);
+         diffuseColor.rgb*=vec3(1.,1.+wear*.037,1.+wear*.135)*(1.-.64*splitWood-knot*(.43+.12*cos(eye*18.)));
+       }
+     #endif
+     float lip=smoothstep(3.48,3.56,abs(vCasaP.z))*(1.-smoothstep(3.33,3.43,vCasaP.y));
+     float film=casaRain*max(reach,lip)*(.46+.54*smoothstep(.13,.78,grainCasa));
+     #endif
+     #include <color_fragment>
      if(shelfStocked>.5 && abs(vCasaP.y-1.602)<.004 && vCasaN.y>.94 && vCasaP.z< -2.){
        for(int i=0;i<5;i++){
          float d=distance(vCasaP.xz,shelfFeet[i].xy)/shelfFeet[i].z;
@@ -1154,9 +1333,25 @@ export function house({scene,x,y,z,angle,id,block}){
      float ridge = vCasaP.y + abs(vCasaP.z)*.687;
      float exposed = max(smoothstep(5.69,5.82,ridge),max(smoothstep(4.10,4.32,abs(vCasaP.x)),smoothstep(3.12,3.45,abs(vCasaP.z))));
      float settle = smoothstep(.18,.74,vCasaN.y)*exposed;
-     float depth = smoothstep(0.,.85,casaSnow+diffuseColor.r*.26-.09);
+     float drift=sin(vCasaP.x*3.8+sin(4.7*vCasaP.z))*.14+sin(7.2*vCasaP.z+vCasaP.x*.8)*.116;
+     float depth = smoothstep(.07,1.06,casaSnow*(.9+drift)+diffuseColor.r*.31-.16);
+     settle=mix(settle,exposed*smoothstep(-.28,.8,vCasaN.y+drift),.51);
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.835,.895,.953)*(0.92+0.15*diffuseColor.r),settle*depth);
     `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+     #if defined(CASA_STONE) || defined(CASA_LARCH)
+       #ifdef CASA_STONE
+         normal=normalize(mix(normal,nonPerturbedNormal,.43*sheet)+tbn[1]*relief*.19);
+         roughnessFactor=mix(.974,.575+grainCasa*.15,sheet);
+       #else
+         normal=normalize(mix(normal,nonPerturbedNormal,.89*crosscut));
+         roughnessFactor=.89-.16*grainCasa+.09*crosscut;
+       #endif
+       float glance=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+       float wetFilm=film*(1.-settle*depth);
+       diffuseColor.rgb*=1.-wetFilm*(.43+.16*sheet);
+       roughnessFactor=mix(roughnessFactor,.17+.15*(1.-sheet),wetFilm);
+       totalEmissiveRadiance+=vec3(.074,.097,.123)*wetFilm*glance*glance*(.57+.43*sheet);
+     #endif
      #if defined(USE_MAP) && defined(CASA_PLAIN)
      if(vMapUv.y<.25 && vCasaP.y>1.604 && vCasaP.y<1.91 &&
         vCasaP.z< -2.045 && vCasaP.z> -2.33 && vCasaP.x>.99 && vCasaP.x<2.77){

@@ -1,0 +1,34 @@
+{
+  "round_id": "r34",
+  "critic": "environment",
+  "candidate_sha256": "174619d6ab1753ae8d6792c7267a85e5ac43b20d3669208f827e612a46829989",
+  "reviewer": "Environment34",
+  "score": 8.1,
+  "evidence": [
+    "overlook.jpg, overlook-clay.jpg and targets/overlook.png. Both houses, the exposed roof, pallets, bench and camp read at a glance. The main house occupies roughly 38% of the frame width against about 50% in the painting. The two gables nearly touch, and the panel runs into the right edge. A bright band of mist separates the ridges, but the tall trees crowd the view down the valley behind the tent.",
+    "stone.jpg, yard.jpg and camp.jpg. Well-seated scaffold pads, strong shadows across the stone, open sightlines into the cabin and warm canvas folds make human scale convincing. The barrow overlaps the foot of the front ladder and the ladder crosses the window in both stone views.",
+    "thresholds.webm at 15.5–20.0 s, 25–27 s, 35–39 s and 43.5–45.5 s. Both guided approaches, entries and exits are clear in sampled frames. The desk stays visible through A and the stove through B. Neither turn appears to cut through the door frame.",
+    "thresholds/A-door.jpg, thresholds/B-door.jpg, thresholds/A-inside.jpg and thresholds/B-inside.jpg. The two houses share the same stove, wood stack, shelf pair, rear window and desk in nearly the same order. Pot colors and hanging goods differentiate them only after the player has entered.",
+    "thresholds/daylight-000.jpg matches daylight-360.jpg in ridge position. The day and moonrise panoramas have no obvious skyline break. At 270 degrees and in thresholds.webm at 73–79 s, leaves above the tent form a conspicuous fan of long, flat spikes against the sky as the branch turns edge-on.",
+    "trail.jpg, trail-spring.jpg, trail-summer.jpg and trail-winter.jpg. Light, canopy density and weather change convincingly. Winter removes the color break between the path and hillside just beyond the second post. At thresholds/moonrise-090.jpg the post nearly disappears into the bank.",
+    "season-spring.jpg, season-summer.jpg, season-winter.jpg, night.jpg and winter-night.jpg. Snow settles across staging, tile courses, panel and canvas. The warm tent remains easy to find. At night the main doorway recedes behind the scaffold while the smaller house has the brighter entrance.",
+    "audit.json reports routes to Aentry, Ahome, Bentry and Bhome with zero bad geometry entries. geometry-audit.json reports zero degenerate faces for both houses. walk.json reports no errors for the short walk sample."
+  ],
+  "fixes": [
+    "First address the forest silhouette. Give low branches near the lookout shorter, cambered leaf clusters at varied angles along tapered twigs. Thin clusters crossing the eye line and preserve the open view from the tent peak to the distant ridge.",
+    "Carry the worn trail past the second I Faggi sign with a compacted cool snow strip, irregular raised edges and a contrasting blaze on the far bend. Give the existing painted sign bands enough moonlight to stand out against bark.",
+    "Refine the overlook framing. Test a modest shift toward A and a small yaw adjustment, then move the solar panel inward and stagger the two highest trees behind the tent. Preserve the walkable landing and the legible gap beside the stove.",
+    "Give B a distinct working silhouette visible from outside, such as a tall drying rack replacing one shelf and a desk on the side wall. Add restrained warm spill across A's sill and offset the barrow from the ladder's landing while keeping the walking route clear."
+  ],
+  "verify": [
+    "Repeat the daylight and moonrise turns at the recorded lookout, then strafe one meter to either side. Check that the branch above the tent retains leaf volume, the peaks align at wraparound and no sheets or isolated spikes flash across the sky.",
+    "Walk from the first I Faggi post beyond the second with guidance hidden in snow and moonlight. The next bend or trail blaze should be visible before each preceding marker passes out of view.",
+    "Compare a 16:9 clay frame against targets/overlook.png at thumbnail size. Require two distinct roof outlines, an unobstructed valley opening and a complete panel inside the frame. Recheck the first few steps for cropping and ladder access.",
+    "Repeat both entries in each season by day and at night with guidance hidden. Confirm each room is recognizable before crossing the sill, both doors stay clear and the light and wall occlusion remain continuous on entry and exit."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The packet shows guided autumn crossings and seasonal stills. Continuous manual walks through both doors in rain, snow and darkness, including oblique wall and ladder approaches, remain unverified.",
+    "The recorded rotations were sampled. Continuous frame-by-frame checks for subtle foliage popping and skyline shimmer during lateral motion are outstanding. Only the overlook has a directly matched illustration."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "round_id": "r39",
+  "critic": "textures",
+  "candidate_sha256": "923d9a9caaa1359ad4089097eaeaa16aad1860236d201232cc50e2909be1b634",
+  "reviewer": "Surface39",
+  "score": 6.6,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png. The slate courses, pale poles and warm rafters separate well at distance. The target has brighter chipped slate lips, quieter foliage and a much finer mix of grit and grass around the paving. Here the brightest accents go to orange tree edges and the clean white tent.",
+    "stone.jpg and stone-clay.jpg. The bark flecks, ladder grain and end cuts distinguish three woods in sun and shade. In mortar-3.jpg and mortar-done.jpg the joint fill reads clearly, but two adjacent stones on the right repeat a green patch on their left halves. The pale diagonal vein recurs on the two long blocks below center.",
+    "slate-10.jpg and slate-done.jpg. The staggered lip shadows hold up at hand distance. Similar parallel streaks and broad, evenly lightened bevels make many pieces appear freshly cut. The rafters carry convincing lengthwise grain.",
+    "camp.jpg, camp-clay.jpg and tentjoin.jpg. The folds and stitched binding sell canvas. The ties look like smooth tubing beside the twisted guy rope. writing.jpg repeats the same ringed knot at least four times across the tabletop.",
+    "espresso-1.jpg, espresso-6.jpg and workshop.webm at 18.0 to 19.5 seconds. The aluminum changes brightness on tilt, but a broad unbroken white highlight washes out its facets. The enamel flower and rim stay legible. The black burner surround and handle have very little variation even close up.",
+    "interior.jpg and interior-clay.jpg. Warm lantern light reveals the rough blocks and wood grain. bed-7.jpg and bed-done.jpg show a convincing continuous plaid over the drape. The dark band at the foot of both walls is conspicuously uniform. The pans in thresholds/A-inside.jpg look painted flat beside the textured masonry.",
+    "trail.jpg, trail-clay.jpg, foot/bend2.jpg and foot/gather-1.jpg. Leaf veins and wicker read well. The ground between them is soft, with isolated dark pebbles and angular leaf shapes. The same fan of pale seed heads repeats along the bank. Bright tips lose definition during the turn in hike.webm around 45 seconds.",
+    "harvest-1.jpg and harvest-2.jpg are the weakest views. Grass at upper left terminates in sharp dark wedges against the soil. Repeated dots give the mushrooms a biscuit-like surface. In trail.webm at 56.25 to 57.90 seconds an earth-colored patch obscures the rear basket weave, which is visible in foot/gather-1.jpg.",
+    "season-spring.jpg and trail-spring.jpg versus the summer views. Rain and mist lower contrast, but exposed soil and stones show little localized sheen. season-winter.jpg and winter-night.jpg convincingly separate snow on upward faces from bare vertical wood. The path in trail-winter.jpg has a nearly uniform smooth center.",
+    "rack-session/water-5.jpg, water-pour-52.jpg and water-pour-81.jpg. The channel brightens as water passes, then immediately looks dry behind the stream. An 8 by 7 pixel sample centered at (540,379) has mean grayscale values of 173.9, 193.8 and 173.9 respectively."
+  ],
+  "fixes": [
+    "First soften grass roots into the local ground color, taper the lower alpha mask and use mipmaps that preserve foliage coverage. Break up repeated fans with smaller blades and varied seed heads. Add fine grit, embedded leaf litter and contact shading along the trail margins.",
+    "Check basket clearance across its full footprint on the spring slope and keep its base visible. Vary mushroom spots in arcs with finer scales toward the rim and add lighter porous undersides. Vary stump ring centers and radial splits.",
+    "Break up repeated wood knots and masonry veins with per-piece offsets and alternative patterns at consistent world scale. Run moss and damp staining across joints according to exposure. Add irregular scuffs and thin split layers to slate edges and restore some sunlit edge contrast at the overlook.",
+    "Give the moka pot a fine brushed finish with local wear at the joint and spout. Give glazed enamel sharper reflected light, iron a rougher sooty surface and canvas ties a visible cord twist. Modulate the interior wall stain around individual joints.",
+    "Drive damp color and roughness with exposure and runoff. Keep a fading wet trace behind the gutter flow and vary snow compaction on the walking line. Capture matched dry and wet close views and a high-quality slow pan for retest."
+  ],
+  "verify": [
+    "Replay foot/bend2 through foot/bend10, then both harvest shots at native scale. Pass when the turf has no straight dark roots, tips remain stable during a slow pan and the basket weave stays visible under the picked food from above and at a low side angle.",
+    "Repeat mortar-3 through mortar-done, slate-10 through slate-done and writing from the original cameras. Pass when adjacent stones and boards have distinct markings, grain follows each cut and the brightest slate edges remain thin and irregular at the overlook.",
+    "Repeat the espresso tilt and wool pull in daylight and lantern light. Require distinguishable reflections on aluminum, enamel and iron, visible grain under bright light and continuous plaid without crawling lines or a seam at the fold.",
+    "Shoot the same roof, path and canvas at fixed exposure with rain off and on. Require exposed spots to change more than sheltered spots. Repeat the gutter pour and verify a darker or glossier trail remains briefly after the stream passes and fades gradually."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Spring rain and summer sunshine also change illumination. A locked-light close comparison isolating roughness on the same dry and wet surfaces is missing.",
+    "The compressed walk clips cannot resolve fine shimmer independently of encoding blur. A slow native-resolution pan over grass, slate and plaid is needed.",
+    "A side view or clearance check is needed to identify what obscures the spring basket floor."
+  ]
+}
