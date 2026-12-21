@@ -1,3 +1,6 @@
+import {recipeDesk,present,stats,signatures} from './cookbook.js'
+import {discover,missing} from './ricette.js'
+import {recipeNotes,notePages} from './recipeNotes.js'
 import {solarGlass} from './solarGlass.js'
 import {espressoWalk} from './espresso.js'
 import {rainbutt} from './rainbutt.js'
@@ -45,6 +48,8 @@ let game
 try{
  T.DefaultLoadingManager.onProgress=(_,n,total)=>$('meter').style.width=(16+79*n/total)+'%'
  game=world($('view'),s)
+ recipeNotes(game,s)
+ document.documentElement.style.setProperty('--provisions','url("'+T.DefaultLoadingManager.resolveURL('./assets/pantry.webp')+'")')
  s.rainJar??=1
  game.solar=solarGlass(game,s,save,sound)
  game.cask=rainbutt(game,s)
@@ -57,6 +62,9 @@ try{
 }catch(e){fatal();throw e}
 const {spots,camera,renderer}=game,walk=walker(game)
 const espresso=espressoWalk(game,s,save,sound)
+const desk=recipeDesk({s,open:()=>show('pot','Valle Maira','Mountain kitchen',''),close,save,sound,toast,classic:pantry,go:id=>id==='trail'?journal(2):go(id),start:startSupper})
+const scraps=['At the range','On the carpenter’s bench','By the spring trough']
+const guestRecipes=[17,4,26,18,12,27,11,7,5,10,13,3]
 const photo=photography({game,walk,state:s,sound,toast,close,show})
 if(s.lastPage!=null&&getDrawing(s.lastPage))game.hang(getDrawing(s.lastPage));
 const lookup=id=>spots.find(a=>a.id===id)
@@ -117,7 +125,7 @@ function projects(h,at=false){
 function journal(tab=0){
  let text='',index=visitor(s),n=0
  if(!tab){
-  let points=[['coffee','Brew espresso','At the cast-iron range','coffee'],['bench','Choose a project','Carpenter’s bench','tool'],['slabs','Sort schist','By the pallets','house'],['barrow','Haul gravel','Wheelbarrow','tool'],['pipe','Gravity pipe',s.drawn===s.day?'Jug filled at the barrel':s.melt===s.day?'Jug filled with snowmelt':s.water===s.day?'Running clear':'Spring trough','pin'],['solar',game.solar.dirtyGlass()?'Brush the solar panel':s.aligned===s.day?'Check the solar panel':'Angle the panel',s.aligned===s.day?'Reading lamp charged':'East of the tent','sun'],['kindling','Split firewood','Beech trail · '+(s.wood||0)+' logs stacked','tool'],['fire','Lay a fire',s.wood?'From the drying rack':'The woodpile','fire'],['weather','Forecast','Brass barometer','cloud'],['cook','Cook supper','Enamel pot','food'],['sketch','Draw a plan','Picnic table','feather'],['rest','Turn in','Canvas tent','tent'],['Aentry',homes.A,'Lintel dated 1875','house'],['Bentry',homes.B,'Lintel dated 1859','house']]
+  let points=[['coffee','Brew espresso','At the cast-iron range','coffee'],['bench','Choose a project','Carpenter’s bench','tool'],['slabs','Sort schist','By the pallets','house'],['barrow','Haul gravel','Wheelbarrow','tool'],['pipe','Gravity pipe',s.drawn===s.day?'Jug filled at the barrel':s.melt===s.day?'Jug filled with snowmelt':s.water===s.day?'Running clear':'Spring trough','pin'],['solar',game.solar.dirtyGlass()?'Brush the solar panel':s.aligned===s.day?'Check the solar panel':'Angle the panel',s.aligned===s.day?'Reading lamp charged':'East of the tent','sun'],['kindling','Split firewood','Beech trail · '+(s.wood||0)+' logs stacked','tool'],['fire','Lay a fire',s.wood?'From the drying rack':'The woodpile','fire'],['weather','Forecast','Brass barometer','cloud'],['cook','Cook supper','Mix ingredients · collect recipes','food'],['sketch','Draw a plan','Picnic table','feather'],['rest','Turn in','Canvas tent','tent'],['Aentry',homes.A,'Lintel dated 1875','house'],['Bentry',homes.B,'Lintel dated 1859','house']]
   points.splice(2,0,['tripod','Tripod supper',s.feast===s.day?'Two bowls by the embers':'A pot over the fire','fire'])
   points.splice(3,0,['draw','Rain barrel',s.rainJar?'Draw water · '+s.rainJar+' / 3':s.build.Agutter+s.build.Bgutter?'Waiting for rain':'Carve a gutter to collect rain','pin'])
   points.splice(2,0,['pane','Clean the window',s.pane?'Continue at the bench':'A reclaimed sash','sun'],
@@ -137,7 +145,8 @@ function journal(tab=0){
  }else if(tab==1){
   text=`<p class="sub">Choose a job to visit its place on the building. Progress survives every season.</p>${sum(s)===80?button('vista','Walk to the overlook'):''}${row('go:modelA','Cabins in miniature','Preview the work on the table','house')}${row('go:salvage','Reclaim old slates',(s.stock||0)+' saved · '+((s.reuse?.Aroof?.length||0)+(s.reuse?.Broof?.length||0))+' laid','tool')}${projects('A')}${projects('B')}`
  }else if(tab==2){
-  text=`<p class="sub">${Object.keys(s.book).length} of 56 seasonal finds &nbsp; · &nbsp; ${Object.keys(s.plates).length} of ${recipes.length} meals made</p>${button('pot','Recipes')}${button('map','Trail map · L',true)}<h3>${seasons[sky.index]} on the beech trail</h3><p class="sub">Choose a patch to walk to it. Plants return each morning.</p><div class="two">${harvest[sky.index].map((item,i)=>row('go:pick'+i,item,s.harvest[i]===s.day?'Gathered today':'Patch '+(i+1),'leaf',s.pantry[item]?s.pantry[item]+' kept':'')).join('')}</div>`
+  text=`<p class="sub">${Object.keys(s.book).length} of 56 seasonal finds &nbsp; · &nbsp; ${Object.keys(s.plates).length} of ${recipes.length} classic meals made</p>${button('kitchen','Mix ingredients')}${button('cookbook','Recipe book · '+signatures(s)+'/40 · R',true)}${button('pot','Classic recipes',true)}${button('map','Trail map · L',true)}<h3>${seasons[sky.index]} on the beech trail</h3><p class="sub">Choose a patch to walk to it. Plants return each morning.</p><div class="two">${harvest[sky.index].map((item,i)=>row('go:pick'+i,item,s.harvest[i]===s.day?'Gathered today':'Patch '+(i+1),'leaf',s.pantry[item]?s.pantry[item]+' kept':'')).join('')}</div>`
+  text+='<h3>Recipe scraps</h3>'+scraps.map((name,i)=>row('go:note'+i,name,s.ricette?.clues.includes(notePages[i])?'Read again':'Walk to this note','feather')).join('')
   text+=row('go:bread','Bake a loaf','Knead, cover and bake at the tripod','food')+row('go:garden','Kitchen garden',gardenName(s),'leaf')+row('go:tripod','Tripod supper','Garden harvest or a loaf of rye','fire',Object.keys(s.suppers||{}).length+' / '+suppers.length)
   text+=plots.slice(1).map(({id,name})=>row('go:'+id,name,describeBed(s,id),'leaf')).join('')+row('go:basin','Spring washstand',s.basinFitted?'Wash the harvest':'Fit the tap','pin')
   if(s.jars?.length)text+='<h3>The preserving shelf</h3><p>'+[...new Set(s.jars)].map(i=>relishes[i]+' × '+s.jars.filter(j=>i===j).length).join(' · ')+'</p><p class="sub">The newest jar goes on the next slice of bread you share.</p>'+button('go:'+(s.loaves?'share':'bread'),s.loaves?'Share a slice':'Bake a loaf')
@@ -192,7 +201,7 @@ function pantry(){
 function guest(){
  let i=visitor(s);if(i<0)return journal()
  const [who,job,line,gift,item]=visitors[i]
- show('guest','From the valley',who+' · '+job,`<div class="portrait" style="background-position:${(i%3)*50}% center"></div><p class="note">“${line}”</p><p>${gift}</p>${item?button('accept','Accept with thanks'):button('accept:A',homes.A)+button('accept:B',homes.B,true)}${button('chat','Stay for coffee',true)}`,'coffee')
+ show('guest','From the valley',who+' · '+job,`<div class="portrait" style="background-position:${(i%3)*50}% center"></div><p class="note">“${line}”</p><p>${gift}</p>${item?button('accept','Accept with thanks'):button('accept:A',homes.A)+button('accept:B',homes.B,true)}${button('chat','Stay for coffee',true)}${button('tip','Ask for a recipe',true)}`,'coffee')
 }
 function finishVisit(h){
  let i=visitor(s);if(i<0)return close()
@@ -204,7 +213,20 @@ function finishVisit(h){
  let msg=who+(item?' left a gift of '+item.toLowerCase()+'.':s.help?' helped set a beam at '+homes[h]+'.':' brought walnuts for the pantry.')
  s.help=null;log(msg);close();toast(msg);sound('success',.63)
 }
-function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practice=[]){
+function startSupper(mix){
+ const stove=lookup('cook')
+ const prepare=()=>{
+   if(missing(s,mix.items).length)return desk.enter()
+   activity('cook','From the basket',mix.items.join(' · '),0,()=>{
+     discover(s,mix,spendCrop)
+     return mix.name+' · packed for later.'
+   },'','cook',0,[],mix)
+ }
+ if(camera.position.distanceTo(stove.pos)<3)return prepare()
+ close()
+ if(!walk.route(stove,prepare))prepare()
+}
+function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practice=[],mix=null){
  close();hide=false;screen='work'
  $('note').hidden=$('tools').hidden=$('hud').hidden=true
  const repair=kinds.includes(kind)
@@ -220,7 +242,13 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practi
  const finish=result=>{
    if(!worksite)return
    worksite.close();cleanup=null;worksite=null
-   earn(result);close();toast(report)
+   earn(result);close()
+   if(mix){
+     if(result==='eat')return desk.eat(mix.key)
+     if(result==='book')return desk.enter('book',mix.key)
+     return toast(report)
+   }
+   toast(report)
    if(['pipe','tripod','garden','bread','bedwork','basin','conserve'].includes(kind))aftercare(kind)
    if(kind==='tarp'){
     // The final camera is on the slope, facing the finished work.
@@ -242,11 +270,11 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practi
     }
    }else if(['cook','solar','fire','snow'].includes(kind))aftercare(kind)
  }
- worksite=rig({game,state:s,save,practice,kind,title,detail,level,id,to,ingredient,sound,earn,finish,switchTool:()=>{s.rack=!s.rack;save();close();job(id,practice)},visit:target=>{close();go(target)},cancel:close,sketch:kind==='sketch'?getDrawing(level):null})
+ worksite=rig({game,state:s,save,mix,present,practice,kind,title,detail,level,id,to,ingredient,sound,earn,finish,switchTool:()=>{s.rack=!s.rack;save();close();job(id,practice)},visit:target=>{close();go(target)},cancel:close,sketch:kind==='sketch'?getDrawing(level):null})
  cleanup=()=>{worksite?.close();worksite=null}
 }
 function job(id,practice=[]){
- const h=id[0],kind=id.slice(1),n=s.build[id],before=sum(s,h),bonus=(kind==='wall'&&s.gravel>0||kind==='beam'&&s.lift>0)
+ const h=id[0],kind=id.slice(1),n=s.build[id],before=sum(s,h),bonus=n<7&&(kind==='wall'&&s.gravel>0||kind==='beam'&&s.lift>0)
  activity(kind,taskLabel(id),homes[h]+'  ·  '+labels[kinds.indexOf(kind)]+'  ·  '+(n==8?'Practice':(n+1)+' of 8')+(bonus?'  ·  A second section is ready':''),Math.min(n,7),()=>{
   if(n==8)return 'A little practice at '+homes[h]+'.'
   if(kind==='roof'&&s.tarp)delete s.tarp[h]
@@ -378,8 +406,10 @@ function use(id){
   if(s.harvest[i]===s.day)return toast('A few left for the birds. Try again tomorrow.')
   return activity('gather',item,seasons[sky.index]+' · Beech trail, patch '+(i+1),i,()=>{
    if(s.mark===id)s.mark=''
-   s.harvest[i]=s.day;s.pantry[item]=(s.pantry[item]||0)+1;s.book[item]=true
-   return 'Gathered '+item.toLowerCase()+'. The pot is ready for '+recipes[4+sky.index*14+i][0].toLowerCase()+'.'
+   const extra=s.ricette?.pick>0
+   if(extra)s.ricette.pick--
+   s.harvest[i]=s.day;s.pantry[item]=(s.pantry[item]||0)+(extra?2:1);s.book[item]=true
+   return 'Gathered '+(extra?'two portions of ':'')+item.toLowerCase()+'. The pot is ready for '+recipes[4+sky.index*14+i][0].toLowerCase()+'.'
   },item,id)
  }
  if(byId[id]){
@@ -429,7 +459,11 @@ function use(id){
  }
  if(id==='bench'||id==='slabs')return show(id,'Restoration',id==='bench'?'At the workbench':'The slate pallets',id==='bench'?row('go:modelA','Cabins in miniature','Preview the timber and stonework','house')+row('go:pane','Clean the window','Rub the mist off a salvaged pane','sun')+projects('A',true)+projects('B',true):row('go:salvage','Reclaim old slates',(s.stock||0)+' ready to lay','tool')+['A','B'].map(h=>row('job:'+h+'roof',homes[h],taskLabel(h+'roof'),'house',s.build[h+'roof']+' / 8')).join(''),'tool')
  if(id==='sketch')return journal(3)
- if(id==='cook')return pantry()
+ if(id==='cook')return desk.enter()
+ if(/^note[0-2]$/.test(id)){
+   const i=+id.at(-1)
+   return desk.read(notePages[i],scraps[i])
+ }
  if(id==='guest')return guest()
  if(id==='weather'||id==='rest')return almanac(id==='rest')
  if(id==='solar'&&s.aligned===s.day){
@@ -534,6 +568,12 @@ function doAction(a){
  if(act==='job')return job(arg)
  if(act==='almanac')return almanac()
  if(act==='pot')return pantry()
+ if(act==='cookbook')return desk.enter('book')
+ if(act==='kitchen')return desk.enter()
+ if(act==='tip'){
+   const i=visitor(s)
+   if(i>=0)return desk.read(guestRecipes[i],visitors[i][0]+'’s note')
+ }
  if(act==='hour')return advance(0,+arg,s.weather)
  if(act==='day')return +arg?advance(+arg):close()
  if(act==='next')return advance((8-((s.day+4)%8))+3)
@@ -542,7 +582,7 @@ function doAction(a){
  if(act==='accept')return finishVisit(arg)
  if(act==='chat'){
    const who=visitors[visitor(s)]?.[0]
-   activity('coffee','Coffee with '+who,'A second cup for the walk down.',0,()=>{s.visits.push(s.day);s.lift=1;return who+' promised a hand with the next two beams.'});return
+   activity('coffee','Coffee with '+who,'A second cup for the walk down.',0,()=>{s.visits.push(s.day);s.lift=(s.lift||0)+1;return who+' promised a hand with the next two beams.'});return
  }
  if(act==='meal'){
    const [dish,item]=recipes[+arg]
@@ -573,6 +613,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyF')return doAction('full')
  if(isTitle){if(k==='Enter'||k==='Space'||k==='KeyW')doAction('walk');return}
  if(k==='Escape'){if(hide){hide=false;refresh()}else if(walk.data.route)walk.stop();else doAction('help');return}
+ if(k==='KeyR')return doAction('cookbook')
  if(k==='KeyQ')return doAction('sip')
  if(k==='KeyV')return doAction('camera')
  if(k==='KeyH'){hide=!hide;refresh();return}
@@ -691,7 +732,7 @@ function frame(t){
  next=t
  if(!screen&&!isTitle&&!busy&&!shot&&!reveal){
    let remain=dt
-   while(remain>0){let h=Math.min(remain,1/120);walk.tick(h,sky,s.brew===s.day);remain-=h;if(screen)break}
+   while(remain>0){let h=Math.min(remain,1/120);walk.tick(h,sky,Number(s.brew===s.day)+Number(s.ricette?.walk>=s.day));remain-=h;if(screen)break}
  }
  game.solar.tick(dt,sky,!isTitle&&!busy&&!shot&&!reveal&&!photo.active()&&(!screen||screen==='work'&&worksite?.kind!=='solar'))
  game.blooms.tick(dt);game.picnic();game.shelter.tick(elapsed);game.cask.tick(elapsed)
@@ -720,7 +761,7 @@ function frame(t){
 }
 function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
- return {ready,frames,mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
+ return {ready,frames,mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),kitchen:stats(s),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
 const views={terrace:[-12.88,13.09,.196,-.51,1.09],washstand:[-11.17,10.66,.17,-.514],micio:[2.58,10.61,.219,-.318,.66],garden:[-7.07,11.51,.18,-.56],tripod:[4.08,11.09,.12,-.41],crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{

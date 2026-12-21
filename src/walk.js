@@ -88,14 +88,15 @@ export function walker(game){
   let dx=k('KeyD')-k('KeyA')+joy.x,dy=k('KeyW')-k('KeyS')-joy.y
   let dyaw=k('ArrowRight')-k('ArrowLeft')+k('KeyX')-k('KeyZ'),dpitch=k('ArrowDown')-k('ArrowUp')
   if(dyaw||dpitch||dx||dy)aim(dyaw*dt*1.59,dpitch*dt*1.32)
-  let speed=(k('ShiftLeft')||k('ShiftRight')?4.15:2.16)*(boost?1.1:1),mag=Math.max(1,Math.hypot(dx,dy))
+  const pace=1+.1*(boost||0)
+  let speed=(k('ShiftLeft')||k('ShiftRight')?4.15:2.16)*pace,mag=Math.max(1,Math.hypot(dx,dy))
   let tx=(Math.cos(yaw)*dx-Math.sin(yaw)*dy)*speed/mag,tz=(-Math.sin(yaw)*dx-Math.cos(yaw)*dy)*speed/mag
   const oldX=x,oldZ=z
   if(auto){
     vx=vz=0
     const p=auto.path[0]
     if(p){
-     const a=p[0]-x,b=p[1]-z,d=Math.hypot(a,b),da=Math.min(2.29*dt/d,1)
+     const a=p[0]-x,b=p[1]-z,d=Math.hypot(a,b),da=Math.min(2.29*pace*dt/d,1)
      if(blocked(x+a*da,z+b*da,.239)){auto=null;return}
      x+=a*da;z+=b*da
      const following=auto.path[1], blend=following?.length?clamp(1-d/1.1,0,1)*.84:0

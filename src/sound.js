@@ -72,6 +72,50 @@ function droplets(v,p,delay,spread){
   if(i%2===0)rustle(h*2.3,.067*v,.051,t,2,offset)
  }
 }
+// The two strings of a mandolin course speak a few milliseconds apart.
+// Let the pick and the upper partials fade well ahead of the soundboard.
+function pluck(hz,v,t,p,tail=.66){
+ rustle(2240,.046*v,.052,t,1.4,p)
+ for(const [multiple,amp,length,offset] of [[1,.054,1,0],[1.0034,.029,.89,.004],[2.002,.026,.58,.001],[3.011,.011,.43,.003],[4.017,.005,.31,0]]){
+   const h=hz*multiple
+   ring(h*1.004,v*amp,tail*length,t+offset,h,p,.0025)
+ }
+}
+// Each preparation has a tuning and a little turn of its own. The two
+// short lid rattles lead into the run. The plate lands at 1.18 seconds.
+const supperTunes={
+ soup:    [196,     7, 4, 9, 7,12],
+ pasta:   [220,     4, 9, 7,12,16],
+ risotto: [174.614, 7,12, 9,14,16],
+ pancake: [246.942, 4, 7,14,12, 7],
+ tart:    [261.626, 9, 7, 4,14,12],
+ skillet: [164.814, 7, 4,12,14, 7],
+ tea:     [293.665, 2, 7, 4, 9,12],
+ jam:     [261.626, 7,14,12, 9,16],
+ gnocchi: [196,     4, 9,12, 7,16],
+ polenta: [174.614, 9, 7, 4, 2, 7],
+ cake:    [233.082, 4,12, 9,14,12],
+ salad:   [220,     2, 9, 4, 7,14]
+}
+function supperSong(form,v,p){
+ const [base,...notes]=supperTunes[form]||supperTunes.soup
+ const bright=base>=230
+ for(const [t,h,amp] of [[0,188,.39],[.104,246,.24],[.61,173,.18]]){
+   timber(h,v*amp,p-.14,t)
+   ring(base*4,.059*v*amp,.24,t+.011,base*4,p+.18,.002)
+ }
+ pluck(base,.87*v,.083,p-.2)
+ const rhythm=[.236,.409,.597,.878,1.021]
+ notes.forEach((step,i)=>pluck(base*2**(step/12),v*(i===2?.93:.68),rhythm[i],p+.13*(i%2?1:-1),.51))
+ // Arpeggiate a soft major sixth, then let one small bell shimmer over it.
+ for(const [step,t,amp] of [[0,1.18,1],[7,1.197,.73],[16,1.214,.58],[21,1.241,.36]])
+   pluck(base*2**(step/12),amp*v,t,p+.01*(step-10),.97)
+ const top=base*4
+ for(const [ratio,amp,d] of [[1,.031,1.1],[1.006,.013,.91],[2.73,.008,.48]]){
+   const h=top*ratio
+   ring(h,v*amp*(bright?1:.68),d,1.2,h,p+.12,.008)
+ }
+}
 // Keep the drink close to the listener. A narrow trickle runs underneath
 // the breath, then stops a little before the swallow.
 function sip(v,pan,last){
@@ -146,6 +190,56 @@ export function sound(type,vol=1,contact){
  }
  if(type==='coffee'){rustle(610,.25*v,.267,0,.83,p);for(let i=0;i<6;i++)rustle(rand(1700,3200),.078*v,.061,i*.022,2,p);return}
  switch(type){
+ case 'basketIn':case 'potDrop':{
+   const i=Math.max(0,Math.min(4,contact?.index|0))
+   const h=[196,220,246.942,293.665,329.628][i]
+   if(type==='basketIn'){
+     // Wicker flex and a small woody rebound as the basket fills.
+     rustle(970*r,.134*v,.119,0,1.3,p)
+     rustle(3120*r,.069*v,.079,.021,1.86,p)
+     timber(162*r,.29*v,p,.017)
+     pluck(h*2,.49*v,.027,p,.32)
+   }else{
+     // A pocket of air closes over the ingredient, then the rim ticks.
+     rustle(355*r,.26*v,.143,0,1.17,p)
+     ring(h*.72,.079*v,.129,.004,h*1.52,p,.004)
+     rustle(1810*r,.099*v,.152,.013,1.32,p)
+     ring(h*3,.026*v,.164,.017,h*3,p,.002)
+     for(let j=0;j<3;j++){
+       const hz=rand(480,1020)
+       ring(hz,.016*v,.063,.032+.019*j,hz*1.46,p+rand(-.1,.1),.002)
+     }
+   }
+   break
+ }
+ case 'supperSong':
+   supperSong(contact?.form,v,p)
+   break
+ case 'recipePage':{
+   // A flick of paper and the brief, padded knock of the date stamp.
+   rustle(1670*r,.138*v,.29,0,1.26,p-.14)
+   rustle(3580*r,.091*v,.18,.064,1.01,p+.1)
+   timber(185*r,.46*v,p,.16)
+   ring(131*r,.072*v,.111,.162,88*r,p,.006)
+   rustle(950*r,.11*v,.102,.19,1.44,p)
+   break
+ }
+ case 'kitchenTaste':{
+   const form=contact?.form
+   if(form==='tea'){sip(v*.82,p,true);break}
+   // Spoon on glaze, a light bite, then a quiet release of breath.
+   ring(1188*r,.036*v,.27,0,1188*r,p,.002)
+   ring(2740*r,.011*v,.116,.007,2740*r,p,.001)
+   const crisp=['tart','salad','skillet','cake'].includes(form)
+   for(let i=0;i<5;i++){
+     const hz=rand(570,1350)*(crisp?2.15:1)
+     rustle(hz,v*rand(.057,.099),rand(.052,.13),.136+.021*i,1.5,p)
+   }
+   ring(163*r,.027*v,.163,.287,105*r,p,.014)
+   const [s,f]=noise(638*r,1.26)
+   env(s,.111*v,.51,.414,.114,p,f)
+   break
+ }
  case 'sip':
    sip(v,contact?.pan??0,contact?.last)
    break

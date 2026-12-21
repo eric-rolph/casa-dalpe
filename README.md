@@ -6,6 +6,20 @@
 
 Two stone houses need a roof. Your tent has a stove, dry bedding and a few candles. The calendar only moves when you decide to rest or change it. You can leave the rafters open through a whole winter and pick up in spring.
 
+## Mountain kitchen
+
+Press **R** on a walk, or choose **J → Cook supper**. Tap or drag up to five ingredients into your basket. Apple, egg and honey are a good start. Tip the bowl, turn or mix the food, then lift the lid. Hold **Space** for a guided movement. Leaving before the reveal keeps your ingredients. Leaving afterwards packs a serving.
+
+| Cooking at the range | First discovery |
+| --- | --- |
+| ![Apple, egg and honey in the skillet](docs/range.jpg) | ![Amber orchard on the camp table](docs/amber-orchard.jpg) |
+
+Search by ingredient, star a favourite or fill a basket from a saved version. Read the handwritten scraps by the range, at the carpenter’s bench and beside the spring trough. Ask visitors for recipes before they go. Three notes earn a painted plate. **Cook → Table linen** shows six cloths and how to earn each one.
+
+**R → Packed** lets you eat anywhere. A meal can extend your stride, double a lift or wall repair, or help you spot an extra find on the trail. Completing a mountain recipe adds a use. Including wild or garden produce adds another. All experiments are edible. Twelve special pairings give improvised meals a second benefit. Try apple with toma, or porcini with sage.
+
+[Cooking research, video timestamps and play ideas](docs/cooking-study.md)
+
 ## Life on the terrace
 
 Press **O** while walking, or choose **J → Garden view**. Drag to turn the view, use the wheel or pinch to zoom and select a pin to see how a bed is doing. The left and right arrows visit each station. Choose **Walk here** to go there on foot. **Home** or **All beds** brings the whole terrace back into view.
@@ -127,7 +141,7 @@ The first photograph is worth taking before laying a single stone. Press **V** t
 
 ## On the mountain
 
-Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 60 stove recipes, 13 tripod suppers, 12 preserves, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
+Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 40 mountain recipes plus personal variations, 60 classic stove recipes, 13 tripod suppers, 12 preserves, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
 
 When both houses are restored, choose **Walk to the overlook** after the last repair or from the projects page in your journal. You can turn back at any point.
 

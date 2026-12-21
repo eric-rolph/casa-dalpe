@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {alpenPot} from './alpenPot.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {climate} from './life.js'
 import {wetWood} from './exposure.js'
@@ -115,7 +116,7 @@ export function setup(r){
    obj.rotation.x=PI/2
    return obj
  }
- const tube=(p,m,points,width)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>V(...q))),24,width,9),m,origin,p)
+ const tube=(p,m,points,width)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>V(...q))),Math.max(24,points.length*3),width,9),m,origin,p)
  const disk=(p,m,y,R,h=.005,n=40)=>rod(m,[0,y-h,0],[0,y,0],R,R,p,n)
  function sync(type,n,vol=.65){
    let k=0
@@ -189,6 +190,7 @@ export function setup(r){
  r.light([-.37,.72,.42],.71,1.8,stove)
  const kit={r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust,lathe,ring,tube,disk,sync,shadow,steam,burner,board}
  if(r.kind==='coffee')coffee(kit)
+ else if(r.mix){r.revealMeal=()=>r.present(r);alpenPot(kit)}
  else cook(kit)
 }
 

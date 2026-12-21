@@ -261,6 +261,7 @@ export function rig(settings){
    }
    const dist=Math.hypot(x-from.x,y-from.y)
    let comfort=Math.max(44,(step.radius||74)*Math.min(1.4,innerHeight/720))
+   if(settings.mix)comfort=Math.max(comfort,innerHeight*.16)
    if(step.mode==='place')comfort=Math.max(comfort,innerHeight*.166)
    if(step.mode==='turn')comfort=Math.max(comfort,Math.min(innerWidth,innerHeight)*.35)
    if(dist>comfort){guide.getAnimations().forEach(a=>a.cancel());start.animate([{boxShadow:'0 0 0 16px #ffedbfab'},{boxShadow:'0 0 0 1px #fff2'}],{duration:470});return}
@@ -438,5 +439,5 @@ export function rig(settings){
    }
    setup(r);if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,kind,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
+ return {tick,close,kind,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,plated:!!r.mealReady,settled:!shot||elapsed>=shot.when+shot.duration,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
 }
