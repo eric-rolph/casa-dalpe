@@ -4,6 +4,7 @@ import {prepareJoint,schistChock,schistSurface,pointing,aggregate,seams} from '.
 import {pointingTool,pointLime} from './pointer.js'
 import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
+import {weatherSlate} from './oldStone.js'
 import {weave} from './houses.js'
 import * as T from 'three'
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -126,6 +127,51 @@ function strike({r,step,site},at,normal,hint,fx,hit,scale=1,after){
 function roof(w){
  const {r,id,site,piece,count,step,view}=w
  const slope=Math.atan(.687),up=V(0,Math.sin(slope),-Math.cos(slope)),out=V(0,Math.cos(slope),Math.sin(slope))
+ // Trace the convex edge of the actual loose stone in roof coordinates.
+ // A single reusable chalk mark stays on the work surface during a lift.
+ const outline=r.mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
+  color:0xffe9ac,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.91
+ }),[0,0,0],site)
+ outline.visible=false
+ let marking=false
+ r.update(()=>{outline.visible=marking&&!r.state.freehand})
+ function trace({m,c}){
+  const p=m.geometry.attributes.position,points=[],v=V()
+  let h=-Infinity
+  for(let i=FLAT;i<p.count;i++){
+   v.fromBufferAttribute(p,i).sub(c)
+   points.push(new T.Vector2(v.x,v.dot(up)))
+   h=Math.max(h,v.dot(out))
+  }
+  points.sort((a,b)=>a.x-b.x||a.y-b.y)
+  function side(list){
+   const edge=[]
+   for(const t of list){
+    while(edge.length>1){
+     const a=edge.at(-2),b=edge.at(-1)
+     if((b.x-a.x)*(t.y-a.y)-(b.y-a.y)*(t.x-a.x)>1e-6)break
+     edge.pop()
+    }
+    edge.push(t)
+   }
+   edge.pop()
+   return edge
+  }
+  const edge=side(points).concat(side(points.reverse())),pos=[],idx=[]
+  for(const [i,pt] of edge.entries()){
+   for(const f of [1.004,.926]){
+    const q=c.clone().addScaledVector(out,h+.008).addScaledVector(up,pt.y*f)
+    pos.push(q.x+pt.x*f,q.y,q.z)
+   }
+   const a=2*i,b=(a+2)%(edge.length*2)
+   idx.push(a,b,b+1,a,b+1,a+1)
+  }
+  outline.geometry.dispose()
+  const geo=outline.geometry=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setIndex(idx)
+  marking=true
+ }
  const all=[]
  for(let i=0;i<count('schist');i+=SLATE){
   const m=piece('schist',i,SLATE)
@@ -139,20 +185,30 @@ function roof(w){
  r.hide(r.scene.getObjectByName('Inlaid '+id))
  const recording=r.state.build[r.id]<8
  const bedded=recording?(r.state.slates?.[r.id]||[]):r.practice
- r.slateCount=()=>((recording?r.state.slates?.[r.id]:r.practice)?.length||0)+' / '+all.length+' seated'
+ r.slateCount=()=>((recording?r.state.slates?.[r.id]:r.practice)?.length||0)+' / '+all.length+' seated'+(recording&&r.state.stock?'  ·  '+r.state.stock+' reclaimed':'')
  function seat(stone){
   if(recording){
    const rows=r.state.slates??={}
    ;(rows[r.id]??=[]).push(stone.index)
+   if(stone.recovered){
+    r.state.stock--
+    const reuse=r.state.reuse??={}
+    ;(reuse[r.id]??=[]).push([r.level,stone.index])
+   }
    r.save()
   }else bedded.push(stone.index)
   r.refreshCount()
  }
  if(!r.state.rack)r.offset=bedded.length
  const groups=[]
+ let reserve=recording?r.state.stock||0:0
  for(const [index,stone] of all.entries()){
   stone.index=index
   if(bedded.includes(index)){stone.m.visible=true;continue}
+  if(reserve>0){
+   reserve--;stone.recovered=true
+   weatherSlate(stone.m.geometry.attributes.color,0)
+  }
   const last=groups.at(-1)
   if(!last||last.length===3||Math.abs(last[0].c.y-stone.c.y)>.098||Math.abs(last[0].c.x-stone.c.x)>1.07)groups.push([stone])
   else last.push(stone)
@@ -217,9 +273,9 @@ function roof(w){
    r.box(hide,[0,-.005,0],[width+.006,.01,.311],.003,shoe)
   }
   m.visible=!course;m.geometry.setDrawRange(FLAT,SLATE-FLAT)
-  function set(p){
+  function set(p,turn=0){
    const q=1-p
-   m.quaternion.setFromAxisAngle(out,bank*q+.045*weight*wave(p))
+   m.quaternion.setFromAxisAngle(out,bank*q+.045*weight*wave(p)+turn*(1-ease(sat((p-.61)/.39))))
    m.position.copy(c).sub(c.clone().applyQuaternion(m.quaternion)).addScaledVector(d,q).addScaledVector(out,(.153-.085*weight)*wave(p))
    if(p===1){
     m.geometry.setDrawRange(0,SLATE)
@@ -228,7 +284,7 @@ function roof(w){
   }
   set(0)
   const name=i===0?'widest':i===row.length-1?'narrowest':'middle'
-  loose.push({from:offset(face,d),to:face,i,m,set,label:'Bed the '+name+' stone · '+Math.round(row[i].width*100)+' cm'})
+  loose.push({from:offset(face,d),to:face,i,m,set,label:(row[i].recovered?'Bed the reclaimed ':'Bed the ')+name+' stone · '+Math.round(row[i].width*100)+' cm'})
  })
  // A larch batten can carry two or three neighbours at once.
  // Align with the finished seam before lifting. Resumed, partial courses still
@@ -327,11 +383,15 @@ function roof(w){
    }
   },square?null:loaded,()=>{jig.visible=false})
  }else for(let n=0;n<row.length;n++){
-  let current
-  const action={mode:'place',choices:()=>loose,choose:s=>current=s,
-   hint:row.length===1?'Fit the edge stone into the course':n===0?(course===1?'Set one stone or use the batten for up to three':'Lift any loose slate and match it to the course'):n===row.length-1?'Close this gap between the stones':'Choose the next stone to bed',
+  let current,turn=0
+  const action={mode:'place',rowKey:row,grips:true,choices:()=>loose,choose:s=>{current=s;turn=0},
+   mark:()=>trace(row[current.i]),
+   turnInHand:sign=>{turn=T.MathUtils.clamp(turn+sign*Math.PI/24,-Math.PI/4,Math.PI/4)},
+   hint:row.length===1?'Fit the edge stone into the course':n===0?'Lay a slate · keep holding to pick up the next':n===row.length-1?'Close this gap between the stones':'Choose the next stone to bed',
    move(p,delta){
-    current.set(p)
+    if(!p&&!delta)turn=0
+    if(!p&&!delta||p===1)marking=false
+    current.set(p,turn)
     if(delta)current.m.position.add(delta)
     // Leave the trestle under all waiting pieces. A missed drag returns
     // it to the batten together with the last stone.
@@ -348,9 +408,11 @@ function roof(w){
     r.sound('schist',.73+.18*(row.length-current.i)/row.length,{width:tile.width,pan:Math.max(-.8,Math.min(.8,1.68*screen.x))})
     seat(tile)
     const raised=tile.m.position.clone(),weight=sat((tile.width-.29)/.235)
+    const continueRow=loose.length>0
     r.tween(.081+weight*.062,p=>{
       tile.m.position.copy(raised).addScaledVector(out,(1-p)*(.018+.012*weight)*Math.abs(Math.cos(p*4.58)))
-    },pass)
+    },continueRow?null:pass)
+    if(continueRow)pass()
    }}
   step(action,()=>{
    if(n===0&&course)focus()

@@ -1,3 +1,4 @@
+import {restoreTint} from './oldStone.js'
 import {caller as arriving} from './life.js'
 import {homestead} from './orto.js'
 import {cairns} from './waymarks.js'
@@ -98,11 +99,13 @@ export function world(canvas,state){
  const partial=cabins.map(({id})=>{
    const source=scene.getObjectByName(id+'roof/schist'),overlay=new T.Group()
    overlay.name='Inlaid '+id;source.parent.add(overlay)
-   const geo=new T.BufferGeometry(),indices=[]
+   const tint=restoreTint(source)
+  const geo=new T.BufferGeometry(),indices=[]
    for(const [name,attr] of Object.entries(source.geometry.attributes))geo.setAttribute(name,attr)
    const m=new T.Mesh(geo,source.material)
    m.castShadow=m.receiveShadow=true;overlay.add(m)
    return ()=>{
+    tint(state.reuse?.[id+'roof']||[])
     const key=id+'roof',n=state.build[key],start=source.userData.courses[n]
     indices.length=0
     if(n<8)for(const stone of state.slates?.[key]||[]){
@@ -211,7 +214,7 @@ export function world(canvas,state){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.feast,state.supper,state.wood,state.gravel,state.slates,state.covers,state.dryOrder])
+  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder])
   if(prev==next)return
   prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky,state.patch?.covered);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
@@ -283,7 +286,7 @@ export function world(canvas,state){
  }
  function render(t){
   places.tick(t);water(state,t)
-  const caller=props.tableInUse||arriving(state)<0?-1:arriving(state)%3
+  const caller=props.tableInUse?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
   props.visitorAtTable=seated(caller,t)
   wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){

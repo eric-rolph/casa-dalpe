@@ -1,3 +1,10 @@
+import {share} from './table.js'
+import {cover} from './canopy.js'
+import {maquette} from './maquette.js'
+import {melt} from './melt.js'
+import {bake} from './bread.js'
+import {salvage} from './salvage.js'
+import {wipe} from './pane.js'
 import {outside} from './orto.js'
 import {friction} from './sound.js'
 import {notebook} from './notebook.js'
@@ -53,6 +60,7 @@ export function rig(settings){
  const root=new T.Group();scene.add(root)
  const dispose=[],listeners=[],updates=[],tweens=new Set(),materials=new Set()
  let dead=false,step=null,count=0,gesture=null,elapsed=0,from,to,phase=0,nextStep=0
+ let glide=null
  const layer=document.createElement('div')
  layer.id='worksite'
  layer.classList.toggle('freehand',!!settings.state.freehand)
@@ -157,7 +165,11 @@ export function rig(settings){
    step(s){
      if(dead)return
      count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     if(!step.rowKey||glide?.row!==step.rowKey)glide=null
+     layer.classList.remove('magnetic','tugging')
+     layer.classList.toggle('slate',!!step.rowKey)
+     layer.classList.toggle('gliding',!!glide)
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
      layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
      if(step.grips)for(let i=1;i<step.choices().length;i++){
@@ -166,7 +178,22 @@ export function rig(settings){
      guide.getAnimations().forEach(a=>a.cancel())
      if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
-     progress.style.width='0%';r.hint(step.hint);step.move?.(0);anchors();locate()
+     progress.style.width='0%';r.hint(glide?'Keep holding · glide over another loose slate':step.hint);step.move?.(0);anchors();locate()
+   },
+   linger(label,destination){
+    const button=document.createElement('button')
+    button.className='returnWalk'
+    button.textContent='Back to the mountain'
+    button.onclick=()=>r.finish()
+    el('footer').append(button)
+    if(destination){
+     const more=document.createElement('button')
+     more.className='returnWalk nextWalk'
+     more.textContent=label
+     more.onclick=()=>r.visit(destination)
+     el('footer').append(more)
+    }
+    listen(window,'keydown',e=>{if(!e.repeat&&['Space','Enter','KeyE'].includes(e.code)){e.preventDefault();r.finish()}})
    },
    finish(...args){if(!dead)finish(...args)}
  }
@@ -181,12 +208,16 @@ export function rig(settings){
    if(phase<.99999||s!==step)return
    touch.stop()
    if(s.fx)sound(s.fx,.86)
-   step=null;gesture=null;layer.classList.remove('held');locate()
+   step=null;gesture=null;layer.classList.remove('held','magnetic','tugging');locate()
    if(s.done)s.done();else r.finish()
  }
  function listen(on,name,fn){on.addEventListener(name,fn);listeners.push(()=>on.removeEventListener(name,fn))}
  function stop(){
    touch.stop()
+   if(step?.mode==='pour')step.pause?.()
+   if(glide&&!gesture&&step)r.hint(step.hint)
+   glide=null
+   layer.classList.remove('gliding','magnetic','tugging')
    if(gesture&&step?.mode==='place'){
     guide.getAnimations().forEach(a=>a.cancel())
     phase=0;progress.style.width='0%';step.move?.(0)
@@ -201,7 +232,7 @@ export function rig(settings){
    gesture=null;layer.classList.remove('held')
  }
  function down(e){
-   if(!step||gesture||e.target.closest('button'))return
+   if(!step||gesture||e.target.closest('button')||e.button>0||glide&&glide.id!==e.pointerId)return
    const x=e.clientX,y=e.clientY
    if(step.choices){
     const distance=p=>Math.hypot(x-p.x,y-p.y)
@@ -218,22 +249,69 @@ export function rig(settings){
    if(step.mode==='turn')comfort=Math.max(comfort,Math.min(innerWidth,innerHeight)*.35)
    if(dist>comfort){guide.getAnimations().forEach(a=>a.cancel());start.animate([{boxShadow:'0 0 0 16px #ffedbfab'},{boxShadow:'0 0 0 1px #fff2'}],{duration:470});return}
    layer.setPointerCapture(e.pointerId)
+   if(step.rowKey)glide={id:e.pointerId,row:step.rowKey,x,y}
    gesture={id:e.pointerId,x,y,lastX:x,lastY:y,prev:Math.atan2(y-from.y,x-from.x),p:phase}
+   if(step.mode==='pour')gesture.autoAt=elapsed+.35
+   if(step.rowKey){
+     sound('schistLift',.53,{pan:x/innerWidth*2-1})
+     step.mark()
+     const where=r.state.freehand?'Seat the slate against its neighbours':'Set it in its chalk outline'
+     r.hint(where+(e.pointerType==='touch'?'':' · Wheel to turn'))
+   }
    layer.classList.add('held')
    if(step.mode==='tap')set(1)
  }
  function move(e){
+   // Transfer the same press only after crossing a new physical grip on
+   // the current trestle. Never carry it across a change of view or tool.
+   if(!gesture&&glide?.id===e.pointerId&&step?.rowKey===glide.row){
+    if(!(e.buttons&1)){stop();return}
+    const radius=Math.max(26,Math.min(58,innerHeight*.075))
+    const dx=e.clientX-glide.x,dy=e.clientY-glide.y,len=dx*dx+dy*dy
+    let first=Infinity
+    for(const c of step.choices()){
+      const p=projected(c.from)
+      const t=clamp(((p.x-glide.x)*dx+(p.y-glide.y)*dy)/(len||1))
+      if(Math.hypot(glide.x+t*dx-p.x,glide.y+t*dy-p.y)<=radius)first=Math.min(first,t)
+    }
+    if(first===Infinity){glide.x=e.clientX;glide.y=e.clientY;return}
+    down({clientX:glide.x+first*dx,clientY:glide.y+first*dy,button:0,pointerId:e.pointerId,pointerType:e.pointerType,target:layer})
+    if(gesture&&first<1)move(e)
+    return
+   }
    const g=gesture
    if(!step||!g||g.id!==e.pointerId)return
    const x=e.clientX,y=e.clientY
+   if(glide){glide.x=x;glide.y=y}
    g.pressure=e.pressure||.5
    let p=phase
    if(step.mode==='place'){
      // Lift the grip into the camera plane at its current depth. Free motion
      // follows both axes, even when moving away from the intended seat.
-     const u=from.x+x-g.x,w=from.y+y-g.y,dx=to.x-from.x,dy=to.y-from.y
-     const dist=Math.hypot(to.x-u,to.y-w),span=Math.hypot(dx,dy)
-     if(dist<Math.min(30,span*.14)){set(1);return}
+     const dx=to.x-from.x,dy=to.y-from.y,span=Math.hypot(dx,dy)
+     const travel=Math.hypot(x-g.x,y-g.y)
+     // Preserve the initial grip. Blend out its offset so an off-centre
+     // pickup can still be aimed with the pointer itself.
+     const grip=1-clamp(travel/Math.max(24,span*.55))
+     let u=x+(from.x-g.x)*grip,w=y+(from.y-g.y)*grip
+     if(step.tug&&g.y-y>12&&g.y-y>Math.abs(x-g.x)*.7){
+       const amount=clamp((g.y-y-12)/Math.max(29,Math.min(72,innerHeight*.092)))
+       step.tug(amount)
+       layer.classList.add('tugging')
+       layer.classList.remove('magnetic')
+       progress.style.width=amount*100+'%'
+       g.lastX=x;g.lastY=y;g.distance=Infinity
+       if(amount===1)set(1)
+       return
+     }
+     if(step.tug)layer.classList.remove('tugging')
+     const dist=Math.hypot(to.x-u,to.y-w)
+     const snap=Math.min(span*.27,Math.max(21,Math.min(43,innerHeight*.053)))
+     const reach=Math.min(span*.48,snap*2.15)
+     const pull=T.MathUtils.smoothstep(reach-dist,0,reach-snap)
+     layer.classList.toggle('magnetic',pull>.03)
+     if(dist<snap&&travel>Math.min(14,span*.19)){set(1);return}
+     u+=(to.x-u)*pull*.8;w+=(to.y-w)*pull*.8
      const t=clamp(((u-from.x)*dx+(w-from.y)*dy)/(span*span))
      const at=v(step.from).lerp(v(step.to),t)
      const parent=step.parent||root
@@ -249,7 +327,13 @@ export function rig(settings){
      g.prev=angle
    }else if(to){
      const a=to.x-from.x,b=to.y-from.y,l=a*a+b*b
-     if(step.mode==='scrub'){
+     if(step.mode==='pour'){
+       // Once lifted, the hand alone controls the angle. Regrip without
+       // rewinding poured water. A steady hold is the accessible alternative.
+       const motion=((x-g.x)*a+(y-g.y)*b)/l
+       if(Math.hypot(x-g.x,y-g.y)>6)g.autoAt=Infinity
+       p=Math.max(phase,g.p+motion*(1-g.p))
+     }else if(step.mode==='scrub'){
        p+=Math.abs((x-g.lastX)*a+(y-g.lastY)*b)/(l*(step.passes||3))
      }else p=Math.max(0,g.p+((x-g.x)*a+(y-g.y)*b)/l)
    }
@@ -257,6 +341,7 @@ export function rig(settings){
    if(p!==phase)set(p>.961?1:p)
  }
  function up(e){
+   if(glide?.id===e.pointerId&&!gesture){stop();return}
    if(gesture?.id!==e.pointerId)return
    move(e)
    if(step?.mode==='place'&&gesture?.distance<Math.min(56,.29*Math.hypot(to.x-from.x,to.y-from.y)))set(1)
@@ -264,6 +349,14 @@ export function rig(settings){
    stop()
  }
  listen(layer,'pointerdown',down);listen(layer,'pointermove',move);listen(layer,'pointerup',up);listen(layer,'pointercancel',stop)
+ listen(layer,'lostpointercapture',e=>{if(gesture?.id===e.pointerId||glide?.id===e.pointerId)stop()})
+ listen(layer,'wheel',e=>{
+   if(!step?.turnInHand||!gesture||gesture.key||e.ctrlKey||!e.deltaY)return
+   e.preventDefault()
+   step.turnInHand(Math.sign(e.deltaY))
+   move({clientX:gesture.lastX,clientY:gesture.lastY,pointerId:gesture.id,pressure:gesture.pressure})
+   renderer.shadowMap.needsUpdate=true
+ })
  listen(window,'blur',stop)
  listen(window,'keydown',e=>{
    if(e.code==='KeyG'&&!e.repeat&&!e.ctrlKey&&!e.metaKey){
@@ -286,7 +379,7 @@ export function rig(settings){
      if(u>=1){tweens.delete(item);item.done?.()}
      if(dead)return
    }
-   if(step&&gesture&&(gesture.key||step.mode==='hold'))set(phase+dt/(step.seconds||.86))
+   if(step&&gesture&&(gesture.key||step.mode==='hold'||step.mode==='pour'&&elapsed>gesture.autoAt))set(phase+dt/(step.seconds||.86))
    if(dead)return
    frameCamera(elapsed);locate()
    if((gesture||tweens.size||elapsed<.35)&&elapsed-nextStep>.053){renderer.shadowMap.needsUpdate=true;nextStep=elapsed}
@@ -305,7 +398,15 @@ export function rig(settings){
    root.removeFromParent();layer.remove();renderer.shadowMap.needsUpdate=true
  }
  try{
-   const setup=kind==='garden'||kind==='tripod'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep
+   if(kind==='pane'||kind==='meadow'){
+    layer.classList.add(kind)
+    el('small').textContent=settings.detail
+   }
+   if(['beam','roof','gutter'].includes(kind)){
+    game.props.roofInUse=settings.id[0];game.shelter.sync()
+    r.cleanup(()=>{delete game.props.roofInUse;game.shelter.sync()})
+   }
+   const setup=({bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
    if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
@@ -313,11 +414,11 @@ export function rig(settings){
    // The picnic table is shared by all three visitors and the kitchen.
    // Give them room to step away for the board, then restore the visit
    // on cancellation, completion or switching tools.
-   if(kind==='coffee'||kind==='cook'||kind==='sketch'){
+   if(['coffee','cook','sketch','model','bread'].includes(kind)){
     game.props.tableInUse=true
     r.cleanup(()=>{game.props.tableInUse=false})
    }
-   setup(r);tick(.001);renderer.shadowMap.needsUpdate=true
+   setup(r);if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead})}
+ return {tick,close,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
 }

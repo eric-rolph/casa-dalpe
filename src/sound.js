@@ -71,6 +71,34 @@ function droplets(v,p,delay,spread){
   if(i%2===0)rustle(h*2.3,.067*v,.051,t,2,offset)
  }
 }
+// Distant calls overlap. The second, higher voice crests before the nearer
+// one finishes, and the last response is short and only slightly raised.
+function callAcrossValley(v){
+ const bank=Math.random()<.5?1:-1
+ for(const [delay,position,weight,attack,notes] of [
+   [0,.43,.014,1.03,[369,392,398,420,451,434,405,399,381,363,349]],
+   [rand(.68,.86),-.23,.010,.75,[459,539,607,599,582,561,526,505,481]],
+   [rand(1.33,1.62),.13,.018,.58,[433,480,507,500,477,452,414]],
+   [rand(2.68,2.98),-.54,.012,.52,[386,417,448,460,456,448,409]]
+ ]){
+  const spacing=rand(.212,.286),dur=spacing*(notes.length-1),detune=rand(.967,1.029)
+  const pitch=notes.map(n=>n*detune*rand(.992,1.008))
+  for(const [partial,amplitude] of [[1,1],[2,.176],[3,.045]]){
+   const wave=ac.createOscillator(),t=ac.currentTime+delay
+   wave.frequency.setValueAtTime(pitch[0]*partial,t)
+   for(let i=1;i<pitch.length;i++)wave.frequency.linearRampToValueAtTime(pitch[i]*partial,t+i*spacing)
+   // Keep enough body after the crest to carry the falling pitch.
+   const g=ac.createGain(),pan=ac.createStereoPanner()
+   pan.pan.value=position*bank
+   g.gain.setValueAtTime(0,t)
+   g.gain.linearRampToValueAtTime(weight*v*amplitude,t+attack)
+   g.gain.linearRampToValueAtTime(weight*v*amplitude*.58,t+attack+.38*(dur-attack))
+   g.gain.exponentialRampToValueAtTime(.00001,t+dur)
+   wave.connect(g).connect(pan).connect(dry)
+   wave.start(t);wave.stop(t+dur+.02)
+  }
+ }
+}
 export function sound(type,vol=1,contact){
  if(!ac||muted)return
  const stamp=ac.currentTime
@@ -86,6 +114,59 @@ export function sound(type,vol=1,contact){
  }
  if(type==='coffee'){rustle(610,.25*v,.267,0,.83,p);for(let i=0;i<6;i++)rustle(rand(1700,3200),.078*v,.061,i*.022,2,p);return}
  switch(type){
+ case 'dough':
+   // Yielding dough loads the board, then pulls away with a small tack.
+   ring(143*r,.142*v,.13,0,82*r,p,.007)
+   rustle(329*r,.26*v,.15,0,1.04,p)
+   rustle(1035*r,.088*v,.202,.035,1.41,p)
+   ring(386*r,.027*v,.052,.088,210*r,p,.006)
+   break
+ case 'crust':
+   // The serrations catch in brief, asymmetric clusters.
+   rustle(1540*r,.151*v,.16,0,.92,p)
+   for(let i=0;i<6;i++){
+    const gap=rand(.011,.017)*i
+    rustle(rand(940,3870),v*rand(.064,.151),rand(.023,.068),gap,1.34,p+rand(-.08,.08))
+   }
+   break
+ case 'ironLid':case 'enamel':{
+   const iron=type==='ironLid',base=(iron?651:862)*r
+   rustle(495*r,.232*v,.125,0,.88,p)
+   ring(166*r,.109*v,.152,0,116*r,p,.003)
+   for(const [ratio,a,d] of [[1,.071,.51],[2.09,.032,.312],[3.88,.021,.186],[5.22,.012,.164]])
+    ring(base*ratio,a*v,d*(iron?1.18:.94),0,base*ratio,p,.0017)
+   const knock=rand(.061,.095)
+   rustle(1630*r,.071*v,.056,knock,.83,p)
+   ring(base*1.013,.033*v,.18,knock,base,p,.002)
+   break
+  }
+ case 'lath':
+   // A nail yields in little slips before the wood recoils.
+   for(let i=0;i<4;i++){
+    const hz=(215+i*22)*r
+    const t=i*.041+rand(0,.025)
+    ring(hz,.037*v,.107,t,hz*1.095,p)
+    rustle(rand(510,1390)*r,.19*v,.115,t,.96,p)
+   }
+   timber(138*r,v*.28,p,.185)
+   break
+ case 'pallet':
+   // Only the first slab settles on timber. Later stones ring together.
+   timber(143*r,.71*v,p)
+   rustle(415*r,.213*v,.19,0,.86,p)
+   ring(379*r,.053*v,.144,.012,363*r,p,.002)
+   crumbs(.45*v,p,.039,0)
+   break
+ case 'schistLift':
+   rustle(570*r,.15*v,.083,0,.92,p)
+   rustle(1850*r,.08*v,.055,.021,1.2,p)
+   ring(311*r,.026*v,.11,.006,239*r,p,.002)
+   break
+ case 'crate':
+   ring(182*r,.124*v,.16,0,99*r,p,.002)
+   rustle(460*r,.13*v,.099,.013,.75,p)
+   ring(277*r,.048*v,.092,.076,173*r,p)
+   break
  case 'soil':case 'root':{
    const pull=type==='root',wet=contact?.wet??(raining?1:0)
    const release=pull?rand(.049,.081):0
@@ -248,12 +329,7 @@ export function sound(type,vol=1,contact){
    for(let i=0;i<8;i++)rustle(rand(710,5100),.16*v,.041+Math.random()*.083,.38*Math.random(),.63,p);break
  case 'water':case 'coffee':
    rustle(1730,.114*v,.544);for(let i=0;i<11;i++){const a=rand(347,1433);ring(a,v*.027,.13,rand(0,.31),a*1.86,p)}break
- case 'howl':
-   for(let k=0;k<4;k++){
-    let o=ac.createOscillator(),t=ac.currentTime+(k%2)*1.75,kf=(k<2?1:2)*(k%2?.847:1)
-    for(let [d,h] of [[0,284],[.44,421],[1.39,426],[1.86,387],[2.67,308],[3.62,267]])o.frequency.linearRampToValueAtTime(h*kf,t+d)
-    env(o,(k<2?.038:.008)*v,4.3,t-ac.currentTime,.843,k%2?-.6:.61)
-   }break
+ case 'howl':callAcrossValley(v);break
  case 'bell':case 'success':
    ;(type==='bell'?[392,587.33]:[329.628,493.88]).forEach((h,i)=>{
     ring(h,.028*v,1.69,i*.183,h,p,.025);ring(h*2.003,.012*v,1.36,i*.183,h*2,p,.013)
@@ -342,6 +418,9 @@ const surfaces={
  soil:       [ 364, 1680, .21, .19,  43,.023],
  sprinkle:   [ 651, 2830, .09, .11,  86,.015],
  stir:       [ 437, 1190, .17, .09,  31,.029],
+ dough:      [ 297,  923, .095,.096,  23,.036],
+ crust:      [ 694, 2180, .072,.186,  99,.013],
+ moss:       [ 523, 2060, .091,.17,   51,.024],
  basalt:     [ 308, 2380, .23, .26,  39,.013],
  leaves:     [1120, 4370, .18, .23,  17,.045]
 }
@@ -441,8 +520,11 @@ export function friction(kind){
    p.pan.setTargetAtTime(.52*Math.max(-1,Math.min(1,side)),t,.04)
    // A parked pointer may never send another move. Fade on the audio clock.
    g.gain.cancelScheduledValues(t)
-   const fold=wool?1+.25*Math.sin(15*travel)+.12*Math.sin(32*travel):1
-   g.gain.setTargetAtTime(level*power*fold*(edge?.58+.84*force:1),t,wool?.033:.009)
+   const stroke=material==='dough'||material==='crust'
+   const fold=wool?1+.25*Math.sin(15*travel)+.12*Math.sin(32*travel):
+     stroke?.56+.56*Math.abs(Math.sin(Math.PI*travel*(material==='dough'?4:3))):
+     material==='moss'?.88+.13*Math.sin(47*travel)+.19*Math.sin(18*travel):1
+   g.gain.setTargetAtTime(level*power*fold*(edge?.58+.84*force:1),t,wool?.033:stroke?.019:.009)
    g.gain.setTargetAtTime(0,t+(soft?.036:.056),wool?.038:soft?.012:.022)
   }
   last=t
@@ -451,7 +533,7 @@ export function friction(kind){
 }
 
 // The stream follows the hand. A released hold can resume at the same phase.
-export function runoff(){
+export function runoff(jugPan=null){
  let voices=[],previous=0,nextDrop=.23
  const sat=x=>Math.max(0,Math.min(1,x))
  function stop(){
@@ -468,7 +550,7 @@ export function runoff(){
   if(phase>=.993){stop();previous=phase;return}
   if(!ac||muted||phase<.123){previous=phase;return}
   const t=ac.currentTime
-  const travel=sat((phase-.22)/.773),pan=-.62+1.34*travel
+  const travel=sat((phase-.22)/.773),pan=jugPan??(-.62+1.34*travel)
   const fall=sat((phase-.83)/.1)
   if(!voices.length){
    voices=[415,1850].map((hz,i)=>{
@@ -483,9 +565,12 @@ export function runoff(){
   const amount=sat((phase-.123)/.094)*sat((.993-phase)/.104)
   voices.forEach(({f,g,p,hz},i)=>{
    p.pan.setTargetAtTime(pan,t,.023)
-   f.frequency.setTargetAtTime(hz*(.9+.26*travel+.09*Math.sin(phase*57+i)-.35*fall),t,.017)
+   // A filling jug has less and less space for the air to resonate in.
+   const pitch=jugPan===null?.9+.26*travel-.35*fall:.83+.64*travel
+   f.frequency.setTargetAtTime(hz*(pitch+.09*Math.sin(phase*57+i)),t,.017)
    g.gain.cancelScheduledValues(t)
-   g.gain.setTargetAtTime(amount*(i?.094+.067*fall:.215-.065*fall),t,.016)
+   const stream=jugPan===null?1:(.62-.31*travel)*(1+.11*Math.sin(phase*51))
+   g.gain.setTargetAtTime(stream*amount*(i?.094+.067*fall:.215-.065*fall),t,.016)
    g.gain.setTargetAtTime(0,t+.079,.022)
   })
   if(previous<.22&&phase>=.22){
@@ -503,7 +588,7 @@ export function runoff(){
   if(previous<.9&&phase>=.9){
    rustle(2540,.132,.149,0,1.35,pan)
    ring(368,.055,.144,.025,725,pan)
-   ring(754,.033,.088,.108,1205,.71)
+   ring(754,.033,.088,.108,1205,jugPan??.71)
   }
   previous=phase
  }

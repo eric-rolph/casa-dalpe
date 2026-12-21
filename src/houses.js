@@ -1402,6 +1402,7 @@ export function house({scene,x,y,z,angle,id,block}){
   const temporary=track==='scaffold'
   const mesh=b.finish(temporary?scaffold:root,mat,id+key)
   if(label==='glass')mesh.castShadow=false
+  if(track&&!temporary)mesh.userData.sections=b.steps
   if(track==='roof')mesh.userData.courses=b.steps
   if(track&&!temporary)tracks.push([track,b.steps,mesh.geometry])
  }

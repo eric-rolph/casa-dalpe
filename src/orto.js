@@ -15,6 +15,8 @@ const earth=0x563d2a, zinc=0x667670, copper=0xb36135, ash=0x372e2c, flax=0xd8b77
 const pi=Math.PI,V=(...a)=>new T.Vector3(...a)
 const move=(o,p)=>{o.position.set(...p);return o}
 const fresh=()=>({prepared:false,count:0,fruit:-1,sown:null,picked:0})
+// Older gardens stored only a count and were always picked left to right.
+const taken=(p,i)=>p.pickedIds?.includes(i)??(i<p.picked)
 export function patch(s){return s.patch||fresh()}
 export function ripe(s){const p=patch(s);return p.sown!=null&&s.day>p.sown}
 export function gardenName(s){
@@ -142,8 +144,8 @@ function kit(root){
  function crop(k,parent,slot=0){
   // Keep the same skin, flecks and calyx through picking and re-opening.
   const previous=seed
-  if(k===0)seed=23772+slot*1971
-  const result=batch(parent,({oval,leaf,bar,put})=>{
+  if(k===0||k===1)seed=23772+slot*1971
+  const result=batch(parent,({oval,leaf,bar,put,arc})=>{
    if(k===0){
     put(tomato(slot,noise),0xdb4923)
     const y=[.053,.048,.057][slot],lean=[.012,-.017,.007][slot]
@@ -153,8 +155,31 @@ function kit(root){
      leaf(j%2?0x647b32:0x748d34,[0,y,0],a,.031+.019*noise(),.007+.006*noise(),.63)
     }
    }else if(k===1){
-    bar(0xef9324,[0,-.155,0],[0,.048,0],.008,.047,14)
+    // Keep the scars attached to the taper as each root bends differently.
+    const bend=[.017,-.012,.008][slot],length=[.203,.194,.213][slot]
+    function skin(t,a){
+     const r=.005+.042*(1-t**1.46)+.0011*Math.sin(t*29+slot)*Math.sin(pi*t)
+     return [bend*t*t+r*Math.cos(a),.048-length*t,r*Math.sin(a)]
+    }
+    const root=new T.CylinderGeometry(1,1,1,24,22,true)
+    const p=root.attributes.position,tint=new T.BufferAttribute(new Float32Array(p.count*3),3)
+    const gold=new T.Color(0xffac34),amber=new T.Color(0xe18421),soil=new T.Color(0x67381e),c=new T.Color()
+    for(let i=0;i<p.count;i++){
+     const t=.5-p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i))
+     p.setXYZ(i,...skin(t,a))
+     const dirt=T.MathUtils.smoothstep(t+.11*Math.sin(5*a+t*22)+.25*noise(),.6,1.13)
+     c.copy(gold).lerp(amber,Math.min(1,2*t)).lerp(soil,dirt*.89)
+     tint.setXYZ(i,c.r,c.g,c.b)
+    }
+    root.setAttribute('color',tint);root.computeVertexNormals();put(root,0xef9324)
     oval(0xffac34,[0,.046,0],[.047,.022,.047])
+    for(let j=0;j<5;j++){
+     const t=.1+j*.139+noise()*.045,a=.27+noise()*1.28,w=.22+noise()*.33
+     arc(j%2?0xb15d20:0xc56c25,[skin(t,a-w),skin(t+.013,a),skin(t+.006,a+w)],.0018)
+    }
+    const y=.048-length
+    bar(0xb86c2b,[bend,y+.002,0],[bend*.8,y-.018,.004],.005,.0025,7)
+    bar(0x995125,[bend*.8,y-.018,.004],[bend*1.32,y-.035,-.001],.0025,.0004,6)
     for(let i=0;i<6;i++)leaf(i%2?0x4c7334:0x7a9738,[0,.06,0],i*1.04,.133,.018,.06)
    }else if(k===2){
     oval(0x87203c,[0,.021,0],[.077,.079,.077])
@@ -188,7 +213,7 @@ function kit(root){
     }
    }
   })
-  if(k===0)seed=previous
+  if(k===0||k===1)seed=previous
   return result
  }
  function greens(k,parent,slot=0){
@@ -350,7 +375,16 @@ function makeBed(k,root){
    return leaves
   })
   const fruit=[0,1,2].map(j=>move(crop(j,plant,i),fruitAt[j]))
-  return {plant,fruit,foliage}
+  const hollow=batch(root,({oval,put})=>{
+   oval(0x201510,[x,.384,-.074],[.053,.005,.049])
+   for(let n=0;n<13;n++){
+    const a=n*2.4+i,r=.052+.006*Math.sin(3*a)
+    put(new T.DodecahedronGeometry(.013+.005*Math.cos(a*7)),n%3?0x55301f:earth,
+     [x+r*Math.cos(a),.386,-.074+r*Math.sin(a)],[a,0,a],[1,.65,1])
+   }
+  })
+  hollow.visible=false
+  return {plant,fruit,foliage,hollow}
  })
  const wet=rowX.map((x,i)=>batch(root,({put})=>{
   // Water follows the furrow, feathering into dry earth among the clods.
@@ -375,14 +409,16 @@ function makeBed(k,root){
   cover.spread(p.covered?1:0)
   snow.visible=sky.snow>.44&&!p.prepared
   for(let i=0;i<3;i++){
-   const {plant,fruit,foliage}=plants[i]
+   const {plant,fruit,foliage,hollow}=plants[i]
+   const picked=grown&&taken(p,i)
+   hollow.visible=picked&&p.fruit===1
    plant.visible=i<p.count
    plant.scale.setScalar(grown?1:p.sown!=null?.7:.49)
    pots[i].shoot.visible=!p.count
    wet[i].visible=p.sown!=null||sky.rain
    for(let j=0;j<3;j++){
-    foliage[j].visible=p.fruit===j
-    fruit[j].visible=grown&&p.fruit===j&&i>=p.picked
+    foliage[j].visible=p.fruit===j&&!(picked&&j===1)
+    fruit[j].visible=grown&&p.fruit===j&&!picked
    }
   }
  }}
@@ -418,9 +454,22 @@ function circleFire(k,root,scene){
    link.scale(.55,1,1);put(link,ash,[0,1.58-.04*j,0],[0,j%2*pi/2,0])
   }
   arc(ash,[[0,1.14,0],[.04,1.106,0],[.004,1.065,0],[-.038,1.098,0]],.008)
+  // Splayed legs, pegged through split larch tops. The serving bowls
+  // still sit on the same plane above the hearth.
   for(const x of [-.87,.87]){
-   bar(0x755034,[x,0,0],[x,.433,0],.135,.116)
-   box(0xb27541,[x,.457,0],[.37,.064,.49],[0,.04,0],.012)
+   for(const s of [-1,1]){
+    box(s*x>0?0xb27541:0xbf8750,[x+s*.093,.457,0],[.18,.064,.49],[0,0,0],.009)
+    box(0x7b4926,[x,.402,s*.145],[.33,.053,.073],[0,0,0],.007)
+    bar(0x755034,[x-.131,.153,s*.18],[x+.131,.153,s*.18],.018,.019)
+    for(const t of [-1,1]){
+     const u=x+t*.11,z=s*.145
+     bar(0x755034,[x+t*.145,-.008,s*.2],[u,.424,z],.024,.036,9)
+     bar(0x55301f,[u,.486,z],[u,.49,z],.019,.019,12)
+     bar(0x925425,[u,.489,z],[u,.491,z],.016,.016,12)
+     put(new T.BoxGeometry(.03,.0014,.004),0x35241a,[u,.491,z],[0,.62*s+t,0])
+    }
+   }
+   bar(0x7b4926,[x,.153,-.183],[x,.153,.183],.016,.016)
   }
  })
  const pot=group()
@@ -558,25 +607,64 @@ function garden(r){
    const o=k.crop(p.fruit,r.root,i)
    r.hide(plot.plants[i].fruit[p.fruit])
    const start=V(...plantedAt(i)).add(V(...fruitAt[p.fruit])).toArray()
-   move(o,i<p.picked?dest(i):start)
-   if(i<p.picked&&p.fruit===1)o.rotation.z=1.5
-   harvest.push({from:start,to:dest(i),label:'Gather '+crops[p.fruit].toLowerCase(),move(t,d){
+   if(taken(p,i)){
+    move(o,dest(i))
+    if(p.fruit===1)o.rotation.z=1.5
+    continue
+   }
+   move(o,start)
+   harvest.push({i,from:start,to:dest(i),label:['Tug the tomato up','Pull the carrot up','Lift the chicory'][p.fruit]+' or drag it into the crate',
+   flex(t){
+    o.position.set(...start)
+    o.position.y+=.025*t+.045*t**4
+    o.rotation.z=.12*Math.sin(t*4.6)
+   },move(t,d){
     slide(o,start,this.to,t,d,.21);o.rotation.z=p.fruit===1?1.5*t:.33*Math.sin(t*pi)
    }})
   }
   r.offset=p.picked
   r.total=3-p.picked+(r.offsetCover||0)
   const collect=()=>{
-   let pulled=false
-   const q=harvest[p.picked]
-   r.step({mode:'place',from:q.from,to:q.to,fx:'leaves',hint:['Ease the tomato off its stem','Pull the carrot free of the earth','Lift the red heart out of its leaves'][p.fruit]+' · into the crate',move(t,d){
+   let pulled=false,loose=false,q=harvest[0]
+   const lift=up=>{
+    if(pulled===up)return
+    pulled=up
+    if(up)r.sound('root',.83,{pan:rowX[q.i]})
+    if(p.fruit!==1)return
+    const bed=plot.plants[q.i]
+    bed.foliage[1].visible=!up
+    bed.hollow.visible=up
+    r.game.renderer.shadowMap.needsUpdate=true
+   }
+   r.step({mode:'place',from:q.from,to:q.to,fx:'leaves',grips:true,
+   choices:()=>harvest,choose:item=>{q=item},
+   hint:harvest.length===1?q.label:'Pull up any ripe crop or drag it into the crate',
+   tug(t){
+    q.flex(t)
+    if(t>=1){loose=true;lift(true)}
+   },move(t,d){
+    if(loose)return
     q.move(t,d)
-    if(!pulled&&t>.18){pulled=true;r.sound('root',.8,{pan:rowX[p.picked]})}
+    if(t>.18)lift(true)
+    if(t===0&&!d)lift(false)
    },
     done(){
-     p.picked++;r.save()
-     if(p.picked===3)done()
-     else collect()
+     harvest.splice(harvest.indexOf(q),1)
+     p.pickedIds??=Array.from({length:p.picked},(_,i)=>i)
+     p.pickedIds.push(q.i)
+     p.picked++
+     if(p.picked===3)r.earn(p.fruit)
+     else r.save()
+     const putAway=()=>{
+      r.sound('crate',.57,{pan:rowX[q.i]})
+      if(p.picked===3)done()
+      else collect()
+     }
+     if(!loose)return putAway()
+     r.tween(.46,t=>{
+      const u=t*t*(3-2*t)
+      q.move(u,V(0,.07*(1-t)+.045*Math.sin(pi*t),0))
+     },putAway)
     }})
   }
   if(p.picked===3)done();else collect()

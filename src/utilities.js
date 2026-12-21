@@ -583,13 +583,16 @@ function wicker(r,p){
 function shoots(r,patch,pos,kind,season){
  const fungi=kind===0, fans=fungi&&(season===1||/dryad/i.test(r.title))
  const src=fungi?patch.seasonal[season]:patch.fruits[kind]
+ const foliage=kind===3&&patch.berries?.find(b=>b.crop===src)?.plant
+ if(foliage)r.hide(foliage)
  r.hide(src)
  const group=[],n=fans?4:6
+ const parts=foliage?[...src.children,...foliage.children]:src.children
  for(let i=0;i<n;i++){
   const angle=i*2.4,x=pos.x+cos(angle)*(.124+i*.042),z=pos.z+sin(angle)*(.129+i*.042)
   const base=v(x,r.ground(x,z),z)
-  const g=r.group(base)
-  for(const m of src.children){
+  const g=r.group(base),shoot=kind===3?r.group(base):null
+  for(const m of parts){
    const a=m.geometry.attributes, count=a.position.count/n
    const geo=new T.BufferGeometry()
    for(const [name,buffer] of Object.entries(a)){
@@ -597,6 +600,13 @@ function shoots(r,patch,pos,kind,season){
     geo.setAttribute(name,new T.BufferAttribute(buffer.array.slice(off,off+size*count),size))
    }
    const mat=m.material.clone()
+   if(kind===3)mat.onBeforeCompile=m.material.onBeforeCompile
+   // The seasonal leaves and canes are batched in the same order as the
+   // fruit. Give each its own pivot at the soil so only this shoot springs.
+   if(shoot&&(m.parent===foliage||mat.color.getHex()===0x6b882b)){
+    r.mesh(geo.translate(-base.x,-base.y,-base.z),mat,[0,0,0],shoot)
+    continue
+   }
     if(fungi&&patchClimate(r.state).rain){
      mat.color.multiplyScalar(.68)
      mat.roughness=.32
@@ -623,7 +633,7 @@ function shoots(r,patch,pos,kind,season){
   if(kind===2)grip.y=base.y+.124
   for(const o of g.children)o.position.copy(base).sub(grip)
   g.position.copy(grip)
-  group.push({g,base,grip})
+  group.push({g,base,grip,shoot,id:i})
  }
  return group
 }
@@ -639,6 +649,208 @@ function shears(r){
  r.rod(r.metal(0xd7a348),[0,-.019,0],[0,.022,0],.012,.012,tool,6)
  tool.close=p=>arms.forEach((o,i)=>{o.rotation.y=(i?1:-1)*(.52-.55*ease(p))})
  return tool
+}
+
+// Separate the fruit from a plucked cluster as it falls. Sample the turned
+// skins against the wicker floor and earlier fruit, keeping their world size.
+function berryPacking(r,basket,count){
+ const heights=new Float32Array(48*48).fill(.029)
+ let number=0
+ return g=>{
+  const parts=[...g.children],pieces=[]
+  const point=v(),cell=p=>Math.round(p.x*125)+24+48*(Math.round(p.z*125)+24)
+  for(let i=0;i<count;i++){
+   const berry=r.group([0,0,0],g),bounds=new T.Box3()
+   for(const src of parts){
+    const geo=new T.BufferGeometry()
+    for(const [name,a] of Object.entries(src.geometry.attributes)){
+     const size=a.array.length/count
+     geo.setAttribute(name,new T.BufferAttribute(a.array.slice(i*size,(i+1)*size),a.itemSize))
+    }
+    geo.translate(...src.position.toArray())
+    geo.computeBoundingBox()
+    bounds.union(geo.boundingBox)
+    r.mesh(geo,src.material,[0,0,0],berry)
+   }
+   const start=bounds.getCenter(v()),n=number++,a=n*2.4
+   const tilt=new T.Quaternion().setFromEuler(new T.Euler(1.22*sin(a+.5),a,.88*cos(a),'YXZ'))
+   const end=v(0,Infinity,0)
+   const samples=[]
+   for(const mesh of berry.children){
+    mesh.position.copy(start).negate()
+    const pos=mesh.geometry.attributes.position
+    for(let j=0;j<pos.count;j++){
+     point.fromBufferAttribute(pos,j).sub(start).applyQuaternion(tilt)
+     samples.push(cell(point),point.y)
+    }
+   }
+   // Roll to the lowest of several positions inside the basket, preserving
+   // a slight mound in the middle while avoiding towers of touching fruit.
+   let offset=0
+   for(let k=0;k<26;k++){
+    const d=14*Math.sqrt((k*5%26+.5)/26)
+    const x=Math.round(d*cos(a+k*2.4)),z=Math.round(d*sin(a+k*2.4))
+    const delta=x+48*z
+    let y=0
+    for(let j=0;j<samples.length;j+=2)y=max(y,heights[samples[j]+delta]-samples[j+1])
+    if(y<end.y){end.set(x/125,y,z/125);offset=delta}
+   }
+   for(let j=0;j<samples.length;j+=2){
+    const k=samples[j]+offset
+    heights[k]=max(heights[k],end.y+samples[j+1])
+   }
+   berry.position.copy(start)
+   pieces.push({berry,start,end,tilt})
+  }
+  for(const src of parts){src.removeFromParent();src.geometry.dispose()}
+  return {target:basket.position,rotation:basket.quaternion,settle(p){
+   const u=ease((p-.44)/.5)
+   for(const {berry,start,end,tilt} of pieces){
+    berry.position.lerpVectors(start,end,u)
+    berry.quaternion.identity().slerp(tilt,u)
+   }
+  }}
+ }
+}
+
+function berrySweep(r,ripe,pack,front,specks){
+ const {layer}=r,total=r.total=ripe.length
+ const header=layer.querySelector('small'),track=layer.querySelector('.track b')
+ const hint=matchMedia('(pointer:coarse)').matches?'Sweep a finger over the berries':'Sweep across the ripe clusters · or hold Space'
+ const first=document.createElement('i')
+ first.className='firstFruit';layer.append(first)
+ const radius=()=>max(24,.072*min(innerHeight,innerWidth/1.47))
+ const remaining=new Set(ripe)
+ let picked=0,landed=0,clock=0,nextPop=0,previous=null,key=null,nextKey=0
+ function progress(){
+  header.textContent='Beech trail   /   '+picked+' OF '+total
+  track.style.width=(picked/total*100)+'%'
+ }
+ progress()
+ r.hint(hint)
+ layer.dataset.mode='sweep'
+ layer.dataset.step=1
+ function project({grip}){
+  const p=grip.clone().project(r.camera)
+  const x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2
+  return {x,y,z:p.z,raw:[Math.round(x),Math.round(y)]}
+ }
+ r.berryReport=()=>{
+  const choices=Array.from(remaining,b=>({id:b.id,from:project(b),label:r.title}))
+  return {mode:'sweep',step:1,ready:remaining.size>0,hint,total,picked,landed,phase:picked/total,
+   choices,from:choices[0]?.from,to:null,radius:radius()}
+ }
+ function pluck(b,dx=0){
+  // Reserve the basket slot at contact, even if the previous fruit is airborne.
+  if(!remaining.delete(b))return
+  const {shoot,grip,base,g,id}=b,index=picked++
+  const {target,rotation,settle}=pack(g,index)
+  progress()
+  if(!remaining.size)r.earn()
+  const pan=T.MathUtils.clamp(project(b).x/innerWidth*2-1,-1,1)
+  const side=Math.sign(dx)||(id%2?1:-1)
+  const bend=.11+.025*cos(2.4*id),lift=.34+.044*sin(4*id)
+  const wait=max(0,nextPop-clock),pull=.071,flight=.49+.042*cos(id*2.4)
+  const duration=wait+pull+flight+.135
+  nextPop=clock+wait+.058
+  const stem=grip.clone().sub(base)
+  const launch=stem.clone().applyAxisAngle(front,-side*bend).add(base)
+  let released=false,hit=false
+  r.tween(duration,u=>{
+   const t=u*duration-wait
+   if(t<0)return
+   const time=t-pull
+   const flex=time<0?ease(t/pull):Math.exp(-8*time)*cos(28*time)
+   shoot.quaternion.setFromAxisAngle(front,-side*bend*flex)
+   if(time<0){
+    g.position.copy(stem).applyQuaternion(shoot.quaternion).add(base)
+    return
+   }
+   if(!released){
+    released=true
+    specks(launch.toArray(),5,.33)
+    r.sound('leaves',.49,{pan})
+    r.sound('tooth',.41+.09*cos(id*4),{pan})
+   }
+   // Ease over the wicker lip, drop vertically and settle with one soft bounce.
+   const p=sat(time/flight),bounce=sat((time-flight)/.135),arc=4*p*(1-p)
+   const travel=1-(1-p)**2
+   g.position.lerpVectors(launch,target,travel).addScaledVector(front,arc*(.094+.035*sin(id)))
+   g.position.y=mix(launch.y,target.y,p)+lift*arc+.021*sin(PI*bounce)*(1-bounce)
+   g.quaternion.identity().slerp(rotation,travel)
+   g.rotateZ(side*arc*.62)
+   settle(p)
+   if(!hit&&p===1){
+    hit=true
+    r.sound('tie',.44+.08*sin(id*2),{pan:.42})
+   }
+  },()=>{
+   shoot.quaternion.identity()
+   if(++landed===total)r.tween(.72,null,()=>r.finish())
+  })
+ }
+ function sweep(e){
+  if(previous?.pointerId!==e.pointerId)return
+  const {clientX:x,clientY:y}=previous,dx=e.clientX-x,dy=e.clientY-y
+  const length2=dx*dx+dy*dy,hits=[],reach=radius()
+  // Project each fruit onto the entire stroke segment. A single fast move
+  // can brush several clusters, including ones between the two samples.
+  for(const b of remaining){
+   const pt=project(b),u=pt.x-x,v=pt.y-y
+   const t=length2?sat((u*dx+v*dy)/length2):0
+   if(Math.hypot(u-t*dx,v-t*dy)<=reach)hits.push({b,t})
+  }
+  previous=e
+  hits.sort((a,b)=>a.t-b.t)
+  for(const {b} of hits)pluck(b,dx)
+ }
+ function stop(){
+  previous=key=null
+  layer.classList.remove('held')
+ }
+ function listen(target,name,fn){
+  target.addEventListener(name,fn)
+  r.cleanup(()=>target.removeEventListener(name,fn))
+ }
+ listen(layer,'pointerdown',e=>{
+  if(e.button!==0||previous||key||!remaining.size||e.target.closest('button'))return
+  layer.setPointerCapture(e.pointerId)
+  layer.classList.add('held')
+  previous=e
+  sweep(e)
+ })
+ listen(layer,'pointermove',e=>{
+  if(previous?.pointerId!==e.pointerId)return
+  for(const point of e.getCoalescedEvents?.()||[])sweep(point)
+  sweep(e)
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(layer,type,e=>{
+  if(previous?.pointerId!==e.pointerId)return
+  if(type==='pointerup')sweep(e)
+  stop()
+ })
+ listen(window,'blur',stop)
+ listen(window,'keydown',e=>{
+  if(!['Space','Enter','KeyE'].includes(e.code)||e.repeat||previous||key||!remaining.size||e.target.tagName==='BUTTON')return
+  e.preventDefault()
+  key=e.code
+  layer.classList.add('held')
+  pluck(remaining.values().next().value)
+  nextKey=clock+.19
+ })
+ listen(window,'keyup',e=>{if(e.code===key)stop()})
+ r.update(t=>{
+  clock=t
+  first.hidden=!!picked||r.state.freehand
+  if(!first.hidden){
+   const q=project(ripe[0])
+   first.style.left=q.x+'px';first.style.top=q.y+'px'
+  }
+  if(key&&remaining.size&&t>=nextKey){
+   pluck(remaining.values().next().value)
+   nextKey=t+.19
+  }
+ })
 }
 
 function gather(r){
@@ -726,8 +938,12 @@ function gather(r){
   const rotation=basket.quaternion.clone().multiply(tilt)
   return {target,rotation,scale,top:floor+(box.max.y-box.min.y)*scale}
  }
+ if(kind===3){
+  const count=patch.fruits[kind].userData.berriesPerCluster||5
+  return berrySweep(r,ripe,berryPacking(r,basket,count),front,specks)
+ }
  const hint=fungi?(/dryad/i.test(r.title)?'Ease the speckled fans off the wood':/morels/i.test(r.title)?'Twist the morels free':/oyster/i.test(r.title)?'Turn the oyster fans off the stump':'Twist the caps free of the moss'):
-  herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':kind===1?'Twist the fruit off the stem':'Draw the ripe berries into the basket'
+  herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':'Twist the fruit off the stem'
  function pick(index){
   const pair=ripe.slice(index*2,index*2+2)
   const {grip}=pair[0]

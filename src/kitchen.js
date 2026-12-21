@@ -29,7 +29,18 @@ export function espressoCup(mat){
    }
    parts.clear()
  }
- const lathe=(m,path)=>add(m,new T.LatheGeometry(path.map(q=>new T.Vector2(...q)),40))
+ const lathe=(m,path)=>{
+   const g=new T.LatheGeometry(path.map(q=>new T.Vector2(...q)),40)
+   // The lathe emits paired triangles even where a ring ends at a pole.
+   const old=g.index.array,faces=[]
+   for(let k=0;k<old.length;k+=3){
+     let poles=0
+     for(let j=k;j<k+3;j++)if(path[old[j]%path.length][0]===0)poles++
+     if(poles<2)faces.push(old[k],old[k+1],old[k+2])
+   }
+   g.setIndex(faces)
+   add(m,g)
+ }
  const band=(m,r,w,y)=>add(m,new T.TorusGeometry(r,w,8,48).rotateX(PI/2).translate(0,y,0))
  lathe(cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
  band(blue,.104,.002,.023)

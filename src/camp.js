@@ -62,17 +62,37 @@ export function camp({scene,block,ground,trail,spot,props}){
      const x=noise()*1024,y=noise()*768,l=12+noise()**2*106
      line('#52281980',.6+noise()*1.4,[[x,y],[x+l*.41,y-1.5],[x+l*.6,y-.4],[x+l,y-4]])
    }
-   q.fillStyle='#ebddc7';q.fillRect(0,768,1024,256)
-   for(let i=0;i<26;i++){
-     const pts=[],r=4+i*7+noise()*3
-     for(let j=0;j<=100;j++){
-       const a=j*tau/100,h=r*(1+.038*Math.sin(a*5)+.056*Math.cos(a*3))+.7*noise()
-       pts.push([119+h*Math.cos(a),901+h*Math.sin(a)])
-     }
-     line('#814521a8',1+noise()*2.5,pts)
+   // Fine, broken flecks and crosscut tool marks use a separate paint stream.
+   // This avoids moving any vegetation when the wood gets another pass.
+   let cutSeed=25
+   const cut=()=>((cutSeed=Math.imul(cutSeed,1664525)+1013904223>>>0)/4294967296)
+   for(let i=0;i<3600;i++){
+    const u=cut()*1024,v=cut()*766,h=4+cut()**3*102,b=(cut()-.5)*.14
+    line(i%2?'#5c301613':'#fffcde43',.35+cut()*.96,[[u,v],[u+h*b,v+h*.52],[u+h*b*.94,v+h]])
    }
-   for(const a of [.1,2.3,4.41]){
-     line('#522819b0',2,[46,71,89,105,138].map(r=>[119+r*Math.cos(a),901+r*Math.sin(a)+noise()*7]))
+   for(let i=0;i<700;i++){
+    const u=cut()*1024,v=cut()*768,h=12+cut()**2*185
+    line(i%3?'#fff8de54':'#7642263b',cut()*2+1,[[u,v],[u+h*.35,v+.8],[u+h,v-1]])
+   }
+   q.fillStyle='#e4cfaf';q.fillRect(0,768,1024,256)
+   // Crosscut growth has a softer, denser latewood edge than the longitudinal face.
+   // Keep the previous atlas sample count for deterministic placement downstream.
+   for(let i=0;i<26*103+3*5;i++)noise()
+   for(let i=0;i<55;i++){
+     const pts=[],r=3+i*3.61+.52*cut()+Math.sin(i*.45)
+     for(let j=0;j<=112;j++){
+       const a=j*tau/112,h=r*(1+.017*Math.sin(a*5+.034*i)+.059*Math.cos(a*3)+.009*Math.cos(a*19))+.6*cut()
+       pts.push([118+h*Math.cos(a)+i*.3,898+h*Math.sin(a)-i*.19])
+     }
+     line(i%3?'#7444226b':'#915c3377',.57+cut()*.96,pts)
+     line('#fff8d249',.78,pts.map(([x,y])=>[x+.72,y+.71]))
+   }
+   for(const a of [.1,2.3,4.41,5.035,3.7]){
+     line('#562e1a93',.98,[59,76,89,106,138].map(r=>[119+r*Math.cos(a),901+r*Math.sin(a)+cut()*5]))
+   }
+   for(let i=0;i<750;i++){
+     const x=cut()*255,y=767+cut()*256
+     line(i%3?'#67432d19':'#fffde743',cut()+.1,[[x,y],[x+.8,y+cut()*34]])
    }
    q.fillStyle='#eee5d7';q.fillRect(256,768,768,256)
    for(let i=0;i<2700;i++){
@@ -107,10 +127,11 @@ export function camp({scene,block,ground,trail,spot,props}){
  function timber(g,m,s,round=false){
    if(m.map!==grain)return g
    const {uv,position:p,normal}=g.attributes,axis=round?1:s.indexOf(Math.max(...s))
-   const a=(axis+1)%3,b=(axis+2)%3,len=s[axis],long=Math.min(.966,.12+len*.257)
+   const a=(axis+1)%3,b=(axis+2)%3,len=s[axis],long=Math.min(.966,.022+len*.48)
    const bark=m===birch,span=bark?.69:long
    const along=(bark?.275:.018)+span*.5+noise()*((bark?.70:.966)-span)
    const cross=.45+noise()*.354,sign=noise()>.5?1:-1,theta=noise()*tau
+   const pitch=Math.min(long/len,.50+.055*Math.cos(theta))
    // A sawn board usually misses the pith. Keep both ends on the same slice,
    // with the long edge roughly across the rings and the narrow edge offset.
    const wide=s[a]>=s[b]?a:b,thin=wide===a?b:a
@@ -128,12 +149,35 @@ export function camp({scene,block,ground,trail,spot,props}){
      }else{
        const x=p.getComponent(i,axis)/len
        const offset=round?(uv.getX(i)-.5)*pi*s[0]:p.getComponent(i,face===a?b:a)
-       uv.setXY(i,along+x*span*sign,bark?.125+offset*.435:cross+T.MathUtils.clamp(offset*(.62+.09*Math.sin(theta)),-.164,.164))
+       uv.setXY(i,along+x*span*sign,bark?.125+offset*.435:cross+T.MathUtils.clamp(offset*pitch,-.164,.164))
      }
    }
    return g
  }
  const birch=standard(0xd8c5a8,{map:grain,bumpMap:grain,bumpScale:.006})
+ // Inset the arrises and shade the joints on long, horizontal boards. The
+ // narrow dark line lies below the top face so tools can sit flush on the wood.
+ const sawn=new Map()
+ function board(m,x,y,z,w,h,d,variation,top=false){
+   const obj=box(m,x,y,z,w,h,d,0,0,0,.007)
+   if(!sawn.has(m))sawn.set(m,standard(m.color,{map:grain,bumpMap:grain,bumpScale:.006,vertexColors:true,roughness:.82}))
+   obj.material=sawn.get(m)
+   const g=obj.geometry,{position:p,normal:n}=g.attributes,c=[]
+   const patina=.925+.092*Math.cos(variation*4.55)
+   for(let i=0;i<p.count;i++){
+     const end=p.getX(i)/w,side=p.getZ(i)/d
+     const brightness=patina*(.68+.34*Math.max(0,n.getY(i)))*(1+.082*side+.12*end)
+     const corner=Math.abs(n.getX(i)*n.getZ(i))+Math.abs(n.getY(i)*n.getZ(i))
+     const wear=corner*.29*(1+.53*Math.sin(variation+end*8))
+     c.push(brightness+wear,brightness+wear*1.15,brightness+wear*1.23)
+     const lean=Math.cos(variation*3.3+1)*side*.014+Math.sin(variation)*p.getY(i)*.037
+     p.setX(i,p.getX(i)+lean)
+     if(!top)p.setZ(i,p.getZ(i)+Math.sin(variation*1.54+end*1.24)*.007)
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(c,3))
+   return obj
+ }
+ const pitchShadow=standard(0x37251a)
  // Retain a thin flat between the two bevels, even on folded fabric.
  const box=(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,r=.012)=>mesh(timber(r?new RoundedBoxGeometry(w,h,d,1,Math.min(r,.48*Math.min(w,h,d))):new T.BoxGeometry(w,h,d),m,[w,h,d]),m,x,y,z,rx,ry,rz)
  const cyl=(m,x,y,z,r,h,r2=r,N=14)=>{
@@ -481,15 +525,68 @@ export function camp({scene,block,ground,trail,spot,props}){
  reading.position.set(5.31,1.24,5.887)
  scene.add(reading);props.reading=reading
  box(enamel,5.59,.895,5.534,.109,.049,.118)
+ box(iron,5.59,.832,5.485,.075,.132,.024)
+ box(iron,5.59,.769,5.516,.075,.018,.084)
+ cyl(brass,5.59,.766,5.54,.01,.054)
+ pole(iron,[5.56,.742,5.54],[5.62,.742,5.54],.005)
+ cyl(brass,5.59,.921,5.534,.027,.009)
  pole(brass,[5.59,.895,5.534],[5.54,1.345,5.54],.014)
  pole(brass,[5.54,1.345,5.54],[5.31,1.423,5.887],.017)
- for(const p of [[5.54,1.345,5.54],[5.31,1.423,5.887]])mesh(new T.SphereGeometry(.036,16,10),iron,...p)
- cyl(enamel,5.31,1.377,5.887,.047,.086,.115,28)
- cyl(brass,5.31,1.335,5.887,.117,.012,.12,28)
- cyl(led,5.31,1.325,5.887,.104,.018,.102,28)
+ // A braided lead loops beneath the arm, with pivots pinned across it.
+ mesh(new T.TubeGeometry(new T.CatmullRomCurve3([
+  v(5.56,.912,5.534),v(5.517,1.168,5.538),v(5.54,1.332,5.54),
+  v(5.428,1.317,5.70),v(5.312,1.419,5.887)
+ ]),28,.004,6),black)
+ for(const [x,y,z] of [[5.54,1.345,5.54],[5.31,1.423,5.887]]){
+   const cross=t=>[x+.834*t,y,z+.552*t]
+   pole(iron,cross(-.026),cross(.026),.034,.034,20)
+   for(const s of [-1,1]){
+     pole(brass,cross(s*.025),cross(s*.03),.024,.022,18)
+     pole(black,cross(s*.03),cross(s*.036),.011,.011,6)
+   }
+ }
+ // Spun green enamel with a curled lip, brushed highlights and small
+ // chips where the ribs meet the rolled edge. One batch for the painted skin.
+ const shell=new T.LatheGeometry([
+   [.108,0],[.117,.001],[.12,.005],[.119,.01],[.114,.014],[.112,.022],
+   [.105,.025],[.092,.036],[.075,.058],[.063,.073],[.049,.079],[.034,.08]
+ ].map(([r,y])=>new T.Vector2(r,y)),80)
+ const points=shell.attributes.position,shades=[]
+ for(let i=0;i<points.count;i++){
+   const x=points.getX(i),z=points.getZ(i),h=points.getY(i),a=Math.atan2(x,z)
+   const flute=(.5+.5*Math.cos(10*a))**3
+   const crease=h>.021&&h<.073?flute*.043:0
+   points.setXYZ(i,x*(1+crease),h,z*(1+crease))
+   const rub=.5+.5*Math.sin(33*a+451*h)*Math.sin(7*a+165*h)
+   const tint=new T.Color(h<.015&&rub>.866?0xd9b47d:0x468781)
+   tint.multiplyScalar((.55+2.7*h+.3*rub+.45*flute)*(1+.31*Math.cos(a*3-1)))
+   shades.push(tint.r,tint.g,tint.b)
+ }
+ shell.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+ shell.computeVertexNormals()
+ mesh(shell,standard(0xffffff,{vertexColors:true,roughness:.27,metalness:.18}),5.31,1.327,5.887)
+ for(const [r,y,t] of [[.117,1.33,.004],[.112,1.347,.002],[.05,1.405,.003]]){
+   mesh(new T.TorusGeometry(r,t,6,48),brass,5.31,y,5.887,pi/2)
+ }
+ cyl(brass,5.31,1.409,5.887,.039,.012,.045,32)
+ cyl(iron,5.31,1.328,5.887,.112,.007,.109,40)
+ cyl(led,5.31,1.323,5.887,.104,.014,.098,40)
  // Picnic table and sketchbook
  function table(x,z,w,d,h){
-   for(let j=0;j<5;j++)box(wood(),x,h-.048,z+(j-2)*d/5,w,.096,d/5-.009)
+   for(let j=0;j<5;j++){
+    const l=z+(j-2)*d/5
+    board(wood(),x,h-.048,l,w,.096,d/5-.009,x+j,true)
+    // Countersunk pegging into the two cross bearers.
+    for(const side of [-1,1]){
+     const u=x+side*w*.371
+     for(const t of [-1,1]){
+      const a=l+t*d*.051+.004*Math.sin(x+26*j+side)
+      cyl(pitchShadow,u,h-.0017,a,.0104,.0037,.011,12)
+      cyl(iron,u,h-.0007,a,.0076,.0022,.008,8)
+      box(black,u,h+.00041,a,.011,.00027,.0016,0,1.64*(j+t+side)*x,0,0)
+     }
+    }
+   }
    for(const i of [-1,1]){
     box(dark,x+i*w*.371,h-.16,z,.122,.129,d*.89)
     box(woods[5],x+i*w*.371,.28,z,.122,.114,d*.789)
@@ -689,7 +786,9 @@ export function camp({scene,block,ground,trail,spot,props}){
  for(const x of [-12.28,-10.61])box(dark,x,.076,3.97,.17,.152,1.053)
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
    const m=wood(),x=-11.52+rand()*.2,y=.196+.088*j,z=3.665+.21*i,len=2.55+rand()*.37
-   box(m,x,y,z,len,.087,.205)
+   board(m,x,y,z,len,.088,.184,i*46+j*13)
+   // Light can pass between rows but the contact seam is recessed into shade.
+   if(j===5&&i<3)box(pitchShadow,x,y-.038,z+.105,len-.14,.012,.048,0,0,0,.002)
    // Hairline splits continue from the end face into the exposed top grain.
    if(j===5||noise()<.53){
      const s=noise()<.5?-1:1,u=x+s*len*.5,v=z+(noise()-.5)*.124
@@ -709,6 +808,31 @@ export function camp({scene,block,ground,trail,spot,props}){
  // Braced scaffold under the open course on Casa del Sole.
  batch()
  const darkbark=standard(0x534937)
+ // Saddle lashings run over the rail and around the post. The two diagonal
+ // fraps bind the turns; a tucked tail and stopper remain on the yard side.
+ const flaxTie=standard(0x98704b),tieLight=standard(0xc19868)
+ function tie(points,radius,m=flaxTie,n=22){
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),n,radius,6,false),m)
+ }
+ function hitch(x,h,z){
+  const back=z<3.5?-1:1,r=.085-.0042*h
+  const at=(a,y,d)=>v(x+a,h+y,z+back*d)
+  const wrap=[]
+  for(let q=0;q<=64;q++){
+    const a=q*pi/8
+    wrap.push(at(r*Math.sin(a),-.052+q*.00164+.012*Math.sin(a+.5*x),r*Math.cos(a)))
+  }
+  tie(wrap,.0125,flaxTie,86)
+  for(const side of [-1,1]){
+   tie([at(-.032*side,-.056,r*.92),at(.026*side,.027,r+.017),at(.069*side,.077,.055),
+     at(.105*side,.068,0),at(.112*side,.04,-.052),at(.091*side,-.036,-.062),
+     at(.009*side,-.072,-r)],.0118,tieLight)
+  }
+  tie([wrap.at(-1),at(-.012,.076,r+.006),at(-.038,.044,r+.014),at(-.005,.029,r+.033),
+   at(.012,.054,r+.017),at(.027,.039,r+.031),at(.043,.009,r+.031),
+   at(.03,-.065,r+.036),at(.038,-.12,r+.026)],.0122,tieLight)
+  tie([at(-.018,.024,r+.003),at(.019,.043,r+.044),at(.055,.027,r+.012)],.009,flaxTie,8)
+ }
  const plankX=[-3.86,-1.588]
  for(const x of plankX)for(const z of [3.081,4.032]){
    box(dark,x,.054,z,.343,.108,.33)
@@ -717,7 +841,7 @@ export function camp({scene,block,ground,trail,spot,props}){
     let a=rand()*tau,y=.1+rand()*3.5,d=.073-.004*y
     pole(darkbark,[x+d*Math.cos(a),y,z+d*Math.sin(a)],[x+d*Math.cos(a+.785),y+.013,z+d*Math.sin(a+.785)],.006,.009,4)
    }
-   for(let h of [.39,1.99,3.15])for(let j=0;j<4;j++)mesh(new T.TorusGeometry(.087,.013,5,10),dark,x,h+.023*j,z,1.59,0,.11)
+   for(let h of [.382,1.892,3.19])hitch(x,h,z)
  }
  for(const x of plankX){
    box(oak,x,1.974,3.56,.16,.163,1.46)
@@ -727,15 +851,43 @@ export function camp({scene,block,ground,trail,spot,props}){
  for(const z of [3.081,4.032])for(let y of [.382,1.892,3.19])pole(birch,[-4.006,y,z],[-1.458,y,z],.049)
  for(const [i,x] of plankX.entries()){
    const face=i?3.938:4.126
-   pole(woods[2],[x,.406,face],[plankX[1-i],1.89,face],.046)
+   // Oval braces, asymmetrically adzed at their foot and pinned to the outer rail.
+   const prop=pole(woods[2],[x,.406,face],[plankX[1-i],1.89,face],.043,.049,12)
+   prop.scale.z=.86
    for(const [u,h] of [[x,.406],[plankX[1-i],1.89]]){
     pole(iron,[u,h,3.87],[u,h,4.194],.014)
+    const washer=mesh(new T.TorusGeometry(.032,.007,6,16),iron,u,h,4.17)
+    washer.scale.y=.94
     pole(brass,[u,h,4.178],[u,h,4.202],.026,.023,6)
    }
  }
  for(let j=0;j<4;j++)box(slate[j],-3.43,2.171+j*.06,3.481,.608,.06,.558,0,rand()*.1)
- for(let x of [-2.86,-2.4])pole(wood(),[x,0,4.865],[x,2.632,4.014],.052)
- for(let j=1;j<9;j++)pole(oak,[-2.87,j*.295,4.865-j*.095],[-2.39,j*.295,4.865-j*.095],.039)
+ // Through tenons sit inside a hand-cut socket. A small transverse wedge
+ // appears on the outward end of each rung; the front face carries iron pins.
+ const dz=-.851/2.632,lean=Math.atan(dz)
+ for(let x of [-2.86,-2.4]){
+   const rail=pole(wood(),[x,0,4.865],[x,2.632,4.014],.047,.054,14)
+   rail.scale.x=.95
+   for(const j of [.122,.15,2.484,2.506]){
+    mesh(new T.TorusGeometry(.054-j*.0026,.0068,6,16),flaxTie,x,j,4.865+j*dz,pi/2+lean)
+   }
+ }
+ for(let j=1;j<9;j++){
+   const y=.295*j,z=4.865+dz*y,wear=Math.sin(j*7.9)
+   const rung=pole(oak,[-2.918,y,z],[-2.342,y,z],.037+.002*wear,.037-.002*wear,14)
+   const p=rung.geometry.attributes.position
+   // A small flattened land for the boot.
+   for(let k=0;k<p.count;k++)p.setX(k,Math.max(-.026,p.getX(k)))
+   rung.geometry.computeVertexNormals()
+   for(const side of [-1,1]){
+    const x=-2.63+side*.23
+    const d=.05-.00078*j
+    pole(pitchShadow,[x-side*.053,y,z],[x-side*.025,y,z],.042,.041,12)
+    pole(pitchShadow,[x,y,z],[x,y+.014,z+d+.007],.015,.012)
+    pole(iron,[x,y+.012,z+d-.013],[x,y+.015,z+d+.011],.009,.011,8)
+    box(pitchShadow,x+side*.0583,y,z,.0018,.049,.007,lean+.19*wear,0,0,.0006)
+   }
+ }
  const scaffold=batch();scaffold.rotation.y=.79;scaffold.position.set(-3,0,0)
  const hc={x:-3,z:0,angle:.79}
  for(let x of plankX)for(let z of [3.081,4.032])block(x-.082,z-.082,x+.082,z+.082,hc,scaffold)
@@ -744,6 +896,22 @@ export function camp({scene,block,ground,trail,spot,props}){
  // spring trough
  let aqua=standard(0x70b9bb,{metalness:.08,roughness:.24})
  box(dark,-10,.274,5,1.686,.507,.741);box(aqua,-10,.53,5,1.541,.01,.61)
+ // Weathered exterior staves on the header tank cover the liner. Iron straps
+ // turn around the end posts and follow the two water-darkened lower boards.
+ const savedFinish=paintSeed
+ for(const side of [-1,1]){
+  const x=-10+side*.862
+  for(let j=-2;j<=2;j++)box(woods[[5,3,1,5,3][j+2]],x,.274,5+j*.146,.041,.507,.143,0,0,0,.004)
+  for(const level of [.108,.428]){
+   box(iron,x+side*.024,level,5,.012,.037,.736,0,0,0,.003)
+   for(const s of [-1,1]){
+    box(iron,x-side*.064,level,5+s*.368,.183,.037,.013,0,0,0,.003)
+    pole(iron,[x-side*.116,level,5+s*.367],[x-side*.116,level,5+s*.381],.013,.01,7)
+   }
+   for(const j of [-2,0,2])pole(pewter,[x+side*.029,level,5+j*.146],[x+side*.034,level,5+j*.146],.010,.007,7)
+  }
+ }
+ paintSeed=savedFinish
  for(let i of [-1,1])box(wood(),-10,.525,5+.34*i,1.698,.11,.082)
  cyl(woods[5],-10, .75,4.48,.11,1.52);pole(brass,[-10,1.21,4.39],[-10,1.21,5],.052);cyl(brass,-10,1.16,5,.051,.154)
  cyl(brass,-10,1.268,4.716,.032,.167)

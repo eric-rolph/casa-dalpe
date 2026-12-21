@@ -30,7 +30,14 @@ class Visitor:
   a=self.a;m=a.mouse;move=m.move
   x,y=w['from']['x'],w['from']['y']
   def delay(): self.wait(90 if slow else 16)
-  if w['mode']=='turn':
+  if w['mode']=='sweep':
+   choices=w['choices']
+   def point(q):return q['from']['x'],q['from']['y']
+   move(*point(choices[0]));m.down()
+   try:
+    for choice in choices[1:]:move(*point(choice),steps=9 if slow else 3)
+   finally:m.up()
+  elif w['mode']=='turn':
    n=math.ceil((w.get('turns') or 1)*2*math.pi/.43)+2
    for i in range(n):
     move(x+53*math.cos(i*.43),y+53*math.sin(i*.43))
@@ -74,7 +81,7 @@ class Visitor:
    elif snap:self.wait(107)
    else:self.wait(34)
    w=self.tele()['work']
-   if not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
+   if w['mode']!='sweep' and not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
    if snap:self.snap(name+'-'+str(w['step']))
    self.report.append([name,w])
    if not w.get('ready'):raise RuntimeError(w)

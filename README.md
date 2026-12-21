@@ -6,6 +6,30 @@
 
 Two stone houses need a roof. Your tent has a stove, dry bedding and a few candles. The calendar only moves when you decide to rest or change it. You can leave the rafters open through a whole winter and pick up in spring.
 
+## Before the snow
+
+Try one of these little journeys. Everything starts in the **J** journal. Each task can wait while you try another.
+
+**A loaf for two.** Gather rose hips on the autumn trail. Choose **Bake a loaf**, fold the dough, cover it with linen and make the first cut on either side. That cut shapes the loaf you'll take out of the coals. Choose **Share with Teresa** on the first day. Use the flat of the knife to spread the jelly and slide the plate across. The next time you pass the stove, look in the pantry for her chestnuts. If you have never picked berries, there is chestnut honey.
+
+| At the fire | A visitor at the table |
+| --- | --- |
+| ![A loaf in the camp kitchen](docs/loaf.jpg) | ![Teresa with her cup and a slice](docs/teresa.jpg) |
+
+**A roof with a past.** **Reclaim old slates** at the pallet. Brush the moss away and lift the three stones. The next slates you place on either roof come from this stack. At **Cabins in miniature**, drag to turn the house, zoom with the wheel and slide between today and the finished roof. You can preview both houses without spending a single stone. Pick a job on the model to walk to it.
+
+**Leave the rafters open.** Choose **Cover the open roof** under the house you want to protect. Draw the canvas down, pull both cords tight and watch the rain come off the low edge. Try **T → Choose the weather → Light rain**. Take it down whenever you like, or let the next roof course take care of it.
+
+| On the table | On the mountain |
+| --- | --- |
+| ![Cabin model at the work table](docs/miniature.jpg) | ![The cover tied over exposed rafters](docs/rain.jpg) |
+
+**Water in winter.** Use **T** to change seasons. When snow is deep enough, choose **Melt fresh snow**. Press the heap into the red pan and slide it onto the range. Lift the handle to pour. Holding still also works. Release to pause and follow the jug to the kitchen garden when you are done. New plantings can skip watering that day.
+
+**Leave your mark.** Wipe a small opening in the fogged pane at **Clean the window**. Stop partway and return later. At **Wildflower meadow**, hold and draw sweeps of color, turn the view and undo a stroke. On the trail, sweep over a whole cluster of berries in one motion.
+
+Read the [designer’s viewing notebook](docs/film-study.md) for the moments that inspired this update and three ideas for a later build.
+
 ## First morning
 
 Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide the grounds into the boiler, seat the upper chamber, warm the pot and tip the coffee into the cup. A gold ring marks where to start. A dashed line points to the resting place. For parts you can lift, drag in any direction. Drag into the far ring until the piece seats. If you let go early it returns to its rest. Hold Space to guide a step. Escape puts your tools down and leaves finished work intact.
@@ -136,6 +160,14 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 
 ## Testing
 
+After following the setup below, run a single scene with one of these commands. The field scenarios include `bread`, `mark`, `share`, `preserve`, `salvage`, `reuse`, `model`, `phone`, `tarpA`, `tarpB`, `rain`, `melt` and `gardenwater`. The hands scenarios include `glass`, `stone`, `fruit`, `wild`, `roots` and `exit`.
+
+```sh
+python tests/field.py local http://127.0.0.1:51632/ preserve
+python tests/hands.py local http://127.0.0.1:51632/ wild
+python tests/pinch.py local http://127.0.0.1:51632/
+```
+
 With the local server running, use a separate shell with Python, Pillow, Playwright, Microsoft Edge and FFmpeg installed. Run one recording at a time. The browser checks use fresh temporary sessions. Windows and Edge with hardware acceleration are the tested combination.
 
 ```sh
@@ -197,6 +229,6 @@ The raised bed and the fire came from revisiting [the kitchen garden](https://ww
 
 ## Reviewing builds
 
-See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [latest reports](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. After `npm run offline`, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
+Read the [Before the snow comparison](docs/reviews/before-snow.md) for the current release. See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [archived reports from earlier builds](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. For the archived r50 build only, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
 
 This is a playable prototype. The mountain backdrop is painted, with drifting layers of mist. Neighbors are fictional. Foraged items and meals are part of the game world.

@@ -24,7 +24,12 @@ export function berryPatch(original,{mesh,pole,batch,standard,greens,ground}){
    const leaf=greens.clone()
    leaf.onBeforeCompile=greens.onBeforeCompile
    leaf.color.setHex([0xc1a444,0x73a889,0xa2cd53,0x79ae4e][s])
-   const skin=standard(0xffffff,{vertexColors:true,emissive:0xcd1930})
+   const skin=standard(0xf4e4da,{vertexColors:true,emissive:0x9d1226,roughness:.73})
+   // A waxy bloom softens direct sunlight, even on the rain-wet fruit.
+   skin.onBeforeCompile=shader=>{
+     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
+       '#include <roughnessmap_fragment>\nroughnessFactor = min(1., roughnessFactor + .22);')
+   }
    const crown=standard(spring||summer?0x76a132:0x472525)
    const petal=standard(0xfff8df),gold=standard(0xffce56)
    const branch=(a,b,w)=>pole(bark,a.toArray(),b.toArray(),w*.65,w,6)
@@ -96,8 +101,11 @@ export function berryPatch(original,{mesh,pole,batch,standard,greens,ground}){
        const y=pos.getY(k),x=pos.getX(k)
        const taper=spring?1+.39*y:rose?1-.12*y:1
        pos.setXYZ(k,x*taper,y,pos.getZ(k)*taper)
-       const f=.85+.29*y+.14*x
-       colors.push(c.r*f,c.g*f*(1.11+.49*y),c.b*f)
+       const z=pos.getZ(k),seed=137*p.x+93*p.y+52*p.z
+       const blush=sin(4*x+3*z+seed)*cos(5*y-3*z-seed)
+       const bloom=sin(17*x+11*y+seed)*cos(23*z-13*y+seed)
+       const f=.81+.24*y+.09*x+.16*blush+.089*bloom
+       colors.push(c.r*f,c.g*f*(1.07+.4*y+.26*blush),c.b*f*(1-.12*blush))
      }
      g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
      g.computeVertexNormals()
@@ -123,6 +131,7 @@ export function berryPatch(original,{mesh,pole,batch,standard,greens,ground}){
    })
    const crop=batch()
    crop.userData.grips=grips
+   crop.userData.berriesPerCluster=bunches.length/grips.length
    return {plant,crop,skin}
  })
 }
