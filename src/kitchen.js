@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {recordedMotion} from './sound.js'
 import {alpenPot} from './alpenPot.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {climate} from './life.js'
@@ -327,14 +328,17 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    const stream=mesh(new T.CylinderGeometry(.005,.0036,1,12),mat(0x8f4016,{roughness:.18}),origin,stove)
    stream.visible=false
    const glug=sync('water',5,.64),hiss=sync('simmer',3,.68)
+   const brew=recordedMotion('mokaGentle'),pour=recordedMotion('pourSmall')
+   r.cleanup(()=>{brew.stop();pour.stop()})
    r.view([.028,.563,.763],[0,.165,0],41,stove)
    r.step({parent:stove,from:[.145,.236,-.04],mode:'hold',seconds:1.75,hint:'Hold the moka over the heat until it sputters',fx:'fire',
      move(p){
        fire(phase(p,0,.45))
        vent(phase(p,.24,.78))
        pot.rotation.z=.009*sin(88*p)*p*p
-       hiss(p)
+       if(p>.02&&!brew.move(.09+.201*p,.14,.96+.08*p))hiss(p)
      },done(){
+       brew.stop()
        pot.rotation.z=0
        r.view([-.05,.53,.858],[0,.277,.043],43,stove)
        r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],hint:'Lift the pot and bring its spout over the cup',fx:'metal',
@@ -359,8 +363,9 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
                stream.quaternion.setFromUnitVectors(V(0,1,0),a.clone().sub(b).normalize())
                ripple.scale.setScalar((.6+1.3*(p*8%1))*run)
                vapour(phase(p,.1,.74))
-               glug(p)
+               if(stream.visible&&!pour.move(.31*run,-.21,.875+.032*f))glug(p)
              },done(){
+               pour.stop()
                r.tween(.61,u=>{
                  pot.rotation.z=1.15*(1-smooth(u))
                  pot.position.set(.145,.256-.234*smooth(u),.054-.094*u)
@@ -620,7 +625,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
      return halves
    })
    r.view([.282,.59,.424],[0,.092,.018],44,table)
-   const hits=sync('wood',5,.87)
+   const hits=sync('chop',5,.87)
    const target=n===0?'the toma for the polenta':n===1?'the rye bread':n===2?'the onions for the beans':item.toLowerCase()
    r.step({parent:surface,from:[-.174,.09,.038],to:[.174,.054,.038],hint:'Draw the knife across to slice '+target,fx:'metal',
      move(p){
@@ -767,7 +772,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
    function mix(){
      ingredients.forEach(q=>food.attach(q))
      const simmer=sync(cold?'mortar':'simmer',3,.54)
-     const sounds=sync('wood',4,.47)
+     const sounds=sync(cold?'leaves':'stir',4,.47)
      r.view([.133,.788,.417],[.117,.094,.004],39,kitchen)
      if(flip){
        const spatula=group([.052,.035,.085],pan)

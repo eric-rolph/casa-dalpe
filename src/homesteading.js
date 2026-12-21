@@ -204,7 +204,7 @@ export function homesteading(r){
    for(const s of [-1,1])box(iron,[.073*s,0,0],[.017,.099,.112],.003,q)
    rod(ash,[0,0,0],[.046,.116,.4],.018,.032,q)
    q.visible=false
-   stroke(hint,offset(at,Y,.32),offset(at,Y,.046),'wood',(u,p)=>{
+   stroke(hint,offset(at,Y,.32),offset(at,Y,.046),'hammer',(u,p)=>{
      q.visible=p<1;q.position.y=at[1]+.32-.274*u
      q.rotation.x=.14*(1-u)
    },'gutter',3)
@@ -315,7 +315,7 @@ export function homesteading(r){
      box(oak,[.17,.01,0],[.145,.115,.033],.026,saw)
      box(walnut,[.185,.01,.014],[.065,.056,.012],.012,saw)
      for(let y of [-.021,.038])pin(saw,[.118,y,.017],bronze,Z,.007)
-     stroke('Saw back and forth at the branch collar',[-.08,.29,.13],[.28,.29,.13],'tooth',(t,p)=>{
+     stroke('Saw back and forth at the branch collar',[-.08,.29,.13],[.28,.29,.13],'saw',(t,p)=>{
        saw.position.set(-.08+.36*t,.32-.144*p,.139);saw.visible=p<1
        limb.rotation.z=.13*p+1.27*smooth(p,.77,1)
      },'gutter',4)
@@ -871,7 +871,7 @@ export function homesteading(r){
    rod(iron,[0,.19,-.265],[0,.19,.265],.014,.014,saw)
    for(let j=0;j<2;j++){
      const x=j?.228:-.226
-     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',[x,.379,.239],[x,.379,-.209],'tooth',(u,p)=>{
+     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',[x,.379,.239],[x,.379,-.209],'saw',(u,p)=>{
        saw.position.set(x,.381-.185*p,.051-.353*u)
        saw.visible=!(j&&p===1)
        logs[j].position.z=-.126+.397*smooth(p,.83,1)

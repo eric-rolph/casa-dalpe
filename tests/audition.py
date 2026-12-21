@@ -7,7 +7,7 @@ import numpy as np
 from playwright.sync_api import sync_playwright
 root=Path(sys.argv[1]) if len(sys.argv)>1 else Path("rounds/audition")
 root.mkdir(exist_ok=True,parents=True)
-src=f.SOURCE.read_text('utf8')
+src=f.source_bundle()
 rig=f.SOURCE.with_name("rig.js").read_text(encoding="utf-8")
 rest=f.SOURCE.with_name("restoration.js").read_text(encoding="utf-8")
 out=root/"nine"
@@ -28,9 +28,9 @@ with sync_playwright() as p:
         page.close()
         assert result['events']==[g[-1],g[3]]
         x=np.column_stack([np.frombuffer(base64.b64decode(s),'<f4') for s in result['pcm']])
-        f.END=f.START+steps*f.STEP
-        m=f.measure(x)
-        assert m["final_100ms_peak_dbfs"]<-100 and m["peak_dbfs"]<-1 and m["drag_rms_dbfs"]>-40
+        m=f.measure(x, f.START+steps*f.STEP)
+        f.check_levels(g[-1], m)
+        assert m["drag_rms_dbfs"]>-40, (g, m)
         data=np.rint(x*32767).astype('<i2').tobytes()
         digest=hashlib.sha256(data).hexdigest()
         assert digest not in digests

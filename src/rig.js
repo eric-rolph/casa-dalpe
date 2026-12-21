@@ -219,7 +219,7 @@ export function rig(settings){
  }
  function set(p,delta){
    const s=step;if(!s)return
-   if((s.mode==='place'||s.mode==='drag'||s.mode==='scrub'||s.mode==='turn')&&kind!=='coffee'&&kind!=='cook'){
+   if((s.mode==='place'||s.mode==='drag'||s.mode==='scrub'||s.mode==='turn')&&kind!=='coffee'&&(kind!=='cook'||/knife|dough|spatula|stir|grind|swirl/i.test(s.hint))){
     const x=to?from.x+(to.x-from.x)*p:from.x
     touch.slide(s.contactHint?.()||s.hint,Math.abs(phase-p),x/innerWidth*2-1,gesture?.pressure||.5,s.surface||kind)
    }
@@ -227,7 +227,7 @@ export function rig(settings){
    progress.style.width=(phase*100)+'%'
    if(phase<.99999||s!==step)return
    touch.stop()
-   if(s.fx)sound(s.fx,.86)
+   if(s.fx)sound(s.fx,.86,{hint:s.hint,kind,pan:((to||from)?.x/innerWidth-.5||0)*.94})
    step=null;gesture=null;layer.classList.remove('held','magnetic','tugging');locate()
    if(s.done)s.done();else r.finish()
  }

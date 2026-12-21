@@ -37,7 +37,7 @@ import {world,ground,cabins} from './world.js'
 import {fresh,key,sum,climate,skyNotes,hours,seasons,parts,kinds,labels,homes,visitors,visitor,harvest,recipes} from './life.js'
 import {trailMap,showBearing} from './trailmap.js'
 import {walker} from './walk.js'
-import {audioStart,ambient,sound,audioEvents,fieldReport} from './sound.js'
+import {audioStart,ambient,sound,audioEvents,fieldReport,soundReport} from './sound.js'
 import {$,icon,row,button,tools,guide,weatherGlyph} from './ui.js'
 const newVisit=()=>key===arrivalKey?{...fresh(),farm:newFarm()}:fresh()
 const s=newVisit(),qa=new URLSearchParams(location.search).has('review')
@@ -129,7 +129,7 @@ function show(id,label,title,body,mark='book'){
  $('hud').hidden=true;$('tools').hidden=true
 }
 function launch(){
- isTitle=false;shot=false;s.started=true;save();startedAt=performance.now();close();sound('bell',.74)
+ isTitle=false;shot=false;s.started=true;save();startedAt=performance.now();close()
  if(visitor(s)>=0)toast('Someone’s waiting at the picnic table.')
  else if(s.farm&&!s.farm.clear)toast('The old path is under the brambles. Walk down or open the journal with J.',6500)
 }
@@ -850,8 +850,15 @@ function frame(t){
  else if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
  const {x,z,location:walking}=walk.data
   const location=worksite?.interior||walking
-  const fireDistance=Math.min(game.places.fire.lit.visible?Math.hypot(x-hearth[0],z-hearth[1]):99,s.farm?.heat<2?99:Math.hypot(x-2.72,z-3),s.farm?.heat<3?99:Math.hypot(x+5,z+2),s.farm?99:Math.hypot(x+17.4,z+10.2))
-  ambient(sky,worksite?.interior&&(!s.farm||s.farm.heat===3&&location==='A')?2.45:fireDistance,!!location,dt,s.fire===s.day||s.longFire===s.day,location?(s.tarp?.[location]?6:s.build[location+'roof']||0):0,{camera,birds:game.birds,noise:disturbance,title:isTitle,working:!!worksite})
+  const fires=[]
+  if(game.places.fire.lit.visible)fires.push(hearth)
+  if(!s.farm||s.farm.heat>=2)fires.push([2.72,3.35])
+  if(!s.farm||s.farm.heat>=3)fires.push([-5,-2])
+  if(!s.farm)fires.push([-17.4,-10.2])
+  const fireDistance=Math.min(99,...fires.map(([a,b])=>Math.hypot(x-a,z-b)))
+  const water=worksite?.kind==='pipe'||(s.water===s.day&&s.drawn!==s.day&&s.melt!==s.day)
+  ambient(sky,worksite?.interior&&(!s.farm||s.farm.heat===3&&location==='A')?2.45:fireDistance,!!location,dt,s.fire===s.day||s.longFire===s.day,location?(s.tarp?.[location]?6:s.build[location+'roof']||0):0,{camera,birds:game.birds,noise:disturbance,title:isTitle,working:!!worksite,
+   fires,zone:location,pitched:!s.farm||s.farm.camp>=2,water,kind:worksite?.kind})
  game.render(elapsed,espresso.render);if(photo.active())photo.expose();frames++
  if(frames===1)finishPrep()
  if(frames===3){
@@ -861,7 +868,7 @@ function frame(t){
 }
 function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
- return {ready,frames,fauna:{calls:fieldReport(),deer:game.deer.report(),birds:game.birds.report(),insects:game.insects.report()},farm:s.farm||null,proposal:suggested(s),wood:s.wood||0,pins:s.pins||0,recipeRoom:bookRoom(s),mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),kitchen:stats(s),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
+ return {ready,frames,mix:soundReport(),fauna:{calls:fieldReport(),deer:game.deer.report(),birds:game.birds.report(),insects:game.insects.report()},farm:s.farm||null,proposal:suggested(s),wood:s.wood||0,pins:s.pins||0,recipeRoom:bookRoom(s),mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),kitchen:stats(s),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
 const views={terrace:[-12.88,13.09,.196,-.51,1.09],washstand:[-11.17,10.66,.17,-.514],micio:[2.58,10.61,.219,-.318,.66],garden:[-7.07,11.51,.18,-.56],tripod:[4.08,11.09,.12,-.41],crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{

@@ -20,6 +20,14 @@ Stage the slate and larch to reopen either site. In the journal, use **Choose a 
 
 [Read the field notes on the film and the new progression](docs/arrival.md).
 
+## Listen around camp
+
+Leave the tent and listen for the floorboards giving way to gravel. When you lay a path, each boot checks whether it lands on a slab or in the grass. Try the same walk in rain or fresh snow. Turn your back on the stove, step under canvas in a shower or stop by the spring after drawing water.
+
+At the range, pause with the moka tilted over the cup. The stream quiets when your hand stops. Carry the cup out to the terrace and press **Q** to sip. The steps recede a little as the rim comes up to your mouth. **M** mutes the whole scene, including echoes.
+
+The [recording credits](public/assets/alpe-recordings.txt) cover the tools, kitchen, weather, cat and pasture bells. The [wildlife credits](public/assets/valle-recordings.txt) cover the valley calls. The mix combines recordings from several countries with synthesized material resonance and short musical cues. The recordings keep their individual licences in the download and repository.
+
 ## A walk with a hand lens
 
 On the beech trail, start gathering and press **Z** or choose **Look closer**. Drag to look around and scroll to adjust the magnification. Press **Z** or **Escape** to return to the same sprig. You can also hold the right mouse button over anything you want to examine. The lens works when bringing in a ripe garden bed, too.
@@ -248,6 +256,7 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 - `src/woodland.js` builds 14 seasonal sites from `flora.js`, `herbs.js`, `fruiting.js` and `fungi.js`. `src/handLens.js` handles inspection. `src/doorway.js` defines the fabric and supports at the tent entrance.
 - `src/orto.js` owns the planted bed and cooking fire. `src/seedling.js` defines the varieties and their growth. `src/botanicals.js` builds the crops. `src/parterre.js` and `src/tilth.js` make the planting bed. `src/rainbutt.js`, `src/barrel.js` and `src/irrigation.js` handle the water supply. `src/finishing.js`, `src/garnish.js` and `src/supperGuest.js` take each dish from the work board to the table. `src/ladle.js` models stirring, lifting and serving. `src/new-texture.js` shades the garden and hearth. `src/patina.js` supplies cookware finishes. `src/photo.js` manages the local camera roll.
 - `src/roe.js`, `songbirds.js` and `insects.js` animate wildlife. `src/fieldAudio.js` mixes the local recordings into the Web Audio soundscape and tool sounds from `src/sound.js`.
+- `src/foley.js` plays recorded contacts and environmental loops. `src/soundMap.js` lists the start time and length in seconds for each cue in the nine MP3 files. Web Audio decodes them after the first user action. If a file is missing, the corresponding synthesized sounds remain available.
 - `public/assets` includes textures, typefaces, credits and license files. [Artwork notes](asset-notes.md) describe the mountain panorama and character portraits.
 
 ## Testing
@@ -259,6 +268,8 @@ node tests/arrivalState.mjs
 node tests/flora.mjs
 node tests/fans.mjs
 node tests/wildlife.mjs
+node tests/soundMap.mjs
+python tests/soundscape.py local http://127.0.0.1:51632/
 python tests/beech.py local http://127.0.0.1:51632/
 python tests/founding.py local http://127.0.0.1:51632/ hearth reload reorder strict
 python tests/inside.py local http://127.0.0.1:51632/

@@ -1,4 +1,4 @@
-import {soundBus} from './sound.js'
+import {soundBus,recordedPurr} from './sound.js'
 
 // Two breathing cycles, each composed of uneven glottal pulses with a
 // softer, slightly higher intake. Both ends of the loop are at a quiet point.
@@ -29,6 +29,8 @@ function breathing(ac){
 export function purr(){
  const bus=soundBus()
  if(!bus)return {set(){},stop(){}}
+ const take=recordedPurr()
+ if(take)return {set(v){take.set(.48*v,0,.951+.077*v,4300,.164)},stop:take.stop}
  const ac=bus.context,source=ac.createBufferSource(),amplitude=ac.createGain()
  sample??=breathing(ac)
  source.buffer=sample

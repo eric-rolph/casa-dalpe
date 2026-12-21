@@ -1,6 +1,10 @@
 import {soundscape} from './fieldAudio.js'
 export const fieldReport=()=>field?.report()
-// Only synthesized sources. Each strike has a transient, a material and a tail.
+import {foley} from './foley.js'
+let takes
+export const soundReport=()=>takes?.report()
+export const recordedPurr=()=>takes?.moving('purr')
+// Recorded transients sit on a quieter physical model, also used during loading.
 let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,field,muted=false,master,events=[],bird=0
 export const soundBus=()=>dry
 let morning=false,nextHerd=Infinity
@@ -49,7 +53,12 @@ export function audioStart(m){
   buf=[0,1].map(i=>{const b=ac.createBuffer(1,ac.sampleRate*7,ac.sampleRate);const ch=b.getChannelData(0);for(let n=0;n<ch.length;n++)ch[n]=rand(-1,1);return b})
   wind=[layer(200,.048,.62,.083,-.23),layer(1540,.012,.81,.128,.4),layer(4250,.008,.66,.19,-.74)]
   rain=[layer(5300,.018,.45,.125,.6),layer(1190,.021,.73,.07,-.57)]
-  wood=layer(227,.095,.48,.32,-.1);field=soundscape(ac,dry)
+  wood=layer(227,.095,.48,.32,-.1);field=soundscape(ac,dry);takes=foley(ac,dry)
+  document.addEventListener('visibilitychange',()=>{
+    const t=ac.currentTime
+    level.gain.cancelScheduledValues(t)
+    level.gain.setTargetAtTime(document.hidden||muted?0:1,t,.019)
+  })
  }else{
   const t=ac.currentTime
   level.gain.cancelScheduledValues(t)
@@ -157,6 +166,7 @@ export function sound(type,vol=1,contact){
  hits[type]=stamp
  let v=Math.min(1.5,Math.max(.01,+vol||1)),p=contact?.pan??rand(-.15,.15),r=rand(.89,1.1)
  events.push([type,Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
+ v*=takes?.hit(type,v,p,contact)??1
  if(type==='leaves'){
   rustle(860*r,.15*v,.19,0,1,p)
   for(let i=0;i<5;i++)rustle(rand(2050,5500),rand(.07,.15)*v,rand(.048,.125),rand(0,.077),1.6,p)
@@ -371,7 +381,7 @@ export function sound(type,vol=1,contact){
    break
  case 'metal':
    rustle(3800,.19*v,.099,0,1,p);ring(242*r,.15*v,.125,0,133,p);[1080,2073,3400].forEach((a,i)=>ring(a*r,v*.06/(i+1),.248+i*.093,.004,a*r,p));break
- case 'tooth':
+ case 'pluck':case 'saw':case 'tooth':
    ring(829*r,v*.131,.032,0,537*r,p,.001)
    ring(1483*r,v*.052,.053,.001,1150*r,p,.001)
    rustle(2510,v*.302,.032,0,1.7,p)
@@ -381,7 +391,7 @@ export function sound(type,vol=1,contact){
    rustle(374,v*.231,.135,0,.78,p)
    ring(192*r,v*.061,.154,.006,228*r,p)
    break
- case 'wood':{
+ case 'chop':case 'axe':case 'hammer':case 'wood':{
    const base=rand(139,177)
    timber(base,v,p)
    timber(base*1.11,.44*v,p+.083,rand(.069,.104))
@@ -429,7 +439,7 @@ export function sound(type,vol=1,contact){
    rustle(rand(97,155),.32*v,.162,0,.62,p)
    rustle(rand(317,680),.224*v,rand(.145,.27),rand(.044,.073),.81,p)
    for(let i=0;i<6;i++)rustle(rand(1190,4110),rand(.025,.083)*v,rand(.033,.15),rand(.013,.18),1.6,p);break
- case 'gravel':
+ case 'spill':case 'gravel':
    rustle(187,.285*v,.264,0,.52,p)
    for(let i=0;i<13;i++)rustle(rand(500,3450),rand(.03,.11)*v,rand(.033,.135),rand(0,.103),1.1,p);break
  case 'paper':
@@ -443,9 +453,9 @@ export function sound(type,vol=1,contact){
  case 'water':case 'coffee':
    rustle(1730,.114*v,.544);for(let i=0;i<11;i++){const a=rand(347,1433);ring(a,v*.027,.13,rand(0,.31),a*1.86,p)}break
  case 'bell':case 'success':
-   ;(type==='bell'?[392,587.33]:[329.628,493.88]).forEach((h,i)=>{
-    ring(h,.028*v,1.69,i*.183,h,p,.025);ring(h*2.003,.012*v,1.36,i*.183,h*2,p,.013)
-   });break
+   pluck(type==='bell'?392:329.628,.38*v,.026,p,.72)
+   if(type==='success')pluck(493.88,.29*v,.168,p,.84)
+   break
  default:rustle(1650,.113*v,.13)
  }
 }
@@ -453,6 +463,7 @@ export const audioEvents=()=>events.slice()
 // Two grazing animals on the same slope. Their bells have fixed, slightly
 // split modes. A head movement can give the clapper a quieter return hit.
 function herd(gain){
+ if(takes?.herd())return
  const side=Math.random()<.5?-1:1
  function clank(h,p,v,t){
   rustle(1210,.011*v,.103,t,1.2,p)
@@ -465,7 +476,10 @@ function herd(gain){
  if(Math.random()<.4)clank(h===386?479:386,p*.62,.53*gain,rand(.79,1.68))
 }
 export function ambient(sky,near,inside,dt,extra,roof=0,listener){
- if(listener)field?.tick(sky,inside,roof,listener,muted)
+ if(listener){
+  field?.tick(sky,inside,roof,listener,muted)
+  takes?.tick(sky,inside,roof,listener,muted,near,extra)
+ }
  raining=!!sky.rain
  if(!ac||muted)return
  let time=ac.currentTime
@@ -480,15 +494,15 @@ export function ambient(sky,near,inside,dt,extra,roof=0,listener){
   if(!sky.rain&&!sky.flakes&&sky.index!==1)herd(distant)
   nextHerd=time+rand(49,87)
  }
- fireGain=Math.max(.01,Math.min(1,(extra?1.65:1)*(1-near/5)))
- if(Math.random()<dt*(fireGain*4.5))rustle(rand(800,5900),rand(.023,.21)*fireGain,.03+Math.random()*.19,0,.73,rand(-.6,.6))
- if(sky.rain&&Math.random()<dt*(inside?2:9))rustle(rand(500,4000),rand(.007,.031),rand(.041,.23),0,1.46,rand(-.9,.9))
+ fireGain=Math.max(0,Math.min(1,(extra?1.65:1)*(1-near/5)))
+ if(!takes.ready('fire')&&Math.random()<dt*(fireGain*4.5))rustle(rand(800,5900),rand(.023,.21)*fireGain,.03+Math.random()*.19,0,.73,rand(-.6,.6))
+ if(sky.rain&&!takes.ready('rain')&&Math.random()<dt*(inside?2:9))rustle(rand(500,4000),rand(.007,.031),rand(.041,.23),0,1.46,rand(-.9,.9))
  if(time-bird<.13)return
  bird=time
- room.gain.setTargetAtTime(inside?.26:.096,time,.21)
- wind.forEach((n,i)=>n.setTargetAtTime(inside?[.41,.18,.07][i]:1,time,.328))
- for(let n of rain)n.setTargetAtTime(sky.rain?(inside?.73-.073*roof:1):0,time,.39)
- wood.setTargetAtTime(fireGain,time,.16)
+ room.gain.setTargetAtTime(inside?.16:.043,time,.21)
+ wind.forEach((n,i)=>n.setTargetAtTime((takes.ready('wind')?.06:1)*(inside?[.41,.18,.07][i]:1),time,.328))
+ for(let n of rain)n.setTargetAtTime(sky.rain?(takes.ready('rain')?.04:1)*(inside?.73-.073*roof:1):0,time,.39)
+ wood.setTargetAtTime(takes.ready('fire')?0:fireGain,time,.16)
 }
 
 // A continuous body under short irregular contacts. The last two columns
@@ -545,6 +559,10 @@ function contactMaterial(kind,hint){
   if(/soil|carrot free/i.test(hint))return 'soil'
   if(kind==='garden')return 'leaves'
  }
+ if(/wheel the gravel|tip the load/i.test(hint))return 'soil'
+ if(/stir|spoon|whisk|draw the rice|sauce|swirl/i.test(hint))return 'stir'
+ if(/dough|crush the fruit/i.test(hint))return 'dough'
+ if(/bruise the leaves|toss them together/i.test(hint))return 'leaves'
  if(kind==='tripod')return /stir|spoonful/i.test(hint)?'stir':'leaves'
  if(kind==='batten'||(kind==='roof'&&/\bbatten\b/i.test(hint)))return 'batten'
  const herb=/\b(thyme|sage|fennel)\b/i.exec(hint)
@@ -559,7 +577,7 @@ function contactMaterial(kind,hint){
 }
 
 export function friction(kind){
- let voices=[],last=-1,texture,speed=0,travel=0,nextKnock=.054,knocked=-1
+ let voices=[],take,textureKey,last=-1,texture,speed=0,travel=0,nextKnock=.054,knocked=-1
  function stop(){
   for(const {s,g} of voices){
    const t=ac.currentTime
@@ -568,14 +586,19 @@ export function friction(kind){
    g.gain.setTargetAtTime(0,t,release)
    s.stop(t+release*10)
   }
+  take?.stop();take=null
   voices=[];last=-1;speed=0;travel=0;nextKnock=.054
  }
  function slide(hint,distance,side=0,pressure=.5,surface=kind){
   if(!ac||muted||distance<.00005)return
   const material=contactMaterial(surface,hint),t=ac.currentTime
   const soft=isFibre(material)
-  if(material!==texture)stop()
-  texture=material
+  const key=/wheel the gravel|tip the load/i.test(hint)?'gravel':/knife/i.test(hint)?'knife':
+    /around the rim|spatula/i.test(hint)?'spoon':/saw/i.test(hint)?'saw':/rope|guy|tension/i.test(hint)?'hemp':
+    /trowel/i.test(hint)?'trowel':soft&&material!=='fibre'?'herb':material
+  if(key!==textureKey||material!==texture)stop()
+  texture=material;textureKey=key
+  take??=takes?.friction(key)
   const [body,edge,bodyGain,edgeGain]=surfaces[material]
   if(!voices.length){
    voices=[body,edge].map((hz,index)=>{
@@ -602,10 +625,11 @@ export function friction(kind){
   // Catch the beam on successive supports by distance, never on a timer.
   travel+=distance
   if(material==='batten'&&travel>=nextKnock&&t-knocked>.066){
-   timber(rand(135,164),power*rand(.38,.67),side*.45)
+   timber(rand(135,164),power*rand(.25,.45),side*.45)
    knocked=t;nextKnock=travel+rand(.112,.201)
   }
   const wool=material==='fibre',wet=(wool||material==='soil')&&raining
+  take?.move(speed,force,power,side,wet)
   for(const {s,g,f,p,hz,edge,level} of voices){
    if(edge)s.playbackRate.setTargetAtTime(soft?.58+.35*speed:.48+.56*speed,t,.024)
    f.frequency.setTargetAtTime(hz*(.71+.18*speed+.16*force)*(wet?.62:1),t,.022)
@@ -616,7 +640,7 @@ export function friction(kind){
    const fold=wool?1+.25*Math.sin(15*travel)+.12*Math.sin(32*travel):
      stroke?.56+.56*Math.abs(Math.sin(Math.PI*travel*(material==='dough'?4:3))):
      material==='moss'?.88+.13*Math.sin(47*travel)+.19*Math.sin(18*travel):1
-   g.gain.setTargetAtTime(level*power*fold*(edge?.58+.84*force:1),t,wool?.033:stroke?.019:.009)
+   g.gain.setTargetAtTime(level*(take?.19:1)*power*fold*(edge?.58+.84*force:1),t,wool?.033:stroke?.019:.009)
    g.gain.setTargetAtTime(0,t+(soft?.036:.056),wool?.038:soft?.012:.022)
   }
   last=t
@@ -624,11 +648,27 @@ export function friction(kind){
  return {stop,slide}
 }
 
+// Lazy start keeps a paused hand silent and tolerates delayed decoding.
+export function recordedMotion(key){
+ let live
+ return {
+  move(gain,side,speed){
+   if(!ac||muted)return false
+   live??=takes?.moving(key,1,false)
+   live?.set(gain,side,speed,11000,.105)
+   return !!live
+  },
+  stop(){live?.stop();live=null}
+ }
+}
+
 // The stream follows the hand. A released hold can resume at the same phase.
 export function runoff(jugPan=null){
+ const pouring=recordedMotion('pourPot')
  let voices=[],previous=0,nextDrop=.23
  const sat=x=>Math.max(0,Math.min(1,x))
  function stop(){
+  pouring.stop()
   for(const {s,g} of voices){
    const t=ac.currentTime
    g.gain.cancelScheduledValues(t)
@@ -655,6 +695,7 @@ export function runoff(jugPan=null){
    events.push(['water',Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
   }
   const amount=sat((phase-.123)/.094)*sat((.993-phase)/.104)
+  const residue=pouring.move(.23*amount,pan,.88+travel*.19)?.14:1
   voices.forEach(({f,g,p,hz},i)=>{
    p.pan.setTargetAtTime(pan,t,.023)
    // A filling jug has less and less space for the air to resonate in.
@@ -662,10 +703,10 @@ export function runoff(jugPan=null){
    f.frequency.setTargetAtTime(hz*(pitch+.09*Math.sin(phase*57+i)),t,.017)
    g.gain.cancelScheduledValues(t)
    const stream=jugPan===null?1:(.62-.31*travel)*(1+.11*Math.sin(phase*51))
-   g.gain.setTargetAtTime(stream*amount*(i?.094+.067*fall:.215-.065*fall),t,.016)
+   g.gain.setTargetAtTime(residue*stream*amount*(i?.094+.067*fall:.215-.065*fall),t,.016)
    g.gain.setTargetAtTime(0,t+.079,.022)
   })
-  if(previous<.22&&phase>=.22){
+  if(residue===1&&previous<.22&&phase>=.22){
    rustle(1200,.28,.25,0,.94,pan)
    for(let i=0;i<8;i++){
     const h=rand(355,1430)
@@ -674,10 +715,10 @@ export function runoff(jugPan=null){
   }
   if(phase>=nextDrop&&phase<.966){
    const hz=rand(410,1170)*(1-.34*fall)
-   ring(hz,rand(.011,.029),rand(.055,.113),0,hz*rand(1.28,1.77),pan,.002)
+   ring(hz,residue*rand(.011,.029),rand(.055,.113),0,hz*rand(1.28,1.77),pan,.002)
    nextDrop=phase+rand(.012,.033)
   }
-  if(previous<.9&&phase>=.9){
+  if(residue===1&&previous<.9&&phase>=.9){
    rustle(2540,.132,.149,0,1.35,pan)
    ring(368,.055,.144,.025,725,pan)
    ring(754,.033,.088,.108,1205,jugPan??.71)

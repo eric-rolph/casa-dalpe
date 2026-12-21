@@ -247,7 +247,7 @@ export function firewood({scene,block,spot,ground}){
     if(ms<0)pose(startPull+(1-startPull)*sat((now-time)/fall)**2)
     else{
      if(!impact){
-      impact=true;count++;update();sound('wood',1.38);sound('fire',.64)
+      impact=true;count++;update();sound('axe',1.12,{pan:.04})
      }
      const t=ms*.001
      if(!reduced)aim(.015*sin(t*90)*Math.exp(-21*t))
@@ -266,7 +266,7 @@ export function firewood({scene,block,spot,ground}){
       chip.updateMatrix();chips.setMatrixAt(i,chip.matrix)
      }
      chips.instanceMatrix.needsUpdate=true
-     if(t>.43&&!landed){sound('floor',.48);landed=true}
+     if(t>.43&&!landed){sound('floor',.63,{pan:count%2?-.29:.29});landed=true}
      if(t>=.61){
       if(count===3){clean();finish();return}
       rest();halves.forEach(m=>m.scale.set(1-count*.06,1,1-count*.06))

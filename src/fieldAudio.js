@@ -53,7 +53,7 @@ export function soundscape(ac,bus){
    // Give near perches preference without letting a single bird dominate the morning.
    const ranked=perched.map(p=>({p,cost:Math.hypot(x-p.x,z-p.z)+between(0,13)+(last.id===p.id?12:0)}))
    ranked.sort((a,b)=>a.cost-b.cost)
-   const p=ranked[0]?.p,d=p&&play(p,p.species==='greatTit'?.285:.202)
+   const p=ranked[0]?.p,d=p&&play(p,p.species==='greatTit'?.184:.158)
    if(d){birds.sing(p.id,d);last.id=p.id}
    next=t+(d?d+(winter?between(21,41):dawn?between(5,12):between(11,24)):1)
   }
@@ -79,7 +79,7 @@ export function soundscape(ac,bus){
    const volume=v.strength*distance*(inside?.38/(1+.1*roof):1)*(working?.68:1)*(1-.54*noise)*(sky.fog?.74:1)
    v.gain.gain.setTargetAtTime(volume,t,.095)
    v.pan.pan.setTargetAtTime((dx*m[0]+dz*m[2])/(span*Math.max(2,d))*(v.loop?.34:.83),t,.095)
-   v.lp.frequency.setTargetAtTime(inside?2350:v.loop?7200:Math.max(3600,11300-d*121),t,.14)
+   v.lp.frequency.setTargetAtTime(inside?2350:v.loop?7200:Math.max(3250,9400-d*127),t,.14)
   }
  }
  return {tick,report:()=>({loaded:bank.size,errors,quiet,recent,active:[...live].filter(v=>!v.stopping).map(v=>[v.site.species,+v.gain.gain.value.toFixed(4),+v.pan.pan.value.toFixed(2)])})}

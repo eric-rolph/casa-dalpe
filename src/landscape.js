@@ -28,7 +28,7 @@ tracks.forEach((line,id)=>line.slice(1).forEach(([x,z],i)=>{
  const [a,b]=line[i],dx=x-a,dz=z-b
  segments.push({a,b,dx,dz,inv:1/(dx*dx+dz*dz),r:id===5?.75:id===6?1:1.08})
 }))
-function path(x,z){
+export function path(x,z){
  if(x>12||z<-10||x<-30||z>35)return 12
  let d=144
  for(let i=0;i<segments.length;i++){

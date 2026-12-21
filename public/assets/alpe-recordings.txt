@@ -1,0 +1,350 @@
+Casa d’Alpe · Foley and environmental recordings
+
+The recordings are distributed under the licences below, independently of the game code. The original authors do not endorse this project.
+Each extract is credited with its original recording, contributor, source page and licence. Numbers are source offsets in seconds.
+Edits for the game include selection, cropping, channel conversion, filtering, fades, level matching, crossfades on sustained backgrounds, resampling and MP3 encoding. Playback can vary in pitch, speed, position and filtering.
+For example, steps/bootwood1 is part of alpe-steps.mp3. The cue sheet is in src/soundMap.js. Bird and animal credits are in valle-recordings.txt.
+
+Footsteps on different surfaces · grass
+swuing, edited by congusbongus · https://freesound.org/people/swuing/sounds/38874/
+https://opengameart.org/content/footsteps-on-different-surfaces
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+steps/bootgrass0  0.000–0.246 s  0.ogg
+steps/bootgrass1  0.000–0.246 s  1.ogg
+steps/bootgrass2  0.000–0.246 s  2.ogg
+steps/bootgrass3  0.000–0.246 s  3.ogg
+steps/bootgrass4  0.000–0.246 s  4.ogg
+
+Footsteps on different surfaces · wood
+swuing, edited by congusbongus · https://freesound.org/people/swuing/sounds/38876/
+https://opengameart.org/content/footsteps-on-different-surfaces
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+steps/bootwood0  0.000–0.287 s  0.ogg
+steps/bootwood1  0.000–0.287 s  1.ogg
+steps/bootwood2  0.000–0.287 s  2.ogg
+steps/bootwood3  0.000–0.287 s  3.ogg
+steps/bootwood4  0.000–0.287 s  4.ogg
+
+Footsteps on different surfaces · water
+EminYILDIRIM and swuing, edited by congusbongus · https://freesound.org/people/EminYILDIRIM/sounds/608663/ and https://freesound.org/people/swuing/sounds/38873/
+https://opengameart.org/content/footsteps-on-different-surfaces
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+steps/bootwater0  0.000–0.271 s  0.ogg
+steps/bootwater1  0.000–0.271 s  1.ogg
+steps/bootwater2  0.000–0.265 s  2.ogg
+steps/bootwater3  0.000–0.233 s  3.ogg
+steps/bootwater4  0.000–0.243 s  4.ogg
+
+Fantozzi’s footsteps
+Fantozzi, edited by qubodup
+https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+steps/boottrail0  0.000–0.443 s  Fantozzi-SandL1.flac
+steps/boottrail1  0.000–0.320 s  Fantozzi-SandL2.flac
+steps/boottrail2  0.000–0.300 s  Fantozzi-SandL3.flac
+steps/boottrail3  0.007–0.406 s  Fantozzi-SandR1.flac
+steps/boottrail4  0.002–0.340 s  Fantozzi-SandR2.flac
+steps/boottrail5  0.000–0.329 s  Fantozzi-SandR3.flac
+steps/bootstone0  0.000–0.373 s  Fantozzi-StoneL1.flac
+steps/bootstone1  0.000–0.332 s  Fantozzi-StoneL2.flac
+steps/bootstone2  0.000–0.331 s  Fantozzi-StoneL3.flac
+steps/bootstone3  0.000–0.357 s  Fantozzi-StoneR1.flac
+steps/bootstone4  0.007–0.323 s  Fantozzi-StoneR2.flac
+steps/bootstone5  0.000–0.342 s  Fantozzi-StoneR3.flac
+
+42 snow and gravel footsteps
+Corsica_S, edited by Iwan Gabovitch (qubodup)
+https://opengameart.org/content/42-snow-and-gravel-footsteps
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+steps/bootsnow0  0.012–0.477 s  Corsica_S-Walking_on_snow_covered_gravel_01.flac
+steps/bootsnow1  0.003–0.694 s  Corsica_S-Walking_on_snow_covered_gravel_02.flac
+steps/bootsnow2  0.000–0.650 s  Corsica_S-Walking_on_snow_covered_gravel_03.flac
+steps/bootsnow3  0.018–0.679 s  Corsica_S-Walking_on_snow_covered_gravel_04.flac
+steps/bootsnow4  0.002–0.641 s  Corsica_S-Walking_on_snow_covered_gravel_05.flac
+steps/bootsnow5  0.005–0.666 s  Corsica_S-Walking_on_snow_covered_gravel_06.flac
+
+Various scissors
+sinny
+https://opengameart.org/content/various-scissors
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+steps/shears0  0.000–0.399 s  garden_shears_01.mp3
+steps/shears1  0.000–0.377 s  garden_shears_02.mp3
+
+Pencil sounds
+NachtmahrTV, edited by AntumDeluge
+https://opengameart.org/content/pencil-sounds
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+steps/pencil  0.000–1.422 s  pencil_write.flac
+
+Book pages
+spookymodem
+https://opengameart.org/content/book-pages
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+steps/page0  0.352–0.850 s  Flipping_Through_Book.wav
+steps/page1  0.886–1.820 s  Flipping_Through_Book.wav
+
+Super Foley Pack
+dklon
+https://opengameart.org/content/super-foley-pack
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+steps/leather  0.990–2.420 s  leather_rustling.wav
+steps/leather2  2.820–4.000 s  leather_rustling.wav
+steps/knead  0.296–1.350 s  squishy_sounds.wav
+steps/knead2  1.468–2.440 s  squishy_sounds.wav
+steps/slide  0.120–0.860 s  chair_push.wav
+steps/slide2  1.600–2.570 s  chair_push.wav
+
+Random sounds samples · moving leaves
+Augmentality (Brandon Morris)
+https://opengameart.org/content/random-sounds-samples
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+steps/leaves  0.038–1.402 s  moving_leaves_stereo.ogg
+
+Cat Purring · Cat on a bed, location unspecified by recordist
+aunrea
+https://freesound.org/people/aunrea/sounds/485373/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+pasture/purr  0.190–8.220 s  485373.mp3
+
+Mucche al pascolo_Cowbells and lowing · Pasture above Chalet de l’Elpèe, Valgrisenche, Valle d’Aosta, Italy
+lascia
+https://freesound.org/people/lascia/sounds/646637/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+pasture/cowbells  0.400–12.800 s  646637.mp3
+
+Cowbells in the distance in a peaceful atmosphere in the alps · Dolomites, Italy
+florianreichelt
+https://freesound.org/people/florianreichelt/sounds/457570/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+pasture/cowbellsFar  1.000–14.400 s  457570.mp3
+
+hammer v2.wav
+blukotek (Piotr Zaczek)
+https://freesound.org/people/blukotek/sounds/337815/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/hammer  0.841–1.340 s  337815.mp3
+bench/hammer2  1.608–2.060 s  337815.mp3
+bench/hammer3  3.094–3.590 s  337815.mp3
+bench/hammer4  4.551–5.200 s  337815.mp3
+
+Splitting / chopping logs in a shed.wav
+Islabonita
+https://freesound.org/people/Islabonita/sounds/220951/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/axe  1.016–1.430 s  220951.mp3
+bench/split  8.626–9.630 s  220951.mp3
+bench/split2  12.283–13.480 s  220951.mp3
+bench/timber  12.510–13.450 s  220951.mp3
+bench/timber2  8.858–9.640 s  220951.mp3
+
+Rocks - hits
+JoseDu
+https://freesound.org/people/JoseDu/sounds/328926/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/stone  0.889–1.230 s  328926.mp3
+bench/stone2  2.130–2.830 s  328926.mp3
+bench/stone3  4.309–5.390 s  328926.mp3
+bench/gravel  6.571–7.500 s  328926.mp3
+
+Sawing wood 01
+xkeril
+https://freesound.org/people/xkeril/sounds/658878/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/saw  1.859–3.340 s  658878.mp3
+bench/saw2  5.153–7.860 s  658878.mp3
+bench/saw3  2.265–2.585 s  658878.mp3
+bench/saw4  2.649–2.909 s  658878.mp3
+
+rope leathery creaking.wav
+vestibule-door
+https://freesound.org/people/vestibule-door/sounds/664929/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/creak  0.705–1.650 s  664929.mp3
+bench/creak2  2.706–3.880 s  664929.mp3
+
+Stone scratching over rock (close up), H6.wav
+Bini_trns
+https://freesound.org/people/Bini_trns/sounds/354094/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/scrape  0.190–0.982 s  354094.mp3
+bench/scrape2  2.165–2.575 s  354094.mp3
+bench/scrape3  2.881–3.750 s  354094.mp3
+
+Small-Shells-Stones-Steps-Impacts-Scrapes_03_Mono_96000.wav
+Sonicquinn
+https://freesound.org/people/Sonicquinn/sounds/435839/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/grit  0.658–1.710 s  435839.mp3
+bench/grit2  8.173–9.580 s  435839.mp3
+bench/grit3  13.241–14.370 s  435839.mp3
+bench/stepgravel  2.215–2.915 s  435839.mp3
+bench/stepgravel2  3.982–4.630 s  435839.mp3
+bench/stepgravel3  5.174–5.670 s  435839.mp3
+bench/stepgravel4  18.929–19.610 s  435839.mp3
+
+hamp rope creaks
+6polnic
+https://freesound.org/people/6polnic/sounds/231438/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/hemp  0.593–1.415 s  231438.mp3
+bench/hemp2  1.485–2.023 s  231438.mp3
+bench/hemp3  2.212–3.759 s  231438.mp3
+bench/hemp4  14.696–15.333 s  231438.mp3
+
+130525 rock stone moving scraping concrete shifting tectonic plate, 77mel
+TRP
+https://freesound.org/people/TRP/sounds/715671/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+bench/rockdrag  0.740–2.755 s  715671.mp3
+bench/rockdrag2  7.294–8.580 s  715671.mp3
+bench/rocksettle  8.640–9.968 s  715671.mp3
+
+COFFEE espresso.wav
+juskiddink
+https://freesound.org/people/juskiddink/sounds/67433/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/moka  17.200–24.850 s  0_2.mp3
+kitchen/steam  2.400–6.600 s  0_2.mp3
+kitchen/mokaEnd  34.500–38.800 s  0_2.mp3
+
+Pour water into coffee cup.wav
+jakobhandersen
+https://freesound.org/people/jakobhandersen/sounds/133828/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/pour  0.640–4.700 s  2_3.mp3
+
+pouring water 2015.wav
+bart1234567
+https://freesound.org/people/bart1234567/sounds/319963/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/pourSmall  0.069–1.630 s  2_2.mp3
+
+Pouring Water Into Metal Pot or Kettle
+ahriik
+https://freesound.org/people/ahriik/sounds/585516/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/pourPot  0.140–3.750 s  2_7.mp3
+
+Sip of coffee, swallow then 'ah'
+odditonic
+https://freesound.org/people/odditonic/sounds/194808/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/sip  0.750–2.340 s  3_2.mp3
+
+Sipping Coffee
+rentless
+https://freesound.org/people/rentless/sounds/553908/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/sip2  0.080–1.590 s  3_0.mp3
+
+slurping and swallowing2.wav
+squashy555
+https://freesound.org/people/squashy555/sounds/239007/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/swallow  3.155–3.530 s  3_3.mp3
+
+Ceramic Set Down
+f4ngy
+https://freesound.org/people/f4ngy/sounds/240782/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/cup  0.242–0.728 s  1_8.mp3
+
+Ceramic Set Down 2
+f4ngy
+https://freesound.org/people/f4ngy/sounds/240783/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/cup2  0.357–0.919 s  1_15.mp3
+
+Two Mugs Clanking
+f4ngy
+https://freesound.org/people/f4ngy/sounds/240785/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/clink  0.127–0.324 s  1_18.mp3
+
+Thick Ceramic Mug being Stirred with Metal Teaspoon.mp3
+squeakyballoon
+https://freesound.org/people/squeakyballoon/sounds/211202/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/spoon  0.570–3.640 s  1_0.mp3
+
+Stirring tea.mp3
+vgraham1
+https://freesound.org/people/vgraham1/sounds/384393/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/stir  0.360–4.620 s  1_11.mp3
+
+Cutting a Carrot
+Erbsland-Music
+https://freesound.org/people/Erbsland-Music/sounds/634119/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/chop  1.995–2.590 s  4_1.mp3
+kitchen/chop2  4.215–4.600 s  4_1.mp3
+kitchen/chop3  8.375–8.840 s  4_1.mp3
+kitchen/knifeScrape  9.940–10.990 s  4_1.mp3
+
+open and close pot lid sound effect
+Garuda1982
+https://freesound.org/people/Garuda1982/sounds/551034/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/pot  6.915–7.860 s  5_3.mp3
+
+pot lids clattering
+ohrpilot
+https://freesound.org/people/ohrpilot/sounds/182006/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/pot2  1.268–2.580 s  5_5.mp3
+
+cornstarch simmering on gas 140328_0143.wav
+klankbeeld
+https://freesound.org/people/klankbeeld/sounds/233697/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/simmer  14.010–20.960 s  6_3.mp3
+
+boiling bubbles ingredients.wav
+Jace
+https://freesound.org/people/Jace/sounds/19845/
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+kitchen/boil  0.100–4.760 s  6_2.mp3
+
+stove top coffee espresso.wav
+theneedle.tv
+https://freesound.org/people/theneedle.tv/sounds/521059/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/mokaGentle  88.840–94.030 s  6_12.mp3
+
+Sounds of the Soup
+Cultureshock007
+https://freesound.org/people/Cultureshock007/sounds/730579/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+kitchen/soupDip  6.048–7.890 s  7_1.mp3
+kitchen/soupStir  8.080–8.930 s  7_1.mp3
+
+wind in birches · Birkenau, Poland, spring 2007
+bruno.auzet
+https://freesound.org/people/bruno.auzet/sounds/548235/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+wind/wind  14.300–39.800 s  548235.mp3
+
+AMBISONIC Rain outside quiet night · Beneath a tree, location unspecified by recordist
+Salomé_Lubczanski
+https://freesound.org/people/Salomé_Lubczanski/sounds/733781/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+rain/rain  13.000–46.000 s  733781.mp3
+
+Inside a tent with rain (good for loop) · Skradin, Šibenik-Knin, Croatia, September 2014
+Bronxio
+https://freesound.org/people/Bronxio/sounds/397916/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+tent/tent  6.000–42.000 s  397916.mp3
+
+Fire_Burning_02.flac · Open wood stove, location unspecified by recordist
+wwstudioswastaken
+https://freesound.org/people/wwstudioswastaken/sounds/613590/
+CC0 1.0 · https://creativecommons.org/publicdomain/zero/1.0/
+fire/fire  0.250–19.250 s  613590.mp3
+
+Stream sounds
+kurt
+https://opengameart.org/content/stream-sounds
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+spring/spring  1.800–16.400 s  stream1.ogg

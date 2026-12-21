@@ -378,7 +378,7 @@ function barrow(r){
   }
  }
  const travel=strokes(r,8,'gravel',p=>dust([0,-.2,-p],4,.33))
- const drop=strokes(r,9,'stone',()=>dust([0,-.106,-1.82],10,.83))
+ const drop=strokes(r,9,'spill',()=>dust([0,-.106,-1.82],10,.83))
  r.step({parent:lane,from:[.33,.51,1.653],to:[.33,.923,1.493],hint:'Lift the handles clear of the ground',fx:'wood',move(p){pose(p*.255,0)},done(){
   r.step({parent:lane,from:[.33,.923,1.493],to:[.33,.923,.513],hint:'Wheel the gravel to the mixing boards',move(p){
    travel(p);pose(.255+sin(16*p)*.012, .98*p)
@@ -645,7 +645,7 @@ function berrySweep(r,ripe,pack,front,specks){
     released=true
     specks(launch.toArray(),5,.33)
     r.sound('leaves',.49,{pan})
-    r.sound('tooth',.41+.09*cos(id*4),{pan})
+    r.sound('pluck',.41+.09*cos(id*4),{pan})
    }
    // Ease over the wicker lip, drop vertically and settle with one soft bounce.
    const p=sat(time/flight),bounce=sat((time-flight)/.135),arc=4*p*(1-p)

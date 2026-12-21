@@ -1,6 +1,7 @@
 import {ground,cabins} from './world.js'
 import {sound} from './sound.js'
-import {MathUtils,Vector3} from 'three'
+import {path as pathDistance} from './landscape.js'
+import {MathUtils,Vector3,Raycaster} from 'three'
 const {clamp}=MathUtils
 export function indoors(x,z){
  if(Math.hypot(x-6,z-1)<2.3)return 'tent'
@@ -15,7 +16,21 @@ export function walker(game){
   const zone=indoors(x,z),f=game.state?.farm
   return f&&(zone==='tent'?f.camp<2:f.base[zone]<8)?'':zone
  }
- let foot=0,nextStep=1.018
+ let foot=0,nextStep=.71,paving
+ const groundRay=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,2)
+ function underfoot(x,z,sky){
+  if(inside(x,z))return 'wood'
+  if(sky.snow>.38)return 'snow'
+  // Cast once per footfall. The causeway draw range advances as stones are laid.
+  paving??=game.scene?.getObjectsByProperty('name','Hand-set schist').find(o=>!o.isInstancedMesh)
+  if(paving?.visible){
+   groundRay.ray.origin.set(x,ground(x,z)+.93,z)
+   if(groundRay.intersectObject(paving,false).length)return 'stone'
+  }
+  const d=pathDistance(x,z),woods=z>13||x<-20
+  if(d<.61)return woods?'trail':'gravel'
+  return woods&&sky.index===0?'leaves':'grass'
+ }
  let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.025,pitch=-.196,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
  const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
  const width=180,height=200,unit=.23
@@ -122,8 +137,11 @@ export function walker(game){
   duck+=((k('KeyC')?.53:0)-duck)*.143
   if(step>nextStep){
     step-=nextStep;foot++
-    nextStep=(auto?1.106:1.024)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
-    sound(inside(x,z)?'floor':climate.snow>.38?'snow':z>19?'leaves':'step',(foot%2?.655:.548)+.031*Math.sin(foot*1.4))
+    nextStep=(auto?.98:.91)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
+    const side=foot%2?.091:-.091
+    const surface=underfoot(x+Math.cos(yaw)*side,z-Math.sin(yaw)*side,climate)
+    const fx=surface==='wood'?'floor':surface==='snow'||surface==='leaves'?surface:'step'
+    sound(fx,(foot%2?.64:.56)+.031*Math.sin(foot*1.4),{surface,foot,wet:climate.rain,speed:delta/dt})
   }
  }
  function draw(menu=false,t=0){
