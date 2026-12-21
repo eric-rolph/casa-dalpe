@@ -335,3 +335,20 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  #terraceView .lens{right:2%}
  #terraceView .pins span{font-size:11px}
 }
+
+#espressoWalk{position:absolute;bottom:5vh;left:2.8vw;pointer-events:auto}
+#espressoWalk button{gap:9px;padding:7px 13px;min-height:45px;font-size:14px}
+#espressoWalk svg{color:var(--gold);width:20px;height:20px}
+#espressoWalk i{display:flex;gap:5px;margin:0 3px}
+#espressoWalk i b{display:block;width:7px;height:10px;border-radius:60%;background:var(--gold);transform:rotate(33deg);transition:background .42s}
+#espressoWalk i b:before{content:'';position:absolute;top:1px;bottom:1px;left:3px;width:1px;border-radius:100%;background:#67453298}
+#espressoWalk i b.used{background:#faf6dc2b}
+#espressoWalk kbd{font-size:11px}
+#espressoWalk button:disabled{opacity:.8}
+@media(max-width:860px),(pointer:coarse){
+ #espressoWalk{left:auto;right:2.8vw;top:calc(4vh + 56px);bottom:auto}
+ #espressoWalk kbd{display:none}
+ #espressoWalk button{min-height:42px;padding:6px 13px;font-size:13px}
+}
+#hud.tasting #bottom,#hud.tasting #hints,#hud.tasting #aim{opacity:0;pointer-events:none}
+#hud.tasting #hints button,#hud.tasting #bottom button{pointer-events:none}

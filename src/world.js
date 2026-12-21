@@ -289,7 +289,7 @@ export function world(canvas,state){
   const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.55,2050/w)*scale
   renderer.setPixelRatio(r);renderer.setSize(w,h,false);target.setSize(Math.floor(w*r),Math.floor(h*r));finish.uniforms.pixel.value.set(1/(w*r),1/(h*r));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
- function render(t){
+ function render(t,foreground){
   places.tick(t);sink.tick(t);shelf.tick(t);cat.tick(t);water(state,t)
   const caller=props.tableInUse?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
   props.visitorAtTable=seated(caller,t)
@@ -325,7 +325,9 @@ export function world(canvas,state){
     l.intensity=l.userData.normal*(1.+.047*Math.sin(7*t+i)+.021*Math.sin(19*t+i*.8))
     l.userData.last=l.intensity
   }
-  renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
+  renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera)
+  foreground?.(renderer,camera,sun,skyFill,clay?gray:null)
+  renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
  return {places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}

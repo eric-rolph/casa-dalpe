@@ -90,6 +90,10 @@ Read the [designer’s viewing notebook](docs/film-study.md) for the moments tha
 
 Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide the grounds into the boiler, seat the upper chamber, warm the pot and tip the coffee into the cup. A gold ring marks where to start. A dashed line points to the resting place. For parts you can lift, drag in any direction. Drag into the far ring until the piece seats. If you let go early it returns to its rest. Hold Space to guide a step. Escape puts your tools down and leaves finished work intact.
 
+Carry the cup out to the beech trail. Press **Q**, tap **Sip** or click the cup for each of three sips. You can walk and turn while drinking. Watch the coffee level and the three little beans beside the button. After the last sip the empty cup lowers automatically. Opening the journal, using another tool or taking a picture puts the cup aside. Return to your walk to pick up where you left off. A fresh brew refills it. Sleeping until a new day clears it.
+
+![Morning espresso on the way to the cabins](docs/espresso-walk.jpg)
+
 ![Grinding coffee at the picnic table](docs/espresso-1.jpg)
 
 | Control | Action |
@@ -97,7 +101,7 @@ Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide
 | WASD or touch stick | Walk |
 | Drag, arrow keys or swipe | Look |
 | E or click | Use the nearest object |
-| J | Open the journal, find a task or choose a destination |
+| Q or tap the cup | Take a sip while walking |\n| J | Open the journal, find a task or choose a destination |
 | O | Inspect the garden, washstand and rain barrel from above |
 | L | Mark a find, the garden, hearth, camp or bench on the map |
 | V | Take out or put away the camera |
@@ -209,6 +213,8 @@ python tests/gardenLife.py local http://127.0.0.1:51632/ gardenlife
 python tests/gardenLife.py local http://127.0.0.1:51632/ picnic
 python tests/gardenLife.py local http://127.0.0.1:51632/ beds
 python tests/gardenLife.py local http://127.0.0.1:51632/ survey
+python tests/espressoWalk.py local http://127.0.0.1:51632/?review full
+python tests/espressoWalk.py local http://127.0.0.1:51632/ phone
 python tests/cistern.py local http://127.0.0.1:51632/
 python tests/field.py local http://127.0.0.1:51632/ preserve
 python tests/hands.py local http://127.0.0.1:51632/ wild

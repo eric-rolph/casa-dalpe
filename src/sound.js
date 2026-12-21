@@ -72,6 +72,37 @@ function droplets(v,p,delay,spread){
   if(i%2===0)rustle(h*2.3,.067*v,.051,t,2,offset)
  }
 }
+// Keep the drink close to the listener. A narrow trickle runs underneath
+// the breath, then stops a little before the swallow.
+function sip(v,pan,last){
+ const pitch=rand(.955,1.045),pause=rand(.445,.477)
+ function flow(from,to,q,gain,delay,duration,shape){
+   const [s,filter]=noise(from*pitch,q),g=ac.createGain(),p=ac.createStereoPanner()
+   const t=ac.currentTime+delay
+   filter.frequency.setValueAtTime(from*pitch,t)
+   filter.frequency.exponentialRampToValueAtTime(to*pitch,t+duration)
+   p.pan.value=Math.max(-1,Math.min(1,pan))
+   g.gain.setValueAtTime(0,t)
+   for(const [at,level] of shape)g.gain.linearRampToValueAtTime(v*gain*level,t+at*duration)
+   g.gain.linearRampToValueAtTime(0,t+duration)
+   s.connect(filter).connect(g).connect(p).connect(dry)
+   s.start(t,rand(0,s.buffer.duration));s.stop(t+duration+.01)
+ }
+ flow(880,1620,1.7,.141,0,pause,[[.14,.54],[.32,1],[.46,.76],[.61,.94],[.84,.56]])
+ flow(2910,2050,1.25,.043,.03,pause-.05,[[.17,.6],[.48,.82],[.56,.57],[.68,1],[.9,.33]])
+ for(let i=0;i<5;i++){
+   const t=.076+i*.064+rand(-.019,.019),h=rand(525,1360)
+   ring(h,rand(.006,.015)*v,rand(.041,.067),t,h*rand(1.15,1.52),pan,.003)
+   rustle(h*1.4,.052*v,.065,t,2.1,pan)
+ }
+ flow(432,205,1.91,.235,pause,.155,[[.16,.49],[.39,1],[.63,.4]])
+ ring(179*pitch,.026*v,.109,pause+.036,107*pitch,pan,.013)
+ if(last){
+   const release=[[.21,1],[.39,.87],[.66,.34]]
+   flow(792,479,1.22,.12,.668,.57,release)
+   flow(1715,1300,1.48,.039,.69,.44,release)
+ }
+}
 // Distant calls overlap. The second, higher voice crests before the nearer
 // one finishes, and the last response is short and only slightly raised.
 function callAcrossValley(v){
@@ -115,6 +146,19 @@ export function sound(type,vol=1,contact){
  }
  if(type==='coffee'){rustle(610,.25*v,.267,0,.83,p);for(let i=0;i<6;i++)rustle(rand(1700,3200),.078*v,.061,i*.022,2,p);return}
  switch(type){
+ case 'sip':
+   sip(v,contact?.pan??0,contact?.last)
+   break
+ case 'ceramic':{
+   // The unglazed foot slides a few millimetres before the rim rings.
+   rustle(585*r,.16*v,.144,0,1.22,p)
+   rustle(1760*r,.067*v,.094,.018,1.55,p)
+   const h=rand(1055,1085)
+   for(const [ratio,a,d] of [[1,.083,.297],[1.019,.039,.184],[2.46,.033,.162],[3.91,.012,.092]])
+     ring(h*ratio,a*v,d,.045,h*ratio,p,.0016)
+   ring(245*r,.055*v,.101,.043,169*r,p,.004)
+   break
+  }
  case 'dough':
    // Yielding dough loads the board, then pulls away with a small tack.
    ring(143*r,.142*v,.13,0,82*r,p,.007)

@@ -1,3 +1,4 @@
+import {espressoWalk} from './espresso.js'
 import {rainbutt} from './rainbutt.js'
 import {supperLine} from './supperGuest.js'
 import {rowOf,basketName,nights,racks,families,seasonOf} from './seedling.js'
@@ -53,6 +54,7 @@ try{
  game.shelter=tarps(game,s)
 }catch(e){fatal();throw e}
 const {spots,camera,renderer}=game,walk=walker(game)
+const espresso=espressoWalk(game,s,save,sound)
 const photo=photography({game,walk,state:s,sound,toast,close,show})
 if(s.lastPage!=null&&getDrawing(s.lastPage))game.hang(getDrawing(s.lastPage));
 const lookup=id=>spots.find(a=>a.id===id)
@@ -300,6 +302,7 @@ function wash(index){
    return (gift?'Teresa’s carrot':short[i])+' rinsed in spring water. Ready for the pot or a jar.'
  },selected)
 }
+let cupHint=''
 function use(id){
  if(id==='cat')return activity('cat','Micio','On the firewood',0,()=>{
     s.pets=(s.pets||0)+1
@@ -427,8 +430,9 @@ function use(id){
  if(id==='cook')return pantry()
  if(id==='guest')return guest()
  if(id==='weather'||id==='rest')return almanac(id==='rest')
+ if(id==='coffee')cupHint=coarse||innerWidth<640?'Fresh espresso · tap the cup to sip.':'Fresh espresso · tap the cup or press Q for a sip.'
  const data={
-  'coffee':['Morning espresso','Grind the beans and brew a small moka.','brew','The smell of coffee follows you out on the path. Your step feels a little lighter.'],
+  'coffee':['Morning espresso','Grind the beans and brew a small moka.','brew',cupHint],
   'fire':['Tend the embers',s.wood?'Use a log from your drying rack.':'Birch bark and dry kindling.','fire','The stove crackles. The scent of resin fills the air.'],
   'pipe':['Spring water','Trace the pipe down from the hillside.','water','The spring runs clear. Water for the next pot.'],
   'solar':['Find the light',seasons[sky.index]+' sun over the south face.','aligned','Battery charged. The reading lamp will stay lit tonight.'],
@@ -437,7 +441,15 @@ function use(id){
  }[id]
  if(!data)return
  let [title,desc,flag,result]=data
- activity(id,title,desc,s.activity[id]||0,()=>{if(id==='fire'&&s.wood>0){s.wood--;s.longFire=s.day+1;result='Larch smolders slowly. The stove will stay warm through tomorrow.'}s[flag]=id==='barrow'?(s.gravel||0)+1:s.day;return result})
+ activity(id,title,desc,s.activity[id]||0,()=>{
+   if(id==='coffee')espresso.fresh()
+   if(id==='fire'&&s.wood>0){
+     s.wood--;s.longFire=s.day+1
+     result='Larch smolders slowly. The stove will stay warm through tomorrow.'
+   }
+   s[flag]=id==='barrow'?(s.gravel||0)+1:s.day
+   return result
+ })
 }
 
 function go(id){
@@ -456,6 +468,10 @@ function doAction(a){
  if(act==='mute'){s.muted=!s.muted;audioStart(s.muted);save();refresh();return}
  audioStart(s.muted)
  if(act==='walk'){launch();return}
+ if(act==='sip'){
+   if(!screen&&!photo.active()&&espresso.sip()&&$('note').textContent===cupHint)$('note').hidden=true
+   return
+ }
  if(act==='back'){close();return}
  if(act==='help'){
   show('help','Casa d’Alpe','Field guide',guide+button(isTitle?'walk':'back',isTitle?(s.started?'Continue':'Begin journey'):'Return to the mountain')+button('settings','Settings',true))
@@ -551,6 +567,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyF')return doAction('full')
  if(isTitle){if(k==='Enter'||k==='Space'||k==='KeyW')doAction('walk');return}
  if(k==='Escape'){if(hide){hide=false;refresh()}else if(walk.data.route)walk.stop();else doAction('help');return}
+ if(k==='KeyQ')return doAction('sip')
  if(k==='KeyV')return doAction('camera')
  if(k==='KeyH'){hide=!hide;refresh();return}
  if(k==='KeyJ'||k==='Tab'){e.preventDefault();doAction('journal');return}
@@ -582,6 +599,7 @@ $('view').onpointerup=e=>{
  if(!drag)return
  const click=drag.dist<6;drag=null
  if(!click||isTitle||screen||busy||photo.active())return
+ if(espresso.hit(e.clientX,e.clientY))return doAction('sip')
  const hit=spots.filter(p=>p.shown).sort((a,b)=>Math.hypot(e.clientX-a.u,e.clientY-a.v)-Math.hypot(e.clientX-b.u,e.clientY-b.v))[0]
  if(hit&&Math.hypot(e.clientX-hit.u,e.clientY-hit.v)<65)go(hit.id)
  else if(focus&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<112)go(focus.id)
@@ -618,7 +636,7 @@ function prompts(t){
  focus=sorted.find(p=>p.id===s.mark&&p.dist<.5&&p.d<3)||sorted.find(p=>p.dist<(p.d<3?.49:.241))||null
  let seen=[]
  for(const sp of sorted){
-  if(seen.length>=4||seen.some(a=>Math.hypot(sp.u-a.u,sp.v-a.v)<38))continue
+  if(espresso.hit(sp.u,sp.v)||seen.length>=4||seen.some(a=>Math.hypot(sp.u-a.u,sp.v-a.v)<38))continue
   seen.push(sp);sp.shown=true;sp.node.classList.toggle('sel',focus===sp)
   sp.node.style.opacity=focus===sp||sp.node.matches(':hover')?1:Math.max(.33,Math.min(.84,1-sp.d*.06));sp.node.style.left=sp.u+'px';sp.node.style.top=sp.v+'px'
  }
@@ -627,7 +645,7 @@ function prompts(t){
  let hint=''
  if(data.route)hint=`<div>${icon('pin')} Walking to ${walk.routeName} <span><kbd>Esc</kbd> Stop</span></div>`
  else if(focus)hint=`<button class="prompt glass" data-do="act"><kbd>E</kbd><div><b>${focus.label}</b><span>${focus.d<2.61?data.location&&focus.id===data.location+'entry'?'Cabin projects':focus.verb:'Walk over · '+Math.round(focus.d)+' m'}</span></div></button>`
- else if(t-startedAt<19500)hint=coarse||innerWidth<600?'<div>Left to walk · Swipe to look</div>':`<div><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Use</span><span><kbd>J</kbd> Journal</span><span><kbd>L</kbd> Trail</span></div>`
+ else if(t-startedAt<19500&&!espresso.visible)hint=coarse||innerWidth<600?'<div>Left to walk · Swipe to look</div>':`<div><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Use</span><span><kbd>J</kbd> Journal</span><span><kbd>L</kbd> Trail</span></div>`
  if(hint!==lastPrompt){$('bottom').innerHTML=hint;lastPrompt=hint}
 }
 function gardenActions(){
@@ -679,12 +697,13 @@ function frame(t){
    }
  }else if(survey)survey.tick(dt)
  else if(!shot&&screen!=='split'&&!worksite)walk.draw(isTitle,elapsed)
+ espresso.tick(dt,walk.data,!isTitle&&!shot&&!reveal&&!screen&&!worksite&&!busy&&!photo.active(),hide)
  if(photo.active())photo.draw()
  else if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
  const {x,z,location:walking}=walk.data
   const location=worksite?.interior||walking
   ambient(sky,worksite?.interior?2.45:Math.min(game.places.fire.lit.visible?Math.hypot(x-hearth[0],z-hearth[1]):99,Math.hypot(x-2.72,z-3),Math.hypot(x+5,z+2),Math.hypot(x+17.4,z+10.2)),!!location,dt,s.fire===s.day||s.longFire===s.day,location?(s.tarp?.[location]?6:s.build[location+'roof']||0):0)
- game.render(elapsed);if(photo.active())photo.expose();frames++
+ game.render(elapsed,espresso.render);if(photo.active())photo.expose();frames++
  if(frames===1)finishPrep()
  if(frames===3){
   ready=true;refresh();$('meter').style.width='100%';$('loading').style.opacity=0
@@ -693,11 +712,11 @@ function frame(t){
 }
 function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
- return {ready,frames,mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
+ return {ready,frames,mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,espresso:espresso.report(),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
 const views={terrace:[-12.88,13.09,.196,-.51,1.09],washstand:[-11.17,10.66,.17,-.514],micio:[2.58,10.61,.219,-.318,.66],garden:[-7.07,11.51,.18,-.56],tripod:[4.08,11.09,.12,-.41],crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{
- setClayMode:game.setClayMode,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?48.94:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
+ setClayMode:game.setClayMode,espressoAudit:espresso.audit,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?48.94:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
  routes:()=>spots.map(sp=>[sp.id,walk.plan(sp)?.at(-1)||null]),audit:()=>{
   let count=0,meshes=0,bad=0;game.scene.traverse(o=>{if(!o.isMesh)return;meshes++;const a=o.geometry?.attributes?.position?.array||[];count+=a.length/3;for(const x of a)if(!Number.isFinite(x))bad++});return {count,meshes,bad}
  }

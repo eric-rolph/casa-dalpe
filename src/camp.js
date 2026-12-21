@@ -559,6 +559,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  range.name='Range utensils'
  espresso.cup.position.set(2.313,.892,3.211)
  range.add(espresso.cup)
+ props.espressoBody=espresso.body
  block(2.18,2.62,3.28,3.36)
  spot('coffee',2.51,1.26,3.21,'Stovetop espresso','Fill the moka pot');spot('cook',3.05,.97,3.24,'Enamel pot','Cook a meal')
  // Rechargeable inspection lamp, clamped to the work table.
@@ -1351,7 +1352,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  Object.assign(props,{stream,scaffold,panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
 
  return (s,night,snow)=>{
-   espresso.level.visible=s.brew===s.day
+   espresso.level.visible=false
    scaffold.visible=['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
    const baked=/bread|cake|biscuit|tart|castagna|toast|crepe|focaccia|crostata|torta|loaf|taralli/i.test(s.dish||'')&&!/soup/i.test(s.dish)
    const infusion=/tea|cordial|infusion|syrup/i.test(s.dish||'')

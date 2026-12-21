@@ -11,11 +11,10 @@ const phase=(x,a,b)=>smooth((x-a)/(b-a))
 const origin=[0,0,0]
 
 // Keep the pottery and crema in separate batches so the pour can raise the surface.
-export function espressoCup(mat){
+export function espressoCup(mat,carried=false){
  const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27})
  const brass=mat(0xe4a448,{metalness:.38,roughness:.31})
- const crema=mat(0xc9803a,{roughness:.27}),brew=mat(0x57210d,{roughness:.14})
- const cup=new T.Group(),level=new T.Group(),parts=new Map()
+ const cup=new T.Group(),body=new T.Group(),level=new T.Group(),parts=new Map()
  function add(m,g){
    if(!parts.has(m))parts.set(m,[])
    parts.get(m).push(g)
@@ -42,21 +41,44 @@ export function espressoCup(mat){
    add(m,g)
  }
  const band=(m,r,w,y)=>add(m,new T.TorusGeometry(r,w,8,48).rotateX(PI/2).translate(0,y,0))
- lathe(cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
- band(blue,.104,.002,.023)
- band(brass,.092,.0014,.019)
+ if(!carried){
+   lathe(cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
+   band(blue,.104,.002,.023)
+   band(brass,.092,.0014,.019)
+   assemble(cup)
+ }
+ cup.add(body)
  lathe(blue,[[0,.011],[.049,.011],[.054,.016],[.066,.123],[.065,.127],[.06,.127],[.059,.12],[.047,.022],[0,.022]])
- lathe(cream,[[.064,.127],[.060,.128],[.058,.118],[.046,.023],[0,.023]])
+ // A separate lining can take the faint rings left by the coffee.
+ const liner=carried?mat(0xffedcd,{roughness:.3}):cream
+ lathe(liner,[[.064,.127],[.060,.128],[.058,.118],[.046,.023],[0,.023]])
  band(cream,.063,.004,.128)
  band(brass,.06,.0016,.061)
- const handle=[[-.056,.103,0],[-.092,.105,0],[-.104,.081,0],[-.09,.048,0],[-.052,.04,0]]
+ const handle=[[.0616,.103,0],[.092,.105,0],[.104,.081,0],[.09,.048,0],[.0555,.04,0]]
  add(blue,new T.TubeGeometry(new T.CatmullRomCurve3(handle.map(q=>V(...q))),24,.008,9))
  add(brass,new T.SphereGeometry(1,12,7).scale(.006,.006,.002).translate(0,.081,.062))
  for(let i=0;i<8;i++){
    const a=i*PI/4
    add(cream,new T.SphereGeometry(1,12,7).scale(.008,.003,.002).translate(.013,0,-.001).rotateZ(a).rotateX(.11).translate(0,.081,.062))
  }
- assemble(cup)
+ band(brass,.0658,.00092,.119)
+ band(brass,.0643,.00085,.106)
+ band(cream,.0591,.0011,.053)
+ for(let j=0;j<32;j++){
+   const a=j*TAU/32
+   add(cream,new T.SphereGeometry(1,9,6).scale(.0015,.002,.0016).translate(0,.043,.0573).rotateY(a))
+ }
+ for(const side of [-1,1]){
+   for(let i=0;i<5;i++){
+     const a=side*(.32+i*.119)
+     const y=.078+.004*sin(i*1.3)
+     add(brass,new T.SphereGeometry(1,14,7).scale(.0046,.00195,.0011)
+       .rotateZ(side*(i%2?.71:-.63)).translate(0,y,.0616+.00033*sin(i*1.3)).rotateY(a))
+   }
+ }
+ assemble(body)
+ if(carried)return {cup,body,liner,blue}
+ const crema=mat(0xc9803a,{roughness:.27}),brew=mat(0x57210d,{roughness:.14})
  add(brew,new T.CylinderGeometry(.0575,.057,.005,40).translate(0,-.0025,0))
  band(crema,.054,.003,.001)
  for(let i=0;i<21;i++){
@@ -65,8 +87,8 @@ export function espressoCup(mat){
  }
  assemble(level)
  level.position.y=.114
- cup.add(level)
- return {cup,level,crema}
+ body.add(level)
+ return {cup,level,crema,body}
 }
 
 export function setup(r){
