@@ -35,7 +35,7 @@ export function drawWater(r){
   }
   jet(t,base+jug.position.y,flow)
  })
- r.step({mode:'place',from:[.171,.134,-.675],to:[-.139,.134,-.598],hint:'Slide the jug under the brass tap',
+ r.step({mode:'place',from:[.171,.134,-.675],to:[-.139,.134,-.598],hint:'Slide the jug under the tap',
   move(t,d){
    jug.position.fromArray(start).lerp(new T.Vector3(...end),t)
    jug.position.y+=.052*Math.sin(t*Math.PI)
@@ -44,11 +44,11 @@ export function drawWater(r){
    r.sound('bowl',.49)
    r.view([-.294,1.075,-1.534],[.018,.396,-.524],45,root,.4)
    r.tween(.42,null,()=>{
-    r.step({mode:'turn',turns:.67,from:wheel,hint:'Turn the red wheel to draw rainwater',surface:'metal',
+    r.step({mode:'turn',turns:.67,from:wheel,hint:'Turn the red wheel',surface:'metal',
      move(t){handle.rotation.y=rev=t*Math.PI*1.37},
      done(){
       r.sound('water',.49)
-      r.hint('Rain from the eaves')
+      r.hint('Filling the jug')
       r.tween(1.91,t=>{
        amount=t*t*(3-2*t);audio.move(.19+.77*t)
        flow=Math.min(1,t*8,(1-t)*6)
@@ -57,7 +57,7 @@ export function drawWater(r){
        audio.stop();flow=0;handle.rotation.y=0;r.earn()
        r.sound('bell',.3)
        r.view([-.325,.618,-1.13],[0,.136,-.621],42,root,.43)
-       r.tween(.5,null,()=>{r.hint('The jug is full');r.linger('Visit the kitchen garden','garden')})
+       r.tween(.5,null,()=>{r.hint('The jug is full');r.linger('Kitchen garden','garden')})
       })
      }})
    })

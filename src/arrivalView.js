@@ -2,19 +2,18 @@ import * as T from 'three'
 import {settlementNames} from './homesteading.js'
 import {foundationNames} from './footings.js'
 import {ground} from './world.js'
-import {available,firstTask,bookRoom,currentRun,defaultOrder,postAt,positions,goals,hearthName,levelOf,roles,suggested,complete,required,siteAt} from './settlement.js'
-import {row,icon,button} from './ui.js'
-import {parts,homes,visitor,visitors} from './life.js'
+import {available,currentRun,defaultOrder,postAt,positions,goals,levelOf,roles,suggested,complete,required,siteAt} from './settlement.js'
+import {icon} from './ui.js'
+import {parts,homes} from './life.js'
 
-const laneNames={clear:'Clearing',camp:'Shelter',cargo:'Supplies',heat:'Fire & kitchen',path:'Stone paths',herbs:'Herbs & spices',fell:'Woodland',kindling:'Woodpile',Aentry:'House shell',Bentry:'Workshop shell'}
-const glyphs={camp:'tent',clear:'leaf',cargo:'tool',heat:'fire',path:'pin',herbs:'leaf',fell:'tool',kindling:'tool'}
+const laneNames={clear:'Clearing',camp:'Tent',cargo:'Supplies',heat:'Hearth',path:'Stone paths',herbs:'Herbs',fell:'Firewood',kindling:'Woodpile',Aentry:'Stone house',Bentry:'Workshop'}
 const whereabouts={
- clear:['At the bend below the cabins','On the hearth site','On the tent terrace'],
- camp:['Lay the canvas kit out on level ground','Seat the centre pole and tension the guy lines','Unpack the blankets and light a candle'],
- cargo:['Meet the pack delivery by the trail','Stage stone and timber near the ruins','Set out the kitchen and connect the utilities'],
- path:['Meadow approach','To the tent','To the house','Along the workbench','Up to the workshop','To the solar stand'],
- heat:['A tripod for outdoor suppers','Stovetop espresso and ten mountain recipes','Space for eighteen more recipes'],
- herbs:['Make room for six more recipes','Sage, lavender and thyme · two more recipes','Four final recipes beside the stove']
+ clear:['Trail bend','Fire pit','Tent site'],
+ camp:['Tent site','Centre pole and guy lines','Inside the tent'],
+ cargo:['Trail bend','By the ruins','Beside the tent'],
+ path:['Meadow','Tent','House','Workbench','Workshop','Solar panel'],
+ heat:['Tripod fire','Coffee and 10 recipes','18 more recipes'],
+ herbs:['6 more recipes','2 more recipes','4 more recipes']
 }
 export const taskName=(s,id)=>{
  if(!id)return 'Explore the property'
@@ -26,62 +25,77 @@ export const taskName=(s,id)=>{
  if(/^[AB]/.test(id))return parts[id.slice(1)][s.build[id]]
  return settlementNames[id]?.[k]||laneNames[id]||id
 }
-export const ledgerLine=s=>{
+
+function directions(s,id){
  const f=s.farm
- return '<p class="sub">'+hearthName(s)+' &nbsp; · &nbsp; '+f.rounds+' bundles &nbsp; · &nbsp; '+(s.wood||0)+' split logs'+(f.heat>1?' &nbsp; · &nbsp; '+bookRoom(s)+' recipe spaces':'')+(f.herbs>=2&&!f.pickedDry?' &nbsp; · &nbsp; Drying herbs · '+Math.max(0,3-s.day+f.drying)+' mornings left':'')+'</p>'
+ if(id==='fell')return 'Beech trail'
+ if(id==='kindling')return '3 logs per bundle'
+ if(/^[AB]/.test(id))return roles[id[0]]
+ return whereabouts[id]?.[id==='path'?currentRun(f):levelOf(f,id)]||''
 }
-export function taskRow(s,id){
- const f=s.farm,k=levelOf(f,id),g=goals[id]
- let where=whereabouts[id]?.[id==='path'?currentRun(f):k]||laneNames[id]||roles[id[0]]
- if(id==='fell')where='Beech trail · '+f.rounds+' bundles on hand'
- if(id==='kindling')where='Beech trail · one bundle yields three logs'
- return row('go:'+id,taskName(s,id),where,glyphs[id]||'house',g?k+' / '+g:'')
+export function ledgerLine(s){
+ const f=s.farm,items=[]
+ if(f.rounds)items.push(f.rounds+(f.rounds===1?' bundle':' bundles'))
+ if(s.wood)items.push(s.wood+(s.wood===1?' split log':' split logs'))
+ if(f.herbs>=2&&!f.pickedDry){
+  const days=Math.max(0,3-s.day+f.drying)
+  items.push(days>1?'Herbs dry in '+days+' days':days?'Herbs dry tomorrow':'Herbs ready')
+ }
+ return items.length?'<p class="stores">'+items.map(t=>'<span>'+t+'</span>').join('')+'</p>':''
+}
+function line(action,title,note='',tally='',lead=false){
+ return '<button class="jobLine'+(lead?' firstJob':'')+'" data-do="'+action+'">'+
+   '<span><b>'+title+'</b>'+(note?'<i>'+note+'</i>':'')+'</span>'+
+   (tally?'<em>'+tally+'</em>':lead?icon('arrow'):'')+'</button>'
+}
+export function taskRow(s,id,lead=false){
+ return line('go:'+id,taskName(s,id),directions(s,id),'',lead)
 }
 function paths(f){
  if(f.cargo<2||f.path>=5)return ''
  const runs=(f.order||defaultOrder).slice(f.path)
- return '<details><summary>Choose a stretch of path · '+f.path+' / 6</summary><div class="two">'+runs.map(i=>row('pave:'+i,whereabouts.path[i],settlementNames.path[i],'pin')).join('')+'</div></details>'
-}
-function atDusk(s){
- const f=s.farm
- if(s.hour<2||f.camp<2)return ''
- const caller=visitor(s)
- if(caller>=0)return row('go:guest','Have coffee with '+visitors[caller][0],'By the table before moonrise','coffee')
- if(f.heat>0&&s.served!==s.day&&s.feast!==s.day)
-   return row(f.heat===3?'go:Afire':f.heat>1?'go:cook':'go:tripod',f.heat===3?'Supper in the house':'Supper outside','A quiet end to the day','food')
- if(f.herbs>=2&&!f.pickedDry)return row('go:rest','Turn in by candlelight','Let the bundles dry overnight','tent')
- return ''
+ return '<details class="pathBook"><summary>Choose a stretch of path</summary>'+
+   runs.map(i=>line('pave:'+i,whereabouts.path[i],settlementNames.path[i])).join('')+'</details>'
 }
 export function development(s){
  const f=s.farm,id=suggested(s)
- const choices=['clear','camp','heat','cargo','path','herbs','Aentry','Bentry','fell','kindling'].filter(n=>available(s,n)&&!complete(f,n))
- const head=id?'<button class="nextDay" data-do="go:'+id+'"><span><small>'+icon(glyphs[id]||'house')+' '+(laneNames[id]||roles[id[0]])+' · A suggestion</small><strong>'+taskName(s,id)+'</strong></span>'+icon('arrow')+'</button>':''
- return head+ledgerLine(s)+paths(f)+atDusk(s)+'<div class="two">'+choices.filter(n=>n!==id).map(n=>taskRow(s,n)).join('')+'</div>'
+ const choices=['clear','camp','heat','cargo','path','herbs','Aentry','Bentry','fell','kindling']
+   .filter(n=>n!==id&&available(s,n)&&!complete(f,n))
+ // Supper, visitors and rest already have places on this page.
+ return (id?taskRow(s,id,true):'')+choices.map(n=>taskRow(s,n)).join('')+paths(f)+ledgerLine(s)
 }
 export function workList(s){
- const f=s.farm
- const explain=id=>{
-  let n=firstTask(s,id)
-  const k=levelOf(f,id)
-  return row('go:'+n,laneNames[id],complete(f,id)?'Finished':(id===n?'Next · ':'First · ')+taskName(s,n),glyphs[id]||'house',k+' / '+goals[id])
+ const f=s.farm,active=[],later=[],finished=[]
+ for(const id of Object.keys(goals)){
+   if(id.endsWith('entry'))continue // Each house already has its own list below.
+   if(complete(f,id)){finished.push(laneNames[id]);continue}
+   const stage=levelOf(f,id)
+   // Opening a future job asks the existing plan view for its prerequisite.
+   // Several jobs often share one, especially before clearing the path.
+   const item=line('go:'+id,laneNames[id],taskName(s,id),stage?stage+' / '+goals[id]:'')
+   if(required(s,id))later.push(item)
+   else active.push(item)
  }
- return '<h3>The property</h3>'+ledgerLine(s)+paths(f)+'<div class="two">'+Object.keys(goals).map(id=>complete(f,id)?
-   '<div class="laid">'+icon(glyphs[id]||'house')+laneNames[id]+' · Complete</div>':explain(id)).join('')+'</div>'
+ const waiting=later.length?'<details class="pathBook"><summary>Later</summary>'+later.join('')+'</details>':''
+ const done=finished.length?'<details class="pathBook"><summary>Finished ('+finished.length+')</summary><p class="sub">'+finished.join(', ')+'</p></details>':''
+ return '<h3>At camp</h3>'+active.join('')+paths(f)+waiting+done+ledgerLine(s)
 }
 export const gateText=(s,id)=>{
- const f=s.farm
- if(id==='kindling')return 'Bring a bundle of rounds from the fallen larch to the splitting block.'
- if(id==='heat'&&f.heat===2)return 'For a stove indoors, raise the house shell, point two wall sections, set two beams and lay two roof courses. Set aside one split log.'
- if(id==='heat')return f.heat?'Finish furnishing camp and unpack the last supplies. Keep one split log for the first fire in the range.':'Clear the hearth and split a bundle of fallen wood for the first fire.'
- if(id==='cook'||id==='coffee')return 'Tripod suppers begin at the fire ring. The range adds espresso and a recipe book. Drying herbs and moving indoors each open up more dishes.'
- if(id==='herbs')return 'String a line by the outdoor range. After the house stove is in, the spice shelf can go up beside it.'
- if(id==='rest')return 'Raise the canvas on the wooden platform before sleeping here. You can change the light whenever you like.'
- if(id==='cargo'||id==='camp')return 'Clear the tent terrace, lay out the groundsheet and raise the canvas before taking the first delivery.'
- if(/^[AB]/.test(id)){
-  if(f.base[id[0]]<8)return 'Stage the supplies, then mark out the old corners and raise the foundations of the '+roles[id[0]].toLowerCase()+'.'
-  return 'Point two wall sections before setting the beams. Two beams support the first roof stones. Two courses shelter the joinery and gutters.'
- }
- return 'The next delivery brings the tools and fittings for this part of the property.'
+ const f=s.farm,need=required(s,id)
+ if(id==='kindling')return 'The fallen larch on the beech trail has wood to split.'
+ if(id==='cook'||id==='coffee')return f.heat?'Fit the range for coffee and the recipe book.':'Build a fire ring for supper. The range adds coffee and the recipe book.'
+ if(id==='herbs')return f.herbs===2?'The spice shelf goes beside the house stove.':'The drying line hangs by the camp range.'
+ if(id==='rest'||id==='snow')return 'Pitch the tent on the wooden platform first.'
+ if(need==='kindling')return 'Set aside one split log for the fire.'
+ if(need==='heat')return f.heat?'Fit the camp range first.':'Build the fire ring first.'
+ if(need==='clear')return id==='heat'?'Clear a place for the fire.':'Clear a level spot for the tent.'
+ if(need==='camp')return id==='cargo'?'Pitch the tent before the delivery arrives.':'Unpack the bedding before fitting the range.'
+ if(need==='cargo')return ['path','bench','barrow','slabs','pane','salvage'].includes(id)||/^[AB]/.test(id)?'Stack the timber and slate first.':'Unpack the last delivery for the tools.'
+ if(need.endsWith('entry'))return 'Finish the '+roles[need[0]].toLowerCase()+' walls and doorway first.'
+ if(need.endsWith('wall'))return 'Point two sections of wall to support the beams.'
+ if(need.endsWith('beam'))return 'Set two beams to carry the roof.'
+ if(need.endsWith('roof'))return 'Lay two courses of roof stone first.'
+ return 'Finish the job below first.'
 }
 export function addSites(game,s){
  const f=s.farm
@@ -106,16 +120,16 @@ export function refreshSites(game,s){
      const [x,z]=postAt(f,id)
      sp.pos.set(x,ground(x,z)+(id==='herbs'?1.45:id==='camp'?.72:id==='cargo'?.82:.44),z)
      sp.label=taskName(s,id)
-     sp.verb=whereabouts[id]?.[id==='path'?currentRun(f):f[id]]||'Gather three logs'
+     sp.verb=directions(s,id)
    }else if(id.endsWith('entry')){
      const h=id[0],done=f.base[h]===8
      sp.pos.y=done?1.36:.62
-     sp.label=roles[h]+' · '+homes[h]
-     sp.verb=done?'Open projects':taskName(s,id)
+     sp.label=homes[h]
+     sp.verb=done?'Repairs':taskName(s,id)
    }else if(id==='Afire'){
-     sp.label='House stove';sp.verb='Cook in the kitchen'
+     sp.label='House stove';sp.verb='Cook'
    }else if(id==='Bfire'){
-     sp.label='Workshop bench';sp.verb='Make an oak drawbore pin'
+     sp.label='Workshop bench';sp.verb='Make a drawbore pin'
    }
  }
 }

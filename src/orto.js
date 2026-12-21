@@ -665,11 +665,26 @@ function slide(o,a,b,p,d,h=.14){
  o.position.y+=Math.sin(p*pi)*h
  if(d)o.position.add(d)
 }
+// A phone can project the board much narrower than its names. Spread the
+// labels symmetrically about the centre of the visible choices.
+function placeNames(labels,points){
+ if(!points.length)return
+ const last=points.length-1
+ const inset=40
+ const spacing=last?Math.min((innerWidth-inset*2)/last,Math.max(76,(points[last].x-points[0].x)/last)):0
+ const width=spacing*last
+ const left=Math.max(inset,Math.min(innerWidth-inset-width,(points[0].x+points[last].x-width)*.5))
+ points.forEach(({y},j)=>{
+   labels[j].style.transform='translate(-50%,0) translate('+Math.round(left+spacing*j)+'px,'+Math.round(y)+'px)'
+ })
+}
 function garden(r){
  const s=r.state,row=rowState(s,r.id),p=row.patch??=fresh()
  const {plot}=r.game.places.rows[r.id],k=kit(r.root)
  const [x,z]=byId[r.id].at
  const warm=r.id==='sunbed',ripening=i=>warm?1:nights(i)
+ const duration=i=>ripening(i)===1?'1 night':'2 nights'
+ const sameTime=i=>families[i].every(id=>ripening(id)===ripening(families[i][0]))
  r.root.position.set(x,0,z)
  const look=()=>r.view([.035,1.96,1.821],[0,.406,.128],ripe(readBed(s,r.id))?40:44)
  look();if(!r.offsetCover)r.light([-.55,1.38,.7],.87,2.95)
@@ -682,7 +697,7 @@ function garden(r){
   if(r.ingredient==='cloth')r.total=1
   else {r.offset=p.picked;r.total=4-p.picked}
   r.step({from:laying?cover.from:cover.to,to:laying?cover.to:cover.from,
-   hint:laying?'Unroll the cloth over the tender leaves':'Roll the cloth back toward the trellis',
+   hint:laying?'Unroll the cloth':'Roll back the cloth',
    fx:'leaves',surface:'wool',move:t=>cover.spread(laying?t:1-t),done(){
     if(p.covered&&s.day>p.sown)p.sheltered=true
     p.covered=laying;update()
@@ -730,8 +745,8 @@ function garden(r){
      for(const x of [-.102,-.181])oval(0xf3c975,[x,(x+.073)*.127+.008,.011],[.0037,.004,.004])
     })
    }
-   const verb=root?'Pull up':cut?'Sweep across the stem of':'Roll sideways to pick'
-   const label=verb+' the '+short[id].toLowerCase()+' · or drag to the crate'
+   const name=short[id].toLowerCase()
+   const label=root?'Pull up the '+name:cut?'Swipe across the '+name+' stem':'Roll the '+name+' sideways'
    let roll=0
    harvest.push({i,id,root,cut,foliage,from:start,to:dest,label,
     flex(t,side=0){
@@ -816,10 +831,10 @@ function garden(r){
    }
    r.step({mode:'place',from:q.from,to:q.to,grips:true,
     choices:()=>harvest,choose:item=>{q=item},
-    hint:harvest.length===1?q.label:harvest.every(o=>o.root)?'Lift a ripe root or drag it into the crate':
-     harvest.every(o=>!o.root&&!o.cut)?'Roll fruit sideways or drag it into the crate':
-     harvest.every(o=>!o.root)?'Sweep sideways across the stem or drag into the crate':
-     'Pull up roots · sweep fruit sideways · or drag to the crate',
+    hint:harvest.length===1?q.label+' or drag it to the crate':
+     harvest.every(o=>o.root)?'Pull up a root or drag it to the crate':
+     harvest.every(o=>!o.root)?'Swipe sideways or drag to the crate':
+     'Pull up roots, swipe fruit sideways or drag to the crate',
     sideways:()=>!q.root,
     tug(t,side){q.flex(t,side);if(t>=1){loose=true;lift(true)}},
     move(t,d){
@@ -849,7 +864,7 @@ function garden(r){
       r.sound('crate',q.id===10?.8:.53,{pan:rowX[q.i]})
       r.tween(.23,t=>q.settle(t))
       if(harvest.length)collect()
-      else {r.hint(p.picked===3?'The basket is full':'The smaller plants can stay a little longer');done()}
+      else done()
      }
      if(!loose)return putAway()
      r.tween(.47,t=>q.move(t*t*(3-2*t),V(0,.107*(1-t)+.026*Math.sin(pi*t),0)),putAway)
@@ -867,10 +882,10 @@ function garden(r){
  const labelAt=(j,point,label)=>{
    const b=labels[j]??document.createElement('div')
    if(!labels[j]){b.className='shelfName';r.layer.append(b);labels[j]=b}
-   b.textContent=label
+   if(b.textContent!==label)b.textContent=label
    toScreen.set(...point)
    r.root.localToWorld(toScreen).project(r.camera)
-   b.style.transform='translate(-50%,0) translate('+Math.round((toScreen.x+1)*innerWidth*.5)+'px,'+Math.round((1-toScreen.y)*innerHeight*.5)+'px)'
+   return {x:(toScreen.x+1)*innerWidth*.5,y:(1-toScreen.y)*innerHeight*.5}
  }
  function display(){
   plot.display(page)
@@ -902,7 +917,7 @@ function garden(r){
      p.moist=[1,1,1];update();done()
    }
    if(r.id==='springbed'){
-    r.hint('A little rain under every leaf')
+    r.hint('Spring water')
     const {timber}=r.game.places.rows[r.id]
     timber.drops.visible=true
     r.sound('water',.67)
@@ -917,7 +932,7 @@ function garden(r){
   function load(){
    display()
    choices=selected.map(({id,j,from,sprout})=>({
-    i:id,from,to,sprout,label:crops[id]+' · '+ripening(id)+(ripening(id)===1?' night':' nights'),
+    i:id,from,to,sprout,label:crops[id]+', '+duration(id),
     move(t,d){slide(sprout,from,to,t,d,.244)}
    }))
    // The last variety stays nearest the player's hand for single rows.
@@ -928,13 +943,14 @@ function garden(r){
   load()
   changeTray=i=>{page=row.tray=i;r.save();load();r.regrip(current)}
   if(!removeTray){
-   removeTray=leafThrough(r,families,page,i=>racks[i],i=>changeTray(i))
+   removeTray=leafThrough(r,families,page,i=>racks[i]+(sameTime(i)?', '+duration(families[i][0]):''),i=>changeTray(i))
    r.update(()=>{
-    selected.forEach(({id,j})=>labelAt(j,[rowX[j],.319,.727],short[id]+(innerWidth<630?'\n':'  ·  ')+ripening(id)+(ripening(id)===1?' night':' nights')))
+    const shared=sameTime(page)
+    if(selected.length)placeNames(labels,selected.map(({id,j})=>labelAt(j,[rowX[j],.319,.727],short[id]+(shared?'':'\n'+duration(id)))))
    })
   }
   r.step({mode:'place',grips:true,choices:()=>choices,choose:q=>{current=q},
-   from:current.from,to,hint:n?'Plant another seedling · mix the row as you like':'Choose a pot · turn the tray for more varieties',
+   from:current.from,to,hint:n?'Plant any seedling':'Drag a seedling into the soil',
    move:(t,d)=>current.move(t,d),done(){
     for(const c of choices)c.sprout.visible=false
     p.row??=rowOf(p)
@@ -967,7 +983,7 @@ function garden(r){
    return o
   })
   let last=0
-  r.step({from:[-.59,.44,-.08],to:[.58,.44,-.08],hint:snow?'Push back the snow to expose the soil':'Draw a furrow across the dark soil',surface:'gravel',move(t){
+  r.step({from:[-.59,.44,-.08],to:[.58,.44,-.08],hint:snow?'Push the snow aside':'Draw a furrow in the soil',surface:'gravel',move(t){
    plot.soil.till(t)
    fork.position.set(-.59+t*1.17,.39+.006*Math.sin(t*86),-.085)
    if(t>last+.14){last=t;r.sound(snow?'snow':'soil',.51,{pan:t-.5})}
@@ -1036,14 +1052,14 @@ function stew(r){
    b.className='shelfName recipe';r.layer.append(b);return b
  })
  const point=new T.Vector3()
- const intro=()=>active.length===1&&active[0].i===3?'Break the rye bread into the pot':'Choose a supper · slide an ingredient into the pot'
+ const intro=()=>active.length===1&&active[0].i===3?'Drop the rye bread into the pot':'Slide an ingredient into the pot'
  r.update(()=>{
-   if(!choosing)return
-   active.forEach((q,j)=>{
+   if(!choosing||active.length===1)return
+   placeNames(labels,active.map(q=>{
      point.set(q.from[0],.366,.941)
      r.root.localToWorld(point).project(r.camera)
-     labels[j].style.transform='translate(-50%, 0) translate('+Math.round((point.x+1)*innerWidth*.5)+'px,'+Math.round((1-point.y)*innerHeight*.5)+'px)'
-   })
+     return {x:(point.x+1)*innerWidth*.5,y:(1-point.y)*innerHeight*.5}
+   }))
  })
 
  function load(page){
@@ -1051,8 +1067,11 @@ function stew(r){
    active=options[page];current=active[0]
    for(const opt of active)opt.food.visible=true
    labels.forEach((b,j)=>{
-     b.hidden=!active[j]
-     if(!b.hidden)b.textContent=innerWidth<670?short[active[j].i]:active[j].label
+     b.hidden=!active[j]||active.length===1
+     if(!b.hidden){
+       b.textContent=short[active[j].i]
+       b.setAttribute('aria-label',active[j].label)
+     }
    })
    r.total=current.i>=4?4:3
  }
@@ -1117,7 +1136,7 @@ function stew(r){
   herbs.position.y=broth.position.y+.019
   r.sound('water',.64)
   let lap=0
-  r.step({mode:'turn',turns:1.45,from:[0,.75,0],hint:q.i<4?'Stir the '+short[q.i].toLowerCase()+' soup':q.i<=6?'Fold the crushed greens into the broth':q.i<=9?'Stir until the cheese melts':'Swirl the chives through the soup',fx:'simmer',move(t){
+  r.step({mode:'turn',turns:1.45,from:[0,.75,0],hint:q.i<4?'Stir the '+short[q.i].toLowerCase()+' soup':q.i<=6?'Fold in the greens':q.i<=9?'Stir until the cheese melts':'Swirl in the chives',fx:'simmer',move(t){
    const a=t*pi*3.5
    swirl=-a*.92
    if(t>lap+.24){r.sound('stir',.55,{pan:.23*Math.sin(a)});lap=t}
@@ -1129,7 +1148,7 @@ function stew(r){
    const ladle=r.sphere(pot,[0,.015,0],[.049,.009,.058],spoon)
    const flow=r.mesh(new T.CylinderGeometry(1,.74,1,12),pot)
    flow.visible=false
-   r.step({mode:'place',from:spoonStart,to:servingPoint,hint:'Lift a spoonful into the teal bowl',fx:'water',move(t,d){
+   r.step({mode:'place',from:spoonStart,to:servingPoint,hint:'Lift a spoonful into the bowl',fx:'water',move(t,d){
     scoop(spoon,t,d)
    },done(){
     let sounded=false

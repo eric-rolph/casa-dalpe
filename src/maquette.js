@@ -97,7 +97,7 @@ export function maquette(r){
    m.show(n)
    const k=m.todo[n-1]
    if(chime&&k)select.value=k
-   small.textContent='Scale model   /   '+(n?'Preview · ':'Today · ')+(n+sum(state,id))+' of 40 repairs'
+   small.textContent=(n+sum(state,id))+' of 40 repairs'
    if(chime&&time-noise>.085){r.sound(k==='roof'?'schist':'wood',.19);noise=time}
    r.game.renderer.shadowMap.needsUpdate=true
  }

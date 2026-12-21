@@ -45,9 +45,9 @@ export function photography({game,walk,sound,state,toast,close,show}){
  finder.hidden=true
  finder.setAttribute('aria-label','Field camera')
  finder.innerHTML=`
-  <header><div><small>Valle Maira</small><b></b></div>
+  <header><div><b></b></div>
    <button class="glass" data-photo="grid" aria-label="Composition grid" title="Composition grid" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3v18m8-18v18M3 8h18M3 16h18"/></svg></button>
-   <button class="glass" data-photo="exit" aria-label="Put away camera" title="Put away camera (V)"><span>Put away</span>${icon('close')}</button>
+   <button class="glass" data-photo="exit" aria-label="Put away camera" title="Put away camera (V)">${icon('close')}</button>
   </header>
   <div class="finder-frame"><i></i><i></i><i></i><i></i><div class="finder-center"></div></div>
   <footer>
@@ -55,7 +55,7 @@ export function photography({game,walk,sound,state,toast,close,show}){
    <button class="trip" data-photo="trip" aria-label="Take photo" title="Take photo (Space)"></button>
    <button class="glass roll" data-photo="album">${imageTag}<img alt="" hidden><span>Album <b></b></span></button>
   </footer>
-  <div class="finder-hint">Drag to frame &nbsp; · &nbsp; Space to take a photo</div>`
+  <div class="finder-hint">Space to shoot</div>`
  document.body.append(finder)
  const get=q=>finder.querySelector(q)
  const frame=get('.finder-frame')
@@ -80,7 +80,7 @@ export function photography({game,walk,sound,state,toast,close,show}){
   if(roll.length)thumb.src=roll.at(-1).src
   else thumb.removeAttribute('src')
   get('.roll svg').style.display=roll.length?'none':''
-  get('.finder-hint').textContent=roll.length===capacity?'Album full · Remove a print to make room':'Drag to frame · Space to take a photo'
+  get('.finder-hint').textContent=roll.length===capacity?'Album full. Remove a print.':'Space to shoot'
  }
  function open(){
   if(active())return
@@ -176,7 +176,7 @@ export function photography({game,walk,sound,state,toast,close,show}){
      ${roll.length>1?`<button data-act="compare" aria-pressed="${pin>=0}">${pin>=0?'Single view':'Compare'}</button>`:''}
      ${p?`<a href="${p.src}" download="${file}">Download${pin>=0?' '+pad(selected+1):''}</a><button data-act="remove">Remove${pin>=0?' '+pad(selected+1):''}</button>`:''}`}
     </div>
-    <div class="print-foot">${roll.length} / ${capacity} &nbsp; · &nbsp; ${stored?'Saved in this browser':'Changes for this visit only'}${pin>=0?' · Comparing '+pad(pin+1)+' with '+pad(selected+1)+'. Choose a print for the right side.':''}</div>`
+    <div class="print-foot">${roll.length} / ${capacity} &nbsp; · &nbsp; ${stored?'Saved in this browser':'Changes for this visit only'}${pin>=0?' · Choose a print to compare with '+pad(pin+1):''}</div>`
    const strip=book.querySelector('.negatives')
    if(strip)strip.scrollLeft=strip.children[selected].offsetLeft-(strip.clientWidth-strip.children[selected].clientWidth)/2
    book.closest('.sheet').onscroll?.()

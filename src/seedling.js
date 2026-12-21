@@ -18,12 +18,12 @@ export function patch(s){return s.patch||{count:0,fruit:-1,prepared:false,picked
 export const ripe=s=>available(patch(s),s.day).length>0
 export function gardenName(s){
  const p=patch(s)
- if(ripe(s)&&p.covered)return 'Uncover the harvest'
- if(ripe(s))return 'Ready · '+basketName(available(p,s.day).map(j=>variety(p,j)))
- if(p.sown!=null)return basketName(rowOf(p).filter((_,j)=>!picked(p,j)))+' · growing'
+ const ready=available(p,s.day)
+ const names=ids=>[...new Set(ids.map(i=>crops[i].split(' ').at(-1).toLowerCase()))].join(', ')
+ if(ready.length)return p.covered?'Roll back the cloth':'Pick '+names(ready.map(j=>variety(p,j)))
+ if(p.sown!=null)return 'Growing '+names(rowOf(p).filter((_,j)=>!picked(p,j)))
  if(p.count===3)return 'Water the roots'
- if(p.count)return 'Plant the next seedling'
- return p.prepared?'Choose a seedling':'Plant the kitchen garden'
+ return p.prepared?'Plant a seedling':'Prepare the soil'
 }
 
 // The two arrows advance real pots on the shelf. No crop is pre-selected.
@@ -31,9 +31,15 @@ export function leafThrough(r,groups,start,caption,change){
  let page=start,until=0
  const dom=document.createElement('div')
  dom.className='trayBar'
- dom.innerHTML='<button type="button" aria-label="Previous tray">‹</button><span></span><button type="button" aria-label="Next tray">›</button>'
+ dom.innerHTML='<button type="button" aria-label="Previous tray">‹</button><span aria-live="polite"></span><button type="button" aria-label="Next tray">›</button>'
  r.layer.append(dom)
- const update=()=>{dom.children[1].textContent=caption(page)+'  ·  '+(page+1)+' / '+groups.length}
+ const update=()=>{
+   const label=dom.children[1]
+   label.textContent=caption(page)
+   const number=document.createElement('i')
+   number.textContent=(page+1)+'/'+groups.length
+   label.append(' ',number)
+ }
  const turn=direction=>{
    if(!r.canBrowse()||r.layer.classList.contains('held')||!dom.isConnected)return
    const i=(page+direction+groups.length)%groups.length

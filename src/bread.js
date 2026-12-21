@@ -430,7 +430,7 @@ export function bake(r){
   if(stage===0){
    let beat=0
    r.step({mode:'scrub',passes:4,seconds:3.4,from:[0,.097,.087],to:[0,.097,-.091],
-    hint:'Knead back and forth to round the dough',surface:'dough',
+    hint:'Knead the dough back and forth',surface:'dough',
     move(t){
      const f=t*4
      const load=abs(sin(PI*f))
@@ -440,14 +440,14 @@ export function bake(r){
      if(f>beat+.28){beat++;sound('dough',.57)}
     },done(){sound('brush',.4);advance(0)}})
   }else if(stage===1){
-   r.step({from:[-.174,.061,0],to:[.23,.061,0],hint:'Draw the checked cloth over the dough',seconds:1.4,
+   r.step({from:[-.174,.061,0],to:[.23,.061,0],hint:'Cover the dough with the cloth',seconds:1.4,
     move:t=>towel(t,0),fx:'cloth',done:()=>{
      advance(1.07,t=>{
       bread.shape(0,smooth(t));towel(1,smooth(t))
-     },'A little time to rise')
+     },'Let it rise')
     }})
   }else if(stage===2){
-   r.step({from:[.23,.061,0],to:[-.174,.061,0],seconds:1.32,hint:'Peel the cloth back to the left',surface:'fibre',
+   r.step({from:[.23,.061,0],to:[-.174,.061,0],seconds:1.32,hint:'Pull the cloth left',surface:'fibre',
     move:t=>towel(1-t,1),fx:'cloth',done:()=>advance(0)})
   }else if(stage===3){
    function score(){
@@ -458,7 +458,7 @@ export function bake(r){
     }
     const choices=(first?[-first]:[-1,1]).map(side=>({
      side,from:point(side,0),to:point(side,1),
-     label:first?'Follow the first cut with a parallel stroke':'Draw the blade toward you'
+     label:first?'Cut alongside the first mark':'Draw the blade toward you'
     }))
     let selected=choices[0]
     function draw(t){
@@ -470,20 +470,20 @@ export function bake(r){
     }
     r.step({from:selected.from,to:selected.to,seconds:1.18,grips:true,
      choices:()=>choices,choose:q=>{selected=q;draw(0)},
-     hint:first?selected.label:'Choose a side and draw the first cut toward you',surface:'steel',
+     hint:first?selected.label:'Cut toward you on either side',surface:'steel',
      move:draw,fx:'snip',done(){
       const start=scorer.position.clone()
       if(!first){
        first=state.doughMark=selected.side;r.save()
        const next=v(...point(-first,0))
-       r.hint('One more mark')
+       r.hint('')
        r.tween(.38,t=>{
         scorer.position.lerpVectors(start,next,smooth(t))
         scorer.position.y+=.085*sin(t*PI)
        },score)
       }else advance(.46,t=>{
        scorer.position.y=start.y+.126*t;scorer.position.x=start.x+.36*t
-      },'Ready for the embers')
+      },'')
      }})
    }
    score()
@@ -494,7 +494,7 @@ export function bake(r){
     loaf.position.copy(peel.position);loaf.position.y+=.0022
     contact.position.copy(loaf.position);contact.position.y+=.0002
    }
-   r.step({from:[0,.598,.504],to:[0,.598,.081],seconds:1.56,hint:'Slide the wooden peel over the iron pot',
+   r.step({from:[0,.598,.504],to:[0,.598,.081],seconds:1.56,hint:'Slide the peel over the pot',
     move:load,done(){
      advance(.83,t=>{
       peel.position.z=.91*t
@@ -503,7 +503,7 @@ export function bake(r){
       contact.position.set(0,.3877,0)
       contact.scale.setScalar(smooth((t-.52)/.27))
       if(t>=.83&&peel.visible){peel.visible=false;sound('dough',.52)}
-     },'A soft landing')
+     },'')
     }})
   }else if(stage===5){
    r.step({from:[0,.441,.572],to:[0,.608,0],seconds:1.38,hint:'Set the lid over the dough',surface:'steel',
@@ -516,19 +516,19 @@ export function bake(r){
       oven.embers.position.y=.194*(1-q)
       bread.shape(0,1,1,smooth(t))
       lamp.intensity=.74+.44*sin(t*PI)**2
-     },'Baking under the embers')
+     },'Bake under the embers')
     }})
   }else if(stage===6){
    steam.position.set(0,.507,0)
-   r.step({from:[0,.608,0],to:[0,.441,.572],seconds:1.7,hint:'Lift the iron lid back onto the stand',surface:'steel',
+   r.step({from:[0,.608,0],to:[0,.441,.572],seconds:1.7,hint:'Lift the lid onto the stand',surface:'steel',
     move(t){oven.cover(1-t);vapour=smooth((t-.3)*3)},fx:'ironLid',done(){
      sound('fire',.39)
-     advance(1.18,t=>{vapour=1-.4*t},'A golden crust')
+     advance(1.18,t=>{vapour=1-.4*t},'')
     }})
   }else{
    steam.position.set(0,.148,0);vapour=.6
    let beat=0
-   r.step({mode:'scrub',from:[.296,.185,0],to:[.213,.185,0],passes:3,seconds:2.68,hint:'Saw gently through the warm crust',surface:'crust',
+   r.step({mode:'scrub',from:[.296,.185,0],to:[.213,.185,0],passes:3,seconds:2.68,hint:'Saw through the crust',surface:'crust',
     move(t){
      tool.position.set(.049*cos(3*PI*t),.166-.129*t,0)
      if(t*3>beat+.38){beat++;sound('crust',.57)}
@@ -542,7 +542,7 @@ export function bake(r){
      delete state.doughMark;delete state.dough
      r.earn()
      sound('wood',.39)
-     r.hint('One half to keep and one to share')
+     r.hint('')
      r.tween(2.55,t=>{
       const u=smooth((t-.07)*3.42)
       tool.position.set(-.049+.27*smooth(t*3),.037+.612*smooth(t*3.82),0)

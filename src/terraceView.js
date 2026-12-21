@@ -11,8 +11,8 @@ export function terraceView(game,s,go,close,sound){
  host.id='terraceView'
  const info=id=>{
    if(byId[id])return [byId[id].name,describeBed(s,id),ripe(readBed(s,id))]
-   if(id==='draw')return ['Rain barrel',s.rainJar?'Water for '+s.rainJar+(s.rainJar===1?' jug':' jugs'):'Empty · waiting for rain',false]
-   return ['Spring washstand',s.basinCrop!=null?short[s.basinCrop]+' · washed':s.basinFitted?'Rinse a vegetable':'Fit the basin and tap',s.basinCrop!=null]
+   if(id==='draw')return ['Rain barrel',s.rainJar?s.rainJar+(s.rainJar===1?' jug left':' jugs left'):s.build.Agutter+s.build.Bgutter?'Waiting for rain':'Fit a roof gutter',false]
+   return ['Spring washstand',s.basinCrop!=null?short[s.basinCrop]+' on the draining board':s.basinFitted?'Rinse a vegetable':'Fit the basin and tap',s.basinCrop!=null]
  }
  const sites=ids.map((id,i)=>{
   const [name,caption,ready]=info(id)
@@ -21,12 +21,13 @@ export function terraceView(game,s,go,close,sound){
   return {id,pos,name,caption,ready,i}
  })
  const count=sites.filter(p=>p.ready&&byId[p.id]).length
- const headline=count?(count===1?'One bed ready to pick':count+' beds ready to pick'):'The garden terrace'
- host.innerHTML=`<header><small>Orto alto · Day ${s.day+1}</small><h2>${headline}</h2></header>
-  <button class="x leaveGarden" aria-label="Close terrace view">×</button>
-  <div class="pins">${sites.map(o=>`<button data-site="${o.id}" class="${o.ready?'ripe':''}" aria-label="Inspect ${o.name}"><span>${o.name}</span><i></i></button>`).join('')}</div>
+ const headline=count===1?'One bed ready to pick':count?count+' beds ready to pick':'Garden terrace'
+ host.role='dialog'
+ host.setAttribute('aria-label','Garden terrace, day '+(s.day+1))
+ host.innerHTML=`<button class="x leaveGarden" aria-label="Close terrace view">×</button>
+  <div class="pins">${sites.map(o=>`<button data-site="${o.id}" class="${o.ready?'ripe':''}" aria-label="Inspect ${o.name}, ${o.caption}"><span aria-hidden="true">${o.name}</span><i></i></button>`).join('')}</div>
   <div class="lens"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
-  <footer><div class="moves"><button aria-label="Previous station">‹</button><section aria-live="polite"><b></b><span></span></section><button aria-label="Next station">›</button></div>
+  <footer><div class="moves"><button aria-label="Previous station">‹</button><section aria-live="polite" aria-atomic="true"><b></b><span></span></section><button aria-label="Next station">›</button></div>
     <div class="choices"><button class="wide">All beds</button><button class="visit">Walk here</button></div>
   </footer>`
  document.body.append(host)
@@ -42,11 +43,15 @@ export function terraceView(game,s,go,close,sound){
   const site=sites[i]
   selected=i;pan=0;zoom=1
   if(announce)sound('paper',.36)
-  get('section b').textContent=site?.name||'Explore the terrace'
-  get('section span').textContent=site?.caption||(wide()?'Drag to turn · scroll to zoom · choose a place':'Drag to turn · pinch to zoom')
+  get('section b').textContent=site?.name||headline
+  get('section span').textContent=site?.caption||'Drag to turn'
   get('.visit').hidden=get('.wide').hidden=!site
   get('.choices').hidden=!site
-  pins.forEach((p,j)=>p.classList.toggle('selected',j===i))
+  pins.forEach((p,j)=>{
+    p.classList.toggle('selected',j===i)
+    p.setAttribute('aria-pressed',String(j===i))
+    p.setAttribute('aria-label',(j===i?'Walk to ':'Inspect ')+sites[j].name+', '+sites[j].caption)
+  })
   if(!site){angle=.025;pitch=.69}
  }
  function cycle(d){choose(selected===-1?(d>0?0:sites.length-1):(selected+d+sites.length)%sites.length)}
@@ -113,15 +118,14 @@ export function terraceView(game,s,go,close,sound){
   for(const o of priority){
    point.copy(o.pos).project(camera)
    const el=pins[o.i],x=(point.x+1)*innerWidth*.5,y=(1-point.y)*innerHeight*.5
-   const label=!narrow||o===site
-   const half=label?Math.min(76,26+o.name.length*3.2):17
-   const visible=point.z<1&&y>95&&y<innerHeight-(narrow?172:116)&&x>half&&x<innerWidth-half
-   const blank=boxes.some(b=>Math.abs(b.x-x)<half+b.half&&Math.abs(b.y-y)<42)
+   const visible=point.z<1&&y>70&&y<innerHeight-(innerWidth<=760&&site?150:98)&&x>22&&x<innerWidth-22
+   const blank=boxes.some(b=>Math.abs(b.x-x)<44&&Math.abs(b.y-y)<44)
    el.hidden=!visible||blank
    if(el.hidden)continue
-   el.classList.toggle('dot',!label)
-   el.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`
-   boxes.push({x,y,half})
+   // Keep the target on the planting row. Only its hover label moves at the edges.
+   el.style.setProperty('--shift',Math.max(75-x,Math.min(0,innerWidth-75-x))+'px')
+   el.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%)`
+   boxes.push({x,y})
   }
  }
  choose(wide()?-1:4,false)

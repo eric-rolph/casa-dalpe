@@ -301,7 +301,7 @@ export function homesteading(r){
    return q
  }
  const look=(eye,at,fov=42)=>{
-   const framing=r.camera.aspect<.55?(id==='heat'&&n===0?1.18:1.067):1
+   const framing=r.camera.aspect<.55?(id==='heat'&&n===0?1.18:id==='clear'?1:1.067):1
    r.view(eye,at,fov*framing,root,.001)
  }
  r.light([-.39,1.06,.37],.68,2.3,root)
@@ -389,7 +389,7 @@ export function homesteading(r){
    for(let j=0;j<14;j++)rand()
  }
  function clear(){
-   look(n===1?[.34,1.571,.975]:[.18,1.17,1.45],[0,.17,0],43)
+   look(n===1?[.34,1.571,.975]:[.075,1.24,1.54],[0,.17,0],43)
    if(n===0){
      const bushes=[]
      // A single mipmapped print follows the folded leaf blades all the
@@ -472,7 +472,7 @@ export function homesteading(r){
      const geo=new T.ExtrudeGeometry(blade,{depth:.009,bevelThickness:.002,bevelSize:.002,bevelSegments:1})
      geo.rotateX(-PI/2);mesh(geo,steel,O,hook)
      let cuts=0
-     queue('Draw the billhook through the tangled stems',[-.73,.13,.27],[.72,.13,.27],'snip',p=>{
+     queue('Drag the billhook to the right',[-.73,.13,.27],[.72,.13,.27],'snip',p=>{
        hook.position.x=-.73+p*1.45;hook.rotation.y=.14*sin(p*PI*6)
        bushes.forEach((q,i)=>{
          const f=smooth(p,(i+.12)/10,(i+1.04)/10)
@@ -485,7 +485,7 @@ export function homesteading(r){
      rod(iron,[-.4,0,0],[.4,0,0],.016,.016,fork)
      for(let j=-5;j<=5;j++)rod(steel,[.074*j,0,0],[.074*j,-.11,-.034],.008,.004,fork)
      fork.visible=false
-     queue('Rake the cuttings into a windrow',[0,.16,-.54],[0,.16,.46],'brush',p=>{
+     queue('Rake the cuttings together',[0,.16,-.54],[0,.16,.46],'brush',p=>{
        fork.visible=p<1;fork.position.set(0,.16,p-.54)
        bushes.forEach((q,i)=>{q.position.x=(-.61+.151*i)*(1-p*.65);q.position.z=-.063+.72*p;q.rotation.y=.5*p*sin(i);q.position.y=.011+.018*p*i})
      },{surface:'garden'})
@@ -759,7 +759,7 @@ export function homesteading(r){
        out.frustumCulled=false
      }
      spread(0)
-     queue('Unroll the green oilcloth across the boards',[-.845,.155,-.135],[.845,.102,-.135],'cloth',spread,{surface:'garden'})
+     queue('Unroll the oilcloth',[-.845,.155,-.135],[.845,.102,-.135],'cloth',spread,{surface:'garden'})
      for(const sign of [-1,1]){
        const x=sign*.808*sin(PI*3/16),z=.808*cos(PI*3/16)-.135
        const q=group([x,.343,z],root)
@@ -811,13 +811,13 @@ export function homesteading(r){
        }
        lines.push({tension,side,loose,anchor})
      }
-     queue('Raise the centre pole until the canvas fills',[0,.64,0],[0,3.78,0],'strain',p=>{
+     queue('Raise the centre pole',[0,.64,0],[0,3.78,0],'strain',p=>{
        canvas.scale.y=.13+.87*p
        canvas.position.y=.184*(1-canvas.scale.y)
        for(const guy of lines)guy.tension(canvas.scale.y,0)
      },{seconds:1.65})
      for(const {tension,side,loose,anchor} of lines)if(side){
-       queue('Tension the '+(side>0?'right':'left')+' guy line over its peg',loose,anchor,'tie',p=>tension(1,p))
+       queue('Tighten the '+(side>0?'right':'left')+' guy line',loose,anchor,'tie',p=>tension(1,p))
      }
    }else{
      // Work on the right-hand cot itself. Each row of the draped cloth
@@ -845,7 +845,7 @@ export function homesteading(r){
        glass.visible=true
      })
      look([-.333,1.86,-1.267],[.65,.386,-1.466],55)
-     queue('Spread the wool blanket to the pillow',[.65,.605,-.61],[.65,.503,-2.043],'cloth',p=>{
+     queue('Pull up the blanket',[.65,.605,-.61],[.65,.503,-2.043],'cloth',p=>{
        const row=Math.round((1-p)*rows)
        cloth.setDrawRange(row*stride,(rows-row)*stride)
        lining.visible=p>=1
@@ -857,7 +857,7 @@ export function homesteading(r){
        if(p===1)r.view([-.36,.595,.62],[-.061,.147,-.063],44,root,.73)
      },{surface:'garden'})
      // The insert and the glass chimney belong to the finished lamp.
-     queue('Slide the candle into the lantern',offset(loose,Y,.082),[0,.082,0],'metal',(p,delta)=>{
+     queue('Set the candle inside',offset(loose,Y,.082),[0,.082,0],'metal',(p,delta)=>{
        for(const o of insert){
          o.position.copy(V(loose)).multiplyScalar(1-p)
          o.position.y+=.082*sin(p*PI)
@@ -910,7 +910,7 @@ export function homesteading(r){
      for(let i=0;i<4;i++)box(walnut,[.016*sin(i*4),.026,.256+i*.033],[.169+.077*sin(i),.002,.005],0,lid)
      const cord=group(O,root)
      for(let i=0;i<3;i++)tube(cord,rope,[[-.062+i*.017,.032,.363],[-.063+i*.017,.418,.357],[-.059+i*.017,.463,.31],[-.058+i*.017,.464,-.351]],.009)
-     queue('Pull the hemp binding off the lid',[-.06,.467,.154],[-.117,.189,.573],'tie',p=>{
+     queue('Untie the lid',[-.06,.467,.154],[-.117,.189,.573],'tie',p=>{
        cord.position.set(-.052*p,.083*sin(PI*p),.514*p);cord.scale.z=1-.64*p;cord.scale.y=1-.874*smooth(p,.63,1);cord.visible=p<1
      })
      queue('Lift the lid from the near edge',[0,.448,.352],[0,.888,-.225],'crate',p=>{lid.rotation.x=-1.79*p})
@@ -962,7 +962,7 @@ export function homesteading(r){
    box(walnut,O,[.564,.111,.062],.006,rake)
    rod(oak,O,[.321,.263,.481],.022,.027,rake)
    for(let j=-7;j<=7;j++)rod(steel,[j*.035,-.043,0],[j*.035,-.109,0],.006,.003,rake)
-   queue('Draw the screed through the gravel',[0,.102,-.394],[0,.102,.47],'gravel',p=>{
+   queue('Level the gravel',[0,.102,-.394],[0,.102,.47],'gravel',p=>{
      rake.position.set((p-.5)*bend,.102,p*.864-.394);rake.visible=p<1
      ridge.scale.y=2.3-1.3*p;ridge.position.z=.045*p;ridge.scale.x=1+.068*p
    },{surface:'barrow'})

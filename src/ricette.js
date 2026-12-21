@@ -14,46 +14,46 @@ export const cupboard=s=>s.ricette??={pages:{},clues:[],packed:{},stars:[],baske
 // Exact traditions are small, remembered combinations. Additional ingredients
 // are recorded as personal variations under the same page, independent of order.
 const traditions=[
- ['The herder’s skillet','skillet','Potato|Toma|Sage','Crisp the potato under a blanket of toma. A sage leaf goes on top.'],
- ['Amber orchard','pancake','Apple|Honey|Egg','Fold an egg around an apple and let the honey darken at the edges.'],
- ['Sunday mist','risotto','Rice|Butter|Onion','Onion softened in butter disappears between the grains of rice.'],
+ ['The herder’s skillet','skillet','Potato|Toma|Sage','Brown the potato first. Melt the toma over it with a leaf of sage.'],
+ ['Amber orchard','pancake','Apple|Honey|Egg','Dip apple slices in beaten egg. Fry until the honey browns at the edges.'],
+ ['Onion risotto','risotto','Rice|Butter|Onion','Soften the onion in butter before you add the rice.'],
  ['Snow at the window','tea','Lemon|Honey|Sage','One sage leaf in a cup of hot lemon, sweetened with honey.'],
  ['Aldo’s crust','skillet','Rye bread|Toma','Warm the cheese just until it runs into the holes in the rye.'],
  ['Two orchard apples','jam','Apple|Apple|Lemon','Two apples to one lemon. Leave a little peel for colour.'],
- ['Milky way','risotto','Milk|Rice|Honey','Cook rice in milk as slowly as you like. Stir in honey last.'],
- ['Panissa by the hearth','risotto','Beans|Rice|Onion','The oldest rice tin has a drawing of beans and a single onion.'],
- ['Golden pillows','gnocchi','Potato|Buckwheat flour|Egg|Butter','A potato, an egg and dark flour make little pillows. Brown them in butter.'],
- ['Butterfly pasta','pasta','Pasta|Sage|Butter','Sage crackles in butter. Toss the pasta through while it sings.'],
+ ['Rice pudding with honey','risotto','Milk|Rice|Honey','Cook rice in milk as slowly as you like. Stir in honey last.'],
+ ['Panissa by the hearth','risotto','Beans|Rice|Onion','Start with one onion. Cook the rice in the broth from the beans.'],
+ ['Buckwheat gnocchi','gnocchi','Potato|Buckwheat flour|Egg|Butter','Mix potato, egg and buckwheat flour. Roll the gnocchi and brown them in butter.'],
+ ['Butterfly pasta','pasta','Pasta|Sage|Butter','Toss in the pasta as soon as the sage crackles in the butter.'],
  ['A tart for two','tart','Apple|Buckwheat flour|Butter|Honey','Lay apple fans on a buttery buckwheat crust. Glaze with honey.'],
- ['Barn dance','cake','Buckwheat flour|Milk|Egg|Butter|Honey','Eggs, milk and butter in the dark flour. Sweeten the cake with honey.'],
+ ['Cake for the dance','cake','Buckwheat flour|Milk|Egg|Butter|Honey','Beat an egg with milk, butter and honey. Fold in the buckwheat flour.'],
  ['Stonecutter’s pot','soup','Rye bread|Onion|Beans','A heel of rye thickens the bean pot. Start with an onion.'],
- ['Valley dusk','polenta','Buckwheat flour|Toma|Milk','Dark flour stirred into milk. Toma melts into the folds.'],
+ ['Polenta with toma','polenta','Buckwheat flour|Toma|Milk','Dark flour stirred into milk. Toma melts into the folds.'],
  ['The shepherd’s fold','pancake','Buckwheat flour|Egg|Milk|Toma','Fold a milk and egg buckwheat crêpe over warm cheese.'],
- ['Copper pan','skillet','Potato|Onion|Butter|Egg|Toma','Fry potato and onion in butter, then cover with egg and cheese.'],
+ ['Frittata with toma','skillet','Potato|Onion|Butter|Egg|Toma','Fry potato and onion in butter, then cover with egg and cheese.'],
  ['Under the beeches','risotto','Porcini|Rice|Butter','Butter carries the scent of porcini into the rice.'],
  ['Teresa’s chestnut cake','cake','Chestnuts|Egg|Honey','Chestnuts, an egg and a stripe of honey. No flour in this one.'],
  ['Quince at first frost','jam','Wild quince|Lemon|Honey','Wild quince will soften with lemon and honey.'],
- ['Maira ribbons','pasta','Chanterelles|Pasta|Toma','Toss yellow chanterelles through your pasta with a shaving of toma.'],
- ['Autumn ink','tart','Blackberries|Buckwheat flour|Butter','Blackberries stain a buttery buckwheat crust deep purple.'],
- ['A lantern in the fog','tea','Rose hips|Mountain thyme|Honey','Rose hips steeped with mountain thyme. Let honey fall in a thread.'],
- ['The walnut shell','pasta','Walnuts|Pasta|Milk','Walnuts crushed in a little milk cling to pasta.'],
- ['Red snow','pancake','Lingonberries|Egg|Buckwheat flour','Red berries from the winter trail, folded in a dark flour and egg batter.'],
- ['Winter embers','soup','Dried porcini|Potato|Onion','Potatoes take up the broth of dried porcini and onion.'],
- ['Persimmon sun','jam','Persimmon|Apple|Lemon','The softest persimmon, one apple and the juice of a lemon.'],
+ ['Chanterelle pasta','pasta','Chanterelles|Pasta|Toma','Toss yellow chanterelles through your pasta with a shaving of toma.'],
+ ['Blackberry tart','tart','Blackberries|Buckwheat flour|Butter','Blackberries stain a buttery buckwheat crust deep purple.'],
+ ['Rose hip tea','tea','Rose hips|Mountain thyme|Honey','Steep rose hips with mountain thyme. A teaspoon of honey is plenty.'],
+ ['Pasta in walnut sauce','pasta','Walnuts|Pasta|Milk','Walnuts crushed in a little milk cling to pasta.'],
+ ['Lingonberry crêpes','pancake','Lingonberries|Egg|Buckwheat flour','Fold lingonberries into a batter of egg and buckwheat flour.'],
+ ['Dried porcini soup','soup','Dried porcini|Potato|Onion','Potatoes take up the broth of dried porcini and onion.'],
+ ['Persimmon jam','jam','Persimmon|Apple|Lemon','The softest persimmon, one apple and the juice of a lemon.'],
  ['Viola’s green ribbons','pasta','Wild garlic|Pasta|Butter','Early garlic leaves stain the pasta green. Finish with butter.'],
  ['A pocket of violets','tea','Violets|Honey|Lemon','Violets from the spring trail, a spoon of honey and lemon.'],
- ['Spring meadow','salad','Dandelion|Egg|Lemon','Tender dandelions, a soft egg and a squeeze of lemon.'],
- ['Morel pillows','gnocchi','Morels|Potato|Buckwheat flour','Spring morels, potatoes and flour from the dark sack.'],
- ['Blue hour','cake','Bilberries|Buckwheat flour|Egg','Fold bilberries through an egg and buckwheat batter.'],
- ['July sunshine','tart','Apricot|Butter|Buckwheat flour','Turn a wild apricot cut side up in butter and buckwheat pastry.'],
- ['High pasture','risotto','Summer truffle|Toma|Rice','A sliver of summer truffle over rice and toma.'],
+ ['Dandelion salad','salad','Dandelion|Egg|Lemon','Tender dandelions, a soft egg and a squeeze of lemon.'],
+ ['Gnocchi with morels','gnocchi','Morels|Potato|Buckwheat flour','Spring morels, potatoes and flour from the dark sack.'],
+ ['Bilberry cake','cake','Bilberries|Buckwheat flour|Egg','Fold bilberries through an egg and buckwheat batter.'],
+ ['Apricot tart','tart','Apricot|Butter|Buckwheat flour','Turn a wild apricot cut side up in butter and buckwheat pastry.'],
+ ['Summer truffle risotto','risotto','Summer truffle|Toma|Rice','A sliver of summer truffle over rice and toma.'],
  ['The muleteer’s flask','tea','Peppermint|Lemon','Mint from the summer pass, a twist of lemon.'],
  ['Panzanella at the gate','salad','Ribbed tomatoes|Rye bread|Onion','Tomato juices soften yesterday’s rye. Add a few rings of onion.'],
- ['Golden terraces','soup','Golden carrots|Onion|Butter','Sweet carrots and an onion, softened in butter.'],
- ['Ruby dusk','salad','Red chicory|Apple|Toma','The bitter red leaves need sweet apple and a crumble of toma.'],
- ['Beetroot moons','gnocchi','Striped beets|Potato|Buckwheat flour','Fold the striped beet into potato and dark flour.'],
- ['Pumpkin lanterns','gnocchi','Fluted pumpkins|Buckwheat flour|Butter|Sage','Fluted pumpkin and buckwheat dumplings in sage butter.'],
- ['Five garden colours','skillet','Yellow peppers|Striped courgettes|Aubergines|Ribbed tomatoes|Onion','Pepper, courgette, aubergine, tomato and onion fill the pan to its rim.']
+ ['Carrot soup','soup','Golden carrots|Onion|Butter','Sweet carrots and an onion, softened in butter.'],
+ ['Chicory with apple','salad','Red chicory|Apple|Toma','Slice the apple into the red chicory. Crumble the toma over it.'],
+ ['Beetroot gnocchi','gnocchi','Striped beets|Potato|Buckwheat flour','Grate striped beets into the potato. Work in the buckwheat flour.'],
+ ['Pumpkin gnocchi','gnocchi','Fluted pumpkins|Buckwheat flour|Butter|Sage','Fluted pumpkin and buckwheat dumplings in sage butter.'],
+ ['Garden vegetables in the pan','skillet','Yellow peppers|Striped courgettes|Aubergines|Ribbed tomatoes|Onion','Pepper, courgette, aubergine, tomato and onion fill the pan to its rim.']
 ]
 export const pages=traditions.map(([name,form,list,hint],i)=>({name,form,items:list.split('|'),hint,i}))
 const priority=pages.slice().sort((a,b)=>b.items.length-a.items.length)
@@ -88,10 +88,10 @@ function improv(a){
 const names={skillet:'skillet',soup:'potage',pasta:'ribbons',pancake:'crêpe',salad:'salad',polenta:'polenta',tea:'infusion',gnocchi:'gnocchi',jam:'compote',cake:'cake',risotto:'risotto',tart:'tart'}
 const special={Onion:'Sweet onion',Pasta:'Hand-cut',Egg:'Golden egg',Rice:'White',Milk:'Warm milk','Buckwheat flour':'Buckwheat'}
 export const comforts={
- pick:['Keen eye','One extra find on your next forage'],
- beam:['Strong arms','Set two beams on your next lift'],
+ pick:['Keen eye','Gather one extra portion next time'],
+ beam:['Strong arms','Set two beams on the next lift'],
  wall:['Steady hands','Repoint two sections on your next wall'],
- walk:['Light feet','A quicker walk until morning']
+ walk:['Light feet','Walk faster until morning']
 }
 // In improvised dishes the cook can discover a second comfort by finding
 // ingredients that work together. A pair must come from two separate slots.
@@ -142,7 +142,7 @@ export function benefit(m){
  if(m.second)return benefit({...m,second:null})+' · '+comforts[m.second][0]+' ×1'
  if(m.strength===1)return comforts[m.perk][1]
  const n=m.strength
- return {wall:'Double progress on your next '+n+' wall repairs',beam:'Set two beams on each of your next '+n+' lifts',walk:'Walk faster for '+n+' days',pick:'One extra find on each of your next '+n+' outings'}[m.perk]
+ return {wall:'Double progress for the next '+n+' wall repairs',beam:'Set two beams per lift for the next '+n+' lifts',walk:'Walk faster for '+n+' days',pick:'Gather an extra portion the next '+n+' times'}[m.perk]
 }
 export function source(s,n){
  const k=produce.indexOf(n)-staples.length

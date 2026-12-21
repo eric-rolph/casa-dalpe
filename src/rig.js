@@ -72,6 +72,7 @@ export function rig(settings){
  let glide=null,lens=null
  const layer=document.createElement('div')
  layer.id='worksite'
+ layer.setAttribute('role','group')
  layer.classList.toggle('freehand',!!settings.state.freehand)
  layer.innerHTML=`<div class="vignette"></div><header><small></small><h2></h2></header>
     <button type="button" aria-label="Leave work" class="leave">×</button>
@@ -82,12 +83,13 @@ export function rig(settings){
  const el=q=>layer.querySelector(q)
  const start=el('.contact'),end=el('.landing'),guide=el('svg.line>path'),progress=el('b')
  el('h2').textContent=title
+ el('.leave').title='Leave work (Esc)'
  el('.leave').onclick=cancel
  if(kind==='roof'){
    const toggle=document.createElement('button')
    toggle.className='switchTool glass';toggle.type='button'
    const guided=!settings.state.freehand&&!settings.state.rack
-   toggle.innerHTML='<kbd>B</kbd>'+(settings.state.rack?'By hand':guided?'Use batten · up to 3 slates':'Use batten')
+   toggle.innerHTML='<kbd>B</kbd>'+(settings.state.rack?'By hand':'Use batten')
    const swap=()=>{if(!gesture&&step&&!dead)settings.switchTool()}
    if(guided){
     toggle.classList.add('battenTip')
@@ -104,7 +106,7 @@ export function rig(settings){
    const x=shot.duration<=.001||matchMedia('(prefers-reduced-motion:reduce)').matches?1:clamp((t-shot.when)/shot.duration),f=x*x*(3-2*x)
    camera.position.lerpVectors(shot.from.p,shot.pose,f)
    camera.quaternion.slerpQuaternions(shot.from.q,shot.rot,f)
-   const lens=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(shot.fov)*.5)*Math.max(1,Math.min(2.7,1.47/camera.aspect))))
+   const lens=T.MathUtils.radToDeg(2*Math.atan(Math.tan(T.MathUtils.degToRad(shot.fov)*.5)*Math.max(1,Math.min(settings.id==='clear'?3.26:2.7,1.47/camera.aspect))))
    camera.fov=shot.from.f+(Math.min(lens,110)-shot.from.f)*f
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
@@ -145,6 +147,7 @@ export function rig(settings){
  }
  function locate(){
    start.hidden=!step;end.hidden=!step?.to;guide.style.display=step?.to?'':'none'
+   if(kind==='gutter')layer.classList.toggle('lowGrip',!!step&&step.mode==='scrub'&&to?.y>innerHeight*.77)
    if(!step){gripMarks.forEach(o=>o.hidden=true);return}
    if(!gesture)anchors()
    const at=(o,p)=>o.style.transform='translate(-50%, -50%) translate('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px)'
@@ -197,8 +200,11 @@ export function rig(settings){
    tween(seconds,move,done){tweens.add({when:elapsed,seconds:Math.max(.001,seconds),move,done})},
    hint(t){
      const box=el('.instruction')
-     const full=(step?.mode==='hold'&&!t.startsWith('Hold')?'Hold · ':'')+t
-     box.textContent=full
+     const held=step?.mode==='hold'
+     const label=step?.cue&&step.hint===t?step.cue:t
+     const full=held&&label&&!label.startsWith('Hold')?'Hold to '+label[0].toLowerCase()+label.slice(1):label
+     if(box.textContent!==full||box.childElementCount)box.textContent=full
+     layer.classList.toggle('noCue',!full)
      if(step?.brief&&step.hint===t){
        const help=document.createElement('button')
        help.className='moreHint'
@@ -218,13 +224,18 @@ export function rig(settings){
      layer.classList.remove('magnetic','tugging')
      layer.classList.toggle('slate',!!step.rowKey)
      layer.classList.toggle('gliding',!!glide)
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',conserve:'The pantry shelf',basin:'The washstand',cat:'By the fire',bedwork:settings.title,draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:settings.indoor?'Casa del Sole':'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount=()=>{
+       const tally=el('small'),n=count+(r.offset||0),total=(r.total||0)+(r.offset||0)
+       // Keep the useful roof tally. Other tasks have no quota on screen.
+       tally.textContent=r.slateCount?r.slateCount():''
+       layer.setAttribute('aria-label',title+(total?', step '+n+' of '+total:''))
+     }
      r.refreshCount()
      refreshGrips()
      guide.getAnimations().forEach(a=>a.cancel())
      if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
-     progress.style.width=(phase*100)+'%';r.hint(glide?'Keep holding · glide over another loose slate':step.hint);step.move?.(phase);anchors();locate()
+     progress.style.width=(phase*100)+'%';r.hint(glide?'Glide to the next slate':step.hint);step.move?.(phase);anchors();locate()
    },
    canBrowse:()=>!!step&&!gesture&&!dead,
    regrip(q){
@@ -237,7 +248,7 @@ export function rig(settings){
    linger(label,destination){
     const button=document.createElement('button')
     button.className='returnWalk'
-    button.textContent='Back to the mountain'
+    button.textContent='Done'
     button.onclick=()=>r.finish()
     el('footer').append(button)
     if(destination){
@@ -247,7 +258,7 @@ export function rig(settings){
      more.onclick=()=>r.visit(destination)
      el('footer').append(more)
     }
-    listen(window,'keydown',e=>{if(!e.repeat&&['Space','Enter','KeyE'].includes(e.code)){e.preventDefault();r.finish()}})
+    listen(window,'keydown',e=>{if(!e.repeat&&e.target.tagName!=='BUTTON'&&['Space','Enter','KeyE'].includes(e.code)){e.preventDefault();r.finish()}})
    },
    finish(...args){if(!dead)finish(...args)}
  }

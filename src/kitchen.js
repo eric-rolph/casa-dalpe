@@ -302,7 +302,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
  shaftHand(r,turning,[0,0,0],[0,1,0],.046,1,'Coffee mill')
  const grind=sync('coffee',13),clack=sync('metal',4,.37)
  r.view([.029,.735,.608],[0,.138,.006],44,table)
- r.step({parent:mill,brief:'Turn to grind',hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
+ r.step({parent:mill,brief:'Grind the beans',hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
    move(p){
      crank.rotation.y=-TAU*p*2
      turning.rotation.y=-crank.rotation.y
@@ -365,7 +365,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
      }})
  }
  function seal(){
-   r.step({parent:surface,brief:'Fit the top',hint:'Seat the upper chamber on the boiler',from:[.116,.212,-.105],to:[.116,.132,.093],fx:'metal',
+   r.step({parent:surface,brief:'Fit the top',hint:'Fit the top onto the boiler',from:[.116,.212,-.105],to:[.116,.132,.093],fx:'metal',
      move(p){
        top.position.set(.116,.132*smooth(p)+.137*sin(PI*p),-.105+.198*phase(p,.21,.84))
        top.rotation.y=1.25*phase(p,.18,.75)-1.25*phase(p,.79,1)
@@ -394,7 +394,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    const brew=recordedMotion('mokaGentle'),pour=recordedMotion('pourSmall')
    r.cleanup(()=>{brew.stop();pour.stop()})
    r.view([.028,.563,.763],[0,.165,0],41,stove)
-   r.step({parent:stove,from:[.145,.236,-.04],mode:'hold',seconds:1.75,brief:'Hold · Brew',hint:'Hold the moka over the heat until it sputters',fx:'fire',
+   r.step({parent:stove,from:[.145,.236,-.04],mode:'hold',seconds:1.75,brief:'Hold to brew',hint:'Hold the moka over the heat until it sputters',fx:'fire',
      move(p){
        fire(phase(p,0,.45))
        vent(phase(p,.24,.78))
@@ -405,14 +405,14 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
        pot.rotation.z=0
        hand.holding=true
        r.view([-.05,.554,.911],[0,.292,.043],44,stove)
-       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],brief:'Lift the moka',hint:'Lift the pot and bring its spout over the cup',fx:'metal',
+       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],brief:'Lift the moka',hint:'Bring the spout over the cup',fx:'metal',
          move(p){
            pot.position.set(.145-.043*sin(PI*p),.022+.234*smooth(p),-.04+.094*p)
            pot.rotation.z=.68*phase(p,.21,1)
            fire(1-.86*p)
            vent(1-.71*p)
          },done(){
-           r.step({parent:stove,mode:'hold',from:[.117,.476,.054],seconds:1.7,brief:'Hold · Pour',hint:'Hold to tilt and pour a slow espresso',
+           r.step({parent:stove,mode:'hold',from:[.117,.476,.054],seconds:1.7,brief:'Hold to pour',hint:'Hold to pour into the cup',
              move(p){
                const f=phase(p,.09,.96),run=phase(p,0,.13)*(1-phase(p,.9,1))
                pot.rotation.z=.68+.28*phase(p,0,.18)+.19*f
@@ -438,7 +438,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
                  hand.holding=false
                  sound('metal',.43)
                  r.view([-.211,.341,.442],[-.125,.102,.046],39,stove)
-                 r.hint('Fresh from the moka')
+                 r.hint('')
                  r.tween(1.08,()=>{},()=>r.finish())
                })
              }})
@@ -691,8 +691,8 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
    })
    r.view([.282,.59,.424],[0,.092,.018],44,table)
    const hits=sync('chop',5,.87)
-   const target=n===0?'the toma for the polenta':n===1?'the rye bread':n===2?'the onions for the beans':item.toLowerCase()
-   r.step({parent:surface,from:[-.174,.09,.038],to:[.174,.054,.038],hint:'Draw the knife across to slice '+target,fx:'metal',
+   const target=n===0?'the toma':n===1?'the rye bread':n===2?'the onions':item.toLowerCase()
+   r.step({parent:surface,from:[-.174,.09,.038],to:[.174,.054,.038],hint:'Draw the knife across '+target,fx:'metal',
      move(p){
        const u=p*5,k=Math.min(4,Math.floor(u)),f=u-k
        knife.position.set((k-2)*.087+.087*phase(f,.67,1)*(k<4?1:0),.001+.092*(1-phase(f,0,.46)+phase(f,.51,.83)),.024*cos(TAU*f))
@@ -844,7 +844,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
        box(steel,origin,[.085,.004,.109],.002,spatula)
        rod(iron,[0,0,.049],[0,.049,.149],.009,.009,spatula)
        rod(walnut,[0,.048,.147],[0,.101,.257],.016,.014,spatula)
-       r.step({parent:pan,from:[.052,.095,.16],to:[.012,.119,-.142],hint:'Slide the spatula underneath and turn the food',
+       r.step({parent:pan,from:[.052,.095,.16],to:[.012,.119,-.142],hint:'Flip with the spatula',
          move(p){
            const f=phase(p,.33,.94)
            spatula.position.set(.052*(1-p),.026+.063*sin(PI*f),.127-.13*p)
@@ -913,7 +913,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
      }
      const finishSound=sync(cold?'leaves':dough?'fire':'simmer',2,.56)
      r.step({parent:pan,mode:'hold',seconds:1.3,from:[0,y+.021,0],
-       hint:cold?'Hold to add the finishing sprinkle':dough?'Hold over the heat until golden':steep?'Hold to steep the last of the flavour':flip?'Hold to brown the edges':'Hold for a gentle simmer',
+       hint:cold?'Hold to sprinkle':dough?'Hold over the heat until golden':steep?'Hold to steep':flip?'Hold to brown the edges':'Hold to simmer',
        move(p){
          if(!cold){fire(.71+.29*p);mist(.42+.51*p)}
          golden.color.copy(paleColor).lerp(brownColor,p*.84)
@@ -928,7 +928,7 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
          bubbles.forEach((q,i)=>q.scale.setScalar(.008*Math.abs(sin(i+p*14))))
          finishSound(Math.min(1,p+.36))
        },done(){
-         r.hint(r.title+' · Ready to serve')
+         r.hint('')
          r.view([.164,.454,.489],[.117,y+.025,0],41,kitchen)
          r.tween(1.1,u=>{fire(.74*(1-u));if(!cold)mist(.89-.31*u)},()=>r.finish())
        }})

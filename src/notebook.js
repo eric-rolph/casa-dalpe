@@ -62,7 +62,7 @@ export function notebook(r){
  r.view([5,1.85,6.264],[5,.946,6.128],42)
  r.light([4.85,1.74,6.62],.41,1.5)
  layer.style.cursor='crosshair';layer.querySelector('footer').hidden=true
- layer.querySelector('small').textContent='SKETCHBOOK   /   '+String(r.level+1).padStart(2,'0')
+ layer.querySelector('small').textContent='Page '+(r.level+1)
  layer.insertAdjacentHTML('beforeend','<div class="pencils"><button aria-pressed="true">Pencil</button><button>Eraser</button><button>Undo</button><button>Closer</button><button>Notes</button><button>Save</button></div>')
  const bar=layer.querySelector('.pencils')
  bar.style.cssText='max-width:96vw;flex-wrap:wrap;justify-content:center;width:max-content;row-gap:4px'

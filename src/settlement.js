@@ -170,11 +170,11 @@ export function advanceFarm(s,id){
  if(id==='herbs'&&f.herbs===2)f.drying=s.day
 }
 export const payoffs={
- clear:['The old approach is open.','The hearth site is clear.','A level patch for the tent.'],
- camp:['Floorboards above the damp grass.','The canvas is up.','A warm bed and a lantern for the evenings.'],
- cargo:['The valley delivery is here.','The pallets and workbench are ready. Both sites can be surveyed.','The table, garden tools, solar panel and water fittings are in place.'],
- heat:['Hot coals for your first tripod supper.','The range is ready for espresso and your first ten recipes.','Eighteen more recipes. You can cook inside Casa del Sole.'],
- path:['Stone underfoot all the way to the meadow.','A dry approach to the tent.','A stone path to the house.','A firmer route past the workbench.','A path to the workshop.','The last stones lead to the solar stand.'],
- herbs:['Space for six more recipes on the drying rail.','Two more recipes. In three mornings, gather dried thyme and sage.','The spice shelf is stocked. All forty recipes now fit.'],
- fell:['A bundle of rounds for the splitting block.']
+ clear:['The path is clear.','Room for a fire.','Room for the tent.'],
+ camp:['The floor is down.','The tent is up. Deliveries can start.','The bed is made.'],
+ cargo:['The crates are open.','The workbench is ready. You can mark out both foundations.','The table is up. The garden tools and fittings are unpacked.'],
+ heat:['You can cook over the fire.','The range is ready for coffee and 10 recipes.','The house stove adds 18 recipes.'],
+ path:['The meadow path is laid.','A dry path to the tent.','The house path is laid.','Dry footing by the workbench.','The workshop path is laid.','The path reaches the solar panel.'],
+ herbs:['The drying line adds 6 recipes.','Two more recipes. The thyme and sage need three days to dry.','The spice shelf holds all 40 recipes.'],
+ fell:['One bundle for the splitting block.']
 }

@@ -383,7 +383,7 @@ export function basinWork(r){
  }
  function fitBowl(){
    const start=V(...basinRest),end=V(...seat)
-   r.step({mode:'place',from:start.toArray(),to:end.toArray(),hint:'Lower the enamel bowl into the round opening',surface:'steel',
+   r.step({mode:'place',from:start.toArray(),to:end.toArray(),hint:'Lower the bowl into the opening',surface:'steel',
      move(t,d){
        travel(tub,start,end,t,d,.235)
        tub.rotation.z=-.12*sin(PI*t)
@@ -394,7 +394,7 @@ export function basinWork(r){
  }
  function fitTap(){
    const start=V(...loose),end=V(...socket)
-   r.step({mode:'place',from:[.64,.958,-.039],to:[0,.96,-.345],hint:'Seat the brass tap on the copper pipe',surface:'steel',
+   r.step({mode:'place',from:[.64,.958,-.039],to:[0,.96,-.345],hint:'Fit the tap to the pipe',surface:'steel',
      move(t,d){
        travel(tap,start,end,t,d,.205)
        tap.quaternion.slerpQuaternions(faucetTilt,upright,t)
@@ -411,7 +411,7 @@ export function basinWork(r){
      }})
  }
  function openTap(){
-   r.step({mode:'turn',turns:.75,from:wheelAt,hint:'Turn the red wheel to let in spring water',surface:'steel',
+   r.step({mode:'turn',turns:.75,from:wheelAt,hint:'Turn the red wheel',surface:'steel',
      move(t){
        wheel.rotation.y=-1.5*PI*t
        water.open=ease(t,.11,.84)
@@ -423,7 +423,7 @@ export function basinWork(r){
  }
  const dip=V(-.092,.977,.017)
  function rinse(){
-   r.step({mode:'place',from:start.toArray(),to:dip.toArray(),hint:'Lift the '+name+' into the stream',surface:'leaves',
+   r.step({mode:'place',from:start.toArray(),to:dip.toArray(),hint:'Move the '+name+' under the tap',surface:'leaves',
      move(t,d){
        travel(food,start,dip,t,d,.094)
        water.touch=ease(t,.87,1)
@@ -436,7 +436,7 @@ export function basinWork(r){
  function scrub(){
    let beat=0
    r.step({mode:'scrub',passes:3,from:dip.toArray(),to:[.092,.977,.017],surface:'sprinkle',
-     hint:'Roll the '+name+' back and forth to wash away the soil',seconds:2.2,
+     hint:'Roll the '+name+' back and forth',seconds:2.2,
      move(t){
        food.position.x=-.092*cos(t*PI*3)
        food.position.y=.977+.012*sin(6*PI*t)
@@ -461,7 +461,7 @@ export function basinWork(r){
    const from=food.position.clone()
    food.rotation.set(0,-.14,rz)
    const to=sit(food,true).position.clone()
-   r.step({mode:'place',from:from.toArray(),to:to.toArray(),hint:'Set the clean '+name+' in the willow basket',surface:'leaves',
+   r.step({mode:'place',from:from.toArray(),to:to.toArray(),hint:'Put the '+name+' in the basket',surface:'leaves',
      move(t,d){
        travel(food,from,to,t,d,.157)
        food.rotation.set(.22*sin(PI*t),.11-.25*t,rz+.21*sin(t*PI))
@@ -470,7 +470,6 @@ export function basinWork(r){
        s.basinCrop=id
        r.earn(id)
        station.hidePortion()
-       r.hint('Fresh from the spring')
        r.tween(.61,t=>{
          food.position.y=to.y+.021*sin(PI*t*3)**2*(1-t)**3
        },()=>r.finish(id))

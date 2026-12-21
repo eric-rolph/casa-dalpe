@@ -156,7 +156,7 @@ export function recipeNotes(game,s){
    // Bring the interaction point just in front of the range, so a walk
    // from the tent stops on the readable side of the timber upright.
    if(i===0)pos.z+=.118
-   game.spots.push({id:'note'+i,pos,label:'Recipe scrap',verb:'Read the handwritten clue'})
+   game.spots.push({id:'note'+i,pos,label:'Recipe scrap',verb:'Read'})
  }
  // ImageLoader uses the game's LoadingManager and its offline URL mapping.
  new T.ImageLoader().load('./assets/pantry.webp',atlas=>{
