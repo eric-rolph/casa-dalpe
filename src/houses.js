@@ -181,7 +181,15 @@ class Batch {
   return mesh
  }
 }
-export function house({scene,x,y,z,angle,id,block}){
+export function house({scene,x,y,z,angle,id,block:collider,state}){
+ const level=()=>state?.farm?(state.farm.base?.[id]||0):8
+ const stoveHere=()=>!state?.farm||id==='A'&&state.farm.heat>=3
+ const wallBoundary={get visible(){return level()>=4}}
+ const corners={get visible(){return level()===3}}
+ if(state?.farm)for(const sx of [-1,1])for(const sz of [-1,1])block(sx*4,sz*2.8,sx*3.27,sz*2.36,corners)
+ const inside={get visible(){return level()===8}}
+ const stoveBounds={get visible(){return inside.visible&&(stoveHere()||id==='B')}}
+ function block(a,b,c,d,owner=inside){collider(a,b,c,d,owner)}
  const root=new T.Group();root.name='Baita '+id
  scene.add(root);root.position.set(x,y,z);root.rotation.y=angle
  const A=id==='A'
@@ -315,6 +323,7 @@ export function house({scene,x,y,z,angle,id,block}){
  ]
  const wallParts=[]
  function jambs(cx,sill,height,width,door=false){
+  phase('base7')
   // Recessed jambs, paired pegged lintels and a relieved architrave.
   const top=sill+height
   for(const k of [-1,1]){
@@ -322,10 +331,13 @@ export function house({scene,x,y,z,angle,id,block}){
    box(xx,sill+height*.5,-.215,.125,height,.48,wood())
    for(const yy of [sill+.22,top-.22])pole([xx,yy,.01],[xx,yy,.046],.039,coal,'iron')
   }
+  phase()
   box(cx,top-.075,-.218,width+.32,.16,.58,wood())
   for(const k of [-1,1])pole([cx+k*width*.49,top-.086,.06],[cx+k*width*.49,top-.086,.091],.039,0x4b3425)
   if(door){
+   phase('base5')
    stone(0,.075,.07,width+.34,.17,1.02,rock())
+   phase()
    box(0,top+.198,.077,.72,.254,.076,old)
    // A hand-cut sun for Casa del Sole, a beech sprig for Casa del Faggio.
    const cut=(a,b)=>pole([a[0],top+.198+a[1],.119],[b[0],top+.198+b[1],.119],.011,0xd3ac6d,'larch',5)
@@ -393,6 +405,7 @@ export function house({scene,x,y,z,angle,id,block}){
  // the header and stretcher, tying the gable to the long wall at all four ends.
  const bonds=new Map()
  for(let j=-2;j<14;j++)for(const sx of [-1,1])for(const sz of [-1,1]){
+  phase(j<1?'base3':j<2?'base4':j<4?'base6':j<10?'base7':'')
   const lo=heights[j]??j*.25,hi=heights[j+1]??(j+1)*.25
   const longX=(j+2)%2===0
   const wx=longX?r(.657,.812):r(.398,.452),wz=longX?r(.403,.451):r(.678,.938)
@@ -455,7 +468,7 @@ export function house({scene,x,y,z,angle,id,block}){
   const intervals=front?[[-4.05,-.79],[.79,4.05]]:side?[[-2.41,2.41]]:[[-4,4]]
   for(const [a,b] of intervals){
    const p=F(a,0,.043),q=F(b,0,-.485)
-   block(Math.min(p[0],q[0]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[2],q[2]))
+   block(Math.min(p[0],q[0]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[2],q[2]),wallBoundary)
   }
   const openings=front?[[-3.005,-1.755,4,10],[1.755,3.005,4,10],[-.88,.88,0,10]]:
    i===1?[[-.65,.65,5,10]]:i===3?[[-.63,.63,4,10]]:[]
@@ -463,6 +476,7 @@ export function house({scene,x,y,z,angle,id,block}){
   for(const [a,b,l,h] of openings)if(l)jambs((a+b)*.5,l*.25,(h-l)*.25,b-a)
   for(let j=-2;j<14;j++){
    const lo=heights[j]??j*.25,hi=heights[j+1]??(j+1)*.25
+   phase(j<2?'base4':j<4?'base6':j<10?'base7':'')
    function endpoint(sign){
     const [xx,,zz]=F(sign)
     const bond=bonds.get([j,Math.sign(xx),Math.sign(zz)].join())
@@ -477,6 +491,7 @@ export function house({scene,x,y,z,angle,id,block}){
    }
    course(start,end,lo,hi,shade,true)
   }
+  phase()
   if(!side){
    box(0,3.58,-.165,8.29,.19,.33,wood())
    for(let j=-4;j<=4;j++)box(j*.93,3.403,-.154,.146,.187,.661,wood())
@@ -642,6 +657,7 @@ export function house({scene,x,y,z,angle,id,block}){
   phase()
  }
  F=identity
+ phase('hearth')
  // Stone chimney, stout drip cap and miniature stone-roofed smoke hood.
  const hx=-2.88,hz=-1.9,extra=A?6:7,boost=extra*.197
  for(let k=0;k<8+extra;k++){
@@ -665,6 +681,7 @@ export function house({scene,x,y,z,angle,id,block}){
  box(hx,6.335+boost,hz,.116,.082,.953,0x80796a,'schist')
 
 
+ phase()
  // Birch scaffold lashed by hand with two sets of cross braces.
  const scaffold=new T.Group()
  if(A){
@@ -709,6 +726,7 @@ export function house({scene,x,y,z,angle,id,block}){
   phase()
   F=identity
  }
+ phase('base5')
  // Flooring individually cut to length, an open door and forged iron straps.
  box(0,-.056,0,7.374,.204,4.88,old,'larch',-1)
  for(let i=0;i<21;i++){
@@ -717,6 +735,7 @@ export function house({scene,x,y,z,angle,id,block}){
   box((split+3.612)/2,.071,zz,3.607-split,.072,.23,wood())
   for(const xx of [split-.035,split+.035])pole([xx,.102,zz],[xx,.112,zz],.021,coal,'iron',6)
  }
+ phase()
  // Hold the door flat against the left wall, with clearance for the sill.
  const doorAxis=norm([1,0,.285])
  F=frame(plus([-.811,0,2.34],doorAxis,-.724),doorAxis,Y)
@@ -759,8 +778,9 @@ export function house({scene,x,y,z,angle,id,block}){
    box(x,3.147,2.118*s,.194,.268,.072,coal,'iron')
   }
  }
+ phase('hearth')
  // Iron stove over a fan of heat-darkened flagstone with inset amber firebox.
- block(-3.572,-2.383,-2.241,-1.055)
+ block(-3.572,-2.383,-2.241,-1.055,stoveBounds)
  for(let j=-1;j<=1;j++)stone(hx+j*.44,.164,-1.742,.437,.125,1.283,slate())
  for(const a of [-1,1])for(const b of [-1,1])
    bar([hx+.429*a,.221,-1.721+.301*b],[hx+.369*a,.425,-1.721+.268*b],.097,.089,coal,'iron')
@@ -834,6 +854,7 @@ export function house({scene,x,y,z,angle,id,block}){
   // Retain the twelve UV seed draws of the six original cylinders.
   for(let i=0;i<12;i++)rand()
  }
+ phase('hearthPot')
  pot(hx+.175,1.105,-1.566,1.212,0x9b5a38)
  pole([hx+.175,1.478,-1.566],[hx+.175,1.501,-1.566],.289,0x99633b,'iron',18)
  pole([hx+.175,1.499,-1.566],[hx+.175,1.538,-1.566],.062,coal,'iron')
@@ -841,6 +862,7 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([hx+.175+.123*k,1.351,-1.566],[hx+.175+.207*k,1.391,-1.566],.038,brass,'iron')
    pole([hx+.175+.207*k,1.391,-1.566],[hx+.175+.136*k,1.43,-1.566],.037,brass,'iron')
  }
+ phase('hearth')
  // Porcelain faces and a brass handrail at the stove.
  for(let k of [-1,1]){
   box(hx+k*.43,.74,-1.367,.048,.548,.052,0x917e60,'iron')
@@ -857,7 +879,8 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([x,y,-2.321],[x,y,-1.773],.134,wood())
    pole([x,y,-1.789],[x,y,-1.762],.122,pine)
  }
- block(-2.221,-2.383,-1.61,-1.702)
+ block(-2.221,-2.383,-1.61,-1.702,stoveBounds)
+ phase()
  function table(tx,tz,w,d,h,cot=false){
    const deck=h-.084,seat=deck-.079,half=w*.5-.093,run=cot?2.066:d
    const start=.1815
@@ -880,12 +903,14 @@ export function house({scene,x,y,z,angle,id,block}){
  block(.586,-2.31,2.45,-1.39)
  table(1.314,-1.191,.656,.423,.527)
  block(.927,-1.425,1.724,-.925)
+ phase('writing')
  box(1.77,.978,-1.82,.483,.061,.357,0x833f29,'plain')
  box(1.77,1.015,-1.82,.477,.057,.351,0xe2d1a9,'plain')
  box(1.77,1.046,-1.82,.487,.018,.354,0x833f29,'plain')
  box(1.77,1.058,-1.82,.381,.005,.251,0xd6c49d,'plain')
  for(let j=0;j<8;j++)box(1.774,1.062,-1.9+j*.022,.272*r(.43,1.18),.002,.005,0x54463a,'plain')
  pot(1.075,.947,-1.69,.676,0x9f6846)
+ phase()
  // The desk's shallow drawer and two pigeonholes carry the surveyor's tools.
  box(1.515,.834,-1.478,1.507,.131,.064,0xb5794a)
  for(let x of [1.075,1.952]){
@@ -901,6 +926,7 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([x,1.098,-2.102],[x+tilt,h,-2.097],.019,pick([coal,pine,0x536e68,0xb65935]),'larch',7)
    pole([x+tilt,h,-2.097],[x+tilt,h+.017,-2.097],.017,brass,'iron',7)
  }
+ phase('writing')
  // A folded survey of the two cabins, a brass ruler and a sharpened pencil.
  box(1.458,.951,-1.91,.534,.011,.459,0xe1c994,'plain',-1)
  for(let [xx,zz] of [[1.292,-1.998],[1.442,-1.829]]){
@@ -920,6 +946,7 @@ export function house({scene,x,y,z,angle,id,block}){
    const pt=j=>[.992-.058*Math.sin(j*Math.PI/9),1.044+.056*Math.cos(j*Math.PI/9),-1.69]
    pole(pt(i),pt(i+1),.022,0x9f6846,'plain',6)
  }
+ phase()
  function candle(x,y,z){
   pole([x,y,z],[x,y+.036,z],.148,brass,'iron',12)
   pole([x,y+.032,z],[x,y+.218,z],.067,0xebca93,'plain')
@@ -938,7 +965,9 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([x-.036,y+.448,z],[x+.036,y+.448,z],.016,coal,'iron')
  }
  lantern(2.193,.947,-1.871)
- // The pantry occupies the same bay as the carpenter's tool wall in B.
+ // The original furnished save has a fixed pantry here. First arrival
+ // reserves that bay for the spice cupboard fitted by the player.
+ phase('oldPantry')
  if(A){
  for(let h of [1.277,1.906]){
    box(-1.572,h,-2.176,1.461,.073,.407,pine)
@@ -966,6 +995,7 @@ export function house({scene,x,y,z,angle,id,block}){
   // Keep downstream joinery, herb and flower UV seeds stable in old saves.
   for(let i=0;i<210;i++)rand()
  }
+ phase('pickedHerbs')
  // Sprigs of thyme, yarrow and mountain savory, suspended from the rear wall.
  if(A){
  pole([.812,2.654,-2.134],[2.89,2.654,-2.134],.042,old)
@@ -1128,7 +1158,7 @@ export function house({scene,x,y,z,angle,id,block}){
  pole([-3.375,2.026,-.826],[-3.375,2.026,.674],.036,coal,'iron')
  for(let z of [-.81,.651])pole([-3.635,2.026,z],[-3.371,2.026,z],.043,coal,'iron')
  for(let j=0;j<3;j++){
-  const z=-.544+.473*j,h=1.542+.069*j,w=.438-.047*j
+  const z=-.544+.473*j,h=1.542+.091*j,w=[.463,.371,.259][j]
    if(!A){
     // Hang onions, garlic and peppers to dry in B's old pantry.
     const linen=0xd5b980
@@ -1148,8 +1178,9 @@ export function house({scene,x,y,z,angle,id,block}){
     continue
    }
   pole([-3.376,2.054,z],[-3.376,h,z],.041,coal,'iron')
-  pole([-3.433,h,z],[-3.335,h,z],w,0xb36233,'iron',19)
-  pole([-3.335,h,z],[-3.317,h,z],w*.83,0x99481e,'iron',19)
+  pole([-3.433,h,z],[-3.335,h,z],w,[0xaf582f,0xc68851,0x8b654a][j],'iron',28)
+  pole([-3.342,h,z],[-3.334,h,z],w*1.018,0xf2c984,'iron',28)
+  pole([-3.335,h,z],[-3.317,h,z],w*.83,[0x99481e,0xb46d37,0x795441][j],'iron',28)
   pole([-3.317,h,z],[-3.311,h,z],w*.39,0x713722,'iron',19)
  }
  phase('home',6)
@@ -1223,6 +1254,164 @@ export function house({scene,x,y,z,angle,id,block}){
  // Static fittings share the house batches, independent of movable work pieces.
  furnish({A,phase,box,pole,bar,blade,batch,tint,clothGrid})
 
+
+ // Mark the actual walls on the ground. Later masonry reuses the corner bonds
+ // and bed joints above, so every stone survives the handover to pointing.
+ F=identity
+ for(let face=0;face<4;face++){
+  F=walls[face]
+  const edge=face<2?4:2.8
+  phase('siteRuins')
+  for(let xx=-edge+.18;xx<edge;){
+   const w=r(.26,.61),cx=xx+w*.5
+   if(face||Math.abs(cx)>1.03){
+    const crown=.34+.22*Math.cos(cx*2+face+Number(A))+.15*Math.sin(cx*4)
+    for(let row=0;row<Math.max(.025,crown)*4.7;row++){
+     const h=.155+.042*Math.sin(cx*3+row)
+     stone(cx+.033*row,row*.161+.046,r(-.321,-.125),w-.018,h,.52,tint(rock(),row?.74:.55))
+     if(row+1>=crown*4.7){
+      stone(cx+.019,row*.161+.052+h*.5,-.14,w*.91,.043,.42,pick([0x78813f,0x8b8446,0x536139]))
+      const at=F(cx,row*.161+.092+h*.5,-.032)
+      for(let j=0;j<8;j++){
+       const a=j*.785
+       blade(at,[.11*Math.sin(a),r(.09,.3),.14*Math.cos(a)],[Math.cos(a),0,-Math.sin(a)],Y,.028,pick([0x899044,0x9b9d42,0x647336,0xb17d3e]))
+      }
+     }
+    }
+    if(rand()<.72)stone(cx,.032,r(.27,.75),w*.68,.153,.309,tint(rock(),.8))
+   }
+   xx+=w
+  }
+  phase('siteStakes')
+  for(const s of [-1,1]){
+   const cx=(edge+.16)*s
+   pole([cx,-.12,.16],[cx,1.061,.16],.067,oak)
+   pole([cx,1.06,.16],[cx,1.09,.16],.066,fresh)
+   for(let j=0;j<4;j++)pole([cx,.72+.016*j,.16],[cx,.732+.016*j,.16],.081,j===1?0x993f1a:0xd8b983)
+   box(cx,.96,.16,.07,.071,.071,0xa54124,'plain')
+  }
+  pole([-edge-.16,.756,.16],[edge+.16,.756,.16],.012,0xeeb970,'plain',6)
+  phase('siteTrench')
+  box(0,.006,-.216,2*edge,.029,.78,0x49392c,'schist')
+  for(let j=0;j<2;j++){
+   const m=j?.15:-.59
+   box(0,.061,m,edge*2,.13,.028,wood())
+   for(let k=-2;k<=2;k++)box(k*.37*edge,.092,m+(j?.043:-.043),.05,.22,.047,oak)
+  }
+  for(let i=0;i<84;i++)stone(r(-edge,edge),r(.018,.06),r(-.52,.078),r(.056,.164),r(.04,.099),.126,tint(slate(),r(.59,1.04)))
+  // The bedding cord passes just above each freshly seated corner. Mark the
+  // two bearing points in chalk so the next course can straddle the joint.
+  phase('siteBearing')
+  pole([-edge-.16,.327,.16],[edge+.16,.327,.16],.014,0xf5cb82,'plain',6)
+  if(face<2)for(const sign of [-1,1]){
+   const x=(edge-.36)*sign
+   for(const offset of [-.16,.16]){
+    box(x+offset,.304,-.207,.029,.008,.387,0xeedeb0,'plain')
+    box(x+offset,.234,.045,.029,.141,.009,0xeedeb0,'plain')
+   }
+  }
+  phase('siteGuides')
+  for(let s of [-1,1]){
+   const xx=s*(edge-.43)
+   box(xx,.937,.061,.074,1.94,.064,pine)
+   for(let j=0;j<7;j++)box(xx,.56+.19*j,.094,.058,.016,.007,0x732f20,'plain')
+  }
+  pole([-edge+.43,1.13,.101],[edge-.43,1.13,.101],.011,0xd2b581,'plain',6)
+ }
+ F=identity
+ // A scatter below the broken gable traces the direction the roof fell.
+ // Keep the middle and the old threshold open to walkers.
+ if(state?.farm){
+  phase('siteRemains')
+  const flank=A?-1:1
+  F=walls[1]
+  for(let row=0;row<6;row++){
+   const count=[7,7,6,5,3,2][row]
+   for(let j=0;j<count;j++){
+    const cx=flank*(3.69-.46*j-.18*(row%2))
+    const h=.187
+    stone(cx,.096+h*row,r(-.245,-.185),r(.417,.49),h-.01,.53,tint(rock(),r(.75,1.23)))
+    if(j===count-1||row===5)stone(cx,.191+h*row,-.19,.376,.042,.48,pick([0x6b7833,0x8b8947,0x999048]))
+   }
+  }
+  for(let i=0;i<42;i++){
+   const a=r(-1.21,1.24),reach=r(.24,1.81),u=a+r(-.41,.41)
+   const x=flank*(-2.32+Math.sin(a)*reach),z=-2.29+Math.cos(a)*reach
+   F=frame([x,.018,z],[Math.cos(u),0,Math.sin(u)],Y)
+   const scale=r(.141,.438)
+   stone(0,.14*scale,0,scale,scale*r(.34,.69),scale*.82,tint(rock(),r(.76,1.24)))
+  }
+  F=identity
+  for(let i=0;i<3;i++){
+   const start=[flank*(-3.32+.61*i),.311-.072*i,-1.83]
+   const end=[flank*r(-.53,.65),.093+.04*i,.54-i*.547]
+   const length=minus(end,start)
+   bar(start,end,.158,.173,tint(old,r(.89,1.25)))
+   for(let j=-1;j<=1;j++){
+    const p=plus(end,[.047*j,.032*j,0])
+    bar(p,plus(p,length,r(.024,.081)),.031,.027,j?old:pine)
+   }
+   for(let t of [.17,.68]){
+    const p=plus(start,length,t)
+    bar(plus(p,[-.126,.062,.083]),plus(p,[.194,.093,-.092]),.11,.045,grey)
+   }
+  }
+  // Small colonies of sorrel grow in the disturbed earth beside the timbers.
+  for(let j=0;j<64;j++){
+   const x=r(-3.45,3.45),z=r(-2.29,2.227)
+   if(Math.abs(x)<1.03&&z>-.4)continue
+   const at=[x,.011,z],size=r(.131,.343)
+   for(let k=0;k<7;k++){
+    const a=k*.898+z,reach=size*r(.38,1.1)
+    blade(at,[Math.sin(a)*reach,r(.137,.371),Math.cos(a)*reach],[Math.cos(a),0,-Math.sin(a)],Y,
+     size*.16,pick([0x8c9444,0x707c37,0x647137,0x9e9c41,0xb27a32]),false,k%3===1)
+   }
+   if(j%3===0){
+    const tip=plus(at,[.057,.152+size,-.019])
+    pole(at,tip,.01,0x7c8540,'botany',4)
+    for(let k=0;k<6;k++){
+     const a=k*2.4
+     blade(plus(tip,Y,k*.015),[.041*Math.sin(a),.049,.041*Math.cos(a)],[Math.cos(a),0,-Math.sin(a)],Y,.016,0xbb6134)
+    }
+   }
+  }
+ }
+ // The workshop inherits an iron leg vise, a rack of long chisels, and a
+ // plane alongside its original carpenter's wall. Keep the front aisle open.
+ if(!A){
+  phase('shop')
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+   const xx=hx+sx*.517,zz=-1.7+sz*.281
+   box(xx,.497,zz,.1,.8,.11,old)
+   box(xx,.297,-1.7,.074,.121,.674,oak)
+  }
+  for(let i=0;i<4;i++)box(hx,.934,-2.005+.207*i,1.28,.104,.204,tint(oak,1.18+.13*i))
+  box(hx,.851,-1.31,1.28,.146,.071,old)
+  for(let i=0;i<9;i++)pole([hx+.118*i-.484,.974,-1.457],[hx+.118*i-.484,.988,-1.457],.029,coal,'iron',8)
+  box(hx-.31,.677,-1.179,.212,.609,.083,oak)
+  pole([hx-.31,.781,-1.414],[hx-.31,.781,-1.106],.079,coal,'iron',12)
+  pole([hx-.31,.781,-1.126],[hx-.31,.781,-1.086],.125,brass,'iron',12)
+  pole([hx-.439,.664,-1.062],[hx-.157,.923,-1.062],.031,old)
+  for(const [a,h] of [[-.439,.664],[-.157,.923]])pole([hx+a,h-.022,-1.062],[hx+a,h+.022,-1.062],.057,brass,'iron')
+  for(const h of [1.217,1.484])box(hx,h,-2.187,1.211,.063,.124,old)
+  for(let j=0;j<8;j++){
+   const xx=hx-.525+.143*j
+   const end=1.525+r(.144,.319)
+   box(xx,1.338,-2.116,.037,.43,.011,0x989990,'iron')
+   pole([xx,1.507,-2.116],[xx,1.568,-2.116],.052,brass,'iron')
+   pole([xx,1.568,-2.116],[xx,end,-2.116],.062,j%2?oak:pine)
+  }
+  box(hx+.159,1.028,-1.753,.346,.085,.126,old)
+  bar([hx+.139,1.064,-1.75],[hx+.204,1.168,-1.75],.102,.021,0x605855,'iron')
+  pole([hx+.045,1.048,-1.75],[hx+.045,1.127,-1.75],.058,pine)
+  for(let j=0;j<9;j++){
+   const xx=3.48-j*.07
+   bar([xx,.017,3.12+j*.031],[xx-.09,1.33+j*.113,2.904],.059,.116,j%2?old:oak)
+  }
+  block(2.879,2.83,3.64,3.47,{get visible(){return inside.visible&&!!state?.farm}})
+ }
+ phase()
+
  // Bake broad indirect occlusion and narrow foot contact in cabin coordinates.
  // A small common map makes room shadows a single texture fetch per pixel.
  const sw=384,sh=256,shadowPixels=new Uint8Array(sw*sh).fill(255)
@@ -1259,7 +1448,7 @@ export function house({scene,x,y,z,angle,id,block}){
  aoMap.needsUpdate=true
  const snow={value:0},stocked={value:0}
  const allMats={}
- const tracks=[]
+ const tracks=[],assembly=[]
  function snowcoat(mat){
    // Local coordinates avoid snow under the eaves and on indoor objects.
    mat.onBeforeCompile=shader=>{
@@ -1400,7 +1589,10 @@ export function house({scene,x,y,z,angle,id,block}){
   const [track,label]=key.split('/')
   const mat=allMats[label]??=(label==='glow'||label==='glass'?material(label):snowcoat(material(label)))
   const temporary=track==='scaffold'
-  const mesh=b.finish(temporary?scaffold:root,mat,id+key)
+  const early=/^base|^site|^hearth|^shop|^writing|^oldPantry|^pickedHerbs/.test(track)
+  const mesh=b.finish(temporary?scaffold:root,mat,(track.startsWith('site')?'Site ':'')+id+key)
+  if(!temporary)assembly.push([track,mesh])
+  if(early)continue
   if(label==='glass')mesh.castShadow=false
   if(track&&!temporary)mesh.userData.sections=b.steps
   if(track==='roof')mesh.userData.courses=b.steps
@@ -1417,13 +1609,27 @@ export function house({scene,x,y,z,angle,id,block}){
    present=Math.round((progression.home||0)*8)
    stocked.value=present>=4?1:0
    snow.value=Math.max(0,Math.min(1,snowAmount))
-   scaffold.visible=!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
+   const stage=level(),built=stage===8,hot=built&&stoveHere()
+   for(const [key,obj] of assembly){
+    if(key.startsWith('base'))obj.visible=stage>=+key.at(-1)
+    else if(key==='siteRuins'||key==='siteRemains')obj.visible=stage<2
+    else if(key==='siteTrench')obj.visible=stage>=2&&stage<5
+    else if(key==='siteBearing')obj.visible=stage===3
+    else if(key==='siteStakes')obj.visible=stage>0&&stage<8
+    else if(key==='siteGuides')obj.visible=stage>=4&&stage<7
+    else if(key==='hearth'||key==='hearthPot')obj.visible=hot
+    else if(key==='oldPantry')obj.visible=built&&!state?.farm
+    else if(key==='pickedHerbs')obj.visible=built&&(!state?.farm||state.farm.herbs>=2)
+    else if(key==='shop')obj.visible=built&&!!state?.farm
+    else obj.visible=built
+   }
+   scaffold.visible=built&&!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
    for(const [name,cuts,geo] of tracks){
     const reached=Math.round(8*Math.max(0,Math.min(1,progression[name==='creels'?'beam':name]||0)))
     geo.setDrawRange(0,cuts[reached]??geo.attributes.position.count)
    }
    allMats.glass.emissive.set(0xe99542).multiplyScalar(.041+night*1.091)
-   fire.intensity=3.45+night*1.38; lamp.intensity=2.62+night*1.65
+   fire.intensity=hot?3.45+night*1.38:0;lamp.intensity=built?2.62+night*1.65:0
  }
  update()
  return update

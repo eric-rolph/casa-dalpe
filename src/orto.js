@@ -12,7 +12,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // A raised patch, a small open hearth and a shared set of working props.
 // Positions are in metres relative to the centre of the frame or hearth.
-import {vegetable,leaves,offsets,carrotCrown} from './botanicals.js'
+import {vegetable,leaves,offsets,carrotCrown,snap} from './botanicals.js'
 import {parterre} from './parterre.js'
 import {tilth} from './tilth.js'
 import {irrigate} from './irrigation.js'
@@ -430,6 +430,9 @@ function makeBed(k,root,id='garden'){
     foliage.visible=!(lost&&(rootCrop(id)||id===2))
     fruit.visible=(grown||young)&&!lost
     fruit.scale.setScalar(grown?1:.52)
+    // Keep the calyx attached to its pedicel as the fruit fills out.
+    if(snap[id])fruit.position.set(...fruitAt[id].map((v,j)=>v+(1-fruit.scale.x)*snap[id][j]))
+    if(id===12)fruit.position.y=fruitAt[id][1]*fruit.scale.y
     // A pepper is green on its first morning. Pumpkin and aubergine
     // skins color up on the second day. Leave the seed tray unchanged.
     if(id===7||id===8||id===10){
@@ -606,10 +609,11 @@ function circleFire(k,root,scene){
  liquid.material=new T.MeshStandardMaterial({roughness:.28})
  batch(second,({bar})=>bar(0xffffff,[.87,.56,0],[.87,.574,0],.114)).material=liquid.material
  return {root,lit,pot,soup,serve,second,update(s){
-   lit.visible=serve.visible=s.feast===s.day
+   serve.visible=s.feast===s.day
+   lit.visible=serve.visible||!!(s.farm?.heat&&s.fire===s.day)
    second.visible=s.bowlsDay!==s.day
-   soup.visible=lit.visible
-   if(lit.visible)dress(Math.max(0,suppers.indexOf(s.supper)))
+   soup.visible=serve.visible
+   if(serve.visible)dress(Math.max(0,suppers.indexOf(s.supper)))
    liquid.material.color.set(broths[suppers.indexOf(s.supper)]??0xb16b29)
   },tick(t){
    lamp.intensity=lit.visible?1.8+.22*Math.sin(t*12)+.15*Math.sin(21*t):0
@@ -627,26 +631,29 @@ export function homestead({scene,block,spot}){
   const g=new T.Group();g.position.set(x,0,z);g.name=name;scene.add(g);return g
  }
  const bed=base(orto,'Orto · kitchen garden'),pit=base(hearth,'Supper on the meadow')
- block(orto[0]-.90,orto[1]-.44,orto[0]+.90,orto[1]+.74)
- block(hearth[0]-.69,hearth[1]-.73,hearth[0]+.69,hearth[1]+.55)
- for(let k of [-.87,.87])block(hearth[0]+k-.178,hearth[1]-.23,hearth[0]+k+.178,hearth[1]+.24)
+ block(orto[0]-.90,orto[1]-.44,orto[0]+.90,orto[1]+.74,null,bed)
+ block(hearth[0]-.69,hearth[1]-.73,hearth[0]+.69,hearth[1]+.55,null,pit)
+ for(let k of [-.87,.87])block(hearth[0]+k-.178,hearth[1]-.23,hearth[0]+k+.178,hearth[1]+.24,null,pit)
  spot('garden',orto[0],.58,orto[1],'Kitchen garden','Tend the raised bed')
  spot('tripod',hearth[0],.87,hearth[1],'The tripod fire','Cook by the embers')
  const plot=makeBed(kit(bed),bed),fire=circleFire(kit(pit),pit,scene)
  const rows={garden:{plot,bed}}
  for(const {at:[x,z],id,name} of plots.slice(1)){
-   block(x-.9,z-.46,x+.9,z+.74)
    spot(id,x,.56,z,name,'Finish the raised bed')
    const frame=base([x,z],name)
+   block(x-.9,z-.46,x+.9,z+.74,null,frame)
    const k=kit(frame)
    const timber=siteFrame(k,frame,id)
    const bed=k.group()
    rows[id]={bed,timber}
  }
  return {bed,plot,rows,fire,update(s,sky){
+   bed.visible=!s.farm||s.farm.cargo>=3
+   pit.visible=!s.farm||s.farm.heat>=1
    plot.update(s,sky);fire.update(s)
    for(const {id} of plots.slice(1)){
     const row=rows[id],slot=readBed(s,id)
+    row.bed.parent.visible=bed.visible
     row.timber.display(slot)
     row.bed.visible=!!slot.built
     if(slot.built){
@@ -699,6 +706,7 @@ function garden(r){
   r.hide(plot.basket)
   crate(k,r.root)
   for(const pot of plot.pots)r.hide(pot.tray)
+  r.inspectBed=true
   const harvest=[]
   for(let i=0;i<3;i++){
    const id=variety(p,i)

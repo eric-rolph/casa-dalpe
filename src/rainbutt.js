@@ -212,5 +212,5 @@ export function rainbutt(game,s){
    rings.instanceColor.needsUpdate=rings.instanceMatrix.needsUpdate=drops.instanceMatrix.needsUpdate=true
  }
  sync();tick(0)
- return {tick,sync,handle,position:[-9.5,.8,9.32],bounds:[-9.94,8.70,-9.06,9.84]}
+ return {root,tick,sync,handle,position:[-9.5,.8,9.32],bounds:[-9.94,8.70,-9.06,9.84]}
 }

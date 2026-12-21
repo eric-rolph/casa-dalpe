@@ -84,7 +84,9 @@ export function world(canvas,state){
  }
  cairns({scene,block})
  const horizon=valley(scene)
- groundContacts(scene)
+ const contacts=groundContacts(scene)
+ let causeway
+ scene.traverse(o=>{if(o.userData.runs)causeway=o})
  const houses=cabins.map(h=>{
    const place=(kind,u,y,w,label,verb)=>{let [x,z]=coords(h,u,w);spot(h.id+kind,x,y,z,label,verb)}
    place('wall',-1.46,1.11,3.04,'Stonework','Point the wall')
@@ -94,7 +96,7 @@ export function world(canvas,state){
    place('home',1.36,1.23,-.88,'Cabin joinery','Work on the interior')
    place('sketch',1.85,1.048,-1.88,'My notebook','Draw a plan');place('fire',-2.88,.82,-1.27,'Hearth','Tend the stove')
    place('entry',.05,1.36,2.82,h.id=='A'?'Casa del Sole':'Casa del Faggio','Inspect the cabin')
-   return house({...h,scene,block:(a,b,c,d,owner)=>block(a,b,c,d,h,owner)})
+   return house({...h,scene,state,block:(a,b,c,d,owner)=>block(a,b,c,d,h,owner)})
  })
  // A workday can end between any two stones. The preview and the final
  // roof share positions and materials, including their snow shader.
@@ -124,8 +126,11 @@ export function world(canvas,state){
  const props={}
  const campUpdate=camp({scene,block,ground,trail,spot,props})
  const places=homestead({scene,block,spot})
- const sink=washstand({scene,block,spot}),shelf=conserva({scene})
- const cat=micio({scene,block,spot})
+ const utilities={visible:true}
+ const yardBlock=(a,b,c,d)=>block(a,b,c,d,null,utilities)
+ const sink=washstand({scene,block:yardBlock,spot}),shelf=conserva({scene})
+ const cat=micio({scene,block:yardBlock,spot})
+ const preserves=scene.getObjectByName('La dispensa · spring preserves')
  const sketch=new T.Mesh(new T.PlaneGeometry(.894,.477),new T.MeshStandardMaterial({color:0xffecc8,side:T.DoubleSide}))
  sketch.position.set(-1.36,2.68,-2.333);sketch.visible=false;scene.getObjectByName('Baita B').add(sketch)
  function hang(url){
@@ -219,8 +224,15 @@ export function world(canvas,state){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
+  sky=climate(state);let next=JSON.stringify([sky,state.farm,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
   if(prev==next)return
+  const farm=state.farm
+  if(farm){
+    const open=farm.cargo>=3
+    utilities.visible=sink.base.visible=cat.root.visible=preserves.visible=open
+    if(causeway)causeway.userData.runs(farm)
+    contacts(farm)
+  }
   prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky,state.patch?.prepared||!!state.lastBasket);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
   let noon=sky.daylight
@@ -291,11 +303,12 @@ export function world(canvas,state){
  }
  function render(t,foreground){
   places.tick(t);sink.tick(t);shelf.tick(t);cat.tick(t);water(state,t)
-  const caller=props.tableInUse?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
+  const f=state.farm
+  const caller=props.tableInUse||f?.heat<2?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
   props.visitorAtTable=seated(caller,t)
   wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){
-   s.visible=!clay
+   s.visible=!clay&&(!f||!type||(type<3||x<3?f.heat>=2:x===5.9?f.cargo>=3:f.camp>=3))
    if(!type){s.position.set(x+Math.sin(t*.031+i)*8,y+Math.sin(t*.12+i)*.4,z);s.material.opacity=(.184+air*.2)*(1-night*.71);s.material.color.copy(scene.fog.color)}
    else if(type<3){
     let a=(i+t*(type==1?.17:.41))%1,r=(type==1?.29:.12)*(1+3*a)
@@ -305,7 +318,7 @@ export function world(canvas,state){
   flurry.visible=!clay&&(sky.flakes||sky.rain);leaf.visible=!clay&&sky.index===0&&Math.hypot(camera.position.x-6,camera.position.z-1)>2.54&&cabins.every(h=>Math.hypot(camera.position.x-h.x,camera.position.z-h.z)>4.83)
   const {x,y,z}=camera.position
   if(flurry.visible){
-    const inside=(Math.hypot(x-6,z-1)<2.31)||cabins.some(h=>{let u=x-h.x,w=z-h.z;return Math.abs(u*Math.cos(h.angle)-w*Math.sin(h.angle))<4&&Math.abs(w*Math.cos(h.angle)+u*Math.sin(h.angle))<2.8})
+    const inside=((!f||f.camp>=2)&&Math.hypot(x-6,z-1)<2.31)||cabins.some(h=>{if(f&&f.base[h.id]<8)return false;let u=x-h.x,w=z-h.z;return Math.abs(u*Math.cos(h.angle)-w*Math.sin(h.angle))<4&&Math.abs(w*Math.cos(h.angle)+u*Math.sin(h.angle))<2.8})
     flurry.visible=!inside
     flurry.material.map=sky.flakes?puff:streak;flurry.material.size=sky.flakes?.093:.127;flurry.material.opacity=sky.flakes?.98:.49
     for(let i=0;i<count;i++){
@@ -330,5 +343,5 @@ export function world(canvas,state){
   renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
- return {places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {state,places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
 }

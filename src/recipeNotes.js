@@ -122,6 +122,7 @@ export function recipeNotes(game,s){
    group.position.set(...site.at)
    group.rotation.y=site.yaw
    game.scene.add(group)
+   ;(game.notes??=[]).push(group)
    function set(geometry,material,parent=group){
      const obj=new T.Mesh(geometry,material)
      parent.add(obj);obj.castShadow=obj.receiveShadow=true

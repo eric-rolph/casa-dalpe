@@ -4,9 +4,9 @@ import json,math,sys,time
 from check import openpage,sync_playwright
 
 class Visitor:
- def __init__(self,p,folder,url=None,size=(1280,720)):
+ def __init__(self,p,folder,url=None,size=(1280,720),established=True):
   self.out=Path(folder);self.out.mkdir(exist_ok=True,parents=True)
-  self.b,self.a=openpage(p,url,size)
+  self.b,self.a=openpage(p,url,size,established)
   self.a.set_default_timeout(26000)
   self.errors=[];self.samples=[];self.report=[];self.index=0
   self.a.on('pageerror',lambda e:self.errors.append(str(e)))

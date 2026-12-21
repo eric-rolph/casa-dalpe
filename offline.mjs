@@ -8,7 +8,7 @@ const data={}
 for(const name of fs.readdirSync(assets)){
  const file=fs.readFileSync(assets+name)
  if(name.endsWith('.txt')){credits.push(name+'\n'+file.toString());continue}
- let type=name.endsWith('woff2')?'font/woff2':name.endsWith('jpg')?'image/jpeg':name.endsWith('png')?'image/png':'image/webp'
+ let type=name.endsWith('.mp3')?'audio/mpeg':name.endsWith('woff2')?'font/woff2':name.endsWith('jpg')?'image/jpeg':name.endsWith('png')?'image/png':'image/webp'
  const uri='data:'+type+';base64,'+file.toString('base64')
  if(css.includes('assets/'+name)){css=css.replaceAll('./assets/'+name,uri).replaceAll('assets/'+name,uri);continue}
  data['./assets/'+name]=uri

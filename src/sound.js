@@ -1,5 +1,7 @@
+import {soundscape} from './fieldAudio.js'
+export const fieldReport=()=>field?.report()
 // Only synthesized sources. Each strike has a transient, a material and a tail.
-let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,moon=false,muted=false,nextCall=0,master,events=[],bird=0
+let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,field,muted=false,master,events=[],bird=0
 export const soundBus=()=>dry
 let morning=false,nextHerd=Infinity
 const hits={}
@@ -47,7 +49,7 @@ export function audioStart(m){
   buf=[0,1].map(i=>{const b=ac.createBuffer(1,ac.sampleRate*7,ac.sampleRate);const ch=b.getChannelData(0);for(let n=0;n<ch.length;n++)ch[n]=rand(-1,1);return b})
   wind=[layer(200,.048,.62,.083,-.23),layer(1540,.012,.81,.128,.4),layer(4250,.008,.66,.19,-.74)]
   rain=[layer(5300,.018,.45,.125,.6),layer(1190,.021,.73,.07,-.57)]
-  wood=layer(227,.095,.48,.32,-.1);nextCall=ac.currentTime+6
+  wood=layer(227,.095,.48,.32,-.1);field=soundscape(ac,dry)
  }else{
   const t=ac.currentTime
   level.gain.cancelScheduledValues(t)
@@ -145,34 +147,6 @@ function sip(v,pan,last){
    const release=[[.21,1],[.39,.87],[.66,.34]]
    flow(792,479,1.22,.12,.668,.57,release)
    flow(1715,1300,1.48,.039,.69,.44,release)
- }
-}
-// Distant calls overlap. The second, higher voice crests before the nearer
-// one finishes, and the last response is short and only slightly raised.
-function callAcrossValley(v){
- const bank=Math.random()<.5?1:-1
- for(const [delay,position,weight,attack,notes] of [
-   [0,.43,.014,1.03,[369,392,398,420,451,434,405,399,381,363,349]],
-   [rand(.68,.86),-.23,.010,.75,[459,539,607,599,582,561,526,505,481]],
-   [rand(1.33,1.62),.13,.018,.58,[433,480,507,500,477,452,414]],
-   [rand(2.68,2.98),-.54,.012,.52,[386,417,448,460,456,448,409]]
- ]){
-  const spacing=rand(.212,.286),dur=spacing*(notes.length-1),detune=rand(.967,1.029)
-  const pitch=notes.map(n=>n*detune*rand(.992,1.008))
-  for(const [partial,amplitude] of [[1,1],[2,.176],[3,.045]]){
-   const wave=ac.createOscillator(),t=ac.currentTime+delay
-   wave.frequency.setValueAtTime(pitch[0]*partial,t)
-   for(let i=1;i<pitch.length;i++)wave.frequency.linearRampToValueAtTime(pitch[i]*partial,t+i*spacing)
-   // Keep enough body after the crest to carry the falling pitch.
-   const g=ac.createGain(),pan=ac.createStereoPanner()
-   pan.pan.value=position*bank
-   g.gain.setValueAtTime(0,t)
-   g.gain.linearRampToValueAtTime(weight*v*amplitude,t+attack)
-   g.gain.linearRampToValueAtTime(weight*v*amplitude*.58,t+attack+.38*(dur-attack))
-   g.gain.exponentialRampToValueAtTime(.00001,t+dur)
-   wave.connect(g).connect(pan).connect(dry)
-   wave.start(t);wave.stop(t+dur+.02)
-  }
  }
 }
 export function sound(type,vol=1,contact){
@@ -468,7 +442,6 @@ export function sound(type,vol=1,contact){
    for(let i=0;i<8;i++)rustle(rand(710,5100),.16*v,.041+Math.random()*.083,.38*Math.random(),.63,p);break
  case 'water':case 'coffee':
    rustle(1730,.114*v,.544);for(let i=0;i<11;i++){const a=rand(347,1433);ring(a,v*.027,.13,rand(0,.31),a*1.86,p)}break
- case 'howl':callAcrossValley(v);break
  case 'bell':case 'success':
    ;(type==='bell'?[392,587.33]:[329.628,493.88]).forEach((h,i)=>{
     ring(h,.028*v,1.69,i*.183,h,p,.025);ring(h*2.003,.012*v,1.36,i*.183,h*2,p,.013)
@@ -491,32 +464,17 @@ function herd(gain){
  if(Math.random()<.69)clank(h,p,.57*gain,rand(.19,.46))
  if(Math.random()<.4)clank(h===386?479:386,p*.62,.53*gain,rand(.79,1.68))
 }
-function songbird(v){
- const base=rand(1740,2470),p=rand(-.81,.81),count=2+Math.floor(Math.random()*3)
- let delay=0
- for(let i=0;i<count;i++){
-  const h=base*rand(.91,1.16),d=rand(.103,.227)
-  const o=ac.createOscillator(),t=ac.currentTime+delay
-  o.frequency.setValueAtTime(h*.87,t)
-  o.frequency.exponentialRampToValueAtTime(h*rand(1.17,1.39),t+d*.33)
-  o.frequency.exponentialRampToValueAtTime(h*rand(.85,1.1),t+d)
-  env(o,v*rand(.005,.009),d,delay,.021,p)
-  delay+=d*rand(.86,1.67)
- }
-}
-export function ambient(sky,near,inside,dt,extra,roof=0){
+export function ambient(sky,near,inside,dt,extra,roof=0,listener){
+ if(listener)field?.tick(sky,inside,roof,listener,muted)
  raining=!!sky.rain
  if(!ac||muted)return
  let time=ac.currentTime
- if(sky.night&&!moon)nextCall=time+1.3
- moon=!!sky.night
- const dawn=!moon&&sky.daylight>0&&sky.daylight<1
+ const dawn=!sky.night&&sky.daylight>0&&sky.daylight<1
  const exposed=inside?.22/(1+.13*roof):1
  const distant=exposed*(sky.fog?.63:1)*(1-.58*(sky.snow||0))
  if(dawn!==morning){
   morning=dawn
   nextHerd=dawn?time+rand(9,18):Infinity
-  if(!moon)nextCall=time+rand(3,7)
  }
  if(time>nextHerd){
   if(!sky.rain&&!sky.flakes&&sky.index!==1)herd(distant)
@@ -525,11 +483,6 @@ export function ambient(sky,near,inside,dt,extra,roof=0){
  fireGain=Math.max(.01,Math.min(1,(extra?1.65:1)*(1-near/5)))
  if(Math.random()<dt*(fireGain*4.5))rustle(rand(800,5900),rand(.023,.21)*fireGain,.03+Math.random()*.19,0,.73,rand(-.6,.6))
  if(sky.rain&&Math.random()<dt*(inside?2:9))rustle(rand(500,4000),rand(.007,.031),rand(.041,.23),0,1.46,rand(-.9,.9))
- if(time>nextCall){
-  if(moon)sound('howl',.61)
-  else if(!sky.rain&&!sky.flakes)songbird(distant)
-  nextCall=time+(moon?rand(47,85):dawn?rand(12,25):rand(19,37))
- }
  if(time-bird<.13)return
  bird=time
  room.gain.setTargetAtTime(inside?.26:.096,time,.21)

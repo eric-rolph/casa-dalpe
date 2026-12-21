@@ -1,9 +1,11 @@
+import {firstCamp} from './firstCamp.js'
 import {leafGeometry} from './notebook.js'
 import {doorFold,doorLeg,sideCloth,legRadius,yoke,canopy} from './doorway.js'
-import {harvest,climate} from './life.js'
+import {climate} from './life.js'
 import {texture} from './houses.js'
 import {espressoCup} from './kitchen.js'
-import {berryPatch} from './berries.js'
+import {gatheringSites,pastureAt} from './landscape.js'
+import {wildPatch} from './woodland.js'
 import {cookware} from './patina.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -253,9 +255,11 @@ export function camp({scene,block,ground,trail,spot,props}){
  g.addColorStop(0,'#1f1207cd');g.addColorStop(.52,'#150e0788');g.addColorStop(1,'#25120900');context.fillStyle=g;context.fillRect(0,0,128,128)
  const shadow=new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:new T.CanvasTexture(pad),opacity:.82})
  shadow.userData.contact=true
- for(const [x,z,w,d] of [[6,1,6,5.8],[2.74,3,2.1,1.4],[8.63,4,3,2],[-.79,6.045,2.75,1.61],[-7.36,6.68,4,2.54],[-8.37,6.88,3,2.4],[-10,5,3.5,1.6],[-4.39,8.09,4.65,2.32],[5,6,4.6,2.6],[5,6.92,3.3,.98],[5,5.1,3.3,.98],[-3,0,13.5,10],[-15,-8,13.5,10],[2.9,-.76,3,4]]){
- const a=mesh(new T.PlaneGeometry(w,d),shadow,x,.016,z,-pi/2)
- }
+ // The foot shadows travel with their objects, even on a bare arrival.
+ function shade(x,z,w,d){mesh(new T.PlaneGeometry(w,d),shadow,x,.016,z,-pi/2)}
+ // A collision keeps the actual batch as its visibility owner. That way
+ // the planner and free walking agree when a delivery is unpacked.
+ function solid(x,z,X,Z,frame,owner=group){block(x,z,X,Z,frame,owner)}
  function glow(x,y,z,p=1){
    const l=new T.PointLight(0xffa53d,p,5,1.85);l.position.set(x,y,z);scene.add(l);lights.push([l,p])
  }
@@ -359,6 +363,7 @@ export function camp({scene,block,ground,trail,spot,props}){
      mesh(new T.TorusGeometry(.013,.0045,4,8),flax,...p.toArray()).quaternion.setFromUnitVectors(v(0,0,1),axis)
    }
  }
+ shade(6,1,6,5.8)
  // Saw each end to the same polygon used for the mitred perimeter boards.
  {
    const boundary=Array.from({length:20},(_,i)=>{
@@ -389,6 +394,7 @@ export function camp({scene,block,ground,trail,spot,props}){
    }
    paintSeed=preserve
  }
+ const deck=batch();deck.name='Larch platform'
  cyl(dark,6,1.965,1,.056,3.65);cyl(brass,6,3.78,1,.105,.155,.07)
  for(let i=1;i<15;i++){
   const a=i*tau/16,b=(i+1)*tau/16
@@ -396,7 +402,7 @@ export function camp({scene,block,ground,trail,spot,props}){
   boundSeam(a);pole(dark,at(a,2.29,1.19),at(a,2.332,.155),.028)
   if(i%2===1)guy(a)
   const [x,,z]=at((a+b)/2,2.30,0)
-  block(x-.36,z-.36,x+.36,z+.36)
+  solid(x-.36,z-.36,x+.36,z+.36)
  }
  pole(dark,at(-pi/8,2.29,1.19),at(-pi/8,2.332,.155),.028)
  boundSeam(-pi/8)
@@ -428,7 +434,8 @@ export function camp({scene,block,ground,trail,spot,props}){
    for(let k=-2;k<=2;k++)pole(rope,[tx,ty-.01,tz],[tx+k*.009,ty-.057-.012*Math.sin(8*k+s),tz+.012*Math.cos(k)],.004)
  }
  paintSeed=beforeFrame
- pole(rope,[6,3.74,1],[6,2.365,3.34],.028);block(5.94,.94,6.06,1.06)
+ pole(rope,[6,3.74,1],[6,2.365,3.34],.028);solid(5.94,.94,6.06,1.06)
+ const canvas=batch()
  box(dark,7.24,.29,1,1,.22,2.2);box(paper,7.24,.461,1,.906,.163,2.09,0,0,0,.083)
  // Wool coverlet draped over the long sides, tucked under a folded hem.
  {
@@ -500,12 +507,13 @@ export function camp({scene,block,ground,trail,spot,props}){
    }
    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(edge,true),120,.004,5,true),rope,7.24,.64,.22,0,-.12)
  }
- block(6.8,0,7.66,1.95)
+ solid(6.8,0,7.66,1.95)
  box(standard(0xac583b,{map:cotton}),6,.189,2,1.29,.016,2.15)
  for(let i=0;i<10;i++)box(rope,6,.2,1.1+.19*i,1.28,.005,.028)
  for(let i=0;i<3;i++)box(wood(),4.69,.265+.158*i,1.26,.92,.153,.71)
- lantern(4.8,.66,1.26);lantern(6.97,.185,2.66);glow(5.8,1.36,2,2.94);glow(6.97,.36,2.66,.258);glow(4.8,.88,1.26,.35)
- block(4.23,.95,5.06,1.55)
+ lantern(4.8,.66,1.26);lantern(6.59,.185,2.66);glow(5.8,1.36,2,2.94);glow(6.59,.36,2.66,.258);glow(4.8,.88,1.26,.35)
+ solid(4.23,.95,5.06,1.55)
+ const bedding=batch()
  spot('rest',6.28,1.1,3.27,'Canvas shelter','Rest by candlelight')
  spot('snow',7.67,1.86,2.32,'Tent roof','Brush the canvas')
  function stacked(x,z,len,n){
@@ -523,8 +531,9 @@ export function camp({scene,block,ground,trail,spot,props}){
     const a=rand()*tau,crack=(angle,f,l)=>pole(pitchShadow,[center+f*Math.cos(angle),h+f*Math.sin(angle),front+.0094],[center+l*Math.cos(angle+.08),h+l*Math.sin(angle+.08),front+.0094],.0025,.00066,4)
     crack(a,broad*.78,broad*(.27+.19*Math.cos(a*2)))
     if((row+i)%3)crack(a+1.8,broad*.74,broad*.49)
-   }block(x-n*.101,z-len/2,x+n*.101,z+len/2)
+   }solid(x-n*.101,z-len/2,x+n*.101,z+len/2)
  }
+ shade(2.9,-.76,3,4)
  stacked(2.49,-1.63,1.52,8);stacked(2.91,-.18,.98,6);spot('fire',2.8,.79,.28,'Larch woodpile','Lay a fire')
  // Cast-iron camp range, moka pot, enamel pot and mugs.
  const cast=cookware(standard,'iron'),hob=cookware(standard,'hob')
@@ -536,7 +545,8 @@ export function camp({scene,block,ground,trail,spot,props}){
    cyl(alloy,x,y+.253,z,.121,.157,.07,8);cyl(alloy,x,y+.345,z,.024,.036,.127,8);cyl(iron,x,y+.384,z,.031,.042)
    pole(iron,[x+.1,y+.3,z],[x+.19,y+.313,z],.02);pole(iron,[x+.19,y+.313,z],[x+.15,y+.185,z],.022);pole(alloy,[x-.097,y+.29,z],[x-.15,y+.34,z],.025,.04)
  }
- batch()
+ const timberPile=batch()
+ shade(2.74,3,2.1,1.4)
  for(const a of [-1,1])for(const b of [-1,1])cyl(cast,2.74+a*.43,.137,3+b*.267,.043,.27)
  box(cast,2.74,.546,3,1.03,.59,.695)
  const plate=box(hob,2.74,.862,3,1.12,.06,.756).geometry.attributes
@@ -551,7 +561,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  for(let j=0;j<9;j++)box(cast,2.49+j*.058,.56,3.419,.022,.243,.026)
  const door=batch()
  cyl(cast,2.322,1.72,2.74,.079,1.77);cyl(cast,2.322,2.608,2.74,.11,.05)
- batch()
+ const flue=batch()
  moka(2.53,.892,3.1)
  cyl(glaze,2.981,1.01,3,.196,.24,.158);cyl(lid,2.981,1.138,3,.188,.022,.207);cyl(dark,2.981,1.179,3,.049,.063)
  for(const s of [-1,1])box(black,2.981+.224*s,1.07,3,.105,.048,.079)
@@ -560,7 +570,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  espresso.cup.position.set(2.313,.892,3.211)
  range.add(espresso.cup)
  props.espressoBody=espresso.body
- block(2.18,2.62,3.28,3.36)
+ solid(2.18,2.62,3.28,3.36,undefined,stoveBody)
  spot('coffee',2.51,1.26,3.21,'Stovetop espresso','Fill the moka pot');spot('cook',3.05,.97,3.24,'Enamel pot','Cook a meal')
  // Rechargeable inspection lamp, clamped to the work table.
  const led=standard(0xfff0cb,{emissive:0xfff2bb,emissiveIntensity:0})
@@ -661,15 +671,16 @@ export function camp({scene,block,ground,trail,spot,props}){
     }
     for(const j of [-1,1])box(woods[1],x+i*w*.371,(h-.08)/2,z+j*d*.29,.122,h-.06,.117,.17*j)
    }
-   box(dark,x,.28,z,w*.78,.12,.09);if(x>0)block(x-w/2,z-d/2,x+w/2,z+d/2)
+   box(dark,x,.28,z,w*.78,.12,.09);if(x>0)solid(x-w/2,z-d/2,x+w/2,z+d/2)
  }
+ shade(5,6,4.6,2.6);shade(5,6.92,3.3,.98);shade(5,5.1,3.3,.98)
  table(5,6,2.46,.98,.883)
  for(let s of [-1,1]){
   box(wood(),5,.432,6+s*.927,2.46,.092,.371)
   for(let a of [-1,1])box(dark,5+a*.94,.21,6+s*.927,.134,.42,.266)
-  block(3.86,5.87+s*.927,6.14,6.13+s*.927)
+  solid(3.86,5.87+s*.927,6.14,6.13+s*.927)
  }
- batch()
+ const tableSet=batch()
  const edgeOfPage=standard(0xcbb58e)
  for(const i of [-1,1]){
   box(dark,5+i*.148,.897,6.13,.307,.03,.42,0,0,i*.05)
@@ -733,7 +744,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  pole(woods[4],[5.39,.897,6.06],[5.383,.897,6.038],.002,.009,6)
  pole(black,[5.383,.897,6.038],[5.3815,.897,6.033],.0006,.002,6)
  pole(brass,[5.455,.897,6.261],[5.46,.897,6.276],.0094,.0094,8)
- batch().name='Old notebook'
+ const notebook=batch();notebook.name='Old notebook'
  mesh(new T.PlaneGeometry(.361,.361),shadow,5.9,.886,5.73,-pi/2)
  cup(4.2,.883,6.276,enamel);lantern(5.9,.883,5.73);glow(5.9,1.042,5.73,.25)
  box(oak,4.064,.946,5.736,.315,.088,.276);cyl(iron,4.064,1.034,5.736,.127,.105)
@@ -741,7 +752,9 @@ export function camp({scene,block,ground,trail,spot,props}){
  spot('sketch',5.12,1.02,6.26,'Sketchbook','Draw a plan');spot('weather',4.064,1.071,5.71,'Brass barometer','Read the forecast')
 
 
- batch();table(-4,7.43,2.9,.86,.82)
+ const tableTools=batch()
+ shade(-4,7.43,4.65,2.32)
+ table(-4,7.43,2.9,.86,.82)
  {
   pole(standard(0xb27d45,{map:grain,bumpMap:grain,bumpScale:.009}),[-5.35,1,7.316],[-2.62,1,7.316],.155,.19,20)
   for(let j=0;j<80;j++){let a=rand()*tau,u=rand(),l=Math.min(u+.1+rand()*.68,1)
@@ -764,7 +777,8 @@ export function camp({scene,block,ground,trail,spot,props}){
  const horses=batch(),bench={x:-4.39,z:8.09,angle:-.34}
  for(const m of horses.children)m.geometry.translate(4,0,-7.43)
  horses.position.set(bench.x,0,bench.z);horses.rotation.y=bench.angle
- block(-1.45,-.43,1.45,.43,bench)
+ solid(-1.45,-.43,1.45,.43,bench,horses)
+ shade(-7.36,6.68,4,2.54);shade(-8.37,6.88,3,2.4)
  spot('bench',-4.47,1.194,8.28,'Carpenter’s bench','Choose a project')
  for(let [x,z] of [[-7.16,6.63],[-8.31,7.06],[-8.12,6.02]]){
    for(let i=0;i<4;i++) box(wood(),x,.092,z+(i-1.5)*.219,1.05,.159,.192)
@@ -791,10 +805,11 @@ export function camp({scene,block,ground,trail,spot,props}){
       for(let edge of [-.414,.446])pole(dark,[x+ds,h+.009,z+edge],[x+ds,.083,z+edge],.012)
     }
    }
-   block(x-.5,z-.38,x+.53,z+.42)
+   solid(x-.5,z-.38,x+.53,z+.42)
  }
  spot('slabs',-7.2,.95,6.82,'Schist pallets','Sort roof stones')
- const bx=-1.24;batch()
+ const bx=-1.24,pallets=batch()
+ shade(bx,5.41,2.75,1.61)
  // Give the zinc and schist separate surface grain without advancing the yard's random stream.
  function barrowMap(metal){
    let n=metal?421:92
@@ -880,7 +895,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  const cart=batch();cart.rotation.y=-1.03
  const shift=v(bx,0,5.41).applyAxisAngle(v(0,1,0),-1.03);cart.position.copy(v(-.79,0,6.045).sub(shift))
- block(-1.72,5.58,.12,6.51);spot('barrow',-.79,.94,6.045,'Wheelbarrow','Bring gravel up')
+ solid(-1.72,5.58,.12,6.51,undefined,cart);spot('barrow',-.79,.94,6.045,'Wheelbarrow','Bring gravel up')
  // Support stacked reclaimed boards on two bearers.
  for(const x of [-12.28,-10.61])box(dark,x,.076,3.97,.17,.152,1.053)
  for(let i=0;i<4;i++)for(let j=0;j<6;j++){
@@ -903,9 +918,9 @@ export function camp({scene,block,ground,trail,spot,props}){
      }
    }
  }
- block(-12.85,3.55,-10.01,4.41)
+ solid(-12.85,3.55,-10.01,4.41)
  // Braced scaffold under the open course on Casa del Sole.
- batch()
+ const lumber=batch()
  const darkbark=standard(0x534937)
  // Saddle lashings run over the rail and around the post. The two diagonal
  // fraps bind the turns; a tucked tail and stopper remain on the yard side.
@@ -993,6 +1008,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  block(-3.86,4.004,-1.588,4.21,hc,scaffold);block(-2.913,4.12,-2.356,4.864,hc,scaffold)
 
  // spring trough
+ shade(-10,5,3.5,1.6)
  let aqua=standard(0x70b9bb,{metalness:.08,roughness:.24})
  box(dark,-10,.274,5,1.686,.507,.741);box(aqua,-10,.53,5,1.541,.01,.61)
  // Weathered exterior staves on the header tank cover the liner. Iron straps
@@ -1014,14 +1030,15 @@ export function camp({scene,block,ground,trail,spot,props}){
  for(let i of [-1,1])box(wood(),-10,.525,5+.34*i,1.698,.11,.082)
  cyl(woods[5],-10, .75,4.48,.11,1.52);pole(brass,[-10,1.21,4.39],[-10,1.21,5],.052);cyl(brass,-10,1.16,5,.051,.154)
  cyl(brass,-10,1.268,4.716,.032,.167)
- batch()
+ const trough=batch()
  for(let j=0;j<4;j++)pole(red,[-10,1.344,4.716],[-10+Math.sin(j*pi/2)*.134,1.344,4.716+Math.cos(j*pi/2)*.134],.013)
  mesh(new T.TorusGeometry(.133,.02,8,22),red,-10,1.344,4.716,pi/2)
  const valve=batch()
  cyl(aqua,-10,.805,5,.017,.56);const stream=batch();stream.visible=false
- block(-10.91,4.36,-9.12,5.41);spot('pipe',-10,1.28,5,'Spring water','Test the gravity pipe')
+ solid(-10.91,4.36,-9.12,5.41,undefined,trough);spot('pipe',-10,1.28,5,'Spring water','Test the gravity pipe')
  for(let s of [-1,1]){box(dark,8.63+s*.74,.43,4,.09,.863,.104);box(wood(),8.63+s*.74,.063,4,.119,.091,1.73)}
- batch()
+ shade(8.63,4,3,2)
+ const panelFoot=batch()
  // Conforming banks across the stitched gores with a wind-scoured upper slope.
  {
   const pts=[],uv=[],idx=[],N=224,R=25
@@ -1084,267 +1101,42 @@ export function camp({scene,block,ground,trail,spot,props}){
  mesh(new T.SphereGeometry(.052,16,12),red)
  const pin=batch();stand.add(pin);pin.position.set(1.11,-.133,.298)
  Object.assign(props,{stand,crank,pin})
- block(7.56,3.42,9.8,4.58)
+ solid(7.56,3.42,9.8,4.58,undefined,panelFoot)
  spot('solar',8.63,.972,4.346,'Solar array','Tilt towards the sun')
- const herbs=standard(0x6b882b),stem=standard(0xe7c18c),caps=[standard(0x9e4928),standard(0xe2ac3f),standard(0xe3452d)]
- // Keep the dry stems, curled leaves and blushed fruit legible down to basket scale.
- const skin=painted(256,q=>{
-   const tone=q.createLinearGradient(0,0,0,256)
-   for(const [t,c] of [[0,'#7a472e'],[.16,'#fff9d4'],[.47,'#ffebe2'],[.95,'#ad7265'],[1,'#3f270e']])tone.addColorStop(t,c)
-   q.fillStyle=tone;q.fillRect(0,0,256,256)
-   for(let i=0;i<5;i++){
-    q.fillStyle='#39220d';q.beginPath();q.ellipse(i*51+25,248,26,9+(i%3)*3,0,0,tau);q.fill()
-   }
-   q.fillStyle='#291908';q.fillRect(0,247,256,9)
-   for(let i=0;i<1400;i++){
-    q.fillStyle=i%3?'#fff3c44a':'#39230052';q.fillRect(noise()*256,noise()*256,noise()*3+.4,noise()*2+.5)
-   }
- })
- // Dry, freckled pileus and fibrous stipe. Keep their surface response distinct
- // from the smooth bloom on the fruit, including under the gathering light.
- function fungusMap(stipe){
-   return painted(256,q=>{
-     const shade=q.createLinearGradient(0,0,0,256)
-     for(const [t,c] of (stipe?[[0,'#927352'],[.38,'#fffde6'],[.72,'#eadac1'],[1,'#745337']]:
-       [[0,'#ceab91'],[.29,'#fff7e4'],[.48,'#e5c4ae'],[.54,'#fff0c1'],[.81,'#a8856a'],[1,'#673e29']]))shade.addColorStop(t,c)
-     q.fillStyle=shade;q.fillRect(0,0,256,256)
-     for(let i=0;i<900;i++){
-       q.fillStyle=i%3?'#6d351632':'#fff6c566'
-       const x=noise()*256,y=noise()*256,r=noise()**4
-       q.beginPath();q.ellipse(x,y,stipe?.48:.7+4*r,stipe?1+11*r:.6+2*r,noise()*.22,0,tau);q.fill()
-     }
-   })
- }
- const capMap=fungusMap(false)
- stem.map=stem.bumpMap=fungusMap(true);stem.bumpScale=.003
- caps[0].map=caps[0].bumpMap=capMap;caps[0].bumpScale=.004
- for(const m of caps.slice(1)){
-   m.map=m.bumpMap=skin;m.bumpScale=.0012;m.roughness=.46;m.roughnessMap=skin;m.vertexColors=true
- }
- function blush(geo,ripeness){
-   const p=geo.attributes.position,colors=[]
-   for(let k=0;k<p.count;k++){
-     const x=p.getX(k)/geo.parameters.radius,y=p.getY(k)/geo.parameters.radius
-     const sun=.82+.17*x+.12*y,flush=.5+.5*Math.sin(3*x+2*y+5*ripeness)
-     colors.push(sun*(.73+.38*ripeness),sun*(.47+2.6*(1-ripeness)**2+.32*flush),sun*(.75+.35*flush))
-   }
-   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-   return geo
- }
- const foliage=painted(256,q=>{
-   const shade=q.createLinearGradient(0,0,0,256)
-   for(const [t,c] of [[0,'#ebcd76'],[.13,'#c9d3ab'],[.46,'#95ac81'],[.50,'#71845b'],[.52,'#a4b48b'],[.81,'#dae1b3'],[1,'#edde8b']])shade.addColorStop(t,c)
-   q.fillStyle=shade;q.fillRect(0,0,256,256)
-   q.fillStyle='#fff6a2c0';q.fillRect(0,124,256,8)
-   for(let j=-1;j<9;j++)for(let s of [-1,1]){
-     const x=j*31+s*5
-     q.beginPath();q.moveTo(x,128);q.quadraticCurveTo(x+18,128+83*s,x+57,128+130*s)
-     q.lineWidth=3.6;q.strokeStyle='#fff8c09c';q.stroke()
-   }
-   for(let j=0;j<2400;j++){
-    q.fillStyle=j%4?'#ffffff24':'#372b127c';q.fillRect(noise()*256,noise()*256,noise()*4,noise()*2)
-   }
- })
- const greens=standard(0x99af60,{side:T.DoubleSide,map:foliage,bumpMap:foliage,bumpScale:.002,vertexColors:true})
- greens.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-     #if NUM_DIR_LIGHTS > 0
-       float throughLeaf=max(0.,-dot(normal,directionalLights[0].direction));
-       reflectedLight.directDiffuse+=throughLeaf*diffuseColor.rgb*directionalLights[0].color*vec3(.105,.089,.042);
-     #endif
-   `)
- }
- function leaflet(len,wide,tint){
-   const p=[],uv=[],color=[],indices=[]
-   const blur=.029*(noise()-.5),bend=.043*(noise()-.26),twist=noise()-.5
-   const fall=len*(.09+noise()*.21),rust=noise()**3
-   for(let j=0;j<=9;j++){
-    const u=j/9
-    for(let k=-1;k<=1;k++){
-     const z=k*wide*(.027+Math.sin(u*pi)**.72)*(.94+noise()*.16)*(j%2?.92:1.04)
-     const arch=.013*Math.sin(pi*u)+u*(1-u)*bend*3-fall*u**3
-     p.push(len*u,arch+Math.abs(z)*(.34-.26*u)+z*twist*(1.6*u-.45),u*u*blur+z)
-     uv.push(u,.5+k*.48);const g=tint*(.48+u*.61+noise()*.08)
-     color.push(g*(.79+rust*.84),g*(1-.21*rust),g*(.94-.49*rust))
-     const id=j*3+k+1
-     if(k>-1&&j)indices.push(id-4,id-3,id,id-4,id,id-1)
-    }
-   }
-   const geo=new T.BufferGeometry()
-   for(const [name,val,n] of [['position',p,3],['uv',uv,2],['color',color,3]])geo.setAttribute(name,new T.Float32BufferAttribute(val,n))
-   geo.setIndex(indices);geo.computeVertexNormals();return geo
- }
+ const herbs=standard(0x6b882b)
  const patches=[]
  const rootMap=painted(64,q=>{
-   const fade=q.createRadialGradient(32,32,0,32,32,32)
+   const fade=q.createRadialGradient(32,32,0,32,32,28)
    fade.addColorStop(0,'#150e05b3');fade.addColorStop(.43,'#21180462');fade.addColorStop(1,'#25170500')
    q.fillStyle=fade;q.fillRect(0,0,64,64)
  })
+ rootMap.wrapS=rootMap.wrapT=T.ClampToEdgeWrapping
  const litterShade=new T.MeshBasicMaterial({map:rootMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
  const contacts=[]
  function rootShade(x,z,r){
-   const geo=new T.PlaneGeometry(2*r,2*r,r>.3?8:3,r>.3?8:3).rotateX(-pi/2)
-   const p=geo.attributes.position
+   // Match the pasture's vertices and diagonal, even on a steep bank.
+   // Place each small contact within the texture instead of offsetting the grid.
+   const cell=16/72,i=Math.floor((x-r)/cell),k=Math.floor((z-r)/cell)
+   const nx=Math.ceil((x+r)/cell)-i,nz=Math.ceil((z+r)/cell)-k
+   const geo=new T.PlaneGeometry(1,1,nx,nz)
+   const {position:p,uv}=geo.attributes
    for(let j=0;j<p.count;j++){
-     const u=x+p.getX(j),w=z+p.getZ(j)
-     p.setXYZ(j,u,ground(u,w)+.009,w)
+     const u=(i+j%(nx+1))*cell,w=(k+Math.floor(j/(nx+1)))*cell
+     p.setXYZ(j,u,pastureAt(u,w)+.0025,w)
+     uv.setXY(j,.5+(u-x)/(2*r),.5+(w-z)/(2*r))
    }
+   geo.computeVertexNormals()
    contacts.push(geo)
  }
  for(let i=0;i<14;i++){
-  const t=(i+.57)/14*12.24,[x,z]=trail[Math.floor(t)],[nx,nz]=trail[Math.ceil(t)],d=Math.hypot(nx-x,nz-z),p=i%2?1.23:-1.24
-  const a=x+(nx-x)*(t%1)-(nz-z)*p/d,b=z+(nz-z)*(t%1)+(nx-x)*p/d,h=ground(a,b)
+  const [a,b]=gatheringSites[i],h=ground(a,b)
   spot('pick'+i,a,h+.356,b,'','Gather')
   rootShade(a,b,.56)
-  for(let j=0;j<6;j++)rootShade(a+Math.cos(j*2.4)*(.124+j*.042),b+Math.sin(j*2.4)*(.129+j*.042),.14)
-  for(let j=0;j<21;j++){
-   const az=j*2.4,d=.16+noise()*.33,x=a+Math.cos(az)*d,z=b+Math.sin(az)*d
-   const shape=leaflet(.043+.054*noise(),.013+.01*noise(),.55+noise()*.54)
-   const c=shape.attributes.color
-   for(let k=0;k<c.count;k++)c.setXYZ(k,1.55*c.getX(k),.42*c.getY(k),.32*c.getZ(k))
-   mesh(shape,greens,x,ground(x,z)+.006,z,noise()*.48,-az,.09).rotation.order='YZX'
+  for(let j=0;j<6;j++){
+    const angle=j*2.4+i*.932,d=.126+j*.039
+    rootShade(a+Math.cos(angle)*d,b+Math.sin(angle)*d,.115)
   }
-  batch()
-  for(let j=0;j<18;j++){
-   let u=a+(rand()-.5)*.597,w=b+(rand()-.5)*.597,g=ground(u,w),k=.19+rand()*.24
-   const lean=noise()*.178-.089,dz=noise()*.141-.071
-   const joint=f=>[u+lean*f*f,g+k*f,w+dz*f*(2-f)]
-   pole(herbs,[u,g-.06,w],joint(.55),.004,.006,6)
-   pole(herbs,joint(.55),joint(1),.0016,.004,6)
-   for(let s=0;s<5;s++){
-    const az=s*2.4+noise()*1.5,root=joint(.27+s*.18)
-    const shape=leaflet(.091+noise()*.074,.018+noise()*.02,.52+noise()*.69)
-    const leaf=mesh(shape,greens,...root,rand()-.5,-az,noise()*.88-.28)
-    leaf.rotation.order='YZX'
-   }
-  }
-  const bush=batch(),fruits=[]
-  for(let type=0;type<5;type++){
-   for(let j=0;j<6;j++){
-    let alpha=j*2.4,u=a+Math.cos(alpha)*(.124+j*.042),w=b+Math.sin(alpha)*(.129+j*.042),g=ground(u,w),k=.32+rand()*.24
-    if(type===0){
-     const scale=.62+noise()*.54,R=.12*scale,H=(.149+.076*noise())*scale
-     cyl(stem,u,g+H*.43,w,.026*scale,H*1.14,.052*scale)
-     const skin=new T.SphereGeometry(R,15,9,0,tau,0,pi*.552),p=skin.attributes.position
-     for(let n=0;n<p.count;n++){
-       const x=p.getX(n),z=p.getZ(n)
-       p.setY(n,p.getY(n)+.007*Math.cos(x*73+alpha)*Math.sin(z*61+alpha))
-     }
-     skin.computeVertexNormals()
-     const cap=mesh(skin,caps[0],u,g+H,w,rand()*.14,alpha,rand()*.13)
-     cap.scale.set(.86+noise()*.26,.45+noise()*.42,1)
-     cyl(stem,u,g+H-.008,w,R*.91,.012,R*.76,17)
-    }else if(type===2){
-     for(let n=0;n<7;n++)mesh(new T.SphereGeometry(.022,7,4),paper,u+Math.sin(n)*.032,g+k-.09+n*.013,w+Math.cos(n)*.032)
-     pole(herbs,[u,g,w],[u,g+k,w],.007)
-    }else if(type===4){
-     cyl(woods[1],u,g+.06,w,.049,.126,.042,9)
-     let f=mesh(new T.SphereGeometry(.055,10,6),woods[4],u,g+.132,w);f.scale.y=.43
-    }else{
-     const fork=[u-.064*Math.cos(alpha),g+k*.52,w-.064*Math.sin(alpha)]
-     const tip=[u,g+k,w]
-     pole(herbs,[u,g-.03,w],fork,.005,.007,6)
-     pole(herbs,fork,tip,.002,.005,6)
-     if(type==1){
-      const r=.054+noise()*.022
-      const fruit=mesh(blush(new T.SphereGeometry(r,13,8),noise()),caps[1],u,g+k-.073,w)
-      fruit.scale.y=1.01+.25*noise()
-      const twig=[u+.046*Math.cos(alpha),g+k+.039,w+.046*Math.sin(alpha)]
-      pole(herbs,tip,twig,.0018,.003,5)
-      pole(dark,tip,[u,g+k-.036,w],.003,.004,5)
-     }else for(let l=0;l<5;l++){
-      const a=l*2.4+alpha,h=k-.123+l*.025,dx=Math.cos(a)*.053,dz=Math.sin(a)*.053
-      const r=.017+.012*noise()
-      const fruit=mesh(blush(new T.SphereGeometry(r,11,8),noise()),caps[2],u+dx,g+h,w+dz,.13+noise()*.45,a,(noise()-.5)*.46)
-      fruit.scale.set(.88+noise()*.21,1.11+.4*noise(),.91)
-      const foot=v(0,-r*fruit.scale.y*.91,0).applyEuler(fruit.rotation).add(fruit.position)
-      const joint=v(...fork).lerp(v(...tip),.31+l*.17)
-      pole(herbs,joint.toArray(),foot.toArray(),.0017,.0027,5)
-      const offset=v(0,r*fruit.scale.y*.95,0).applyEuler(fruit.rotation).add(fruit.position)
-      const scar=mesh(new T.DodecahedronGeometry(r*.295),dark,...offset.toArray())
-      scar.rotation.copy(fruit.rotation);scar.scale.y=.59
-     }
-    }
-   }
-   fruits.push(batch())
-  }
-  // Bright loose clusters of winter oyster fans, pitted morels and summer boletes.
-  const seasonal=[fruits[0]],deadwood=[]
-  for(const season of [1,2,3]){
-    const skin=standard([0,0xd9d1be,0xe1b570,0x98552e][season],{map:capMap,bumpMap:capMap,bumpScale:.004})
-    for(let j=0;j<6;j++){
-      const theta=j*2.4,u=a+Math.cos(theta)*(.124+j*.042),w=b+Math.sin(theta)*(.129+j*.042),g=ground(u,w)
-      const sc=.68+.41*Math.abs(Math.sin(i*j+theta))
-      if(season===1||season===2&&i===6){
-        if(j>3)continue
-        // Dress the cut off-centre. Leave the fissured bark and cut on
-        // the ground when the four fans and their tapered stems move.
-        const top=.183+.037*Math.sin(theta*2.5+.3),rad=.084+.009*Math.cos(theta*3)
-        const trunk=cyl(dark,u,g+top*.5-.037,w,rad,top+.074,rad+.026,17)
-        const {uv,normal,position}=trunk.geometry.attributes
-        for(let k=0;k<position.count;k++){
-          const x=position.getX(k),z=position.getZ(k),a=Math.atan2(x,z)
-          const f=1+.037*Math.sin(5*a+theta)+.032*Math.cos(3*a+theta)
-          position.setXYZ(k,x*f,position.getY(k),z*f)
-          if(normal.getY(k)>.99){
-            const size=.83+.22*Math.cos(theta)
-            uv.setXY(k,.12+.019*Math.sin(theta)+x*size,.12+.022*Math.cos(theta)+z*size)
-          }else if(Math.abs(normal.getY(k))<.9){
-            uv.setXY(k,.279+.67*(k%18)/17,.12+position.getY(k)*.67)
-          }
-        }
-        trunk.rotation.y=theta
-        trunk.geometry.computeVertexNormals()
-        const lip=cyl(dark,u,g+top+.0005,w,rad*.883,.003,rad*.893,17)
-        lip.rotation.y=theta*1.67
-        for(let f=0;f<4;f++){
-          const e=theta+(f-1.5)*.815,x=u+Math.cos(e)*.092,z=w+Math.sin(e)*.092
-          const size=sc*(.47+.134*Math.sin(e*35+j*.8))
-          const height=top-.042+.025*f
-          const root=Math.min(height-.019,top-.014)
-          pole(stem,[u+Math.cos(e)*.055,g+root,w+Math.sin(e)*.055],[x,g+height-.003,z],.009,.013,8)
-          const fan=mesh(new T.SphereGeometry(.129*size,12,7),skin,x,g+height,z,0,-e,-.094*f)
-          fan.scale.set(1.15,.24,.68)
-           if(season===2){
-            const foot=mesh(new T.SphereGeometry(.124*size,14,8),stem,x,g+height-.009,z,0,-e,-.094*f)
-            foot.scale.set(1.16,.21,.67)
-            for(let k=0;k<21;k++){
-             const rr=.88*Math.sqrt((k+.8)/21),a=k*2.4+e*.51
-             const fleck=mesh(new T.SphereGeometry(.007*size,5,3),woods[5],x,g+height,z,0,-e,-.094*f)
-             fleck.translateX(.139*rr*size*Math.cos(a));fleck.translateZ(.08*rr*size*Math.sin(a))
-             fleck.translateY(.03*size*Math.sqrt(1-rr*rr));fleck.scale.set(1.23,.62,.59)
-            }
-           }
-        }
-      }else{
-        const y=g+.142*sc
-        cyl(stem,u,g+.076*sc,w,.034,.162*sc,.046,9)
-        if(season===2&&i===0){
-          const m=mesh(new T.DodecahedronGeometry(.073*sc,1),skin,u,y+.052*sc,w)
-          m.scale.set(.94,1.64,1)
-          for(let k=0;k<26;k++){
-            let v=(k/26-.5)*2.36,r=.071*sc*Math.cos(v)
-            const f=mesh(new T.SphereGeometry(.016*sc,6,4),dark,u+Math.sin(k*2.4)*r,y+(.052+.114*Math.sin(v))*sc,w+Math.cos(k*2.4)*r)
-            f.scale.y=1.51
-          }
-        }else{
-          const bun=mesh(new T.SphereGeometry(.138*sc,13,8),skin,u,y+.012,w,theta*.018,theta)
-          bun.scale.y=.56
-        }
-      }
-    }
-    const growth=batch()
-    // A picked shelf leaves the cut stump in the clearing. The morel pits
-    // also use dark timber, so only separate it on the two shelf variants.
-    if(season===1||season===2&&i===6){
-      const log=growth.children.find(m=>m.material===dark)
-      scene.add(log)
-      deadwood[season]=log
-    }
-    seasonal.push(growth)
-  }
-  const berries=i===2?berryPatch(fruits[3],{mesh,pole,batch,standard,greens,ground}):null
-  patches.push({bush,fruits,seasonal,deadwood,berries})
+  patches.push(wildPatch(scene,i,a,b))
  }
  mesh(mergeGeometries(contacts),litterShade)
  contacts.forEach(g=>g.dispose())
@@ -1379,44 +1171,45 @@ export function camp({scene,block,ground,trail,spot,props}){
     l.scale.set(1.23,1.09,.983)
  }
  const aggregate=batch()
+ shade(-3,0,13.5,10)
+ const houseShade=batch()
+ shade(-15,-8,13.5,10)
+ const shopShade=batch()
+ const arrivals=firstCamp({standard,painted,shadow,cotton,mesh,batch,board,box,pole,solid,woods,dark,iron,brass,rope})
+ const stages=[
+    [f=>f.camp>=1,[deck]],
+    [f=>f.camp>=2,[canvas]],
+    [f=>f.camp>=3,[bedding]],
+    [f=>f.heat>=2,[stoveBody,flue,door,range]],
+    [f=>f.cargo>=2,[timberPile,pallets,lumber,horses,cart]],
+    [f=>f.cargo>=3,[tableSet,notebook,tableTools,panelFoot,panel,stand,trough]],
+    [f=>f.base.A>=6,[houseShade]],
+    [f=>f.base.B>=6,[shopShade]]
+ ]
  Object.assign(props,{stream,scaffold,panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
 
  return (s,night,snow)=>{
    espresso.level.visible=false
-   scaffold.visible=['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
+   const f=s.farm,furnished=!f||f.camp>=3,outfitted=!f||f.cargo>=3
+   arrivals(f)
+   for(const [built,parts] of stages)for(const part of parts)part.visible=!f||built(f)
+   if(props.spring)props.spring.pail.parent.visible=outfitted
+   scaffold.visible=(!f||f.base.A>=8)&&['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
    const baked=/bread|cake|biscuit|tart|castagna|toast|crepe|focaccia|crostata|torta|loaf|taralli/i.test(s.dish||'')&&!/soup/i.test(s.dish)
    const infusion=/tea|cordial|infusion|syrup/i.test(s.dish||'')
-   tea.visible=s.served===s.day&&infusion
-   tart.visible=s.served===s.day&&baked
-   serving.visible=s.served===s.day&&!infusion&&!baked
-   bucket.visible=false;aggregate.visible=(s.gravel||0)>0
+   tea.visible=outfitted&&s.served===s.day&&infusion
+   tart.visible=outfitted&&s.served===s.day&&baked
+   serving.visible=outfitted&&s.served===s.day&&!infusion&&!baked
+   bucket.visible=false;aggregate.visible=(!f||f.cargo>=2)&&(s.gravel||0)>0
    for(const m of cart.children)if(gravel.includes(m.material))m.visible=!aggregate.visible
-   linen.emissiveIntensity=.042+night*.124;lights.forEach(([l,p])=>l.intensity=p*(1+night*1.66+(s.aligned===s.day?1:0)))
-   const charged=s.aligned===s.day
+   linen.emissiveIntensity=furnished?.042+night*.124:0
+   valance.emissiveIntensity=furnished?.047:0
+   const charged=outfitted&&s.aligned===s.day
+   lights.forEach(([l,p])=>l.intensity=(l.position.z>5?outfitted:furnished)?p*(1+night*1.66+(charged?1:0)):0)
    reading.intensity=charged?.875*night:0
    led.emissiveIntensity=charged?.39+2.7*night:0
-   snowCap.visible=snow>.36&&s.cleared!==s.day
-   patches.forEach(({bush,fruits,seasonal,deadwood,berries},i)=>{
-    const herb=harvest[climate(s).index][i]
-    const kind=/mushroom|chanterelle|porcin|bolet|morel|shanks|truffle|dryad/i.test(herb)?0:/thyme|garlic|nettle|sorrel|balm|mint|chiv|leaf|leaves|bay|sage|savory|fiddle|fennel|oregano|marjoram|dandelion|violet|flower|primrose/i.test(herb)?2:/nut|mast/i.test(herb)?4:/quince|pear|apple|plum|apricot|medlar|persimmon/i.test(herb)?1:3
-    bush.visible=kind!==0&&!berries
-    if(berries){
-      const sky=climate(s)
-      berries.forEach(({plant,crop,skin},j)=>{
-        plant.visible=j===sky.index
-        crop.visible=false
-        skin.roughness=sky.rain?.25:.49
-        skin.emissiveIntensity=sky.night?.11:sky.rain?.055:.02
-      })
-      fruits[3]=berries[sky.index].crop
-    }
-    for(const m of fruits[3].children)if(m.material.map===skin){
-      if(!m.material.userData.unique){m.material=m.material.clone();m.material.userData.unique=true}
-      m.material.color.setHex(/blackberr|sloe|juniper|bilberr|elderberr/i.test(herb)?0x654e77:0xd95136)
-    }
-    fruits.forEach((f,j)=>f.visible=s.harvest[i]!==s.day&&j===kind)
-    seasonal.forEach((f,j)=>f.visible=s.harvest[i]!==s.day&&kind===0&&j===climate(s).index)
-    deadwood.forEach((log,j)=>log.visible=kind===0&&j===climate(s).index)
-   })
+   snowCap.visible=canvas.visible&&snow>.36&&s.cleared!==s.day
+   const patchSky=climate(s)
+   for(const patch of patches)patch.sync(s,patchSky)
  }
 }

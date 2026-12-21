@@ -1,3 +1,6 @@
+import {treenail} from './treenail.js'
+import {homesteading} from './homesteading.js'
+import {footing} from './footings.js'
 import {drawWater} from './barrel.js'
 import {share} from './table.js'
 import {cover} from './canopy.js'
@@ -57,6 +60,7 @@ export function prepareTools(scene){
  return ()=>{fixtures.removeFromParent();geometry.dispose()}
 }
 
+import {handLens} from './handLens.js'
 export function rig(settings){
  const {game,kind,title,sound,finish,cancel}=settings
  const {scene,camera,renderer,workLights}=game
@@ -65,7 +69,7 @@ export function rig(settings){
  const root=new T.Group();scene.add(root)
  const dispose=[],listeners=[],updates=[],tweens=new Set(),materials=new Set()
  let dead=false,step=null,count=0,gesture=null,elapsed=0,from,to,phase=0,nextStep=0
- let glide=null
+ let glide=null,lens=null
  const layer=document.createElement('div')
  layer.id='worksite'
  layer.classList.toggle('freehand',!!settings.state.freehand)
@@ -174,7 +178,7 @@ export function rig(settings){
      layer.classList.remove('magnetic','tugging')
      layer.classList.toggle('slate',!!step.rowKey)
      layer.classList.toggle('gliding',!!glide)
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',conserve:'The pantry shelf',basin:'The washstand',cat:'By the fire',bedwork:settings.title,draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',conserve:'The pantry shelf',basin:'The washstand',cat:'By the fire',bedwork:settings.title,draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:settings.indoor?'Casa del Sole':'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
      layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
      if(step.grips)for(let i=1;i<step.choices().length;i++){
@@ -400,7 +404,7 @@ export function rig(settings){
    }
    if(step&&gesture&&(gesture.key||step.mode==='hold'||step.mode==='pour'&&elapsed>gesture.autoAt))set(phase+dt/(step.seconds||.86))
    if(dead)return
-   frameCamera(elapsed);locate()
+   frameCamera(elapsed);lens?.(dt);locate()
    if((gesture||tweens.size||elapsed<.35)&&elapsed-nextStep>.053){renderer.shadowMap.needsUpdate=true;nextStep=elapsed}
  }
  function close(){
@@ -425,7 +429,7 @@ export function rig(settings){
     game.props.roofInUse=settings.id[0];game.shelter.sync()
     r.cleanup(()=>{delete game.props.roofInUse;game.shelter.sync()})
    }
-   const setup=({conserve:preserve,cat:petCat,basin:basinWork,bedwork:buildBed,draw:drawWater,bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'||kind==='bowl'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
+   const setup=({settle:homesteading,footing,treenail,conserve:preserve,cat:petCat,basin:basinWork,bedwork:buildBed,draw:drawWater,bread:bake,share,tarp:cover,melt,salvage,model:maquette})[kind]??(kind==='pane'?wipe:kind==='meadow'?game.blooms.paint:kind==='garden'||kind==='tripod'||kind==='bowl'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep)
    if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
@@ -437,7 +441,10 @@ export function rig(settings){
     game.props.tableInUse=true
     r.cleanup(()=>{game.props.tableInUse=false})
    }
-   setup(r);if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
+   if(kind==='settle')game.arrival.hide(r)
+   setup(r)
+   if(kind==='gather'||r.inspectBed)lens=handLens(r,()=>gesture||tweens.size?null:r.berryReport?.().from||(r.lensHeight&&step?projected(v(step.from).add(new T.Vector3(0,r.lensHeight,0))):from))
+   if(r.berryReport)layer.classList.add("berrySweep");tick(.001);renderer.shadowMap.needsUpdate=true
  }catch(e){close();throw e}
- return {tick,close,kind,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,plated:!!r.mealReady,settled:!shot||elapsed>=shot.when+shot.duration,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
+ return {tick,close,kind,interior:kind==='treenail'?'B':settings.indoor?'A':kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,plated:!!r.mealReady,settled:!shot||elapsed>=shot.when+shot.duration,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead,...r.detailStatus?.(),...r.berryReport?.()})}
 }

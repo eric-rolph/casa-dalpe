@@ -11,6 +11,10 @@ export function indoors(x,z){
  return ''
 }
 export function walker(game){
+ const inside=(x,z)=>{
+  const zone=indoors(x,z),f=game.state?.farm
+  return f&&(zone==='tent'?f.camp<2:f.base[zone]<8)?'':zone
+ }
  let foot=0,nextStep=1.018
  let {camera,blocked}=game,keys=new Set(),x=-2.78,z=18.48,yaw=-.025,pitch=-.196,vx=0,vz=0,stride=0,step=0,bob=0,auto=null,joy={x:0,y:0},duck=0
  const spool=new Vector3(),smooth=!matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -51,8 +55,8 @@ export function walker(game){
    let k=q[j++],u=bx(k),w=bz(k)
    const dx=dest.pos.x-u,dz=dest.pos.z-w
    const d=Math.abs(dx)>3.55||Math.abs(dz)>3.55?Infinity:Math.hypot(dx,dz)
-   if(d<=(dest.id==='solar'?2.5:dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
-    let r=dest.id==='solar'?Math.hypot(u-8.15,w-6.49):dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
+   if(d<=(dest.id==='cargo'?2.13:dest.id==='solar'?2.5:dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
+    let r=dest.id==='cargo'?Math.hypot(u-dest.pos.x,w-dest.pos.z-1.78):dest.id==='solar'?Math.hypot(u-8.15,w-6.49):dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
     if(r<best){end=k;best=r}
    }
    for(let idx=0;idx<4;idx++){
@@ -71,7 +75,7 @@ export function walker(game){
    const point=points[k];result.push(point);u=point[0];w=point[1];points.length=k
   }
   // Line up with the open canvas instead of brushing an entrance fold.
-  if(indoors(a,b)==='tent'&&dest.id!=='rest'&&line(a,b,6,2.7,.247)&&line(6,2.7,6,4.06,.247)){
+  if(inside(a,b)==='tent'&&dest.id!=='rest'&&line(a,b,6,2.7,.247)&&line(6,2.7,6,4.06,.247)){
     const i=result.findIndex(([ex,ez])=>ez>3.66&&line(6,4.06,ex,ez,.247))
     if(i>=0)return [[6,2.7],[6,4.06],...result.slice(i)]
   }
@@ -119,11 +123,11 @@ export function walker(game){
   if(step>nextStep){
     step-=nextStep;foot++
     nextStep=(auto?1.106:1.024)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
-    sound(indoors(x,z)?'floor':climate.snow>.38?'snow':z>19?'leaves':'step',(foot%2?.655:.548)+.031*Math.sin(foot*1.4))
+    sound(inside(x,z)?'floor':climate.snow>.38?'snow':z>19?'leaves':'step',(foot%2?.655:.548)+.031*Math.sin(foot*1.4))
   }
  }
  function draw(menu=false,t=0){
-  let h=indoors(x,z),y=ground(x,z)+1.635+(!h?0:h==='tent'?.184:.111)-duck
+  let h=inside(x,z),y=ground(x,z)+1.635+(!h?0:h==='tent'?.184:.111)-duck
   if(menu){
    let narrow=camera.aspect<1.17
    camera.position.set(narrow?1:-4.69,ground(narrow?1:-4.69,18.52)+1.65,18.52)
@@ -136,5 +140,5 @@ export function walker(game){
   if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
  }
- return {tick,draw,stop,route,aim,place,keys,joy,plan,get data(){return {x,z,yaw,pitch,vx,vz,location:indoors(x,z),route:auto?.dest.id||null}},get routeName(){return auto?.dest.label}}
+ return {tick,draw,stop,route,aim,place,keys,joy,plan,get data(){return {x,z,yaw,pitch,vx,vz,location:inside(x,z),route:auto?.dest.id||null}},get routeName(){return auto?.dest.label}}
 }

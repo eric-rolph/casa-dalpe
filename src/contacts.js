@@ -3,9 +3,17 @@ export function groundContacts(scene){
  const c=document.createElement('canvas')
  c.width=c.height=2048
  const ctx=c.getContext('2d')
+ function draw(f){
+ ctx.setTransform(1,0,0,1,0,0)
  ctx.fillStyle='white';ctx.fillRect(0,0,2048,2048)
  ctx.setTransform(64,0,0,64,1280,1024)
  function mark(x,z,w,d,strength=.5,a=0){
+  if(f&&z>0){
+   if(x>0&&z>4.7&&f.cargo<3)return
+   if(x>4&&x<8&&z<4&&f.camp<1)return
+   if(x>=8&&f.cargo<3||x===2.74&&f.heat<2)return
+   if(x<0&&z>3.5&&f.cargo<(x===-10?3:2))return
+  }
   ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.scale(w,d)
   const spot=ctx.createRadialGradient(0,0,0,0,0,1)
   spot.addColorStop(0,`rgba(0,0,0,${strength})`)
@@ -29,6 +37,8 @@ export function groundContacts(scene){
  for(let [x,z,a] of [[-3,0,.79],[-15,-8,-.22]]){
   for(let u=-4;u<=4;u+=.39)for(let w of [-2.66,2.66])mark(x+u*Math.cos(a)+w*Math.sin(a),z-u*Math.sin(a)+w*Math.cos(a),.55,.84,.49)
  }
+ }
+ draw()
  const map=new T.CanvasTexture(c)
  map.flipY=false;map.anisotropy=4
  const ground=scene.getObjectByName('Bocchetta · Upper pasture')
@@ -52,4 +62,9 @@ export function groundContacts(scene){
     `)
   }
  })
+ let last
+ return f=>{
+   const key=[f.camp,f.cargo,f.heat].join('.')
+   if(last!==key){last=key;draw(f);map.needsUpdate=true}
+ }
 }

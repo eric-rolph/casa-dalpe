@@ -4,9 +4,37 @@
 
 ![Golden-hour view from the beech path](docs/overlook.jpg)
 
-Two stone houses need a roof. Your tent has a stove, dry bedding and a few candles. The calendar only moves when you decide to rest or change it. You can leave the rafters open through a whole winter and pick up in spring.
+## First arrival
+
+Start on the trail above two overgrown ruins. Follow the hand-painted trail sign, cut back the brambles and clear a level place to sleep. Press **J** to pick a job or walk over to it. The green card suggests a next step. You can leave any job, take a walk or spend the whole evening at the fire.
+
+| On the terrace | Beside the outdoor range |
+| --- | --- |
+| ![Tensioning the canvas over the platform](docs/canvas.jpg) | ![Stovetop espresso beside the drying line](docs/rail.jpg) |
+
+Slide the last board onto the platform, unroll the groundsheet and raise the tent. Bring in the valley delivery, unpack the tools and set out the workbench. Saw fallen larch on the beech trail and split the rounds. Your first bundle makes three logs, enough to light each of your three hearths once.
+
+Stage the slate and larch to reopen either site. In the journal, use **Choose a stretch of path** to lay any of the six paths first. For each shell, survey the old corners, drain the bed, set the stones, pack the wall core, fit the floor and threshold, raise the sill, stand the jambs and lift the dated lintel. Then start the existing 40 repairs on each building. In the workshop, plane the bearer, bore a hole and crank the windlass to hoist the lintel. The vise in Casa del Faggio lets you make a pegged joint to fit two gutter sections at once.
+
+**Returning players** keep their original journey. On the title screen, pick **First arrival at the ruins** for the new start. **Established camp** brings you back to the furnished campsite and standing cabins. Each has its own progress, photographs, drawings and cookbook on this browser. The calendar only moves when you choose. You can leave the rafters open all winter and pick up in spring.
+
+[Read the field notes on the film and the new progression](docs/arrival.md).
+
+## A walk with a hand lens
+
+On the beech trail, start gathering and press **Z** or choose **Look closer**. Drag to look around and scroll to adjust the magnification. Press **Z** or **Escape** to return to the same sprig. You can also hold the right mouse button over anything you want to examine. The lens works when bringing in a ripe garden bed, too.
+
+| Spring on the trail | Summer in the brambles |
+| --- | --- |
+| ![Pitted caps of morels](docs/morels.jpg) | ![Individual drupelets of a raspberry](docs/brambles.jpg) |
+
+Try the same clearing after the snow melts. A patch can hold different plants in each of the four seasons. Sweep the ripe clusters, twist fruit from a branch, squeeze the shears or lift a pair of nuts into the basket. The cut stems, branches and bark stay behind. **L** opens the trail map.
+
+A robin visits the rose beside the overlook. Walk slowly along the edge of the old pasture and you may see a doe and her young feeding. In the afternoon, wait by a flowering plant and watch where the butterflies land. The [field notes](docs/woodland.md) describe the plants, animals and [recordings](public/assets/valle-recordings.txt).
 
 ## Mountain kitchen
+
+Try a tripod supper once you have a fire ring. The outdoor range opens ten recipe spaces. A drying line and herb bundles add eight, the house stove adds eighteen, and the spice shelf makes room for the last four. The classic meals and improvised dishes become available at the range.
 
 Press **R** on a walk, or choose **J → Cook supper**. Tap or drag up to five ingredients into your basket. Apple, egg and honey are a good start. Tip the bowl, turn or mix the food, then lift the lid. Hold **Space** for a guided movement. Leaving before the reveal keeps your ingredients. Leaving afterwards packs a serving.
 
@@ -217,9 +245,9 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 - `src/world.js`, `landscape.js`, `houses.js` and `camp.js` build the scene and its seasonal changes.
 - `src/rig.js` projects interactions into the 3D view. Restoration, kitchen, utility, firewood and notebook modules own the gestures and objects. The herb bundles in `src/loft.js` share geometry with their permanent counterparts.
 - `src/main.js` coordinates walking, workshop sessions, the field journal and local saves. `src/life.js` holds the calendar and activity catalog.
-- `src/berries.js` models the four plants at I Faggi. `src/doorway.js` defines the fabric and supports at the tent entrance.
+- `src/woodland.js` builds 14 seasonal sites from `flora.js`, `herbs.js`, `fruiting.js` and `fungi.js`. `src/handLens.js` handles inspection. `src/doorway.js` defines the fabric and supports at the tent entrance.
 - `src/orto.js` owns the planted bed and cooking fire. `src/seedling.js` defines the varieties and their growth. `src/botanicals.js` builds the crops. `src/parterre.js` and `src/tilth.js` make the planting bed. `src/rainbutt.js`, `src/barrel.js` and `src/irrigation.js` handle the water supply. `src/finishing.js`, `src/garnish.js` and `src/supperGuest.js` take each dish from the work board to the table. `src/ladle.js` models stirring, lifting and serving. `src/new-texture.js` shades the garden and hearth. `src/patina.js` supplies cookware finishes. `src/photo.js` manages the local camera roll.
-- `src/sound.js` synthesizes the ambience and tool sounds with Web Audio.
+- `src/roe.js`, `songbirds.js` and `insects.js` animate wildlife. `src/fieldAudio.js` mixes the local recordings into the Web Audio soundscape and tool sounds from `src/sound.js`.
 - `public/assets` includes textures, typefaces, credits and license files. [Artwork notes](asset-notes.md) describe the mountain panorama and character portraits.
 
 ## Testing
@@ -227,6 +255,13 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 After following the setup below, run a single scene with one of these commands. The terrace test takes a tray number from 0 to 3 or one of `mixed`, `early`, `phone`, `winter`, `barrel` and `rain`. The field scenarios include `bread`, `mark`, `share`, `preserve`, `salvage`, `reuse`, `model`, `phone`, `tarpA`, `tarpB`, `rain`, `melt` and `gardenwater`. The hands scenarios include `glass`, `stone`, `fruit`, `wild`, `roots` and `exit`.
 
 ```sh
+node tests/arrivalState.mjs
+node tests/flora.mjs
+node tests/fans.mjs
+node tests/wildlife.mjs
+python tests/beech.py local http://127.0.0.1:51632/
+python tests/founding.py local http://127.0.0.1:51632/ hearth reload reorder strict
+python tests/inside.py local http://127.0.0.1:51632/
 python tests/terrace.py local http://127.0.0.1:51632/ early
 python tests/gardenLife.py local http://127.0.0.1:51632/ gardenlife
 python tests/gardenLife.py local http://127.0.0.1:51632/ picnic

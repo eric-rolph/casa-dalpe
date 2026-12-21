@@ -1,3 +1,4 @@
+import {shoots} from './woodland.js'
 import {solar} from './solarGlass.js'
 import * as T from 'three'
 import {climate as patchClimate} from './life.js'
@@ -512,64 +513,6 @@ function wicker(r,p){
 
 // Camp batches each material in planting order. Separate complete plants at
 // those boundaries, keeping their precise placement, cap shape and season.
-function shoots(r,patch,pos,kind,season){
- const fungi=kind===0, fans=fungi&&(season===1||/dryad/i.test(r.title))
- const src=fungi?patch.seasonal[season]:patch.fruits[kind]
- const foliage=kind===3&&patch.berries?.find(b=>b.crop===src)?.plant
- if(foliage)r.hide(foliage)
- r.hide(src)
- const group=[],n=fans?4:6
- const parts=foliage?[...src.children,...foliage.children]:src.children
- for(let i=0;i<n;i++){
-  const angle=i*2.4,x=pos.x+cos(angle)*(.124+i*.042),z=pos.z+sin(angle)*(.129+i*.042)
-  const base=v(x,r.ground(x,z),z)
-  const g=r.group(base),shoot=kind===3?r.group(base):null
-  for(const m of parts){
-   const a=m.geometry.attributes, count=a.position.count/n
-   const geo=new T.BufferGeometry()
-   for(const [name,buffer] of Object.entries(a)){
-    const size=buffer.itemSize,off=count*i*size
-    geo.setAttribute(name,new T.BufferAttribute(buffer.array.slice(off,off+size*count),size))
-   }
-   const mat=m.material.clone()
-   if(kind===3)mat.onBeforeCompile=m.material.onBeforeCompile
-   // The seasonal leaves and canes are batched in the same order as the
-   // fruit. Give each its own pivot at the soil so only this shoot springs.
-   if(shoot&&(m.parent===foliage||mat.color.getHex()===0x6b882b)){
-    r.mesh(geo.translate(-base.x,-base.y,-base.z),mat,[0,0,0],shoot)
-    continue
-   }
-    if(fungi&&patchClimate(r.state).rain){
-     mat.color.multiplyScalar(.68)
-     mat.roughness=.32
-    }
-   // Bare woody shoots stay rooted. The mushroom logs live outside this batch.
-   const stem=mat.color.getHex()===0x6b882b&&kind!==2
-   if(stem)r.mesh(geo,mat)
-   else {
-    geo.translate(-base.x,-base.y,-base.z)
-    const mesh=r.mesh(geo,mat,[0,0,0],g)
-    const title=r.title
-    if(kind===3&&/blackberr|sloe|juniper|bilberr|elderberr/i.test(title))mat.color.setHex(0x46365d)
-    if(kind===1&&mat.vertexColors&&/plum/i.test(title))mat.color.setHex(0x703760)
-    if(kind===1&&mat.vertexColors&&/apple/i.test(title))mat.color.setHex(0xbb4628)
-    if(kind===2&&/violet/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0x9868b1)
-    if(kind===2&&/primrose|dandelion/i.test(title)&&mat.color.getHex()===0xffeec7)mat.color.setHex(0xf6bc34)
-    if(fungi&&/chanterelle/i.test(title)&&mat.color.getHex()!==0xe7c18c)mat.color.setHex(0xe6a532)
-    mesh.receiveShadow=true
-   }
-  }
-  const bounds=new T.Box3().setFromObject(g)
-  const grip=src.userData.grips?.[i]?.clone()??bounds.getCenter(v())
-  if(fungi||kind===2)grip.y+=.037
-  if(kind===2)grip.y=base.y+.124
-  for(const o of g.children)o.position.copy(base).sub(grip)
-  g.position.copy(grip)
-  group.push({g,base,grip,shoot,id:i})
- }
- return group
-}
-
 function shears(r){
  const tool=r.group(),steel=r.metal(0xc4c4b1),handle=r.wood(0x9a3417)
  const arms=[-1,1].map(s=>{
@@ -586,11 +529,11 @@ function shears(r){
 // Separate the fruit from a plucked cluster as it falls. Sample the turned
 // skins against the wicker floor and earlier fruit, keeping their world size.
 function berryPacking(r,basket,count){
- const heights=new Float32Array(48*48).fill(.029)
+ const heights=new Float32Array(96*96).fill(.029)
  let number=0
  return g=>{
   const parts=[...g.children],pieces=[]
-  const point=v(),cell=p=>Math.round(p.x*125)+24+48*(Math.round(p.z*125)+24)
+  const point=v(),cell=p=>Math.round(p.x*125)+48+96*(Math.round(p.z*125)+48)
   for(let i=0;i<count;i++){
    const berry=r.group([0,0,0],g),bounds=new T.Box3()
    for(const src of parts){
@@ -622,7 +565,7 @@ function berryPacking(r,basket,count){
    for(let k=0;k<26;k++){
     const d=14*Math.sqrt((k*5%26+.5)/26)
     const x=Math.round(d*cos(a+k*2.4)),z=Math.round(d*sin(a+k*2.4))
-    const delta=x+48*z
+    const delta=x+96*z
     let y=0
     for(let j=0;j<samples.length;j+=2)y=max(y,heights[samples[j]+delta]-samples[j+1])
     if(y<end.y){end.set(x/125,y,z/125);offset=delta}
@@ -788,17 +731,18 @@ function berrySweep(r,ripe,pack,front,specks){
 function gather(r){
  const i=Number(r.id.slice(4))
  const pos=r.game.spots.find(s=>s.id===r.id).pos
- const patch=r.game.props.patches[i],season=Math.floor((r.state.day%32)/8+.5)%4
- const kind=max(0,patch.fruits.findIndex(f=>f.visible))
- const fungi=kind===0,herb=kind===2,nuts=kind===4
- const y=r.ground(pos.x,pos.z),plants=shoots(r,patch,pos,kind,season)
+ const patch=r.game.props.patches[i],kind=patch.kind
+ const fungi=kind===0,herb=kind===2&&patch.name!=='Bay leaves',nuts=kind===4
+ const y=r.ground(pos.x,pos.z),plants=shoots(r,patch)
  // Choose a low, open side of each slope for the basket and the close view.
  let angle=0,best=Infinity,place
  for(let j=0;j<16;j++){
   const a=j*PI/8,x=pos.x+.701*cos(a),z=pos.z-.701*sin(a)
   const h=r.ground(x,z),ex=pos.x+1.03*sin(a),ez=pos.z+1.03*cos(a)
   const slope=abs(r.ground(x+.19,z)-r.ground(x-.19,z))+abs(r.ground(x,z+.19)-r.ground(x,z-.19))
-  const cost=slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
+  const favourFront=plants.length===4||patch.name==='Dried porcini'||patch.name==='Bay leaves'||kind===1||patch.name==='Rowan berries'||patch.name==='Cherries'
+  if(favourFront&&Math.hypot(x-pos.x+.27,z-pos.z+.68)<.453)continue
+  const cost=(favourFront?(1-cos(a))*1.2:0)+slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
   if(cost<best){angle=a;best=cost;place=v(x,h,z)}
  }
  // Probe the rendered triangles. The path mesh interpolates ground
@@ -832,18 +776,46 @@ function gather(r){
  const shade=r.mesh(contact,tint,place)
  shade.castShadow=shade.receiveShadow=false
  const right=v(cos(angle),0,-sin(angle)),front=v(sin(angle),0,cos(angle))
- const aim=v(pos.x,y+(herb?.236:.186),pos.z).addScaledVector(right,.225)
- const eye=aim.clone().addScaledVector(front,1.05)
- eye.y+=1.17
- r.view(eye,aim,50)
- r.light(aim.clone().addScaledVector(front,.36).add(v(0,.62,0)),.41,2)
+ const average=plants.reduce((n,b)=>n+b.grip.y-y,0)/plants.length
+ const aim=v(pos.x,y+average*.72+.047,pos.z).addScaledVector(right,.257)
+ const tall=average>.205||fans
+ const eye=aim.clone().addScaledVector(front,tall?1.21:.97)
+ eye.y+=tall?.81:1.03
+ // Fit the lip, arch and individual grips on the actual hillside.
+ // The bottom band is occupied by the gesture prompt.
+ const samples=[],scale=fans?1.24:1
+ for(const [u,h,d] of [[0,.44,-.163],[0,0,0],[.233,.24,0],[-.233,.24,0],[0,.01,.17],[0,.25,-.21]]){
+   samples.push(place.clone().addScaledVector(right,u*scale).addScaledVector(front,d*scale).add(v(0,h*scale,0)))
+ }
+ for(const {grip} of plants){
+   samples.push(grip.clone().add(v(0,herb?.145:.086,0)),grip.clone().add(v(0,-.084,0)))
+   if(herb)samples.push(grip.clone().addScaledVector(right,.255).addScaledVector(front,.083))
+ }
+ const dir=v(),up=v()
+ let span
+ for(let pass=0;pass<3;pass++){
+   dir.subVectors(aim,eye).normalize();up.crossVectors(right,dir)
+   let lo=Infinity,hi=-Infinity,wide=0
+   for(const p of samples){
+     const rel=p.clone().sub(eye),depth=rel.dot(dir),h=rel.dot(up)/depth
+     lo=min(lo,h);hi=max(hi,h);wide=max(wide,abs(rel.dot(right)/depth))
+   }
+   span=max(.315,wide/1.36,(hi-lo)/1.56)
+   if(pass<2)aim.addScaledVector(up,((lo+hi)*.5-span*.112)*eye.distanceTo(aim))
+   else span=max(span,-lo/.687,hi/.914)
+ }
+ r.view(eye,aim,2*Math.atan(span)*180/PI)
+ const light=aim.clone().addScaledVector(front,.34).addScaledVector(right,-.32).add(v(0,.71,0))
+ r.light(light,tall?1.12:1.42,2.1)
  const world=(p,u,h,d)=>p.clone().addScaledVector(right,u).addScaledVector(front,d).add(v(0,h,0))
  const specks=scatter(r,r.root,fungi||nuts?0x6e452a:0x9baa41,.009,3)
  const clippers=herb?shears(r):null
- if(herb)clippers.rotation.y=angle
+ if(herb){clippers.rotation.y=angle;r.shears=clippers}
+ if(patch.name==='Wild fennel')r.lensHeight=.178
  const ripe=plants.sort((a,b)=>front.dot(b.grip)-front.dot(a.grip))
  r.total=ripe.length/2
- const turn=fungi||kind===1
+ const stored=patch.name==='Dried porcini'||patch.name==='Bay leaves'
+ const turn=!stored&&(fungi||kind===1)
  // Pack a pair into opposite semicircles. Measure the actual vertices after
  // tilting the sprigs, including the off-centre lobes of a shelf mushroom.
  let floor=fans?.038:.031
@@ -871,10 +843,9 @@ function gather(r){
   return {target,rotation,scale,top:floor+(box.max.y-box.min.y)*scale}
  }
  if(kind===3){
-  const count=patch.fruits[kind].userData.berriesPerCluster||5
-  return berrySweep(r,ripe,berryPacking(r,basket,count),front,specks)
+  return berrySweep(r,ripe,berryPacking(r,basket,1),front,specks)
  }
- const hint=fungi?(/dryad/i.test(r.title)?'Ease the speckled fans off the wood':/morels/i.test(r.title)?'Twist the morels free':/oyster/i.test(r.title)?'Turn the oyster fans off the stump':'Twist the caps free of the moss'):
+ const hint=stored?'Lift each pair off the drying line':patch.name==='Summer truffle'?'Ease the truffles out of the soil':fungi?(/dryad/i.test(r.title)?'Ease the speckled fans off the wood':/morels/i.test(r.title)?'Twist the morels free':/oyster/i.test(r.title)?'Turn the oyster fans off the stump':'Twist the caps free of the moss'):
   herb?'Squeeze the shears to clip a sprig':nuts?'Lift the nuts into the basket':'Twist the fruit off the stem'
  function pick(index){
   const pair=ripe.slice(index*2,index*2+2)

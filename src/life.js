@@ -17,8 +17,9 @@ export function climate(s,add=0){
  if(s.weather&&!add)sky=s.weather
  return {day,season,index,snow,sky,night:s.hour===3?1:0,daylight:[.57,1,0,0][s.hour],fog:sky==='Valley mist',rain:sky==='Light rain',flakes:sky==='Fresh snow'}
 }
-export function fresh(){return {day:0,hour:2,weather:'',build:Object.fromEntries(['A','B'].flatMap(h=>kinds.map(k=>[h+k,0]))),harvest:{},pantry:{},book:{},plates:{},drawings:{},log:[],visits:[],activity:{},muted:false,started:false}}
-export const key='casa-dalpe.1',sum=(s,h='')=>Object.keys(s.build).filter(k=>k.startsWith(h)).reduce((a,k)=>a+s.build[k],0)
+export function fresh(){return {rainJar:1,day:0,hour:2,weather:'',build:Object.fromEntries(['A','B'].flatMap(h=>kinds.map(k=>[h+k,0]))),harvest:{},pantry:{},book:{},plates:{},drawings:{},log:[],visits:[],activity:{},muted:false,started:false}}
+import {chosenSlot} from './settlement.js'
+export const key=chosenSlot(),sum=(s,h='')=>Object.keys(s.build).filter(k=>k.startsWith(h)).reduce((a,k)=>a+s.build[k],0)
 export const harvest=[
  'Porcini|Wild quince|Rose hips|Chanterelles|Hazelnuts|Blackberries|Hedgehog mushrooms|Russet apple|Sloes|Chestnuts|Mountain thyme|Elderberries|Beech nuts|Wild pear',
  'Dried porcini|Medlar|Lingonberries|Oyster mushrooms|Juniper|Hawthorn berries|Velvet shanks|Winter savory|Crab apple|Walnuts|Bay leaves|Rowan berries|Beech mast|Persimmon',
@@ -47,5 +48,4 @@ export const visitors=[
  ['Viola','Field botanist','I have walked all afternoon looking for the first elderflower. I found it just as I came back to the gate.','A spray of elderflower','Elderflower']
 ]
 export function caller(s){return s.day%2===1&&s.hour!==3?Math.floor(s.day/2)%visitors.length:-1}
-export function visitor(s){return s.visits.includes(s.day)?-1:caller(s)}
-
+export function visitor(s){return s.farm?.heat<2||s.visits.includes(s.day)?-1:caller(s)}

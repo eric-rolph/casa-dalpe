@@ -96,7 +96,16 @@ export function setup(r){
  const {mat,group,box,rod,sphere,mesh,sound}=r
  const range=r.scene.getObjectByName('Range utensils')
  if(range)r.hide(range)
- const table=group([5.798,.884,6.114]),stove=group([2.74,.893,3.06])
+ if(r.indoor){
+   const house=r.scene.getObjectByName('Baita A')
+   // Clear the hob and writing table for the meal. The original props
+   // return when the tray is put away, including on early exit.
+   for(const o of house.children)if(/^A(hearthPot|writing)\//.test(o.name))r.hide(o)
+   r.root.position.copy(house.position)
+   r.root.rotation.y=house.rotation.y
+ }
+ const table=group(r.indoor?[1.53,.949,-1.828]:[5.798,.884,6.114])
+ const stove=group(r.indoor?[-2.90,1.111,-1.56]:[2.74,.893,3.06])
  const walnut=r.wood(0x8b4f2a),maple=r.wood(0xe6ad68),black=mat(0x22201e),iron=mat(0x414042,{metalness:.31,roughness:.44})
  const brass=cookware(mat,'brass'),steel=cookware(mat,'moka')
  const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27}),rust=cookware(mat,'enamel')

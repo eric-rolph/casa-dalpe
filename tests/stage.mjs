@@ -16,7 +16,7 @@ export function stage(scene,update,id,level,crank=true,kind='beam'){
   scene,level,id:id+kind,kind,state:{build:{[id+kind]:level},winch:crank},
   camera:new T.PerspectiveCamera(),hide(o){if(o)o.visible=false},refreshCount(){},
   game:{preview(h,k,n){assert.equal(h,id);update({[k]:n/8})}},
-  cleanup(){},view(){},light(){},sound(){},save(){},finish(){},step(s){step=s},
+  update(tick){tick(0)},cleanup(){},view(){},light(){},sound(){},save(){},finish(){},step(s){step=s},
   mesh,mat,tween(duration,tick,done){tick?.(1);done?.()},wood:mat,metal:mat,
   group(p=[0,0,0],parent=root){return put(new T.Group(),p,parent)},
   box(m,p,size,round,parent){return mesh(new RoundedBoxGeometry(...size,1,round),m,p,parent)},

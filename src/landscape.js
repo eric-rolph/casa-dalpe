@@ -6,6 +6,15 @@ const {sin,cos,max,min,abs,sqrt,PI}=Math, TAU=PI*2
 const sat=t=>min(1,max(0,t))
 function smooth(a,b,x){ const u=sat((x-a)/(b-a));return u*u*(3-2*u) }
 export const trail=[[0,16],[1.4,20],[-1,25],[-6,27],[-11,30],[-17,31],[-22,28],[-24,23],[-23,18],[-26,13],[-25,8],[-21,6],[-16,6],[-10,7],[-6,8],[-1,9],[0,12],[0,16]]
+export const gatheringSites=Array.from({length:14},(_,i)=>{
+ const t=(i+.57)/14*12.24,[x,z]=trail[Math.floor(t)],[nx,nz]=trail[Math.ceil(t)],d=Math.hypot(nx-x,nz-z),p=i%2?1.23:-1.24
+ return [x+(nx-x)*(t%1)-(nz-z)*p/d,z+(nz-z)*(t%1)+(nx-x)*p/d]
+})
+function opening(x,z){
+ let d=2
+ for(const [a,b] of gatheringSites)d=min(d,(x-a)**2+(z-b)**2)
+ return Math.sqrt(d)
+}
 const tracks=[
  [[-1,9],[.54,7.1],[.72,5.44],[.26,3.82],[-.98,2.08]],
  [[-1,9],[1.28,8.1],[2.72,7.18],[3.1,5.5],[4.1,4.24],[5.8,3.83],[6,2.4]],
@@ -102,6 +111,40 @@ function geometry(attrs,indices) {
  geo.setIndex(indices)
  if(!attrs.normal) geo.computeVertexNormals()
  return geo
+}
+
+function density(a,b){
+ if(a>=-2&&a<1&&b>=-1&&b<2)return 72
+ return (a>=-3&&a<2&&b>=-2&&b<3)?24:8
+}
+function nodeY(a,b,i,j,steps,x,z,x0,z0){
+  // Match high-resolution boundary samples to the coarser neighboring edge.
+  let y=ground(x,z)
+  if(i===0||i===steps){
+   const count=density(a+(i===0?-1:1),b)
+   if(count<steps){
+    const v=j*count/steps,lo=Math.floor(v),z1=z0+16*lo/count
+    y=ground(x,z1)*(1-(v-lo))+ground(x,z1+16/count)*(v-lo)
+   }
+  }
+  if(j===0||j===steps){
+   const count=density(a,b+(j===0?-1:1))
+   if(count<steps){
+    const u=i*count/steps,lo=Math.floor(u),x1=x0+16*lo/count
+    y=ground(x1,z)*(1-(u-lo))+ground(x1+16/count,z)*(u-lo)
+   }
+  }
+  return y
+}
+// Use the same two planar triangles as the displayed pasture. Small
+// differences from the smooth hill matter at the scale of a beech nut.
+export function pastureAt(x,z){
+  const a=Math.floor(x/16),b=Math.floor(z/16),steps=density(a,b)
+  const x0=a*16,z0=b*16,u=(x-x0)*steps/16,v=(z-z0)*steps/16
+  const i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j
+  const sample=(m,n)=>nodeY(a,b,m,n,steps,x0+16*m/steps,z0+16*n/steps,x0,z0)
+  if(s+t<=1)return (1-s-t)*sample(i,j)+s*sample(i+1,j)+t*sample(i,j+1)
+  return (s+t-1)*sample(i+1,j+1)+(1-s)*sample(i,j+1)+(1-t)*sample(i+1,j)
 }
 
 export function landscape({scene,block,basketCenter}) {
@@ -671,12 +714,14 @@ export function landscape({scene,block,basketCenter}) {
  const rocks=[[],[],[]], tracer=new T.Object3D()
  function boulder(x,z,xr,yr,zr,k,a) {
   // Reserve a continuous walking apron at the starting overlook.
+  if(opening(x,z)<max(xr,zr)+.943){yr=min(.012,yr*.13);xr*=.38;zr*=.38}
   if(Math.hypot(x+2.78,z-18.48)<Math.max(xr,zr)+1.47){
     yr=Math.min(.082,yr);xr*=.46;zr*=.46
   }
   const v=rocks[k], s=.08
   const dx=(ground(x+s,z)-ground(x-s,z))/(2*s),dz=(ground(x,z+s)-ground(x,z-s))/(2*s)
   tracer.position.set(x,ground(x,z)-yr*(k===2?.14:.22),z)
+  if(opening(x,z)<max(xr,zr)+.428)tracer.position.y-=yr+.055
   if(x>-17.47&&x< -12.83&&z>8.18&&z<10.34)tracer.position.y-=.36
   tracer.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-dx,1,-dz).normalize())
   tracer.rotateY(a)
@@ -773,7 +818,13 @@ export function landscape({scene,block,basketCenter}) {
  })
  function flag(x,z,a,w,d){
   if(structure(x,z)<.18||laid.some(([u,v,r])=>(x-u)**2+(z-v)**2<(d+r)**2))return
-  laid.push([x,z,d])
+  if(x>7.08&&x<10.16&&z>3.05&&z<5.14)return
+  // Across the bend, keep the wide face from clipping its neighbour.
+  for(const [u,v,r,span] of laid){
+    const gap=Math.hypot(u-x,v-z)
+    if(gap<r+d+.18&&Math.abs((u-x)*cos(a)-(v-z)*sin(a))>gap*.66)w=Math.max(.115,Math.min(w,gap-(span||r)-.038))
+  }
+  laid.push([x,z,d,w])
   const bench=Math.hypot(x+4.39,z-8.09)
   const h=rng(.024,.056)*min(1,w*3.45),c=cos(a),s=sin(a),tilt=rng(-.016,.016)
   const tint=col(pick([0xcac0ac,0xaea694,0xc3b396,0xbab4aa,0xada797])).multiplyScalar(rng(.73,1.12))
@@ -807,6 +858,7 @@ export function landscape({scene,block,basketCenter}) {
   for(const side of [-1,0,1])stamp(x+side*w*.6*c,z-side*w*.6*s,d*1.93,.6)
  }
  const approaches=[...tracks.slice(0,5),[[-1,9],[-.22,10.55],[0,12],[0,13.56]]]
+ const runs=[0]
  for(const line of approaches){
   const curve=new T.CatmullRomCurve3(line.map(([x,z])=>new T.Vector3(x,0,z)))
   const length=curve.getLength()
@@ -825,35 +877,43 @@ export function landscape({scene,block,basketCenter}) {
    }
    if(chance(.82))side=-side
   }
+  runs.push(flagI.length)
  }
- attach('Hand-set schist',new T.Mesh(geometry(flags,flagI),paving))
+ const staged=[],edges=[0]
+ // The original generation order keeps each stone in place. Its draw
+ // order follows the walk from the meadow up to both doorsteps.
+ for(const i of [5,1,0,4,3,2]){
+   staged.push(...flagI.slice(runs[i],runs[i+1]))
+   edges.push(staged.length)
+ }
+ const causeway=new T.Mesh(geometry(flags,staged),paving)
+ // Keep one mesh and change its index only when the player changes route.
+ const cuts=edges.slice(1).map((end,i)=>staged.slice(edges[i],end))
+ let orderKey=''
+ causeway.userData.runs=(farm)=>{
+   const key=(farm.order||[]).join()
+   if(orderKey!==key){
+     const index=causeway.geometry.index
+     let offset=0,run=0
+     for(const i of (farm.order||[0,1,2,3,4,5])){
+       index.array.set(cuts[i],offset)
+       offset+=cuts[i].length
+       edges[++run]=offset
+     }
+     index.needsUpdate=true
+     orderKey=key
+   }
+   causeway.geometry.setDrawRange(0,edges[farm.path])
+ }
+ attach('Hand-set schist',causeway)
  seed=pavingSeed
 
- function density(a,b){
-  if(a>=-2&&a<1&&b>=-1&&b<2)return 72
-  return (a>=-3&&a<2&&b>=-2&&b<3)?24:8
- }
  function terrain(a,b) {
   const x0=a*16,z0=b*16,steps=density(a,b)
   const g={position:[],color:[],uv:[]},indices=[],stride=steps+1
   for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){
    const x=x0+16*i/steps,z=z0+16*j/steps
-   // Match high-resolution boundary samples to the coarser neighboring edge.
-   let y=ground(x,z)
-   if(i===0||i===steps){
-    const count=density(a+(i===0?-1:1),b)
-    if(count<steps){
-     const v=j*count/steps,lo=Math.floor(v),z1=z0+16*lo/count
-     y=ground(x,z1)*(1-(v-lo))+ground(x,z1+16/count)*(v-lo)
-    }
-   }
-   if(j===0||j===steps){
-    const count=density(a,b+(j===0?-1:1))
-    if(count<steps){
-     const u=i*count/steps,lo=Math.floor(u),x1=x0+16*lo/count
-     y=ground(x1,z)*(1-(u-lo))+ground(x1+16/count,z)*(u-lo)
-    }
-   }
+   const y=nodeY(a,b,i,j,steps,x,z,x0,z0)
    const p=path(x,z),mask=structure(x,z)
    const dirt=max(1-smooth(.33,1.21,p+.18*mottling(x,z)),wear(x,z)*.81)
    const hill=sin(x*.43+sin(z*.39))*cos(z*.63+.1*x)*.39+.49
@@ -891,7 +951,7 @@ export function landscape({scene,block,basketCenter}) {
   const fall=hue.clone().multiplyScalar(factor)
   const spring=(flower?white:springGreen).clone().multiplyScalar(factor)
   const slot=flower?pick([6,6,7]):fern?5:4
-  const height=(flower?max(.21,h)*1.16:fern?h*1.26:h)*(woodland(x,z)?.88-.41*wear(x,z):1)
+  const height=(.08+.92*smooth(.39,.79,opening(x,z)))*(flower?max(.21,h)*1.16:fern?h*1.26:h)*(woodland(x,z)?.88-.41*wear(x,z):1)
   for(let k=0;k<2;k++){
    const b=a+k*PI/2
    card(slot,x,y,z,height*(fern?1.46:rng(.98,1.54)),height,b,rng(-.27,.27),0,fall,spring,height*.063)

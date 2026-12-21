@@ -58,25 +58,40 @@ function skin(put,slot,profile,n,paint){
 
 // Fold the blade about its central vein. Broad leaves develop scalloped
 // margins, leek straps keep their width and curl down at the tip.
-function blade({put},base,a,reach,rise,arch,width,c,scallop=0,strap=false){
+function blade({put},base,a,reach,rise,arch,width,c,scallop=0,strap=false,kind=0){
  const points=[],tints=[],uv=[],indices=[]
- const rows=scallop?14:9,twist=.34*sin(5*a+rise*81)
+ const rows=kind?18:scallop?14:9,twist=.34*sin(5*a+rise*81)
+ const span=kind?[-1,-.62,-.23,-.056,0,.056,.23,.62,1]:[-1,-.48,0,.48,1]
+ const rib=color(kind===4?0xd44255:kind===7?0xa67f8c:0xbbcb79)
  for(let j=0;j<=rows;j++){
   const t=j/rows,curve=sin(PI*t)
   const d=reach*t*(.7+.3*t),h=t*rise+arch*curve
-  const w=width*(strap?(.66+.34*curve)*(1-.88*smooth(t,.78,1)):.012+.988*curve**.68)
-  for(const v of [-1,-.48,0,.48,1]){
+  let w=width*(strap?(.66+.34*curve)*(1-.88*smooth(t,.78,1)):.012+.988*curve**.68)
+  if(kind===4||kind===7)w*=1.43-.86*t
+  if(kind===5||kind===6){
+   // A large terminal lobe and a succession of smaller lateral lobes.
+   const division=kind===6?.81:.46
+   const notch=.5+.5*cos(9*PI*t+.25*sin(a))
+   w=width*(.017+curve**.54)*(.67+.65*t)*(1-division*notch*(1-smooth(t,.46,.67)))
+  }
+  for(const v of span){
    const edge=Math.abs(v),sway=sin(7*PI*t+a*.37+v*.4)
    const side=v*w*(1+scallop*edge*sway)
    const fold=.28*edge*w+side*(twist*t+.11*sway)
-   const p=polar(base,a+twist*t*.55,d,h+fold,side)
+   const p=polar(base,a+twist*t*.55,d,h+fold+(kind&&!v?.0013*curve:0),side)
    points.push(...p)
    const dye=color(c).multiplyScalar(.88+.12*edge+.14*t+.055*sway)
+   if(kind){
+    const branch=Math.max(0,cos(t*10*PI-edge*3.9))**7
+    const ink=edge?branch*(1-edge)*.47:1-.63*t
+    dye.lerp(rib,ink*(kind===4?1:kind===7?.72:.84))
+   }
    if(scallop>.2)dye.lerp(color(0xcbd18d),.23*smooth(sway,.48,1)*edge)
    tints.push(dye.r,dye.g,dye.b)
    uv.push(edge,t)
    const m=points.length/3-1
-   if(j&&v!==-1)indices.push(m-6,m-5,m,m-6,m,m-1)
+   const prev=m-span.length
+   if(j&&v!==-1)indices.push(prev-1,prev,m,prev-1,m,m-1)
   }
  }
  surface(put,green,points,tints,uv,indices)
@@ -108,12 +123,12 @@ function root(k,slot,tools){
  for(let i=0;i<5;i++){
   const a=i*2.4+slot,p=[0,crown[k]-.005,0],node=polar(p,a,.025,.026+.009*sin(i))
   bar(beet?0xb11c39:0x90b34a,p,node,.006,.0035,6)
-  blade(tools,node,a,.045+.014*cos(i),.024+.014*cos(a),.016,.018,beet?0x527541:0x7ca23b,.12)
+  blade(tools,node,a,.045+.014*cos(i),.024+.014*cos(a),.016,.018,beet?0x527541:0x7ca23b,.09,false,k)
  }
 }
 
 // The end of the short stem is also the attachment point on the plant.
-const snap={7:[.012,.135,-.023],8:[-.008,.118,-.021],9:[.008,.138,-.017],10:[-.012,.112,-.019]}
+export const snap={7:[.012,.135,-.023],8:[-.008,.118,-.021],9:[.008,.138,-.017],10:[-.012,.112,-.019]}
 function fruit(k,slot,tools){
  const {put,bar,oval}=tools
  if(k===7){
@@ -162,18 +177,33 @@ function fruit(k,slot,tools){
  }
 }
 
-function frond({bar},base,a,d,h){
+function frond({bar,put},base,a,d,h){
+ const points=[],tints=[],uv=[],indices=[]
  const end=polar(base,a,d,h)
  bar(0x87a641,base,end,.0038,.0008,5)
  for(let j=0;j<6;j++){
   const t=.24+.12*j,p=polar(base,a,d*t,h*t),size=.044*(1.23-t)
   for(const side of [-1,1]){
    const q=polar(p,a,size*.46,size*.56,side*size)
-   bar(j%2?0x6a9730:0x91ad3c,p,q,.0019,.00022,4)
-   if(j<4)bar(0x729433,polar(p,a,size*.21,size*.26,side*size*.45),
-    polar(p,a,size*.63,size,side*size*.73),.0012,.00018,4)
+     bar(j%2?0x6a9730:0x91ad3c,p,q,.0013,.00022,4)
+     // Fine thread-like divisions grow off the pinnae.
+     for(let i=0;i<6;i++){
+       const s=.16+i*.134, node=p.map((v,k)=>v+s*(q[k]-v))
+       const b=a+side*(i%2?1.97:.16)+.21*sin(j+i), l=size*(.76-.46*s)
+       const mid=polar(node,b,l*.38,l*.62),tip=polar(node,b,l*.8,l)
+       const v=points.length/3, ink=color(i%2?0x62923e:0x8cb34c)
+       points.push(...polar(node,b,0,0,-.0006),...polar(node,b,0,0,.0006),
+         ...polar(mid,b,0,0,-.00049),...polar(mid,b,0,0,.00049),...tip)
+       for(const t of [0,0,.5,.5,1]){
+         const c=ink.clone().multiplyScalar(.8+.43*t)
+         tints.push(c.r,c.g,c.b)
+         uv.push(.5,t)
+       }
+       indices.push(v,v+1,v+2,v+1,v+3,v+2,v+2,v+3,v+4)
+     }
   }
  }
+ surface(put,green,points,tints,uv,indices)
 }
 
 function bulb(k,slot,tools){
@@ -309,12 +339,102 @@ function rosette(k,slot,tools){
   const p=polar([0,h,.01],a,.043,.021+.046*s)
   bar(beet?0xc1304e:0x8ca442,[0,h-.008,.01],p,.005,.003,6)
   const c=beet?[0x345d37,0x597737,0x44763c]:[0x558636,0x889e3b,0x54823b]
-  blade(tools,p,a,.137-.045*s,.026+.074*s,.04,.034+.009*s,c[i%3],beet?.095:k===5?.21:.29)
+  blade(tools,p,a,.137-.045*s,.026+.074*s,.04,.034+.009*s,c[i%3],beet?.085:k===5?.16:.08,false,k)
  }
 }
 
+// Five major veins fan out from the petiole. The younger courgette
+// blades show silver sectors, deep sinuses and narrower pointed lobes.
+function squashLeaf({put},p,a,L,courgette,shade){
+ const points=[],tints=[],uv=[],indices=[]
+ const n=40,rows=6,vein=color(courgette?0xb0bf8f:0x9cb35e)
+ for(let j=0;j<=rows;j++){
+   const t=j/rows
+   for(let i=0;i<=n;i++){
+     const b=(i-n/2)*PI/24, rib=.5+.5*cos(6*b)
+     const wave=sin(i*2.6+3*a+4*t)
+     const lobe=courgette?.39+.61*rib**1.4:.78+.22*rib**.68
+     const reach=L*t*(.77+.23*cos(b))*(1+(lobe-1)*t**1.5+.042*t*wave)
+     const fold=L*(.21*t-.29*t*t+.079*t*sin(b+a)+.07*t*(1-rib)+.025*t*wave)
+     points.push(...polar(p,a+b+.073*t*sin(a),reach,fold))
+     const c=color(shade).multiplyScalar(.87+.23*t+.075*wave)
+     const silver=courgette&&j>1&&j<rows&&sin(i*3.91+j*1.9+a)>-.25
+     c.lerp(vein,(i%8===4?.57*(1-.6*t):silver?.38:.035))
+     tints.push(c.r,c.g,c.b)
+     uv.push(1-rib,t)
+     const v=points.length/3-1
+     if(i&&j){
+       indices.push(v-n-2,v-1,v)
+       if(j>1)indices.push(v-n-2,v,v-n-1)
+     }
+   }
+ }
+ surface(put,green,points,tints,uv,indices)
+}
+
+// One continuous five-lobed corolla. The flowers on squash have a
+// long fused throat while the nightshade flowers spread into stars.
+function corolla({put,bar},p,k,slot){
+ const points=[],tints=[],uv=[],indices=[]
+ const gourd=k>=9, r=gourd?.043:k===7?.021:.014
+ const throat=color(gourd?0xe87a07:k===7?0xffefee:0xbac86c)
+ const edge=color(gourd?0xffd638:k===7?0xae78da:0xfffcda)
+ const n=40
+ for(let j=0;j<=5;j++){
+   const t=j/5
+   for(let i=0;i<n;i++){
+     const b=i*tau/n,d=.5+.5*cos(b*5)
+     const angle=b+.35*slot+.18*t
+     const radius=r*(.09+.91*t**(gourd?1.6:1))*(1-t*t*(1-d)*(gourd?.32:.51))
+     const h=r*((gourd?1.09:.24)*t+.14*d*t*t+.038*t*sin(b*10))
+     points.push(...polar(p,angle,radius,h))
+     const c=throat.clone().lerp(edge,t**.72).multiplyScalar(.88+.14*d+.07*cos(10*b))
+     tints.push(c.r,c.g,c.b)
+     uv.push(i/n,t)
+     const v=j*n+i,next=j*n+(i+1)%n
+     if(j)indices.push(v-n,v,next,next,next-n,v-n)
+   }
+ }
+ surface(put,produce,points,tints,uv,indices)
+ bar(0xa0ae48,add(p,[0,-.005,0]),add(p,[0,.003,0]),r*.12,r*.19,7)
+ for(let i=0;i<5;i++){
+   const a=tau*i/5
+   bar(k===8?0x706085:0xffb415,polar(p,a,r*.09,0),
+    polar(p,a,r*.064,r*(gourd?1.03:.5)),r*.069,r*.047,5)
+ }
+}
+
+function squash(k,slot,tools){
+ const {bar,arc}=tools, compact=k===9
+ const side=slot===1?-1:1, join=add(snap[k],offsets[k])
+ const runner=t=>[side*t*(compact?.029:.066),.008+t*(compact?.123:.017),-.092*t]
+ // Keep the arcing peduncle attached to the existing cut point.
+ arc(0x76913b,[runner(0),runner(.55),runner(1)],.011)
+ arc(0x678438,[runner(.73),[side*.049,join[1]-.064,-.056],
+   [side*.017,join[1]+.004,-.012],join],.008)
+ for(let j=0;j<8;j++){
+   const t=(j+1)/9,node=runner(t),s=.5+.5*sin(j*4+slot)
+   const a=PI*1.5+(j%2?-1:1)*(.49+j*.25)+.15*cos(slot+j)
+   const reach=(compact?.081:.048)+s*.019
+   const p=polar(node,a,reach,.068+.067*s)
+   bar(0x82a443,node,p,.006,.0038,7)
+   squashLeaf(tools,p,a,(compact?.101:.115)-.017*t,compact,
+     (compact?[0x356b42,0x548142,0x467b3b]:[0x507837,0x729a3c,0x5d8f36])[j%3])
+ }
+ const flower=[-side*.118,compact?.162:.115,.046]
+ bar(0x779536,runner(.37),flower,.004,.005,6)
+ corolla(tools,flower,k,slot)
+ const stem=runner(.67), pts=[stem]
+ for(let j=0;j<15;j++){
+   const a=j*.79
+   pts.push([side*(.123-.013*cos(a)),stem[1]+.034+.013*sin(a),-.037+.004*j])
+ }
+ arc(0x94af47,pts,.0016)
+}
+
 function vine(k,slot,tools){
- const {bar,arc,oval}=tools,squash=k>=9
+ if(k>=9)return squash(k,slot,tools)
+ const {bar,arc}=tools
  const join=add(snap[k],offsets[k])
  const dx=(slot-1)*.024,stem=t=>[dx*t+.011*sin(t*6),t*(join[1]+.009),-.054*t]
  arc(0x56762c,[stem(0),stem(.45),stem(.77),stem(1)],.008)
@@ -325,26 +445,13 @@ function vine(k,slot,tools){
   const s=.5+.5*sin(4*j+.9*slot)
   const base=stem(t),tip=polar(base,a,.059+.029*s,.022+.03*s)
   bar(0x7d973e,base,tip,.0046,.0027,6)
-  const c=squash?[0x477a36,0x5a8e3d,0x6a933b]:[0x446f30,0x729236,0x50863b]
-  blade(tools,tip,a,.093-.012*s,.021-.043*s,.031,squash?.054:k===7?.04:.024,c[j%3],squash?.29:k===7?.14:.025)
+  const c=k===7?[0x416036,0x586c39,0x53703d]:[0x32652e,0x61892c,0x3c7730]
+  blade(tools,tip,a,.093-.012*s,.021-.043*s,.031,k===7?.04:.024,
+    c[j%3],k===7?.14:.018,false,k===7?7:0)
  }
  const side=slot===1?-1:1,flower=[side*.122,join[1]-.032,.016]
  bar(0x779536,stem(.69),flower,.004,.0024,6)
- const petals=squash?0xffae24:k===7?0xc190df:0xfff0c6,size=squash?.024:.013
- for(let j=0;j<5;j++){
-  const a=tau*j/5+slot
-  oval(petals,add(flower,[size*cos(a)*.72,size*(.35+.52*sin(a)),size*(.47-.44*sin(a))]),
-       [size,size*.29,size*.49],[.79,0,a],7)
- }
- oval(0xf9bb26,add(flower,[0,.007,.007]),[.007,.009,.007],[],7)
- if(squash){
-  const pts=[stem(.4)]
-  for(let j=0;j<12;j++){
-   const a=j*.88
-   pts.push([-.098*side-.022*cos(a),join[1]*.43+.02*sin(a),.031+.005*j])
-  }
-  arc(0x94af47,pts,.002)
- }
+ corolla(tools,flower,k,slot)
 }
 
 export function leaves(k,slot,tools){
