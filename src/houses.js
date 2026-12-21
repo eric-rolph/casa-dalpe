@@ -1187,10 +1187,33 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  for(let i=0;i<4;i++)pot(-3.222,.639,.149+i*.369,r(.612,1.211),0xa45831)
  phase('home',7)
  for(let i of [-1,1]){
-  box(i*2.38,1.053,3.087,1.224,.197,.249,pine)
-  for(let k of [-1,1])box(i*2.38+.44*k,.928,3.019,.079,.093,.421,old)
+  // Window box and its four recessed pegs travel as one piece. The open
+  // trough receives the same compacted soil during and after planting.
+  const x=i*2.38,boxSeed=seed
+  box(x,.987,3.242,1.224,.025,.25,old)
+  box(x,1.077,3.13,1.224,.155,.026,oak)
+  for(const side of [-1,1]){
+   box(x+.597*side,1.077,3.242,.03,.155,.198,oak)
+   const y=1.077+.039*side
+   box(x,y,3.354,1.224,.076,.026,side>0?pine:0xb47e51)
+   for(const k of [-1,1])pole([x+.597*k,y,3.348],[x+.597*k,y,3.37],.015,old,'larch',8)
+  }
+  seed=boxSeed;rand();rand()
+  for(let k of [-1,1])box(i*2.38+.44*k,.928,3.0965,.079,.093,.576,old)
  }
  phase('home',8)
+ for(const side of [-1,1]){
+  const dirt=batch('plain')
+  const sample=(i,j)=>{
+   const x=i/64,z=j/12,noise=Math.sin(i*5.834+j*8.143+side)*Math.cos(j*3.423+i*7.14)
+   return [side*2.38+(x-.5)*1.166,1.128+.012*Math.sin(z*Math.PI)+noise*.005,3.242+(z-.5)*.201]
+  }
+  for(let i=0;i<64;i++)for(let j=0;j<12;j++){
+   const depth=1-.27*(j===0||j===11||i===0||i===63?1:0)
+   const tone=.97+.23*Math.sin(i*8.337+j*5.37)+.17*Math.sin(i*27.05-j*2.42)
+   dirt.face(sample(i,j),sample(i,j+1),sample(i+1,j+1),sample(i+1,j),tint(0x583725,depth*tone),0,0,1,1)
+  }
+ }
  // Mixed clumps of Alpine daisies and geraniums, with low trailing leaves.
  // Each blade has a raised midrib and a pair of differently lit surfaces.
  function blade(o,dir,across,lift,width,col,petal=false,ivy=false){
@@ -1213,8 +1236,8 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   const greens=[0x567a36,0x779849,0x37592f,0x749152,0x4e763b,0x8c9c49]
   const flowers=A?[0xe74b34,0xff9672,0xffe4bb,0xe25035,0xf5aa3d]:[0xedbd58,0xfff5dc,0xb4ace5,0x9994d3,0xffefd2]
   for(let j=0;j<34;j++){
-   const x=2.38*side-.544+1.088*(j+.5)/34,base=[x,1.14,r(3.04,3.17)]
-   const tip=[x+r(-.079,.079),r(1.249,1.478),r(3.053,3.291)]
+   const x=2.38*side-.544+1.088*(j+.5)/34,base=[x,1.119,r(3.195,3.325)]
+   const tip=[x+r(-.079,.079),r(1.249,1.478),r(3.208,3.446)]
    const span=minus(tip,base)
    pole(base,tip,r(.006,.011),pick(greens),'botany',5)
    for(let k=0;k<5;k++){
@@ -1238,8 +1261,8 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
    pole(tip,plus(tip,normal,.018),size*.49,0xf5b534,'botany',7)
   }
   for(let j=0;j<14;j++){
-   const p=[2.38*side+r(-.56,.56),1.161,3.18]
-   const q=[p[0]+r(-.09,.09),r(.938,1.119),3.248]
+   const p=[2.38*side+r(-.56,.56),1.161,3.335]
+   const q=[p[0]+r(-.09,.09),r(.938,1.119),3.403]
    pole(p,q,.009,0x597436,'botany',4)
    for(let k=0;k<5;k++){
     const a=plus(p,minus(q,p),.13+k*.2),d=k%2?1:-1

@@ -66,7 +66,7 @@ export function board(){
   for(let j=0;j<800;j+=4){c.fillStyle='#fdf4e811';c.fillRect(0,j,1280,1)}
   texture.needsUpdate=true
  }
- function mark(stroke,i){
+ function legacyMark(stroke,i){
   const [x,y]=stroke.p[i],[u,v]=stroke.p[Math.max(0,i-1)],w=stroke.width
   const push=j=>Math.max(.27,Math.min(1,.49+(stroke.p[j][2]??.5)*.94))*(.63+.37*Math.min(1,j*.45))*(.91+.09*Math.cos(j*.56))
   const pressure=push(i),last=push(Math.max(0,i-1))
@@ -86,9 +86,103 @@ export function board(){
   }
   c.globalAlpha=1;texture.needsUpdate=true
  }
- function draw(art){
+ // One continuous ribbon per pigment layer keeps opacity independent of
+ // pointer-event frequency. Sample the quadratic through successive midpoints.
+ function brush(s){
+  const p=s.p,w=s.width,color=colors[s.ink]
+  if(!p.length)return
+  c.save();c.fillStyle=color
+  if(p.length===1){
+   const [x,y,force]=p[0],r=w*(.18+.31*force)
+   c.globalAlpha=.71;c.beginPath();c.ellipse(x,y,r,r*.79,-.45,0,Math.PI*2);c.fill()
+   c.restore();return
+  }
+  const path=[]
+  let length=0
+  function add(x,y,pressure){
+   const prev=path.at(-1)
+   if(prev){
+    const d=Math.hypot(x-prev.x,y-prev.y)
+    if(d<.1)return
+    length+=d
+   }
+   path.push({x,y,pressure,d:length})
+  }
+  add(...p[0])
+  for(let j=0;j<p.length;j++){
+   const a=p[j-1]||p[j],b=p[j],e=p[j+1]||p[j]
+   const steps=Math.max(2,Math.ceil(Math.hypot(e[0]-a[0],e[1]-a[1])/11))
+   for(let i=1;i<=steps;i++){
+    const t=i/steps,u=(1-t)**2*.5,v=t*t*.5,m=1-u-v
+    add(u*a[0]+m*b[0]+v*e[0],u*a[1]+m*b[1]+v*e[1],u*a[2]+m*b[2]+v*e[2])
+   }
+  }
+  const phase=p[0][0]*.31+p[0][1]*.17
+  for(let i=0;i<path.length;i++){
+   const q=path[i],a=path[i-1]||q,b=path[i+1]||q
+   const x=b.x-a.x,y=b.y-a.y,k=Math.hypot(x,y)||1
+   const start=Math.min(1,q.d/(w*.72)),end=Math.min(1,(length-q.d)/(w*1.12))
+   const spread=.31+.69*Math.sqrt(start*(2-start))
+   const lift=.08+.92*Math.sqrt(end)
+   q.r=w*(.135+.55*q.pressure)*spread*lift
+   q.nx=-y/k*q.r;q.ny=x/k*q.r
+   q.flex=Math.sin(phase+q.d*.12)*.025+Math.sin(phase+q.d*.31)*.015
+  }
+  function ribbon(lo,hi,opacity){
+   c.globalAlpha=opacity;c.beginPath()
+   for(const q of path){
+    const a=lo+q.flex
+    c.lineTo(q.x+a*q.nx,q.y+a*q.ny)
+   }
+   for(let i=path.length-1;i>=0;i--){
+    const q=path[i],a=hi-q.flex
+    c.lineTo(q.x+a*q.nx,q.y+a*q.ny)
+   }
+   c.closePath();c.fill()
+  }
+  ribbon(-.91,.86,.62)
+  ribbon(-.76,.31,.18)
+  ribbon(.43,.96,.31)
+  ribbon(-1.01,-.88,.37)
+  ribbon(-1.12,-1.06,.25)
+  ribbon(.99,1.08,.32)
+  ribbon(-.52,-.43,.23)
+  ribbon(.12,.23,.27)
+  c.restore()
+ }
+ // Keep prior local paintings pixel-compatible. Only new strokes carry nib=2.
+ function render(s){
+  if(s.nib===2)brush(s)
+  else for(let i=0;i<s.p.length;i++)legacyMark(s,i)
+ }
+ // Cache the dry painting only on the editable board. Redraw wet strokes
+ // in creation order once per frame, even when fingers cross or lift apart.
+ let dry,artwork,dirty=false
+ const wet=new Set()
+ function settle(){
+  dry.drawImage(sheet,0,0)
+  wet.clear()
+ }
+ function mark(s){wet.add(s);dirty=true}
+ function flush(commit=false){
+  if(!wet.size||(!dirty&&!commit))return
+  c.drawImage(dry.canvas,0,0)
+  for(const s of wet)render(s)
+  if(commit)settle()
+  stamp(artwork)
+  dirty=false;texture.needsUpdate=true
+ }
+ function draw(art,editable=false){
   wash(art.blank)
-  for(const s of art.strokes)for(let i=0;i<s.p.length;i++)mark(s,i)
+  for(const s of art.strokes)render(s)
+  if(editable&&!dry){
+   const base=document.createElement('canvas')
+   base.width=sheet.width;base.height=sheet.height;dry=base.getContext('2d')
+  }
+  if(dry)settle()
+  artwork=art;dirty=false;stamp(art)
+ }
+ function stamp(art){
   if(art.trail?.length){
    // Print the path the players actually made, including shortcuts.
    c.save();c.translate(1131,692);c.rotate(-.052)
@@ -100,7 +194,7 @@ export function board(){
    c.lineTo(114,21);c.stroke();c.restore();texture.needsUpdate=true
   }
  }
- return {sheet,texture,draw,mark}
+ return {sheet,texture,draw,mark,flush}
 }
 export function block(parent,mat,x,y,z,w,h,d,r=.004){
  const o=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,r),mat)

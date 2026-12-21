@@ -1,6 +1,6 @@
 // Work in the cabin's coordinates. Each moving assembly is a slice of the same
 // non-indexed, vertex-coloured batch that will take its place when we commit.
-import {prepareJoint,schistChock,schistSurface,pointing,aggregate,seams} from './masonry.js'
+import {prepareJoint,schistChock,schistSurface,pointing,aggregate,seams,jointProfile} from './masonry.js'
 import {pointingTool,pointLime} from './pointer.js'
 import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
@@ -133,9 +133,13 @@ function roof(w){
   color:0xffe9ac,side:T.DoubleSide,depthWrite:false,transparent:true,opacity:.91
  }),[0,0,0],site)
  outline.visible=false
- let marking=false
+ let marking=false,traced=null
  r.update(()=>{outline.visible=marking&&!r.state.freehand})
- function trace({m,c}){
+ function trace({m,c},preview=false){
+  marking=true
+  outline.material.opacity=preview?.64:.91
+  if(traced===m)return
+  traced=m
   const p=m.geometry.attributes.position,points=[],v=V()
   let h=-Infinity
   for(let i=FLAT;i<p.count;i++){
@@ -170,7 +174,6 @@ function roof(w){
   const geo=outline.geometry=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setIndex(idx)
-  marking=true
  }
  const all=[]
  for(let i=0;i<count('schist');i+=SLATE){
@@ -185,7 +188,11 @@ function roof(w){
  r.hide(r.scene.getObjectByName('Inlaid '+id))
  const recording=r.state.build[r.id]<8
  const bedded=recording?(r.state.slates?.[r.id]||[]):r.practice
- r.slateCount=()=>((recording?r.state.slates?.[r.id]:r.practice)?.length||0)+' / '+all.length+' seated'+(recording&&r.state.stock?'  ·  '+r.state.stock+' reclaimed':'')
+ r.slateCount=()=>{
+   const n=(recording?r.state.slates?.[r.id]:r.practice)?.length||0
+   if(n===all.length)return 'Finishing · '+n+' slates seated'
+   return n+' / '+all.length+' seated'+(recording&&r.state.stock?'  ·  '+r.state.stock+' reclaimed':'')
+ }
  function seat(stone){
   if(recording){
    const rows=r.state.slates??={}
@@ -385,12 +392,13 @@ function roof(w){
  }else for(let n=0;n<row.length;n++){
   let current,turn=0
   const action={mode:'place',rowKey:row,grips:true,choices:()=>loose,choose:s=>{current=s;turn=0},
-   mark:()=>trace(row[current.i]),
+   mark:preview=>trace(row[current.i],preview),
    turnInHand:sign=>{turn=T.MathUtils.clamp(turn+sign*Math.PI/24,-Math.PI/4,Math.PI/4)},
    hint:row.length===1?'Fit the edge stone into the course':n===0?'Lay a slate · keep holding to pick up the next':n===row.length-1?'Close this gap between the stones':'Choose the next stone to bed',
    move(p,delta){
     if(!p&&!delta)turn=0
-    if(!p&&!delta||p===1)marking=false
+    if(!p&&!delta)trace(row[current.i],true)
+    if(p===1)marking=false
     current.set(p,turn)
     if(delta)current.m.position.add(delta)
     // Leave the trestle under all waiting pieces. A missed drag returns
@@ -571,10 +579,7 @@ function wall(w){
  parent.rotation.y=yaw
  if(face===2)r.hide(r.scene.getObjectByName('Side scaffold '+id))
  const dir=r.level%2? -1:1
- const b=t=>x+(2*t-1)*reach*dir
- const jointX=t=>b(t)
- const jointY=t=>y+(y>=3.5?0:.019*Math.sin(b(t)*3.9+y*10)+.01*Math.cos(b(t)*6.52-y*5.13))
- const at=(t,z=.027)=>V(jointX(t),jointY(t),z)
+ const at=jointProfile(r.level,r.scene.getObjectByName('Baita '+id))
  const standoff=Math.max(.64,2.03*reach)
  view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent)
  const handle=r.wood(0x984f2f),metal=r.metal(0x696359),brass=r.metal(0xc48c48)
@@ -671,21 +676,23 @@ function wall(w){
     ()=>{bowl.visible=false;r.view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent,.001)})
  }
  if(job===2||job===3){
-   const loose=r.mesh(schistChock(reach),r.mat(0x897f73,stone),at(.47,.056),parent)
+   const loose=r.mesh(schistChock(reach,at,.47),r.mat(0x897f73,stone),at(.47,.003),parent)
    loose.scale.set(1.06,1.13,.91)
-   const pinch=r.group(at(.47,.09),parent)
+   const pinch=r.group(at(.47,.069),parent)
    for(const k of [-1,1]){
-     r.rod(metal,[0,k*.039,-.045],[0,0,.078],.011,.017,pinch)
+     r.rod(metal,[0,k*.018,-.045],[0,0,.078],.011,.017,pinch)
      r.rod(handle,[0,0,.078],[0,-k*.061,.19],.012,.019,pinch)
      r.rod(brass,[0,-k*.057,.183],[0,-k*.061,.19],.019,.0195,pinch)
      r.sphere(handle,[0,-k*.061,.19],[.0188,.0188,.012],pinch)
    }
    pinch.rotation.y=.52
-   step({parent,mode:'place',from:at(.47),to:at(.83,.247).add(V(0,-standoff*.14,0)),hint:'Pull the cracked wedge clear with the pincers',fx:'stone',
+   step({parent,mode:'place',from:at(.47,.003),to:at(.83,.247).add(V(0,-standoff*.14,0)),hint:'Pull the cracked wedge clear with the pincers',fx:'stone',
     move(p,delta){
-      loose.position.copy(at(.47+.36*p,.056+.188*p));loose.position.y-=standoff*.14*p
+      loose.position.lerpVectors(at(.47,.003),at(.83,.247),p);loose.position.y-=standoff*.14*p
       if(delta)loose.position.add(delta)
-      loose.rotation.y=p*.46;pinch.position.copy(loose.position);pinch.position.z+=.038
+      loose.rotation.y=p*.46
+      pinch.rotation.y=.52+p*.46
+      pinch.position.copy(loose.position).add(V(.045*Math.sin(pinch.rotation.y),0,.025+.045*Math.cos(pinch.rotation.y)))
     }
    },null,()=>{loose.visible=pinch.visible=false})
  }
@@ -717,14 +724,17 @@ function wall(w){
   }
  },()=>{trowel.visible=true})
  if(job===1||job===2){
-   const flake=r.mesh(schistChock(reach),r.mat(0x9f9b94,stone),at(.46),parent)
+   const flake=r.mesh(schistChock(reach,at),r.mat(0x9f9b94,stone),at(.46),parent)
    flake.visible=false
-   const rest=at(.46,.014),start=at(.19,.15).add(V(0,-standoff*.14,0))
+   const rest=at(.46,-.002),start=at(.19,.15).add(V(0,-standoff*.14,0))
    step({parent,hint:'Seat the flat chock on the bed of lime',from:start,to:rest,mode:'place',fx:'stone',
     move(p,delta){
-      flake.position.lerpVectors(start,rest,p)
+      // Square up over the socket before pressing into the lime.
+      const align=sat(p/.76)
+      flake.position.lerpVectors(start,rest,delta?p:align)
+      if(!delta)flake.position.z=start.z+(rest.z-start.z)*p*p
       if(delta)flake.position.add(delta)
-      flake.rotation.z=(1-p)*.45
+      flake.rotation.z=(1-align)*.45
     }
    },()=>{flake.visible=true;trowel.visible=false},()=>{trowel.visible=true})
  }
@@ -914,6 +924,49 @@ function gutter(w){
    const falling=Array.from({length:19},(_,i)=>r.sphere(i%4?water:foam,[0,0,0],[.003,.008,.004],spill))
    const spray=Array.from({length:12},()=>r.sphere(foam,[0,0,0],[.005,.009,.006],spill))
    spill.visible=false
+   // Slide a removable copper shoe beneath the outlet. The two ears
+   // carry blue enamel for the barrel and leaf green for the garden.
+   const divert=w.id==='B'&&(r.level===0||r.level===7)
+   const shoe=r.group([x+.596,y-.153,3.603],site)
+   shoe.visible=false
+   let selected
+   if(divert){
+     const copper=r.metal(0xb87552)
+     const paths=[-1,1].map(side=>{
+       const enamel=r.mat(side<0?0x27728b:0x518037)
+       const branch=r.group([0,0,0],shoe)
+       const runner=r.group([0,0,0],branch)
+       runner.rotation.z=-side*.24
+       r.box(copper,[side*.107,0,0],[.221,.012,.091],.004,runner)
+       for(const z of [-.05,.05]){
+         r.box(copper,[side*.107,.017,z],[.223,.049,.009],.004,runner)
+         r.rod(foot,[-.003*side,.042,z],[.22*side,.042,z],.0045,.0045,runner,12)
+         for(const u of [.024,.153])r.rod(foot,[u*side,.018,z*.995],[u*side,.018,z*1.135],.006,.005,runner,12)
+       }
+       r.rod(foot,[.19*side,.07,.073],[.19*side,.083,.073],.011,.008,runner,16)
+       r.rod(enamel,[side*.19,.024,.045],[side*.19,.065,.073],.018,.025,runner,14)
+       r.sphere(enamel,[side*.19,.062,.073],[.033,.018,.033],runner)
+       const stream=r.box(water,[0,.012,0],[.218,.008,.048],.003,runner)
+       stream.visible=false
+       const to=V(x+.796+(side-1)*.2,y-.133,3.676)
+       const from=to.clone().add(V(side*.079,0,.246))
+       return {side,branch,stream,from,to,label:side<0?'Left · Fill the rain barrel':'Right · Water the garden'}
+     })
+     selected=paths[0]
+     step({mode:'place',grips:true,from:selected.from,to:selected.to,choices:()=>paths,choose:q=>selected=q,
+       hint:'Fit a spout · left for the barrel, right for the garden',fx:'metal',
+       move(p){
+         for(const q of paths){
+           const t=q===selected?1-p:1
+           q.branch.position.set(q.side*.079*t,0,.246*t)
+           q.branch.visible=q===selected||p<.9
+         }
+       }
+     },()=>{
+       shoe.visible=true
+       r.view([x+.611,y+.523,4.549],[x+.595,y-.112,3.726],43,site,.17)
+     })
+   }
    const flow=runoff()
    r.cleanup(flow.stop)
    mug.visible=false
@@ -952,10 +1005,17 @@ function gutter(w){
      verts.needsUpdate=true
      surface.setDrawRange(lo*ring*6,(hi-lo)*ring*6)
      surface.computeVertexNormals()
+     if(divert){
+       const fill=sat((front-.942)*8)*(1-sat((tail-.94)*7))
+       selected.stream.visible=fill>0
+       selected.stream.scale.x=Math.max(.001,fill)
+       selected.stream.position.x=selected.side*.109*fill
+     }
      falling.forEach((o,i)=>{
       const q=(p*9+i*.511)%1
       o.visible=front>.907+.13*q&&tail<.907+.13*q
       o.position.set(x+.591+q*(.032+.03*Math.sin(i*29)),y-.098-.22*q*(q+.12),3.603+(.006+q*.022)*Math.sin(i*34))
+      if(divert)o.position.set(x+.596+selected.side*(.21+.04*q),y-.21-.16*q*q,3.603+.012*Math.sin(i*34))
       o.scale.setScalar(.004+.0018*Math.sin(i*11));o.scale.y*=1.3+1.7*q
      })
      glints.forEach((o,i)=>{
@@ -973,9 +1033,16 @@ function gutter(w){
      })
     }
    },()=>{
-    r.view([x-.166,y+.78,4.611],[x+.031,y+.016,3.642],45,site,.001)
+    if(divert)r.view([x+.225,y+.91,4.875],[x+.19,y-.054,3.66],48,site,.17)
+    else r.view([x-.166,y+.78,4.611],[x+.031,y+.016,3.642],45,site,.001)
     mug.visible=spill.visible=true
-   },()=>{mug.visible=spill.visible=false})
+   },()=>{
+    if(divert){
+      r.state.runoff=selected.side<0?'barrel':'garden'
+      r.save()
+    }
+    shoe.visible=mug.visible=spill.visible=false
+   })
  }
 }
 
@@ -1053,7 +1120,7 @@ function home(w){
     return {from,name,obj,label:name==='madder'?'Madder wool':'Bracken wool'}
    })
    let selection=samples[0]
-   step({mode:'tap',hint:'Choose a cover by touching the red or green wool',from:samples[0].from,
+   step({mode:'tap',grips:true,equalGrips:true,hint:'Choose a cover · tap either wool or use ← →',from:samples[0].from,
     choices:()=>samples,choose:s=>selection=s,fx:'cloth'
    },()=>samples.forEach(s=>s.obj.visible=true),()=>{
     samples.forEach(s=>s.obj.visible=false)
@@ -1197,9 +1264,9 @@ function home(w){
 }
 
 function planters(w){
- const {r,site,view,step,fit,piece}=w
+ const {r,site,view,step,fit,piece,count}=w
  const planting=r.level===7
- const cam=x=>[x+.193,1.575,4.846],aim=x=>[x,planting?1.327:1.124,3.11]
+ const cam=x=>[x+.193,planting?2.205:1.75,planting?4.434:4.846],aim=x=>[x,planting?1.23:1.124,3.265]
  view(cam(-2.38),aim(-2.38),46)
  r.light([2.224,1.72,4.056],1.15,3,site)
  let cursor=0
@@ -1210,13 +1277,13 @@ function planters(w){
  for(const sign of [-1,1]){
   const x=2.38*sign,after=sign<0?pan:null
   if(!planting){
-   const first=sign<0?0:BAR*3
-   const brackets=piece('larch',first+BAR,BAR*2)
-   const box=piece('larch',first,BAR)
-   fit(brackets,'Seat the two supports beneath the sill',[.289,-.174,.219],[x,.922,3.148])
-   if(sign<0)tighten(w,[x-.44,.928,3.228],[0,0,1],'Turn the brace to fix the sill bracket',.83)
-   else strike(w,[x+.44,.928,3.228],[0,0,1],'Tap the bracket into the socket','wood',null,.86)
-   fit(box,'Lower the larch box onto its supports',[-.054,.392,.196],[x,1.106,3.135],'wood',.03,after)
+   const span=count('larch')/2,first=sign<0?0:span
+   const brackets=piece('larch',first+span-2*BAR,BAR*2)
+   const box=piece('larch',first,span-2*BAR)
+   fit(brackets,'Seat the two supports beneath the sill',[.289,-.174,.219],[x,.922,3.303])
+   if(sign<0)tighten(w,[x-.44,.928,3.383],[0,0,1],'Turn the brace to fix the sill bracket',.83)
+   else strike(w,[x+.44,.928,3.383],[0,0,1],'Tap the bracket into the socket','wood',null,.86)
+   fit(box,'Lower the larch box onto its supports',[-.054,.392,.196],[x,1.106,3.29],'wood',.03,after)
    continue
   }
   const bed=piece('botany',cursor)
@@ -1226,26 +1293,33 @@ function planters(w){
   bed.geometry.setDrawRange(0,n)
   cursor+=n
   bed.visible=false
-  const soil=r.group([x,1.149,3.097],site)
-  for(let i=0;i<26;i++){
-   const seed=r.mesh(new T.IcosahedronGeometry(.042+.007*(i%3),0),i%2?0x5a3522:0x714531,[-.537+.043*i,.011,(i%2-.5)*.086],soil)
-   seed.scale.y=.62;seed.rotation.y=i
+  const half=count('plain')/2
+  const soil=piece('plain',sign<0?0:half,half)
+  const dirt=soil.geometry.attributes.position,packed=dirt.array.slice()
+  // Unroll a loose ridge across the hollow box on the outward stroke.
+  // Press it down behind the tamper on the return stroke.
+  function settle(p){
+    const edge=x-.54+1.08*sweep(p,2)
+    soil.geometry.setDrawRange(0,72*Math.min(64,Math.ceil(p*128)))
+    for(let i=0;i<dirt.count;i++){
+      const u=dirt.getX(i),z=dirt.getZ(i)
+      const loose=p<.5?sat((edge-u+.07)*14):sat((edge-u-.01)*14)*sat((1-p)*27)
+      const ridge=.023+.006*Math.sin(u*88+z*56)+.006*Math.cos(z*94-u*160)
+      dirt.setY(i,packed[i*3+1]+loose*ridge)
+    }
+    dirt.needsUpdate=true
+    tamp.position.set(edge,1.162+.027*sat((.5-p)*20),3.242)
+    tamp.rotation.z=.052*Math.sin(4*Math.PI*p)
   }
   soil.visible=false
   const tamp=r.group([0,0,0],site)
   r.box(r.wood(0x92502c),[0,0,0],[.152,.037,.18],.012,tamp)
   r.rod(r.wood(0xd39156),[0,.01,0],[0,.142,.035],.024,.038,tamp)
   tamp.visible=false
-  step({hint:'Rub back and forth to pack the soil',mode:'scrub',passes:2,from:[x-.54,1.16,3.105],to:[x+.54,1.16,3.105],fx:'gravel',
-   move(p){
-    soil.scale.x=.036+.964*Math.min(1,p*2)
-    soil.position.x=x-.54*(1-soil.scale.x)
-    tamp.position.set(x-.54+1.08*sweep(p,2),1.193,3.105)
-    tamp.rotation.z=.082*Math.sin(4*Math.PI*p)
-    soil.children.forEach(seed=>{seed.scale.y=.68-.46*sat((p-.5)*2+.5*seed.position.x)})
-   }
+  step({hint:'Rub back and forth to pack the soil',mode:'scrub',passes:2,from:[x-.54,1.16,3.26],to:[x+.54,1.16,3.26],fx:'gravel',
+   move:settle
   },()=>{soil.visible=tamp.visible=true},()=>{tamp.visible=false})
-  fit(bed,'Tuck the flowering herbs into the soil',[.113,.312,.097],[x,1.311,3.162],'leaves',.02,after)
+  fit(bed,'Tuck the flowering herbs into the soil',[.113,.312,.097],[x,1.311,3.317],'leaves',.02,after)
  }
 }
 

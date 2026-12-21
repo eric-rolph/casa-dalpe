@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {tableHand} from './sleeve.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Local coordinates belong to the host's tabletop. Nothing here spends a saved drink.
@@ -191,7 +192,7 @@ export function ritual({root,sound,caption}){
   join(sprig);join(food)
   const sign=mesh(root,new T.ExtrudeGeometry(shape,{depth:.003,bevelSize:.002,bevelThickness:.002,bevelSegments:3}),heartMat)
   sign.rotation.x=-1.05;sign.visible=false;sign.castShadow=false
-  return {x,z,side,px,pz,cup,food,brew,breath,pieces,sign,tx:x,tz:z,
+  return {x,z,side,px,pz,cup,food,brew,breath,pieces,sign,grip:tableHand(cup,side),tx:x,tz:z,
    parked:false,sips:3,bites:3,owned:null,sipAt:-10,biteAt:-10,heartAt:-10,fillAt:-10}
  }
  guests.push(place(-1),place(1))
@@ -254,11 +255,15 @@ export function ritual({root,sound,caption}){
    g.owned=null;hand.done=true;park(g)
   }
  }
- function up(id){
+ function up(id,cancelled=false){
   const hand=active.get(id)
   if(!hand)return
   active.delete(id)
   const {g}=hand
+  if(cancelled){
+   if(!hand.done&&!hand.food){g.owned=null;home(g)}
+   return
+  }
   if(hand.food){taste(g);return}
   if(hand.done)return
   g.owned=null
@@ -269,7 +274,10 @@ export function ritual({root,sound,caption}){
   const a=String(k).toLowerCase().replace(/^key/,'')
   if(a!=='a'&&a!=='l')return false
   const g=guests[a==='a'?0:1]
-  if(down&&available(g)&&!g.held)park(g)
+  if(down&&available(g)&&!g.held){
+   if(g.parked)home(g)
+   else park(g)
+  }
   g.held=down
   return true
  }
@@ -298,6 +306,7 @@ export function ritual({root,sound,caption}){
    cup.position.y=mix(cup.position.y,.022+lift+.023*bob+.286*tasteLift,blend)
    cup.rotation.x=-.66*tasteLift
    cup.rotation.z=side*(bump*.078+.011*bob)
+   g.grip(dt,g.parked||g.owned!==null||s<1.36||clink<1.1,tasteLift)
    brew.rotation.x=.20*tasteLift
    const amount=f<.72?3*smooth(f/.72):g.sips+(s>=.52?1-smooth((s-.52)/.31):0)
    brew.visible=amount>.008
@@ -319,6 +328,10 @@ export function ritual({root,sound,caption}){
     g.sign.position.set(g.hx+.014*sin(h*6),(g.hz>.26?.312:.131)+h*.195,g.hz)
     g.sign.scale.setScalar(.72*smooth(h*6)*(1-smooth((h-.65)/.35)))
     g.sign.rotation.y=.18*sin(7*h)
+    if(innerWidth/innerHeight<.77){
+      g.sign.rotation.set(-PI/2,0,PI/2+.14*sin(h*7))
+      g.sign.position.z=g.hz>.26?.192:.13
+    }else g.sign.rotation.set(-1.05,.18*sin(7*h),0)
    }
   }
   for(const {q,i} of vapor){
@@ -341,5 +354,7 @@ export function ritual({root,sound,caption}){
   tick(0)
  }
  tick(0)
- return {down,move,up,tick,key,reset}
+ return {down,move,up,tick,key,reset,
+   raised:i=>guests[i].parked,
+   report:()=>guests.map(g=>({sips:g.sips,bites:g.bites,raised:g.parked,held:g.owned!==null}))}
 }

@@ -8,7 +8,53 @@ const v=(...p)=>new T.Vector3(...p)
 const sat=t=>Math.min(1,Math.max(0,t))
 const ease=t=>t*t*(3-2*t)
 
-// One atlas keeps the bark, fresh cuts and sawn faces in the same draw call.
+// Draw each cut once. Growth follows an off-center pith, then fades into sapwood.
+function cut(ctx,rand,x,y,size,id){
+ ctx.save();ctx.translate(x+size/2,y+size/2);ctx.scale(size/256,size/256)
+ ctx.fillStyle='#5a382b';ctx.fillRect(-128,-128,256,256)
+ const phase=id*2.17+.4
+ function ring(r,dx=0,dy=0){
+  ctx.beginPath()
+  for(let j=0;j<=96;j++){
+   const a=j*tau/96
+   const d=r*(1+.034*sin(a*3+phase+r*.013)+.019*cos(5*a-phase)+.012*sin(11*a+r*.03))+.7*rand()
+   ctx.lineTo(dx+d*cos(a),dy+d*sin(a))
+  }
+  ctx.closePath()
+ }
+ ring(118);ctx.fillStyle='#987049';ctx.fill()
+ ring(114);ctx.fillStyle=id?['','#f5cd98','#e3bd90','#ffdcaa','#f1cd9e'][id]:'#d8b187';ctx.fill()
+ ctx.clip()
+ const dx=cos(phase)*17,dy=sin(phase)*12
+ for(let r=141;r>2;r-=2.4+rand()*4){
+  ring(r,dx,dy)
+  ctx.fillStyle=r<89?'#ab47280b':'#cf834808';ctx.fill()
+  ctx.lineWidth=.45+rand()*1.3;ctx.strokeStyle=rand()>.4?'#703b256e':'#8b522e48';ctx.stroke()
+ }
+ ctx.rotate(phase)
+ for(let i=0;i<540;i++){
+  ctx.fillStyle=rand()<.45?'#fff4ca3d':'#66392625'
+  ctx.fillRect(rand()*250-125,rand()*240-120,1+rand()*23,.35+rand()*.65)
+ }
+ // Tapered checks with broken edges. The chopping block has deeper checks.
+ for(let i=0;i<(id?5:9);i++){
+  ctx.rotate(.51+rand()*.91)
+  const len=i===0?(id?59:81):10+rand()*(id?24:47)
+  const edge=[]
+  let z=0
+  ctx.beginPath()
+  for(let j=0;j<=8;j++){
+   z+=rand()*3-1.5
+   const p=121-len*j/8
+   ctx.lineTo(p,z);edge.push([p,z+(1-j/8)*(i===0?3:1.6)])
+  }
+  for(const [p,q] of edge.reverse())ctx.lineTo(p,q)
+  ctx.fillStyle='#4a2619dd';ctx.fill()
+ }
+ ctx.restore()
+}
+
+// One atlas for bark, split grain, five cuts and a strip of forged metal.
 function timber(rand){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1024
@@ -16,39 +62,38 @@ function timber(rand){
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,1024,1024)
  for(const bark of [true,false]){
   ctx.save();ctx.translate(0,bark?0:512);ctx.beginPath();ctx.rect(0,0,512,512);ctx.clip()
-  ctx.fillStyle=bark?'#754633':'#ecbd82';ctx.fillRect(0,0,512,512)
-  for(let i=0;i<2200;i++){
-   let x=rand()*512,y=rand()*700-180,w=bark?rand()**4*13+1:rand()*2.5
-   ctx.strokeStyle=rand()>.46?(bark?'#24150e78':'#892d163d'):(bark?'#d9a3704c':'#fff3be71')
+  ctx.fillStyle=bark?'#785543':'#ecc68e';ctx.fillRect(0,0,512,512)
+  for(let i=0;i<1900;i++){
+   let x=rand()*512,y=rand()*650-135,w=bark?rand()**4*14+1:rand()*2.5
+   ctx.strokeStyle=rand()>.46?(bark?'#2a1b157a':'#892d163d'):(bark?'#d9ad864d':'#fff3be71')
    ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y)
-   let d=rand()*(bark?162:486)
+   let d=rand()*(bark?100:486)
    for(let j=1;j<=7;j++){
     x+=bark?rand()*7-3.5:rand()*2-1
     ctx.lineTo(x,y+d*j/7)
    }
    ctx.stroke()
   }
+  if(bark)for(let i=0;i<410;i++){
+   let x=rand()*512,y=rand()*570-58
+   const path=new Path2D();path.moveTo(x,y)
+   for(let j=0;j<6;j++)path.lineTo(x+=rand()*6-3,y+=2+rand()*9)
+   ctx.strokeStyle='#291c17aa';ctx.lineWidth=.9+rand()*2.5;ctx.stroke(path)
+   ctx.save();ctx.translate(2,0);ctx.strokeStyle='#ffd59a61';ctx.lineWidth=.75;ctx.stroke(path);ctx.restore()
+  }
   ctx.restore()
  }
- ctx.save();ctx.translate(768,256);ctx.fillStyle='#653721';ctx.fillRect(-256,-256,512,512)
- ctx.fillStyle='#ffd494';ctx.beginPath();ctx.arc(0,0,231,0,tau);ctx.fill()
- ctx.clip()
- for(let i=267;i>0;i-=2+rand()*6){
-  ctx.beginPath()
-  for(let j=0;j<=100;j++){
-   const a=j*tau/100,r=i*(1+.016*sin(7*a)+.026*cos(3*a))+.5*rand()
-   ctx.lineTo(r*cos(a)-17,r*sin(a)+8)
-  }
-  ctx.closePath();ctx.fillStyle=i<158?'#c5672510':'#f09b3c0e';ctx.fill()
-  ctx.strokeStyle='#6b321b60';ctx.lineWidth=rand()*1.8+.7;ctx.stroke()
+ cut(ctx,rand,512,0,512,0)
+ for(let i=0;i<4;i++)cut(ctx,rand,512+i%2*192,512+(i>>1)*192,192,i+1)
+ ctx.fillStyle='#dedede';ctx.fillRect(512,900,384,124)
+ for(let i=0;i<800;i++){
+  ctx.fillStyle=rand()<.5?'#6262623a':'#ffffff73'
+  ctx.fillRect(512+rand()*360,900+rand()*124,2+rand()*36,.5+rand())
  }
- for(let i=0;i<15;i++){
-  ctx.rotate(1.71+rand());ctx.beginPath();ctx.moveTo(248,4);ctx.lineTo(i===0?57:160+rand()*64,0)
-  ctx.lineTo(248,-rand()*5);ctx.fillStyle='#5e2a14cb';ctx.fill()
- }
- ctx.restore()
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
- return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.8,bumpMap:map,bumpScale:.003})
+ const wood=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.8,bumpMap:map,bumpScale:.003})
+ const steel=new T.MeshStandardMaterial({map,vertexColors:true,roughnessMap:map,roughness:.47,metalness:.42})
+ return {wood,steel}
 }
 
 export function firewood({scene,block,spot,ground}){
@@ -62,21 +107,53 @@ export function firewood({scene,block,spot,ground}){
  spot('kindling',x,y+.91,z,'Splitting block','Split firewood')
 
  let batch=[]
- function part(geo,tint,tile,u,h,w,rx=0,ry=0,rz=0){
+ function part(geo,tint,tile,u,h,w,rx=0,ry=0,rz=0,id=0){
   const g=geo.index?geo.toNonIndexed():geo
-  const {uv,normal}=g.attributes,colors=[],color=new T.Color(tint)
+  const {uv,normal,position}=g.attributes,colors=[],color=new T.Color(tint)
+  const params=geo.parameters
   for(let i=0;i<uv.count;i++){
-   const panel=tile===0&&Math.abs(normal.getY(i))>.99?1:tile
    const a=uv.getX(i),b=uv.getY(i)
-   uv.setXY(i,(panel%2)*.5+.006+.488*a,(panel<2?.5:0)+.006+.488*b)
+   let px=960,py=768
+   if(tile===0){
+    // Both halves use the same coordinates in the original, uncut cylinder.
+    const xx=position.getX(i),zz=position.getZ(i)
+    const r=position.getY(i)>0?params.radiusTop:params.radiusBottom
+    const angle=Math.atan2(xx,zz),phase=id*2.16
+    // Hold the split plane fixed at x = 0 so exposed faces meet the bark.
+    const scale=1+sin(angle)*(.025*sin(angle*4+phase)+.015*cos(angle*7+phase))
+    position.setX(i,xx*scale);position.setZ(i,zz*scale)
+    if(Math.abs(normal.getY(i))>.99){
+     const n=id?(id-1)%4:0,half=id?96:256
+     const cx=id?608+192*(n%2):768,cy=id?608+192*(n>>1):256
+     px=cx+half*.96*xx/r;py=cy+half*.96*zz/r
+    }else{
+     const turn=(params.thetaStart+a*params.thetaLength)/tau
+     px=5+turn*502;py=5+(1-b)*(id?356:502)+(id?(id*61)%143:0)
+    }
+   }else if(tile===2){
+    const isTube=geo.type==='TubeGeometry'
+    const alongU=isTube||params.width>Math.max(params.height,params.depth||0)||
+     (params.depth>Math.max(params.height,params.width)&&Math.abs(normal.getX(i))>.5)
+    const cross=alongU?b:a,length=alongU?a:b
+    px=isTube?176+cross*88:7+cross*460
+    py=519+length*498
+   }else if(tile===4){
+    px=520+a*366;py=907+b*110
+   }
+   uv.setXY(i,px/1024,1-py/1024)
    colors.push(color.r,color.g,color.b)
   }
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(u,h,w)
   batch.push(g)
  }
- function assemble(name,shadow=true){
-  const mesh=new T.Mesh(mergeGeometries(batch),mat)
+ function assemble(name,shadow=true,steelStart=0){
+  const geo=mergeGeometries(batch)
+  if(steelStart){
+   geo.addGroup(0,steelStart,0)
+   geo.addGroup(steelStart,geo.attributes.position.count-steelStart,1)
+  }
+  const mesh=new T.Mesh(geo,steelStart?[mat.wood,mat.steel]:mat.wood)
   batch.forEach(g=>g.dispose());batch=[]
   mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=shadow;yard.add(mesh)
   return mesh
@@ -88,7 +165,15 @@ export function firewood({scene,block,spot,ground}){
  for(let i=0;i<55;i++){
   const a=rand()*tau,d=i<14?.235:.43+rand()*.41,u=d*sin(a),w=d*cos(a)
   const level=ground(x+u*cos(angle)+w*sin(angle),z+w*cos(angle)-u*sin(angle))-y
-  if(i<14)part(new T.BoxGeometry(.003,.002,.099),0x865538,3,u,base+.0003,w,0,rand()-.5)
+  if(i<14){
+   const g=new T.PlaneGeometry(.0025+.004*sin(i*5)**2,.067+.05*sin(i*2)**2,2,4)
+   const p=g.attributes.position
+   for(let j=0;j<p.count;j++){
+    const t=Math.floor(j/3)/4
+    p.setX(j,p.getX(j)*sin(t*PI)+.0017*sin(12*t+i))
+   }
+   part(g,0x7f4a2b,3,u,base+.0009,w,-PI/2,rand()-.5)
+  }
   else part(new T.BoxGeometry(.01+rand()*.02,.012,.025+rand()*.067),i%3?0xfce6b7:0xb68152,2,u,level+.007,w,rand()*.2,rand()*PI,.17)
  }
  // Twin rails, iron pins and an overlapping board roof keep the stack dry.
@@ -104,7 +189,7 @@ export function firewood({scene,block,spot,ground}){
  for(let i=0;i<6;i++)timberBox(.58+i*.189,.964,-.55,.028,.022,.769,-.17,0x70432a)
  for(let i=0;i<3;i++){
   const radius=.103+i*.008
-  part(round(radius,.34+i*.038),0xffefdf,0,-.49-.189*i,.115,-.49+.152*i)
+  part(round(radius,.34+i*.038),[0xffefdf,0xe8dabf,0xf5d7c0][i],0,-.49-.189*i,.115,-.49+.152*i,0,0,0,i+1)
  }
  assemble('Chopping block and drying rack')
 
@@ -118,7 +203,7 @@ export function firewood({scene,block,spot,ground}){
   for(const sign of [-1,1]){
    const depth=.47+rand()*.063,w=-.55+rand()*.045
    const du=sign*.003*cos(lean),dh=sign*.003*sin(lean)
-   part(round(r,depth,PI,sign===1?0:PI),tint,0,u+du,h+dh,w,PI/2,0,lean)
+   part(round(r,depth,PI,sign===1?0:PI),tint,0,u+du,h+dh,w,PI/2,0,lean,1+row*4+col)
    part(new T.PlaneGeometry(depth,2*r),tint,2,u+du,h+dh,w,0,-sign*PI/2,lean)
   }
   levels.push(batch.reduce((n,g)=>n+g.attributes.position.count,0))
@@ -131,7 +216,7 @@ export function firewood({scene,block,spot,ground}){
  apply({wood:0})
 
  const halves=[-1,1].map(sign=>{
-  part(round(.164,.36,PI,sign===1?0:PI),0xffecd1,0,0,.18,0)
+  part(round(.164,.36,PI,sign===1?0:PI),0xfff3e2,0,0,.18,0,0,0,0,4)
   part(new T.PlaneGeometry(.328,.36),0xfff8dd,2,0,.18,0,0,-sign*PI/2)
   return assemble('Larch round',false)
  })
@@ -143,21 +228,25 @@ export function firewood({scene,block,spot,ground}){
   part(new T.TubeGeometry(curve,b-a<.05?1:14,r,12,false),tint,panel,0,0,0)
  }
  section(0,1,.023,0xda975b,2)
- section(.674,1,.026,0x7d3623,2)
+ section(.674,1,.026,0x7d3623)
  for(const s of [.188,.662,.975])section(s,s+.021,.028,0xdca454)
  for(let i=0;i<10;i++)section(.69+i*.028,.696+i*.028,.027,0x542618)
  for(const s of [0,1])part(round(.023,.009),0xcd9b66,3,...handle(s).toArray(),PI/2)
- for(const [lo,hi,tint] of [[0,.024,0xd0d5ce],[.024,.157,0x3c4548]]){
+ const steelStart=batch.reduce((n,g)=>n+g.attributes.position.count,0)
+ for(const [lo,hi,tint] of [[0,.018,0xf1f3ed],[.018,.157,0x858d90]]){
   const g=new T.BoxGeometry(1,hi-lo,1,1,3,7),p=g.attributes.position
   for(let i=0;i<p.count;i++){
    const h=p.getY(i)+(lo+hi)/2,r=h/.157,w=p.getZ(i)
    p.setXYZ(i,p.getX(i)*(.003+.074*r),h+.049*w*w*(1-r),w*(.214-.119*r))
   }
-  g.computeVertexNormals();part(g,tint,3,0,0,0)
+  g.computeVertexNormals();part(g,tint,4,0,0,0)
  }
- part(new RoundedBoxGeometry(.081,.091,.106,2,.008),0x464a49,3,0,.168,0)
+ part(new RoundedBoxGeometry(.081,.091,.106,2,.008),0x787977,4,0,.168,0)
+ // A rolled socket seats the wood in the eye, just past the curved poll.
+ part(round(.03,.015),0x636767,4,0,handle(.143).y,.058,PI/2)
+ part(round(.026,.006),0xb5a68a,4,0,handle(.154).y,.067,PI/2)
  part(round(.013,.086),0xd49e51,3,0,.17,0,0,0,PI/2)
- const axe=assemble('Ash and steel',false)
+ const axe=assemble('Ash and steel',false,steelStart)
  const chips=new T.InstancedMesh(new T.BoxGeometry(.009,.012,.049),new T.MeshStandardMaterial({color:0xf5c785}),19)
  yard.add(chips);chips.frustumCulled=false
  const chip=new T.Object3D()
@@ -279,5 +368,5 @@ export function firewood({scene,block,spot,ground}){
   aim();pose(0);raf=requestAnimationFrame(tick)
   return clean
  }
- return {apply,start}
+ return {apply,start,cutMap:mat.wood.map}
 }

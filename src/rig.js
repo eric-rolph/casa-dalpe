@@ -86,10 +86,12 @@ export function rig(settings){
  if(kind==='roof'){
    const toggle=document.createElement('button')
    toggle.className='switchTool glass';toggle.type='button'
-   toggle.innerHTML='<kbd>B</kbd>'+(settings.state.rack?'By hand':'Use batten')
+   const guided=!settings.state.freehand&&!settings.state.rack
+   toggle.innerHTML='<kbd>B</kbd>'+(settings.state.rack?'By hand':guided?'Use batten · up to 3 slates':'Use batten')
    const swap=()=>{if(!gesture&&step&&!dead)settings.switchTool()}
-   if(settings.level>0&&!settings.state.rack&&!settings.state.freehand){
+   if(guided){
     toggle.classList.add('battenTip')
+    toggle.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 36 22" style="width:34px;color:#f6d198"><path fill="currentColor" fill-opacity=".22" d="M2 15 4 5l8-1-1 11zm11 0 1-11 8 1 1 10zm12 0L24 4l8 1 2 10z"/><path stroke-width="3" d="M2 18h32"/></svg>')
     toggle.title='Carry two or three stones together'
    }
    toggle.onclick=swap;layer.append(toggle)
@@ -128,13 +130,26 @@ export function rig(settings){
      to={...to,x:from.x+delta,y:from.y}
    }
  }
+ const gripMarks=[]
+ function refreshGrips(){
+   for(const o of gripMarks)o.remove()
+   gripMarks.length=0
+   if(!step.grips)return
+   const count=step.choices().length
+   for(let i=1;i<count;i++){
+     const o=document.createElement('i')
+     o.className=step.equalGrips?'contact':'gripMark'
+     layer.append(o)
+     gripMarks.push(o)
+   }
+ }
  function locate(){
    start.hidden=!step;end.hidden=!step?.to;guide.style.display=step?.to?'':'none'
-   if(!step){layer.querySelectorAll('.gripMark').forEach(o=>o.hidden=true);return}
+   if(!step){gripMarks.forEach(o=>o.hidden=true);return}
    if(!gesture)anchors()
    const at=(o,p)=>o.style.transform='translate(-50%, -50%) translate('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px)'
    at(start,from)
-   for(const [i,o] of [...layer.querySelectorAll('.gripMark')].entries()){
+   for(const [i,o] of gripMarks.entries()){
     const pt=step.choices?.().filter((q,k)=>k!==(step.choiceIndex??0))[i]
     o.hidden=!!gesture||!pt
     if(pt)at(o,projected(pt.from))
@@ -196,10 +211,7 @@ export function rig(settings){
      layer.classList.toggle('gliding',!!glide)
      r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({tarp:settings.detail,share:'A place for two',bowl:'Supper for two',conserve:'The pantry shelf',basin:'The washstand',cat:'By the fire',bedwork:settings.title,draw:'Orto alto',melt:'At the range',bread:'The camp bakery',salvage:'Old stone yard',garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:settings.indoor?'Casa del Sole':'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
-     layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
-     if(step.grips)for(let i=1;i<step.choices().length;i++){
-      const o=document.createElement('i');o.className='gripMark';layer.append(o)
-     }
+     refreshGrips()
      guide.getAnimations().forEach(a=>a.cancel())
      if(step.to&&!settings.state.freehand&&!(kind==='gather'&&!r.state.activity.gather))guide.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],{duration:1830})
      layer.dataset.mode=step.mode;layer.dataset.step=count;layer.classList.remove('held')
@@ -210,10 +222,7 @@ export function rig(settings){
      if(!step||gesture)return
      step.from=q.from;step.to=q.to;step.choiceIndex=0
      phase=0;progress.style.width='0%'
-     layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
-     if(step.grips)for(let j=1;j<step.choices().length;j++){
-       const marker=document.createElement('i');marker.className='gripMark';layer.append(marker)
-     }
+     refreshGrips()
      anchors();locate()
    },
    linger(label,destination){
@@ -267,6 +276,13 @@ export function rig(settings){
    }
    gesture=null;layer.classList.remove('held')
  }
+ function focusGrip(choice,index){
+   step.choiceIndex=index
+   step.choose(choice)
+   step.from=choice.from
+   step.to=choice.to
+   anchors();locate()
+ }
  function down(e){
    if(!step||gesture||e.target.closest('button')||e.button>0||glide&&glide.id!==e.pointerId)return
    const x=e.clientX,y=e.clientY
@@ -274,8 +290,7 @@ export function rig(settings){
     const distance=p=>Math.hypot(x-p.x,y-p.y)
     const closest=step.choices().map(q=>[q,distance(projected(q.from))]).sort((a,b)=>a[1]-b[1])[0]
     if(closest&&closest[1]<Math.max(60,innerHeight*.166)){
-     step.choiceIndex=step.choices().indexOf(closest[0]);step.choose(closest[0]);step.from=closest[0].from;step.to=closest[0].to
-     anchors();locate()
+     focusGrip(closest[0],step.choices().indexOf(closest[0]))
      r.hint(closest[0].label)
     }
    }
@@ -299,6 +314,20 @@ export function rig(settings){
    if(step.mode==='tap')set(1)
  }
  function move(e){
+   // Preview the seat under the pointer without lifting or committing a stone.
+   if(step?.rowKey&&!gesture&&!glide&&!e.buttons&&e.pointerType==='mouse'&&!r.state.freehand){
+     const choices=step.choices()
+     let index=-1,nearest=Math.max(30,Math.min(76,innerHeight*.095))
+     for(const [i,q] of choices.entries()){
+       const p=projected(q.from),distance=Math.hypot(e.clientX-p.x,e.clientY-p.y)
+       if(distance<nearest){index=i;nearest=distance}
+     }
+     if(index>=0&&index!==(step.choiceIndex??0)){
+       focusGrip(choices[index],index)
+       step.mark(true)
+     }
+     return
+   }
    // Transfer the same press only after crossing a new physical grip on
    // the current trestle. Never carry it across a change of view or tool.
    if(!gesture&&glide?.id===e.pointerId&&step?.rowKey===glide.row){
@@ -402,6 +431,14 @@ export function rig(settings){
     settings.state.freehand=layer.classList.toggle('freehand')
     settings.save()
     return
+   }
+   if(step?.equalGrips&&!gesture&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.code)){
+     e.preventDefault()
+     const choices=step.choices()
+     const index=e.code==='ArrowLeft'?0:1
+     focusGrip(choices[index],index)
+     r.hint(choices[index].label+' · Enter to choose')
+     return
    }
    if(!step||!['KeyE','Space','Enter'].includes(e.code)||e.repeat||gesture||e.target.tagName==='BUTTON')return
    e.preventDefault();layer.classList.add('held');gesture={key:e.code}

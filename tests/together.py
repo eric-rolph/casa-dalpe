@@ -1,6 +1,6 @@
 """Drive the table through visible controls and projected pointer input."""
 from pathlib import Path
-import sys
+import sys,json
 from check import sync_playwright, openpage
 
 out = Path('rounds') / sys.argv[1] / 'judge_packet' / 'together'
@@ -12,9 +12,11 @@ with sync_playwright() as p:
         a.wait_for_function('window.pairQA?.telemetry.ready')
     def pt(x,z,y=0):
         return a.evaluate('p=>pairQA.project(...p)',[x,z,y])
+    events=[]
     def snap(name):
         a.wait_for_timeout(400)
         a.screenshot(path=str(out/(name+'.jpg')),quality=92)
+        events.append([name,t()])
         print(name,flush=True)
     def press(cmd):
         a.locator('[data-action="'+cmd+'"]').click()
@@ -74,6 +76,22 @@ with sync_playwright() as p:
         drag(.195,-.38,-.21,.14)
         snap('phone')
         press('ritual');snap('phone-coffee')
+        before=t()['cups']
+        touch('touchStart',[(-.35,-.07),(.35,-.07)])
+        assert all(c['held'] for c in t()['cups']), t()
+        touch('touchCancel',[])
+        a.wait_for_timeout(630)
+        assert t()['cups']==before,t()
+        press('raise0');snap('ready')
+        assert [c['raised'] for c in t()['cups']]==[True,False]
+        press('raise0')
+        a.wait_for_timeout(430)
+        touch('touchStart',[(-.35,-.07),(.35,-.07)])
+        for i in range(1,11):
+            touch('touchMove',[(-.35+i*.025,-.07),(.35-i*.025,-.07)])
+        touch('touchEnd',[])
+        snap('phone-toast')
+        assert all(c['raised'] for c in t()['cups']), t()
         press('stones');snap('phone-board')
         a.evaluate('pairQA.clay(true)');snap('clay')
         assert not t()['errors'] and a.evaluate('Object.keys(localStorage).filter(k=>k.startsWith("casa-dalpe")).length')==1,t()
@@ -83,4 +101,5 @@ with sync_playwright() as p:
             assert not a.evaluate('app.telemetry.errors')
         print('PASS table, independent brushes, simultaneous touch, persistence, games, toast')
     finally:
+        (out/'input-log.json').write_text(json.dumps(events, indent=2))
         b.close()

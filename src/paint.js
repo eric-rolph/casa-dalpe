@@ -56,14 +56,25 @@ export function paint({root,art,work,sound,caption,save,controls}){
   if(Math.abs(x)>.4||Math.abs(z)>.25){rec.gap=true;return}
   if(!rec.stroke||rec.gap){
    rec.gap=false
-   rec.stroke={seat:rec.seat,ink:rec.ink,p:[],width}
+   rec.stroke={seat:rec.seat,ink:rec.ink,p:[],width,nib:2}
+   rec.rub=0
    art.strokes.push(rec.stroke)
    sound('pencil',.39,{pan:x})
   }
-  const p=rec.stroke.p,pt=[Math.round((x+.4)*1600),Math.round((z+.25)*1600),Math.round((pressure||.5)*20)/20],q=p.at(-1)
-  if(q&&Math.hypot(pt[0]-q[0],pt[1]-q[1])<2)return
-  p.push(pt);work.mark(rec.stroke,p.length-1)
-  if(p.length%14===0)sound('pencil',.21,{pan:x})
+  const p=rec.stroke.p,q=p.at(-1),u=Math.round((x+.4)*1600),v=Math.round((z+.25)*1600)
+  const d=q?Math.hypot(u-q[0],v-q[1]):0
+  if(q&&d<2)return
+  // A mouse sends constant pressure. Let faster sweeps touch more lightly.
+  // Store the filtered force so the print never depends on replay timing.
+  const now=performance.now(),speed=q?d/Math.max(4,now-rec.time):0
+  const target=pressure&&pressure!==.5?pressure:.65-.28*Math.min(1,speed/2.2)
+  const force=q?q[2]+(target-q[2])*(1-Math.exp(-d/13)):target
+  p.push([u,v,Math.round(force*100)/100]);rec.time=now
+  work.mark(rec.stroke)
+  rec.rub+=d
+  if(rec.rub>85&&now-(rec.lastSound||0)>95){
+   sound('pencil',.12+.17*force,{pan:x});rec.rub=0;rec.lastSound=now
+  }
  }
  function down(id,x,z,pressure,touch){
   const seat=x>0?1:0
@@ -93,7 +104,7 @@ export function paint({root,art,work,sound,caption,save,controls}){
   if(d>.072){lock(r.seat);touches.delete(id)}
   else rails[r.seat].position.x=sign*(.55-Math.max(0,d))
  }
- function up(id){if(touches.delete(id)){if(!touches.size)work.draw(art);sync();save()}}
+ function up(id){if(touches.delete(id)){work.flush(!touches.size);sync();save()}}
  function action(a){
   if(touches.size)return
   if(a==='frame'){
@@ -108,6 +119,6 @@ export function paint({root,art,work,sound,caption,save,controls}){
   sync();save()
  }
  function key(k,on){if(on&&['a','l'].includes(k))action((frame?'grip':'brush')+(k==='a'?0:1))}
- work.draw(art);sync()
- return {down,move,up,key,action,sync,active,portrait(v){narrow=v;sync()},reset(){touches.clear();frame=false;work.draw(art);sync()}}
+ work.draw(art,true);sync()
+ return {tick(){work.flush()},down,move,up,key,action,sync,active,portrait(v){narrow=v;sync()},reset(){touches.clear();frame=false;work.draw(art);sync()}}
 }

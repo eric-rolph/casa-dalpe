@@ -37,6 +37,28 @@ export function arrivalArt(game,s){
      }
      add(g,m,c,tail.lerp(head,.5).toArray(),new T.Quaternion().setFromUnitVectors(v(0,1,0),axis.normalize()))
    }
+   // Fine off-centre growth rings and radial checks on the sawn faces.
+   function end(at,normal,r,phase){
+     const q=new T.Quaternion().setFromUnitVectors(v(0,0,1),normal)
+     const face=(g,c)=>add(g,plain,c,at,q)
+     face(new T.CircleGeometry(r,32).translate(0,0,.001),0xe3ae6e)
+     for(let j=1;j<=5;j++){
+       const d=r*j*.17
+       const g=new T.RingGeometry(d-.0011,d+.0011,32)
+       const p=g.attributes.position
+       for(let i=0;i<p.count;i++){
+         const x=p.getX(i),y=p.getY(i),a=Math.atan2(y,x)
+         const f=1+.024*sin(3*a+phase)+.015*cos(7*a+j*.3)
+         p.setXYZ(i,x*f+r*.052,y*f,.0016)
+       }
+       face(g,0xa36636)
+     }
+     for(let i=0;i<3;i++){
+       const a=phase+i*2.41
+       const g=new T.PlaneGeometry(r*.33,.0023).translate(r*.813,0,.0019).rotateZ(a)
+       face(g,0x71452b)
+     }
+   }
    function log(x,z,len,ang,r){
      const bed=t=>ground(x+cos(ang)*t,z+sin(ang)*t)
      const h=bed(-len*.5),slope=(bed(len*.5)-h)/len
@@ -48,7 +70,8 @@ export function arrivalArt(game,s){
      }
      for(const sign of [-1,1]){
        const t=sign*len*.5
-       for(let k=0;k<4;k++)pole(pt(t+sign*.002*k),pt(t+sign*.002*(k+1)),r*(sign===1?.68:.89)*(1-k*.223),r*(sign===1?.68:.89)*(1-k*.223),[0xd79b56,0x99572f,0xe8b975,0xb27142][k],plain)
+       const normal=v(cos(ang),slope,sin(ang)).normalize().multiplyScalar(sign)
+       end(pt(t),normal,r*(sign===1?.712:.902),x+t)
      }
    }
    function rock(x,z,y,w){
@@ -84,7 +107,7 @@ export function arrivalArt(game,s){
      g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
      const b=new T.Mesh(g,leaves);b.castShadow=b.receiveShadow=true;parent.add(b)
    }
-   build({briar,rock,log,pole,add})
+   build({briar,rock,log,pole,add,end})
    for(const [m,gs] of bins){
      const mesh=new T.Mesh(mergeGeometries(gs),m)
      gs.forEach(g=>g.dispose());mesh.receiveShadow=mesh.castShadow=true;parent.add(mesh)
@@ -120,9 +143,51 @@ export function arrivalArt(game,s){
      pole([x-.59,y,z],[x+.35+rnd()*.37,y+.05*rnd(),z-.23+rnd()*.32],.021,.011,0x945c34,plain)
    }
  })
- patch('Fresh saw cuts',({add,log})=>{
-   log(2.03,19.34,1.86,-.76,.197)
-   for(let i=0;i<4;i++)log(2.68+i*.048,19.24+i*.213,.38,-.69,.124)
+ patch('Fresh saw cuts',({add,end})=>{
+   // Use the same eight draws as the old branch scatter so the chips stay put.
+   const x=2.68+.02*rnd(),z=19.35+.02*rnd(),a=-.69
+   const dx=(ground(x+.2,z)-ground(x-.2,z))/.4
+   const dz=(ground(x,z+.2)-ground(x,z-.2))/.4
+   const up=v(-dx,1,-dz).normalize()
+   const axis=v(cos(a),dx*cos(a)+dz*sin(a),sin(a)).normalize()
+   const side=axis.clone().cross(up)
+   const base=v(x,ground(x,z),z).addScaledVector(up,.093)
+   const place=(u,h,w)=>base.clone().addScaledVector(axis,u).addScaledVector(up,h).addScaledVector(side,w)
+   const align=new T.Quaternion().setFromUnitVectors(v(0,1,0),axis)
+   const centers=[[.168,0],[0,.097],[0,-.097]]
+   const radius=u=>.102*(1-.12*(u/.448+.5))
+   for(const [h,w] of centers){
+     const phase=rnd()*PI*2,offset=(rnd()-.5)*.033
+     const g=new T.CylinderGeometry(radius(.224),radius(-.224),.448,32,8)
+     const {position:p,uv}=g.attributes
+     for(let i=0;i<p.count;i++){
+       const px=p.getX(i),pz=p.getZ(i),t=p.getY(i)/.448+.5,b=Math.atan2(pz,px)
+       const k=1+.023*sin(11*b+phase+t*.6)+.022*sin(4*b+t*2)+.018*sin(t*12+2*b)
+       p.setXYZ(i,px*k,p.getY(i),pz*k)
+       uv.setXY(i,phase+uv.getX(i)*.641,uv.getY(i)*.448)
+     }
+     g.computeVertexNormals()
+     add(g,bark,0xf9dcc2,place(offset,h,w).toArray(),align)
+     for(const sign of [-1,1])end(place(offset+sign*.224,h,w).toArray(),axis.clone().multiplyScalar(sign),.918*radius(sign*.224),phase)
+   }
+   // Follow the outer arc of each round and span the three gaps under tension.
+   for(const u of [-.154,.154]){
+     const r=radius(u)+.003
+     for(const shift of [-.007,.007]){
+       const pts=[]
+       centers.forEach(([h,w],j)=>{
+         for(let k=0;k<=8;k++){
+           const b=(2*j-1+k/4)*PI/3
+           pts.push(place(u+shift,h+r*cos(b),w+r*sin(b)))
+         }
+       })
+       const loop=new T.CatmullRomCurve3(pts,true)
+       add(new T.TubeGeometry(loop,72,.007,6,true),plain,0xd9ad71,[0,0,0])
+     }
+     const y=.168+r+.007
+     const tie=[[-.023,-.042],[.017,-.013],[-.012,.013],[.022,.036]].map(([s,w])=>place(u+s,y-w*w/(2*r),w))
+     add(new T.TubeGeometry(new T.CatmullRomCurve3(tie),14,.007,6),plain,0xc99860,[0,0,0])
+   }
    for(let i=0;i<125;i++){
      const u=1.82+rnd()*1.45,z=19.37+(rnd()-.5)*1.49
      const chip=new T.BoxGeometry(.017+rnd()*.046,.008,.028).rotateY(rnd()*PI).rotateX(rnd()*.44)
@@ -139,7 +204,6 @@ export function arrivalArt(game,s){
    if(m)r.hide(m)
    if(r.id==='fell')r.hide(groups[5])
    const names={camp:['Packed bell tent','Groundsheet and loose tent poles','Bedroll on deck'],cargo:['Pack delivery · schist and larch','Pack delivery · schist and larch','Final box · kitchen tools']}
-   if(r.id==='camp'&&r.level===1)r.hide(game.scene.getObjectByName('Larch platform'))
    const name=names[r.id]?.[r.level]
    if(name){const o=game.scene.getObjectByName(name);if(o)r.hide(o)}
  }}

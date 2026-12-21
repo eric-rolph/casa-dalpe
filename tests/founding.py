@@ -42,6 +42,48 @@ def play(v, options):
         v.waitfor('walk')
         assert (farm(), v.tele()['logs'], v.tele()['repairs']) == before, (before, farm(), v.tele()['logs'])
 
+    def loose(w):
+        # Pick up the last available piece. Reverse order also exercises
+        # a different seating height for each of the three stones.
+        choices = w.get('choices')
+        if choices and 'reverse' in options:
+            assert len(choices) == 3 - len(w['seated']), w
+            return {**w, **choices[-1]}
+        return w
+
+    def interrupt(task, name):
+        a.wait_for_function('app.telemetry.work?.ready && app.telemetry.work.settled')
+        w = loose(v.tele()['work'])
+        v.snap(name + '-step-1')
+        a.evaluate('app.setClayMode(true)')
+        v.wait(200)
+        v.snap(name + '-clay')
+        a.evaluate('app.setClayMode(false)')
+        v.wait(210)
+        before = farm(), v.tele()['logs'], v.tele()['activity']
+        x, y = w['from']['x'], w['from']['y']
+        a.mouse.move(x, y)
+        a.mouse.down()
+        a.mouse.move(x + 6, y - 60, steps=6)
+        a.mouse.up()
+        v.wait(105)
+        assert v.tele()['work']['phase'] == 0 and v.tele()['work']['step'] == 1
+        v.report.append([name + '-before-interruption', w])
+        v.use(w)
+        a.wait_for_function('app.telemetry.work?.step===2')
+        assert v.tele()['work']['seated'] == [2]
+        v.snap(name + '-partial')
+        v.key('Escape')
+        v.waitfor('walk')
+        assert before == (farm(), v.tele()['logs'], v.tele()['activity'])
+        checkpoint()
+        v.go(task)
+        a.wait_for_function('app.telemetry.work?.ready && app.telemetry.work.settled')
+        after=v.tele()['work']
+        assert after['seated'] == [2] and len(after['choices'])==2
+        assert all(q['label']!=w['label'] for q in after['choices'])
+        v.snap(name + '-resumed')
+
     def hands(name):
         previous = 0
         for _ in range(36):
@@ -55,7 +97,10 @@ def play(v, options):
             if 'gallery' in options or not previous:
                 if not previous:
                     v.wait(364)
-                v.snap(f'{name}-step-{w["step"]}')
+                offset=int(name in ('clear-3','heat-1') and 'reverse' in options)
+                v.snap(f'{name}-step-{w["step"]+offset}')
+            if name in ('clear-3', 'heat-1') and w['step'] <= 3:
+                w = loose(w)
             previous = w['step']
             v.report.append([name, w])
             v.use(w)
@@ -87,6 +132,8 @@ def play(v, options):
             else:
                 v.go(task)
             assert v.tele()['work']['id'] == task, (name, v.tele()['work'])
+            if 'reverse' in options and name in ('clear-3', 'heat-1'):
+                interrupt(task, name)
             hands(name)
             record(name)
             assert value(task) == target, (name, farm())

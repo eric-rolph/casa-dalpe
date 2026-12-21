@@ -40,6 +40,7 @@ def trail(v):
     v.operate('hips')
     v.wait(430)
     t=v.tele()
+    v.snap('harvested')
     assert t['pantry']['Rose hips']==1 and t['activity']['gather']==1
     assert t['fauna']['calls']['loaded']==13 and not t['fauna']['calls']['errors']
     assert not v.errors and not t['errors']

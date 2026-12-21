@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {layHearth} from './fireRing.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {texture,weave} from './houses.js'
 
@@ -72,7 +73,8 @@ export function homesteading(r){
  const ring=(p,m,at,d,w=.006,axis=Y)=>{const q=mesh(new T.TorusGeometry(d,w,7,36),m,at,p);q.quaternion.setFromUnitVectors(V(Z),V(axis));return q}
  const tube=(p,m,pts,width=.006)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V)),Math.max(12,pts.length*3),width,7),m,O,p)
  const pin=(p,at,m=bronze,axis=Y,d=.014)=>rod(m,offset(at,axis,-.012),offset(at,axis,.004),d,d*.93,p)
- let rind
+ const cuts=mat(0xffffff,{map:r.game.woodlot.cutMap,roughness:.91})
+ let rind,cutIndex=0
  const log=(p,a,b,d,m=bark)=>{
    const axis=V(b).sub(V(a)),len=axis.length()
    const q=group(a,p)
@@ -97,12 +99,12 @@ export function homesteading(r){
    mesh(skin,m===bark?rind:m,[0,len*.5,0],q)
    for(const [y,s] of [[0,-1],[len,1]]){
      const w=d*(s<0?.918:.918*taper)
-     rod(ash,[0,y,0],[0,y+.004*s,0],w,w,q,30)
-     for(let i=1;i<6;i++)ring(q,oak,[.057*d,y+.0042*s,0],w*.17*i,.0012)
-     for(let j=0;j<3;j++){
-       const t=j*2.41+phase
-       rod(walnut,[cos(t)*w*.68,y+.004*s,sin(t)*w*.68],[cos(t)*w*.98,y+.004*s,sin(t)*w*.98],.0007,.002,q,4)
-     }
+     // Sample the same four larch cuts used at the splitting stump.
+     const disk=new T.CircleGeometry(w,36),uv=disk.attributes.uv,n=cutIndex++%4
+     const x=608+192*(n%2),yc=608+192*(n>>1)
+     for(let i=0;i<uv.count;i++)uv.setXY(i,(x+(uv.getX(i)-.5)*182)/1024,1-(yc+(uv.getY(i)-.5)*182)/1024)
+     disk.rotateX(-s*PI/2)
+     mesh(disk,cuts,[0,y+.0005*s,0],q)
    }
    if(m===bark&&d>.07){
      for(let j=0;j<3;j++){
@@ -189,6 +191,50 @@ export function homesteading(r){
      finish?.(p)
    },{mode:'place',surface:fx==='stone'||fx==='schist'?'roof':fx==='cloth'||fx==='tie'?'garden':'gutter'})
  }
+ // Group only independent placements. A missed drop keeps every piece
+ // available. A successful placement retires precisely the held stone.
+ function stoneChoices(count,hint){
+   const remaining=sequence.splice(-count)
+   const saved=r.state.stoneSeats?.[id]
+   const completed=[]
+   remaining.forEach((piece,k)=>{piece.index=k;piece.label=piece.hint})
+   function settle(piece){
+     piece.placed?.()
+     completed.push(piece.index)
+     remaining.splice(remaining.indexOf(piece),1)
+   }
+   // Rebuild exact seating order, including the packed height in the creel.
+   // Ignore duplicate or unknown indices from an older save.
+   if(Array.isArray(saved))for(const index of saved){
+     const piece=remaining.find(q=>q.index===index)
+     if(!piece||(id==='clear'&&remaining.length===1))continue
+     piece.seat?.(piece)
+     piece.move(1)
+     settle(piece)
+   }
+   r.offset=completed.length
+   r.detailStatus=()=>({seated:completed.slice()})
+   const prepare=()=>{
+     for(const piece of remaining)piece.seat?.(piece)
+     let held=remaining[0],twist=0
+     return {...held,hint,grips:true,choices:()=>remaining,
+       choose(piece){held=piece;twist=0;sound('schistLift',.43)},
+       turnInHand(direction){twist+=direction*PI/10},
+       move(p,delta){
+         held.move(p,delta)
+         if(held.stone)held.stone.rotation.y+=twist*smooth(p,0,.18)*(1-smooth(p,.65,1))
+         if(p>=1){
+           settle(held)
+           if(remaining.length||id==='heat'){
+             const seats=r.state.stoneSeats??={}
+             seats[id]=completed.slice()
+             r.save()
+           }
+         }
+       }}
+   }
+   for(let i=0;i<remaining.length;i++)sequence.push({prepare})
+ }
  function stroke(hint,a,b,fx,fn,surface='gutter',passes=2){
    let k=0
    queue(hint,a,b,fx,p=>{
@@ -209,26 +255,46 @@ export function homesteading(r){
      q.rotation.x=.14*(1-u)
    },'gutter',3)
  }
- function dab(p,m,at,tilt,scale=1){
+ function dab(p,m,at,tilt,scale,leaves,fruit){
    const q=group(at,p);q.rotation.z=tilt;q.scale.setScalar(scale)
-   rod(m,O,[0,.39,0],.011,.006,q)
-   for(let j=0;j<9;j++){
-     const a=j*2.4,d=.044+.018*cos(j)
-     const yy=.055+j*.034,u=d*sin(a),w=d*cos(a)
-     rod(m,[0,yy,0],[u,yy+.031,w],.003,.002,q,5)
-     const leaf=group([u,yy+.031,w],q)
-     leaf.rotation.order='YXZ';leaf.rotation.set(-.26+.35*cos(j),a,.34*sin(j*5))
-     const piece=new T.PlaneGeometry(1,1,4,12),points=piece.attributes.position
-     for(let k=0;k<points.count;k++){
-       const t=.5+points.getY(k),s=points.getX(k)*2
-       const width=.034*Math.pow(sin(PI*t),.78)*(1+.122*cos(12*PI*t))
-       points.setXYZ(k,s*width+.011*t*t,.019*sin(PI*t)-.028*t*t-.006*Math.abs(s)*sin(PI*t),.117*t)
+   // Arching canes with alternating trifoliate sprays. The tip and the
+   // fruit stalk both use the actual cane joints as attachment points.
+   const phase=range(0,tau),bend=range(-.061,.061)
+   let joint=O
+   for(let j=0;j<5;j++){
+     const t=(j+1)/5,angle=phase+j*2.4
+     const node=[bend*t*t,.364*t,.032*t*t+.008*sin(PI*t)]
+     rod(m,joint,node,.0067-.00094*j,.00576-.00094*j,q,7)
+     const thorn=offset(joint,node.map((v,k)=>v-joint[k]),.58)
+     rod(m,thorn,offset(thorn,[.013*sin(angle),-.009,.013*cos(angle)]),.003,0,q,4)
+     joint=node
+     if(j===3&&fruit)fruit(q,node)
+     const sprout=group(node,q)
+     sprout.rotation.set(range(-.38,.07),angle,range(-.24,.24),'YXZ')
+     const fork=[0,.016,.044]
+     rod(m,O,fork,.0022,.0013,sprout,5)
+     const dye=new T.Color([0x668335,0x849441,0x446c32,0x687c2c,0xa4a23c,0xad692b][Math.floor(rand()*6)])
+     const ochre=new T.Color(0xe7bd57)
+     for(const side of [-1,0,1]){
+       const length=range(.081,.107)*(side?.67:1),width=length*range(.284,.383)
+       const arch=range(.135,.28),curl=range(-.18,.18),tip=range(.09,.37)
+       const blade=new T.PlaneGeometry(1,1,4,20)
+       const {position,uv}=blade.attributes,colour=[]
+       for(let k=0;k<position.count;k++){
+         const v=uv.getY(k),u=uv.getX(k)*2,s=Math.abs(u),edge=Math.pow(Math.max(0,sin(PI*v)),.73)
+         const tooth=s===1&&Math.round(v*20)%2
+         const span=width*(.017+edge*(1.19-.46*v))*(tooth?1.105:1)
+         const x=u*span+curl*length*v*v
+         const y=length*((arch-.091*s+.032*u)*edge-tip*v*v)
+         position.setXYZ(k,x,y,length*(v+(tooth?.018*edge:0)))
+         const c=dye.clone().lerp(ochre,.14*s*s*v).multiplyScalar(.73+.31*v+.12*u)
+         colour.push(c.r,c.g,c.b)
+       }
+       blade.setAttribute('color',new T.Float32BufferAttribute(colour,3))
+       blade.computeVertexNormals()
+       const leaflet=mesh(blade,leaves,fork,sprout)
+       leaflet.rotation.set(range(-.22,.28),side*range(.96,1.33),range(-.29,.29),'YXZ')
      }
-     piece.computeVertexNormals()
-     const pigment=green[(j+Math.floor(rand()*4))%6]
-     pigment.side=T.DoubleSide
-     mesh(piece,pigment,O,leaf)
-     tube(leaf,green[2],[[0,.001,0],[.003,.013,.056],[.01,-.021,.109]],.00115)
    }
    return q
  }
@@ -265,18 +331,79 @@ export function homesteading(r){
    }
  }
  function clear(){
-   look(n===1?[.543,1.213,1.445]:[.18,1.17,1.45],[0,.17,0],43)
+   look(n===1?[.34,1.571,.975]:[.18,1.17,1.45],[0,.17,0],43)
    if(n===0){
      const bushes=[]
+     // A single mipmapped print follows the folded leaf blades all the
+     // way to their serrations. The veins cannot float off a curling leaf.
+     const paper=document.createElement('canvas')
+     paper.width=128;paper.height=256
+     const ink=paper.getContext('2d')
+     const wash=ink.createLinearGradient(0,0,128,0)
+     for(const [x,c] of [[0,'#e2cb95'],[.21,'#e1e2c7'],[.47,'#babfa4'],[.53,'#dfe6cb'],[.83,'#f0ecd7'],[1,'#eac486']])wash.addColorStop(x,c)
+     ink.fillStyle=wash;ink.fillRect(0,0,128,256)
+     for(let j=0;j<810;j++){
+       ink.fillStyle=j%3?'#63341e1a':'#fff7d827'
+       ink.fillRect(rand()*128,rand()*256,range(.6,3),range(1,5))
+     }
+     for(const sign of [-1,1])for(let j=0;j<9;j++){
+       const y=250-26*j+range(-4,4)
+       ink.beginPath();ink.moveTo(64,y)
+       ink.quadraticCurveTo(64+sign*31,y-16,64+sign*65,y-43)
+       ink.strokeStyle='#fff5bcb0';ink.lineWidth=1.9;ink.stroke()
+       for(let k=1;k<4;k++){
+         const x=64+sign*14*k,h=y-8*k
+         ink.beginPath();ink.moveTo(x,h)
+         ink.lineTo(x+sign*11,h-18);ink.strokeStyle='#fffad073';ink.lineWidth=1;ink.stroke()
+       }
+     }
+     ink.fillStyle='#ffffd3';ink.fillRect(62,0,4,256)
+     const veins=new T.CanvasTexture(paper)
+     veins.colorSpace=T.SRGBColorSpace;veins.anisotropy=4
+     r.cleanup(()=>veins.dispose())
+     const leaves=mat(0xffffff,{map:veins,vertexColors:true,roughness:.67,side:T.DoubleSide})
+     const juice=mat(0xffffff,{vertexColors:true,roughness:.31})
+     // Build whole berries as single meshes, with ripening drupelets set
+     // in staggered rings. Keep their size independent of the cane height.
+     const pip=new T.IcosahedronGeometry(1),unit=pip.attributes.position
+     function bunch(cane,node){
+       const stalk=group(node,cane)
+       stalk.scale.setScalar(1/cane.scale.x)
+       stalk.rotation.y=range(-.52,.52)
+       const fork=[range(-.036,.036),.009,range(.082,.098)]
+       rod(bark,O,fork,.0021,.0016,stalk,6)
+       for(const side of [-1,0,1]){
+         const cap=offset(fork,[.034*side,side?-.016:-.039,side?.021:.046])
+         rod(bark,fork,cap,.0016,.0011,stalk,5)
+         rod(green[0],cap,offset(cap,Y,-.004),.003,.009,stalk,6)
+         const dye=new T.Color(side===1?0xaf3030:side===-1?0x492637:0x2b1b31)
+         const points=[],normals=[],colors=[]
+         for(const [count,y,radius] of [[1,-.013,0],[6,-.006,.0067],[8,-.012,.0084],[7,-.018,.0076],[5,-.023,.0052],[1,-.026,0]]){
+           for(let j=0;j<count;j++){
+             const a=tau*j/count+y*216,d=y===-.013?.009:range(.0039,.0046)
+             const c=dye.clone().multiplyScalar(range(.76,1.36))
+             for(let k=0;k<unit.count;k++){
+               const x=unit.getX(k),h=unit.getY(k),z=unit.getZ(k)
+               points.push(radius*cos(a)+x*d,y+h*d,radius*sin(a)+z*d)
+               normals.push(x,h,z);colors.push(c.r,c.g,c.b)
+             }
+           }
+         }
+         const g=new T.BufferGeometry()
+         for(const [key,data] of [['position',points],['normal',normals],['color',colors]])g.setAttribute(key,new T.Float32BufferAttribute(data,3))
+         mesh(g,juice,cap,stalk)
+       }
+     }
      for(let i=0;i<9;i++){
        const q=group([-.61+.151*i,0,range(-.2,.09)],root)
        for(let j=0;j<4;j++){
-         const stem=dab(q,j%2?bark:walnut,[.045*sin(j*2.4),0,.047*cos(j*2.4)],range(-.51,.51),range(.91,1.61))
-         stem.rotation.x=range(-.7,.4)
+         const fruit=j===0||(j===2&&i%2)?bunch:null
+         const stem=dab(q,j%2?bark:walnut,[.045*sin(j*2.4),0,.047*cos(j*2.4)],range(-.51,.51),range(.91,1.61),leaves,fruit)
+         stem.rotation.x=j===0?range(.12,.4):range(-.7,.4)
        }
-       for(let j=0;j<9;j++)sphere(j%2?red:petals[1],[.057*sin(j*2),.25+.066*cos(j),.121+.031*sin(j)],[.013,.014,.013],q)
        bushes.push(bind(q))
      }
+     pip.dispose()
      const hook=group([-.73,.13,.27],root)
      rod(walnut,O,[0,-.041,.41],.023,.038,hook)
      for(const t of [.02,.06,.338])rod(bronze,[0,-.1*t,t],[0,-.1*t-.001,t+.014],.023+.04*t,.024+.04*t,hook)
@@ -307,35 +434,196 @@ export function homesteading(r){
    }else if(n===1){
      const timber=group([.19,.111,.045],root);timber.rotation.y=.59
      log(timber,[-.76,0,0],[.63,0,0],.123)
-     const limb=group([-.19,0,0],timber)
-     log(limb,O,[-.11,.395,-.1],.052)
-     const saw=group([.031,.307,.14],root)
-     box(steel,[-.16,0,0],[.551,.083,.008],.004,saw)
-     for(let i=0;i<34;i++)mesh(new T.ConeGeometry(.009,.014,4),steel,[.098-i*.016,-.045,0],saw).rotation.z=PI
-     box(oak,[.17,.01,0],[.145,.115,.033],.026,saw)
-     box(walnut,[.185,.01,.014],[.065,.056,.012],.012,saw)
-     for(let y of [-.021,.038])pin(saw,[.118,y,.017],bronze,Z,.007)
-     stroke('Saw back and forth at the branch collar',[-.08,.29,.13],[.28,.29,.13],'saw',(t,p)=>{
-       saw.position.set(-.08+.36*t,.32-.144*p,.139);saw.visible=p<1
-       limb.rotation.z=.13*p+1.27*smooth(p,.77,1)
+     // Both cut faces share the collar's plane. The teeth advance from
+     // the near edge of the branch while the blade slides along its length.
+     const collar=group([-.19,0,0],timber)
+     collar.rotation.set(.135,-.59,.012,'YXZ')
+     log(collar,O,[0,.176,0],.054)
+     const cut=group([0,.183,0],collar)
+     const limb=group([0,.007,0],cut)
+     log(limb,O,[0,.304,0],.048)
+     const kerf=rod(bark,[0,-.003,0],[0,.003,0],.047,.047,cut,28)
+     const saw=group([-.005,0,.101],cut)
+     saw.rotation.x=PI/2
+     // Tapered steel with a continuous tooth line, a softened spine
+     // and a pierced tip. All profiles are centred on the same tang.
+     const plate=(path,depth,bevel,m)=>{
+       const geo=new T.ExtrudeGeometry(path,{depth:depth-2*bevel,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:8})
+       geo.translate(0,0,bevel-depth/2)
+       const uv=geo.attributes.uv
+       for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)*3+.37,uv.getY(j)*3+.43)
+       return mesh(geo,m,O,saw)
+     }
+     const blade=new T.Shape()
+     blade.moveTo(-.414,-.039)
+     for(let j=0;j<38;j++){
+       const x=-.414+.013*j
+       blade.lineTo(x+.003,-.048)
+       blade.lineTo(x+.013,-.039)
+     }
+     blade.lineTo(.124,-.039)
+     blade.lineTo(.124,.051)
+     blade.bezierCurveTo(-.025,.051,-.215,.025,-.406,.018)
+     blade.quadraticCurveTo(-.422,.018,-.422,.002)
+     blade.lineTo(-.422,-.032)
+     blade.closePath()
+     const eye=new T.Path()
+     eye.absarc(-.404,.001,.006,0,tau,true)
+     blade.holes.push(eye)
+     plate(blade,.0028,.00035,steel)
+     const grip=new T.Shape()
+     grip.moveTo(.083,-.039)
+     grip.lineTo(.083,.051)
+     grip.quadraticCurveTo(.096,.086,.162,.078)
+     grip.bezierCurveTo(.19,.074,.211,.079,.226,.088)
+     grip.quadraticCurveTo(.249,.089,.235,.069)
+     grip.bezierCurveTo(.203,.042,.212,-.014,.249,-.062)
+     grip.quadraticCurveTo(.263,-.083,.235,-.08)
+     grip.quadraticCurveTo(.213,-.068,.184,-.067)
+     grip.quadraticCurveTo(.123,-.067,.083,-.039)
+     const palm=new T.Path()
+     palm.moveTo(.137,-.017)
+     palm.bezierCurveTo(.127,.037,.134,.056,.17,.055)
+     palm.quadraticCurveTo(.188,.055,.184,.034)
+     palm.quadraticCurveTo(.18,.011,.196,-.024)
+     palm.bezierCurveTo(.21,-.052,.143,-.05,.137,-.017)
+     grip.holes.push(palm)
+     plate(grip,.034,.0055,oak)
+     for(const [x,y] of [[.102,.039],[.103,-.023],[.12,.009]]){
+       rod(bronze,[x,y,-.0185],[x,y,.0185],.007,.007,saw,20)
+       ring(saw,walnut,[x,y,-.017],.008,.0012,Z)
+       box(iron,[x,y,-.0186],[.009,.0014,.0005],.0002,saw).rotation.z=x*22+y*10
+     }
+     bind(saw)
+     saw.name='Branch saw'
+     root.attach(limb)
+     const start=limb.position.clone(),orient=limb.quaternion.clone()
+     const fallen=new T.Quaternion().setFromUnitVectors(V(Y),V([-.965,0,.262]).normalize())
+     const handAt=x=>root.worldToLocal(cut.localToWorld(V([x,0,.111]))).toArray()
+     stroke('Saw back and forth at the branch collar',handAt(.158),handAt(.471),'saw',(t,p)=>{
+       const progress=Math.min(1,p/.84),drop=smooth(p,.84,1)
+       saw.position.set(-.005+.313*t,0,.101-.11*progress)
+       saw.visible=p<.86
+       kerf.scale.z=Math.max(.001,1-progress)
+       kerf.position.z=-.047*progress
+       kerf.visible=progress<1
+       limb.position.lerpVectors(start,V([.079,.05,.364]),drop)
+       limb.position.y+=.093*sin(PI*drop)
+       limb.quaternion.slerpQuaternions(orient,fallen,drop)
      },'gutter',4)
      const away=group([-.24,.105,-.497],root)
      log(away,[-.55,0,0],[.61,0,0],.11)
-     const loose=group([-.16,.028,-.007],root)
-     log(loose,O,[-.238,.027,-.365],.043);loose.visible=false
-     carry(timber,[.03,.12,-.24],'Roll the trunk clear of the approach','wood',.044,O,0,p=>{timber.rotation.x=-p*2.51;limb.visible=p===0;loose.visible=p>0})
+     carry(timber,[.03,.12,-.24],'Roll the trunk clear of the approach','wood',.044,O,0,p=>{timber.rotation.x=p*1.36})
    }else{
-     const basket=group([-.471,0,0],frame)
-     for(let j=0;j<12;j++)ring(basket,j%2?oak:ash,[0,.015+j*.017,0],.284+j*.004,.009)
-     for(let j=0;j<22;j++){
-       const a=j*tau/22
-       rod(walnut,[.28*cos(a),0,.28*sin(a)],[.334*cos(a),.214,.334*sin(a)],.009,.006,basket)
+     const cx=-.471,basket=group([cx,0,0],frame)
+     const willow=[0xbc8147,0xcf965c,0xa56532,0x965830,0xd6a66e].map(c=>r.wood(c))
+     // Sweep a flattened, round-edged willow strip. The two section
+     // axes follow the weave, keeping the broad face of each splint out.
+     function splint(material,steps,section,closed=false){
+       const vertices=[],uv=[],faces=[],sides=8
+       for(let i=0;i<=steps;i++){
+         const [p,u,v]=section(i/steps)
+         for(let s=0;s<sides;s++){
+           const a=s*tau/sides,dx=cos(a),dy=sin(a)
+           vertices.push(...offset(offset(p,u,dx),v,dy))
+           uv.push(i*.04,.5+.3*dy)
+           if(i){
+             const j=i*sides+s,k=i*sides+(s+1)%sides
+             faces.push(j-sides,k-sides,j,k-sides,k,j)
+           }
+         }
+       }
+       if(!closed)for(let j=1;j<sides-1;j++){
+         const k=steps*sides
+         faces.push(0,j+1,j,k,k+j,k+j+1)
+       }
+       const geo=new T.BufferGeometry()
+       geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+       geo.setIndex(faces);geo.computeVertexNormals()
+       mesh(geo,material,O,basket)
      }
-     for(let j=0;j<3;j++){
-       const x=.22+.28*(j%2),z=-.18+.23*j
-       const q=stoneAt(root,[x,0,z],.31,.099,.199,j);q.rotation.y=.71*j
-       carry(q,[-.46,.013+j*.088,.01],'Lift the '+['flat stone','wedge','corner piece'][j]+' into the creel','stone',.33,[0,.076,0],-.13*j)
+     const radial=(a,d,y=0)=>[d*cos(a),y,d*sin(a)]
+     // A tightly plaited floor sits on the bound foot. The dark liner
+     // backs the small spaces between strips so soil cannot show through.
+     rod(walnut,[0,.002,0],[0,.007,0],.282,.282,basket,64)
+     for(const axis of [0,1])for(let j=-14;j<=14;j++){
+       const z=j*.019,length=sqrt(.282**2-z*z)
+       splint(willow[(j+15+2*axis)%5],Math.ceil(2*length/.00475),u=>{
+         const x=length*(u*2-1)
+         const y=.013+(axis?1:-1)*.003*cos(PI*(x/.019+j))
+         return axis?[[z,y,x],[.0096,0,0],[0,.0028,0]]:[[x,y,z],[0,0,-.0096],[0,.0028,0]]
+       })
      }
+     const stakes=36
+     for(let j=0;j<stakes;j++){
+       const a=j*tau/stakes
+       rod(willow[3],radial(a,.282,.005),radial(a,.331,.212),.005,.0046,basket,8)
+     }
+     for(let j=0;j<16;j++){
+       const y=.021+j*.012,r=.282+.049*(y-.005)/.207
+       splint(willow[[2,0,1,0,4,0,2,3][j%8]],stakes*6,t=>{
+         const a=t*tau,d=r+.009*cos(a*stakes/2+j*PI)
+         return [radial(a,d,y+.00065*sin(5*a+j*.21)),radial(a,.0034),[0,.0061,0]]
+       },true)
+     }
+     for(const [radius,h] of [[.282,.006],[.331,.212]]){
+       for(let j=0;j<3;j++)splint(willow[[1,2,4][j]],432,t=>{
+         const a=t*tau,b=36*a+j*tau/3
+         return [radial(a,radius+.006*cos(b),h+.006*sin(b)),radial(a,.0051),[0,.0051,0]]
+       },true)
+     }
+     // The footprint of each stone is laid out separately in mm. Keep
+     // the bedding faces flat, breaking the edges along schist seams.
+     const pieces=[
+       [[-159,-25],[-123,-84],[-62,-112],[78,-109],[138,-81],[160,-18],[149,56],[106,96],[16,112],[-122,94],[-154,62]],
+       [[-137,-56],[-89,-92],[-43,-84],[-32,-91],[64,-58],[137,-13],[109,32],[14,81],[-94,98],[-126,45]],
+       [[-109,-67],[-73,-96],[87,-86],[123,-42],[111,-3],[48,7],[40,61],[1,89],[-72,75],[-108,37]]
+     ]
+     let bed=.0188
+     for(const [j,outline] of pieces.entries()){
+       const h=[.054,.063,.073][j],count=outline.length
+       const pts=[],faces=[],uv=[]
+       const bands=[[0,.81],[.14,.97],[.38,1],[.47,.93],[.53,.993],[.8,.97],[1,.69]]
+       for(const [b,[v,width]] of bands.entries())for(const [i,[x,z]] of outline.entries()){
+         const phase=i*13.97+j*3.41
+         const k=.001*width*(1+.033*sin(phase+b*1.57))
+         const y=h*(v+(v===0||v===1?0:.047*cos(phase)+.019*sin(phase+b)))
+         pts.push(x*k,y,z*k)
+         uv.push(.36+x*k*2+y,.47+z*k*2+y*1.7)
+         if(b){
+           const a=b*count+i,c=b*count+(i+1)%count
+           faces.push(a-count,a,c-count,c-count,a,c)
+         }
+       }
+       for(const [b,s] of [[0,1],[bands.length-1,-1]]){
+         const center=pts.length/3
+         pts.push(0,b?h:0,0);uv.push(.36,.47)
+         for(let i=0;i<count;i++)faces.push(center,b*count+i,b*count+(i+s+count)%count)
+       }
+       const geo=new T.BufferGeometry()
+       geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+       geo.setIndex(faces);geo.computeVertexNormals()
+       const old=[[.19,-.003,-.217],[.532,-.003,.033],[.224,-.003,.276]][j]
+       const q=mesh(geo,stone[j],old,root)
+       q.name=['flat stone','wedge','corner piece'][j]
+       const startAngle=[-.17,.52,1.14][j],endAngle=[.09,-.19,.34][j]
+       q.rotation.y=startAngle
+       const dest=[cx,bed,0],grip=[0,h,0]
+       // Lift clear of the bound rim before crossing, then lower vertically.
+       queue('Lift the '+q.name+' into the creel',offset(old,grip),offset(dest,grip),'stone',(p,delta)=>{
+         const cross=smooth(p,.2,.8),rise=smooth(p,0,.24),settle=smooth(p,.76,1)
+         q.position.lerpVectors(V(old),V(dest),cross)
+         q.position.y=old[1]+(.325-old[1])*rise+(dest[1]-.325)*settle
+         if(delta)q.position.addScaledVector(delta.clone().clampLength(0,.05),rise*(1-settle))
+         q.rotation.y=startAngle+(endAngle-startAngle)*cross
+         q.rotation.z=.061*sin(tau*cross)
+       },{mode:'place',surface:'roof',stone:q,placed(){bed+=h},seat(piece){
+         dest[1]=bed;piece.to=offset(dest,grip)
+       }})
+     }
+     stoneChoices(3,'Lift any stone into the creel')
    }
  }
 
@@ -354,14 +642,15 @@ export function homesteading(r){
      const a=width(z-.052),b=width(z+.052)
      const q=group([0,-.064,z],parent)
      const board=box(wood[(i+8)%4],O,[a+b,.125,.105],.004,q)
-     const p=board.geometry.attributes.position
+     const {position:p,uv}=board.geometry.attributes
+     for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)+i*.267,uv.getY(k)+i*.133)
      for(let k=0;k<p.count;k++)p.setX(k,p.getX(k)+Math.sign(p.getX(k))*p.getZ(k)*(b-a)/.104)
      board.geometry.computeVertexNormals()
      for(let side of [-1,1])pin(q,[(Math.min(a,b)-.046)*side,.063,0],iron,Y,.006)
      return q
    }
-   if(n<2)for(let j=-8;j<=8;j++)if(n!==0||j!==5)plank(j,base)
-   if(n<2)for(let s of [-1,1]){
+   if(n===0)for(let j=-8;j<=8;j++)if(n!==0||j!==5)plank(j,base)
+   if(n===0)for(let s of [-1,1]){
      const edge=[]
      for(let j=0;j<18;j++){
        const z=(j-8.5)*.108
@@ -375,6 +664,8 @@ export function homesteading(r){
      box(oak,[0,-.064,s*.934],[.706,.125,.033],.003,base)
    }
    if(n===0){
+     root.scale.setScalar(2.68)
+     root.position.set(6,.004,1+.135*2.68)
      look([.182,1.786,1.437],[0,.142,.026],46)
      for(const x of [-.437,.437])box(walnut,[x,-.127,0],[.092,.058,1.69],.005,base)
      const rail=plank(5,root)
@@ -421,160 +712,110 @@ export function homesteading(r){
        })
      }
    }else if(n===1){
-     look([.156,1.283,2.216],[0,.563,.042],49)
-     mesh(new T.CircleGeometry(.86,64),oil,[0,.004,0],base).rotation.x=-PI/2
-     ring(base,rope,[0,.009,0],.856,.006)
-     const pole=group([0,.076,-.135],root)
-     rod(ash,O,[0,1.13,0],.024,.021,pole)
-     for(let j=0;j<3;j++)ring(pole,bronze,[0,.524+j*.028,0],.026,.006)
-     const canvas=group([0,.079,-.135],root)
-     const shape=(a,v,u)=>{
-       const roof=Math.max(0,(v-.31)/.69)
-       const fluting=sin(PI*u)
-       const d=v<.31?.859-.024*v-.012*fluting:
-        .852-.82*roof-.062*sin(PI*roof)-.024*fluting*(1-roof)
-       return [d*sin(a),v*1.151,d*cos(a)]
-     }
-     const count=14,angle=PI/8,guys=[]
-     for(let j=0;j<count;j++){
-       const a=angle+j*(tau-angle*2)/count,b=angle+(j+1)*(tau-angle*2)/count
-       const geometry=new T.PlaneGeometry(1,1,8,21)
-       const {position:pos,uv}=geometry.attributes
-       for(let i=0;i<pos.count;i++){
-         const u=uv.getX(i),v=uv.getY(i),t=a+(b-a)*u
-         pos.setXYZ(i,...shape(t,v,u))
-       }
-       geometry.computeVertexNormals()
-       mesh(geometry,fabric,O,canvas)
-       for(const t of j===count-1?[a,b]:[a]){
-         const curve=[]
-         for(let i=0;i<=21;i++)curve.push(shape(t,i/21,0))
-         tube(canvas,rope,curve,.007)
-       }
-       rod(walnut,shape(a,0,0),shape(a,.31,0),.013,.011,canvas)
-       const hem=[]
-       for(let i=0;i<=8;i++)hem.push(shape(a+(b-a)*i/8,.304,i/8))
-       tube(canvas,rope,hem,.009)
-       if(j%2===1&&j!==count-1){
-         const peg=[1.14*sin(a),.002,1.14*cos(a)]
-         const anchor=[peg[0],.049,peg[2]-.135]
-         rod(walnut,offset(anchor,Y,-.183),anchor,.015,.013,frame)
-         ring(frame,bronze,anchor,.018,.005)
-         const start=shape(a,.305,0)
-         const guy=rod(rope,O,Y,.005,.005,root)
-         guys.push(scale=>{
-           const point=[start[0],.079+scale*start[1],start[2]-.135]
-           const dir=V(anchor).sub(V(point))
-           guy.position.copy(V(anchor).lerp(V(point),.5))
-           guy.scale.y=dir.length()
-           guy.quaternion.setFromUnitVectors(V(Y),dir.normalize())
-         })
-       }
-     }
-     // The triangular porch is cut from the same cloth, its fold resting on
-     // two timber legs which share the lift animation with the bell.
-     const yoke=[0,.704,.782]
-     for(const s of [-1,1]){
-       const toe=[s*.328,0,.812],edge=shape(s*angle,.31,0)
-       rod(walnut,toe,yoke,.022,.019,canvas)
-       ring(canvas,bronze,toe,.026,.009)
-       const peak=[0,1.145,0]
-       const front=new T.BufferGeometry()
-       front.setAttribute('position',new T.Float32BufferAttribute([...peak,...yoke,...edge],3))
-       front.setAttribute('uv',new T.Float32BufferAttribute([.5,0,.5,1,s>0?1:0,.94],2))
-       front.computeVertexNormals()
-       mesh(front,fabric,O,canvas)
-       tube(canvas,rope,[peak,[s*.033,.928,.39],yoke],.005)
-       const fold=new T.PlaneGeometry(1,1,8,15),vertices=fold.attributes.position
-       for(let i=0;i<vertices.count;i++){
-         const v=fold.attributes.uv.getY(i),u=fold.attributes.uv.getX(i)
-         const point=V(toe).lerp(V(yoke),v).lerp(V(shape(s*angle,.31*v,0)),u)
-         vertices.setXYZ(i,point.x,point.y,point.z+.017*sin(PI*v)*sin(u*21))
-       }
-       fold.computeVertexNormals();mesh(fold,fabric,O,canvas)
-     }
-     rod(enamel,[0,1.105,0],[0,1.184,0],.078,.032,canvas,20)
-     rod(bronze,[0,1.168,0],[0,1.218,0],.023,.016,canvas)
-     bind(canvas)
-     queue('Raise the centre pole until the canvas fills',[0,.167,-.136],[0,1.164,-.136],'strain',p=>{
-       pole.scale.y=.124+.876*p;canvas.scale.y=.13+.87*p
-       for(const update of guys)update(canvas.scale.y)
-     },{seconds:1.65})
-     for(const sign of [1,-1]){
-       const corner=shape(sign*angle,.31,0)
-       const line=group([corner[0],corner[1]+.079,corner[2]-.135],root)
-       const anchor=[sign*.892,.139,.561]
-       const loose=[sign*.447,.368,.632]
-       const peg=group(anchor,frame)
-       rod(oak,[0,-.249,0],O,.018,.019,peg)
-       ring(peg,bronze,O,.022,.004)
-       const cord=rod(rope,O,Y,.008,.008,line)
-       const toggle=group(O,root)
-       box(walnut,O,[.11,.022,.041],.005,toggle)
-       for(const x of [-.033,.033])ring(toggle,bronze,[x,0,0],.023,.004,X)
-       line.visible=toggle.visible=false
-       queue('Tension the '+(sign>0?'right':'left')+' guy line over its peg',loose,anchor,'tie',p=>{
-         line.visible=toggle.visible=true
-         toggle.position.lerpVectors(V(loose),V(anchor),p)
-         const dir=toggle.position.clone().sub(line.position),length=dir.length()
-         cord.position.copy(dir).multiplyScalar(.5)
+     // Lift the actual world canopy, with the player's pegged cloth still
+     // on the deck. Its original transform is restored on completion or Esc.
+     root.position.set(6,0,1)
+     look([.47,3.51,8.28],[0,1.38,.35],44)
+     const {canvas,tieDowns}=r.game.props.bellTent
+     canvas.visible=true
+     r.cleanup(()=>{
+       canvas.scale.y=1;canvas.position.y=0
+       canvas.visible=tieDowns[0].visible=tieDowns[1].visible=tieDowns[2].visible=r.state.farm.camp>=2
+     })
+     const lines=[]
+     for(let j=1;j<16;j+=2){
+       const a=j*PI/8,side=j===1?1:j===15?-1:0
+       const at=(d,h)=>[d*sin(a),h,d*cos(a)]
+       const peg=group(O,root)
+       rod(walnut,at(3,0),at(3.1,.26),.037,.037,peg)
+       rod(iron,at(3.092,.239),at(3.1,.262),.039,.041,peg)
+       const anchor=at(3.06,.202),start=at(2.452,1.151)
+       const cord=rod(rope,O,Y,.012,.012,peg)
+       const toggle=group(O,peg)
+       box(walnut,O,[.184,.046,.059],.009,toggle)
+       for(const x of [-.058,.058])ring(toggle,rope,[x,0,0],.031,.005,X)
+       toggle.rotation.y=a;toggle.visible=!!side
+       const loose=side?[side*1.46,.184+1.086*canvas.scale.y,2.43]:anchor
+       function tension(scale,p){
+         const top=V(start);top.y=.184+(top.y-.184)*scale
+         if(side)loose[1]=.184+1.086*scale
+         const point=toggle.position.lerpVectors(V(loose),V(anchor),p)
+         const dir=point.clone().sub(top)
+         cord.position.copy(top).lerp(point,.5)
+         cord.scale.y=dir.length()
          cord.quaternion.setFromUnitVectors(V(Y),dir.normalize())
-         cord.scale.y=length
-         toggle.rotation.z=.34*sign*(1-p)
-       })
+         toggle.rotation.z=.55*side*(1-p)
+         const tied=p>=1||!side&&scale>=1
+         peg.visible=!tied
+         if(tied)tieDowns[1-side].visible=true
+       }
+       lines.push({tension,side,loose,anchor})
+     }
+     queue('Raise the centre pole until the canvas fills',[0,.64,0],[0,3.78,0],'strain',p=>{
+       canvas.scale.y=.13+.87*p
+       canvas.position.y=.184*(1-canvas.scale.y)
+       for(const guy of lines)guy.tension(canvas.scale.y,0)
+     },{seconds:1.65})
+     for(const {tension,side,loose,anchor} of lines)if(side){
+       queue('Tension the '+(side>0?'right':'left')+' guy line over its peg',loose,anchor,'tie',p=>tension(1,p))
      }
    }else{
-     root.position.y+=.124
-     look([.15,1.36,1.41],[0,.213,.072],43)
-     for(let j=0;j<11;j++)box(wood[j%4],[0,-.043,.868-j*.17],[2.78,.125,.168],.004,frame)
-     for(let sign of [-1,1]){
-       const drape=group([sign*.93,.54,-.265],frame)
-       drape.rotation.z=sign*.4
-       box(fabric,O,[.057,1.24,1.72],.02,drape)
-       for(let i=0;i<4;i++)rod(rope,[0,-.6,-.73+i*.39],[0,.61,-.73+i*.39],.033,.032,drape)
-     }
-     const roll=group([-.14,.16,.416],root)
-     const plaid=mat(0xba6635,{map:weave('ticking'),roughness:.95})
-     rod(plaid,[-.49,0,0],[.49,0,0],.132,.132,roll,36)
-     for(const x of [-.39,.39])ring(roll,rope,[x,0,0],.133,.009,X)
-     for(let j=0;j<6;j++)rod(wax,[-.467,.132*sin(tau*j/6),.132*cos(tau*j/6)],[.467,.132*sin(tau*j/6),.132*cos(tau*j/6)],.006,.006,roll)
-     const mattress=group([-.14,.073,.495],root)
-     box(plaid,[0,0,-.55],[.98,.11,1.09],.05,mattress)
-     for(let j of [0,1,6,7]){
-       box(wax,[0,.056,-.051-j*.096],[.93,.005,.013],.002,mattress)
-       for(let sign of [-1,1])tube(mattress,wax,[[sign*.455,.056,-.051-j*.096],[sign*.481,.038,-.051-j*.096],[sign*.486,.018,-.051-j*.096]],.0047)
-     }
-     box(wax,[0,.086,-.943],[.716,.122,.352],.052,mattress)
-     for(let i=-2;i<=2;i++)sphere(fabric,[i*.12,.145,-.98],[.014,.008,.014],mattress)
-     queue('Spread the wool blanket to the pillow',[-.14,.15,.405],[-.14,.145,-.625],'cloth',p=>{
-       mattress.scale.z=.085+.915*p;roll.position.z=.405-1.03*p
-       roll.rotation.x=-p*10;roll.scale.y=roll.scale.z=1-p*.88
-       roll.visible=p<.99
+     // Work on the right-hand cot itself. Each row of the draped cloth
+     // becomes visible at the rolling hem, without stretching the plaid.
+     const {bedding,floorLamp,blanket,lining,insert,flame:flames,glass}=r.game.props.sleepKit
+     root.position.set(6.59,.198,2.66)
+     bedding.visible=floorLamp.visible=true
+     const cloth=blanket.geometry
+     const stride=66*6,rows=cloth.attributes.position.count/stride
+     const roll=group([.65,.59,-.56],root)
+     const wool=mat(0xfff3de,{map:blanket.material.map})
+     rod(wool,[-.512,0,0],[.512,0,0],.146,.146,roll,56)
+     for(const x of [-.46,-.422,.422,.46])ring(roll,wax,[x,0,0],.146,.004,X)
+     for(const x of [-.513,.513])for(let i=1;i<6;i++)ring(roll,wool,[x,0,0],i*.023,.008,X)
+     for(const o of flames)o.visible=false
+     glass.visible=false
+     const loose=[-.12,.001,-.23]
+     for(const o of insert)o.position.set(...loose)
+     r.cleanup(()=>{
+       cloth.setDrawRange(0,Infinity)
+       lining.visible=true
+       bedding.visible=floorLamp.visible=r.state.farm.camp>=3
+       for(const o of insert)o.position.set(0,0,0)
+       for(const o of flames)o.visible=true
+       glass.visible=true
+     })
+     look([-.333,1.86,-1.267],[.65,.386,-1.466],55)
+     queue('Spread the wool blanket to the pillow',[.65,.605,-.61],[.65,.503,-2.043],'cloth',p=>{
+       const row=Math.round((1-p)*rows)
+       cloth.setDrawRange(row*stride,(rows-row)*stride)
+       lining.visible=p>=1
+       const radius=sqrt(1-.982*p)
+       roll.position.set(.65,.425+.14*radius,-.555-1.535*p)
+       roll.rotation.x=-p*(10+4*p)
+       roll.scale.y=roll.scale.z=radius
+       roll.visible=p<1
+       if(p===1)r.view([-.36,.595,.62],[-.061,.147,-.063],44,root,.73)
      },{surface:'garden'})
-     const lantern=group([.6,.024,-.133],frame)
-     rod(iron,[0,0,0],[0,.024,0],.117,.107,lantern,27)
-     ring(lantern,bronze,[0,.024,0],.109,.009)
-     for(let i=0;i<4;i++){
-       const a=.785+i*PI*.5
-       rod(bronze,[.096*sin(a),.023,.096*cos(a)],[.084*sin(a),.34,.084*cos(a)],.006,.005,lantern)
-     }
-     rod(iron,[0,.335,0],[0,.384,0],.117,.071,lantern,24)
-     ring(lantern,bronze,[0,.341,0],.114,.007)
-     rod(iron,[0,.38,0],[0,.403,0],.063,.056,lantern)
-     ring(lantern,bronze,[0,.445,0],.046,.006,Z)
-     const lamp=group([.574,.009,.45],root)
-     rod(wax,[0,.02,0],[0,.189,0],.051,.049,lamp,26)
-     rod(bark,[0,.187,0],[.004,.219,0],.004,.003,lamp)
-     carry(lamp,[.6,.028,-.133],'Slide the candle into the lantern','metal',.029,[0,.079,0])
-     const glow=flame(root,[.6,.251,-.133],.31);glow(0)
-     const match=group([.602,.245,-.131],root)
-     rod(ash,O,[.088,.063,.24],.005,.005,match)
-     sphere(fire,O,[.009,.024,.012],match)
+     // The insert and the glass chimney belong to the finished lamp.
+     queue('Slide the candle into the lantern',offset(loose,Y,.082),[0,.082,0],'metal',(p,delta)=>{
+       for(const o of insert){
+         o.position.copy(V(loose)).multiplyScalar(1-p)
+         o.position.y+=.082*sin(p*PI)
+         if(delta)o.position.add(delta)
+       }
+     },{mode:'place'})
+     const light=r.light([0,.184,0],0,1.16,root)
+     const match=group([0,.117,0],root)
+     rod(ash,O,[.088,.063,.172],.003,.003,match)
+     sphere(fire,O,[.006,.014,.006],match)
      match.visible=false
-     queue('Hold the flame to the wick',[.6,.23,-.065],null,'fire',p=>{
-       glow(smooth(p,.21,.81))
-       const out=smooth(p,.66,1)
-       match.position.z=-.13+.544*out;match.visible=out<.98
+     queue('Hold the flame to the wick',[0,.119,0],null,'fire',p=>{
+       light.intensity=.39*smooth(p,.08,.8)
+       for(const o of flames)o.visible=p>.34
+       const out=smooth(p,.62,1)
+       match.position.z=out*.4
+       match.visible=p>0&&out<.94
+       glass.visible=out>.92
      },{mode:'hold',seconds:1.19})
    }
  }
@@ -710,28 +951,26 @@ export function homesteading(r){
  function heat(){
    if(n===0){
      look([.12,1.357,1.31],[0,.126,.01],43)
-     const size=.426
-     const gap=[1,4,8]
-     const target=a=>[size*sin(a),0,size*cos(a)]
-     for(let i=0;i<11;i++){
-       if(gap.includes(i))continue
-       const a=i*tau/11
-       stoneAt(frame,target(a),.256,range(.098,.139),.17,i).rotation.y=a
+     const stones=layHearth(root,[1,4,8])
+     for(const [j,{piece,at,a}] of stones.entries()){
+       piece.position.set(j===1?.78:-.765,0,.44-j*.334)
+       piece.rotation.y=a-.36
+       carry(piece,at,['Seat the round stone by the opening','Nest a wedge between the two shoulders','Close the ring on the windward side'][j],'stone',.24,[0,.088,0],a)
+       sequence.at(-1).stone=piece
      }
-     for(let i=0;i<7;i++){
-       const a=i*tau/7
-       log(frame,[.244*sin(a),.039,.244*cos(a)],[.046*sin(a),.219,.046*cos(a)],.035,walnut)
-     }
-     for(const [j,k] of gap.entries()){
-       const a=k*tau/11,q=stoneAt(root,[j===1?.78:-.765,0,.44-j*.334],.241,.134,.164,j)
-       q.rotation.y=a-.36
-       carry(q,target(a),['Seat the round stone by the opening','Nest a wedge between the two shoulders','Close the ring on the windward side'][j],'stone',.24,[0,.088,0],a)
-     }
+     stoneChoices(3,'Fit any stone into its gap')
      const glow=flame(root,[0,.101,0],2.14);glow(0)
-     const tinder=group([-.47,.233,.205],root)
-     for(let j=0;j<17;j++)rod(j%3?oak:ash,[range(-.085,.012),0,range(-.04,.04)],[range(.029,.11),range(0,.03),range(-.05,.05)],.004,.002,tinder)
-     queue('Feed dry bark under the crossed sticks',[-.47,.233,.205],[0,.045,.092],'fire',p=>{
-       tinder.position.set(-.47*(1-p),.045+.188*(1-p),.092+.113*(1-p))
+     const start=[-.394,.134,.179],end=[0,.024,.092]
+     const tinder=group(start,root)
+     tinder.rotation.set(-.076,0,.47)
+     for(let j=0;j<17;j++)rod(j%3?oak:ash,[range(-.049,.004),0,range(-.045,.009)],[range(.012,.047),range(0,.012),range(.026,.063)],.003,.001,tinder)
+     // Lift clear of the rim, lower between the rails, then feed inward.
+     const path=[start,[-.19,.231,.254],[0,.172,.254],[0,.027,.208],end].map(V)
+     queue('Feed dry bark under the crossed sticks',start,end,'fire',p=>{
+       const i=Math.min(3,Math.floor(4*p))
+       const slope=1-smooth(p,0,.25)
+       tinder.rotation.set(-.076*slope,0,.47*slope)
+       tinder.position.lerpVectors(path[i],path[i+1],smooth(4*p-i,0,1))
        glow(smooth(p,.76,1))
      })
    }else{
@@ -853,43 +1092,171 @@ export function homesteading(r){
    }
  }
  function fell(){
-   look([.572,1.326,1.294],[0,.176,.017],45)
-   for(const x of [-.532,.487])log(frame,[x,.054,-.37],[x,.054,.136],.068)
-   const logs=[]
+   look([.606,1.268,1.275],[0,.171,.012],44)
+   const logs=[],cuts=[-.227,.227],y=.228,z=-.126
+   const hide=mat(0x754125),suede=mat(0xa26535),welt=mat(0xc28d51)
+   const wool=mat(0x42604b,{map:weave('ticking')}),rib=mat(0x243f33)
+   const pine=r.metal(0x315746)
+   // Two short bed timbers per round. Fit the top to the lowest bark
+   // vertices over its footprint, including the taper of the trunk.
    for(let j=0;j<3;j++){
-     const q=group([-.451+.454*j,.234,-.126],root)
-     log(q,[-.224,0,0],[.224,0,0],.102)
+     const x=(j-1)*.454,q=group([x,y,z],root)
+     log(q,[-.22,0,0],[.22,0,0],.102)
      logs.push(q)
+     q.updateWorldMatrix(true,true)
+     const inv=q.matrixWorld.clone().invert(),v=new T.Vector3()
+     for(const dx of [-.126,.126]){
+       let low=0
+       q.traverse(o=>{
+         if(!o.isMesh)return
+         const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),p=o.geometry.attributes.position
+         for(let k=0;k<p.count;k++){
+           v.fromBufferAttribute(p,k).applyMatrix4(m)
+           if(Math.abs(v.x-dx)<.048)low=Math.min(low,v.y)
+         }
+       })
+       const h=y+low+.001
+       box(walnut,[x+dx,h/2-.009,z],[.101,h+.018,.42],.006,frame)
+       box(oak,[x+dx,h-.008,z],[.103,.016,.419],.002,frame)
+       for(const side of [-1,1]){
+         const at=[x+dx,h+.02,z+side*.106]
+         box(oak,at,[.086,.053,.049],.004,frame).rotation.x=-side*.43
+         pin(frame,offset(at,Y,.029),iron,Y,.007)
+       }
+     }
+   }
+   // Hide the end grain across each uncut seam. Peel the two halves of
+   // the collar away from the crown exactly as the tooth line descends.
+   function collar(x){
+     const pos=[],uv=[],ix=[],N=80
+     for(let i=0;i<=N;i++){
+       const a=PI*i/N
+       for(const s of [-1,1])for(const d of [-1,1]){
+         const rad=(d<0?.091:.103)*(1+.016*sin(a*13)+.02*cos(a*6))
+         pos.push(.008*d,rad*cos(a),s*rad*sin(a));uv.push(d*.008,.1*a)
+       }
+       if(i<N)for(const k of [4*i,4*i+2])ix.push(k,k+1,k+4,k+4,k+1,k+5)
+     }
+     const g=new T.BufferGeometry()
+     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+     g.setIndex(ix);g.computeVertexNormals()
+     const m=mat(0xc3a284,{map:natural('knotted_pine_bark'),side:T.DoubleSide})
+     mesh(g,m,[x,y,z],root)
+     return depth=>{
+       const n=12*Math.round(N*Math.acos(1-2*depth)/PI)
+       g.setDrawRange(n,12*N-n)
+     }
    }
    const saw=group(O,root)
-   box(steel,O,[.014,.082,.726],.005,saw)
-   for(let i=0;i<41;i++)mesh(new T.ConeGeometry(.008,.018,4),steel,[0,-.043,-.35+i*.017],saw).rotation.z=PI
-   for(let sign of [-1,1]){
-     rod(iron,[0,.026,sign*.33],[0,.192,sign*.264],.012,.014,saw)
-     rod(ash,[0,.018,sign*.38],[0,.183,sign*.293],.024,.021,saw)
+   // Spring-steel bow, enamel over iron, with a pinned blade and
+   // a tensioning lever folded behind the hand.
+   tube(saw,pine,[[0,.002,-.364],[0,.212,-.31],[0,.259,-.25],
+     [0,.28,0],[0,.27,.253],[0,.234,.318],[0,.006,.374]],.014)
+   box(steel,[0,.003,0],[.0024,.035,.746],.0008,saw)
+   for(let i=0;i<68;i++){
+     const s=i%2?1:-1
+     const shape=new T.Shape()
+     shape.moveTo(-.0052,0);shape.lineTo(.0017*s,-.0105);shape.lineTo(.0052,0);shape.closePath()
+     const tooth=new T.ExtrudeGeometry(shape,{depth:.0018,bevelEnabled:false})
+     tooth.translate(0,0,-.0009);tooth.rotateY(PI/2)
+     mesh(tooth,i%2?steel:iron,[s*.00061,-.013,-.345+i*.0103],saw).rotation.z=s*.052
    }
-   rod(iron,[0,.19,-.265],[0,.19,.265],.014,.014,saw)
-   for(let j=0;j<2;j++){
-     const x=j?.228:-.226
-     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',[x,.379,.239],[x,.379,-.209],'saw',(u,p)=>{
-       saw.position.set(x,.381-.185*p,.051-.353*u)
-       saw.visible=!(j&&p===1)
-       logs[j].position.z=-.126+.397*smooth(p,.83,1)
-       logs[j].position.y=.234-.121*smooth(p,.83,1)
-       logs[j].rotation.x=smooth(p,.84,1)*3.74
+   for(const s of [-1,1]){
+     const end=s<0?-.364:.374
+     box(iron,[0,.008,end],[.027,.048,.039],.006,saw)
+     rod(bronze,[-.017,.004,end],[.017,.004,end],.009,.009,saw,18)
+     for(const side of [-1,1])pin(saw,[side*.016,.004,end],steel,[side,0,0],.005)
+   }
+   const grip=group([0,.004,.374],saw)
+   grip.rotation.x=-.24
+   rod(oak,O,[0,.208,0],.023,.021,grip,20)
+   for(const h of [.027,.174,.184])ring(grip,bronze,[0,h,0],.022,.0026)
+   rod(iron,[0,.001,.02],[0,.125,.026],.009,.006,grip)
+   // Fitted leather work glove, thumb crossing the near face. All contact
+   // geometry shares the local rake of the handle throughout the stroke.
+   sphere(hide,[.032,.103,.017],[.026,.053,.047],grip)
+   sphere(suede,[.044,.108,.019],[.016,.043,.039],grip)
+   for(let i=0;i<4;i++){
+     const h=.142-.023*i,rad=[.011,.0118,.011,.0096][i]
+     const line=[[.04,h,-.004],[.026,h,-.023],[.002,h,-.033],
+       [-.022,h-.001,-.025],[-.033,h-.004,-.004],[-.029,h-.006,.014-i*.002]]
+     tube(grip,suede,line,rad)
+     sphere(suede,line[5],[rad,rad,rad],grip)
+   }
+   tube(grip,hide,[[.033,.108,.034],[.017,.128,.037],[-.01,.141,.032],[-.032,.143,.014]],.014)
+   sphere(hide,[-.032,.143,.014],[.014,.014,.014],grip)
+   const wrist=group([.037,.101,.048],grip)
+   wrist.rotation.x=.22;wrist.rotation.y=.31
+   const band=(m,a,b,ra,rb=ra)=>rod(m,[0,0,a],[0,0,b],ra,rb,wrist,24)
+   band(hide,-.013,.052,.037,.043)
+   band(welt,.039,.044,.0435)
+   band(rib,.051,.108,.041,.047)
+   for(let i=0;i<6;i++)band(i===1?rope:wool,.059+.008*i,.063+.008*i,.043+.00085*i)
+   band(wool,.101,1.23,.052,.099)
+   for(const t of [.123,.145,.201,.239,.336,.411]){
+     const r=.053+.041*(t-.1)
+     band(wool,t,t+.014,r,r+.005);band(wool,t+.014,t+.036,r+.005,r+.001)
+   }
+   bind(saw)
+   const staging=[[-.458,.096,.288],[0,.096,.288]]
+   for(const [j,x] of cuts.entries()){
+     const peel=collar(x),dust=[]
+     for(let i=0;i<46;i++){
+       const o=mesh(new T.DodecahedronGeometry(.003),i%3?ash:oak,O,root)
+       o.scale.set(range(.6,1.4),.55,range(1,2.7))
+       o.rotation.set(rand()*5,rand()*5,rand()*5);o.visible=false
+       dust.push({o,start:.02+rand()*.72,dx:range(-.1,.1),dz:range(.095,.242)})
+     }
+     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',[x,.465,.326],[x,.465,.102],'saw',(u,p)=>{
+       const cut=Math.min(1,p/.78),lift=smooth(p,.78,.867),roll=smooth(p,.83,1)
+       saw.position.set(x,y+.133-.22*cut+.335*lift,z+.112-.224*u)
+       saw.visible=p<1
+       peel(cut)
+       for(const {o,start,dx,dz} of dust){
+         const t=smooth(p,start,start+.18)
+         o.visible=t>0
+         o.position.set(x+dx*t,(y+.11-.22*start/.78)*(1-t)+.058*sin(PI*t),
+           z+.096+dz*t)
+       }
+       const q=logs[j]
+       q.position.set((j-1)*.454,y,z).lerp(V(staging[j]),roll)
+       q.position.y+=.154*sin(PI*roll)
+       q.rotation.x=roll*4.25
      },'gutter',4)
    }
-   const lassos=[]
-   for(const [i,q] of logs.entries()){
-     for(let j=-1;j<=1;j++)lassos.push(ring(q,rope,[.17*j,.001,0],.106,.007,X))
+   const at=[0,.096,.321],lash=group(at,root)
+   // Two turns round the convex hull of the three rounds at each end.
+   for(const side of [-1,1]){
+     const path=[],radius=side<0?.106:.098
+     for(let j=0;j<3;j++){
+       const a=j*tau/3,h=j===0?.169:0,w=j===0?0:j===1?.098:-.098
+       for(let k=-5;k<=5;k++){
+         const t=a+k*PI/15
+         path.push([side*.154,h+radius*cos(t),w+radius*sin(t)])
+       }
+     }
+     for(const dx of [-.006,.006]){
+       const loop=new T.CatmullRomCurve3(path.map(pt=>V(offset(pt,X,dx))),true,'catmullrom',.12)
+       mesh(new T.TubeGeometry(loop,144,.0058,7,true),rope,O,lash)
+     }
+     const knot=group([side*.154,.169+radius,0],lash)
+     ring(knot,rope,O,.012,.005,Z)
+     for(const sign of [-1,1])tube(knot,rope,[O,[.023*sign,.004,.01],[.047*sign,-.008,.04]],.004)
    }
-   lassos.forEach(o=>o.visible=false)
+   bind(lash);lash.visible=false
    queue('Lash the rounds for the walk back',[0,.19,.281],null,'tie',p=>{
-     logs[2].position.z=-.126+.397*smooth(p,0,.42)
-     logs[2].position.y=.234-.121*smooth(p,0,.42)
-     lassos.forEach((o,j)=>o.visible=p>.09+j*.097)
+     const t=smooth(p,0,.28),s=smooth(p,.27,.6),u=smooth(p,.55,.86)
+     logs[1].position.lerpVectors(V(staging[1]),V(offset(at,Z,.098)),t)
+     logs[1].rotation.x=4.25+t*1.29
+     logs[0].position.lerpVectors(V(staging[0]),V(offset(at,Z,-.098)),s)
+     logs[0].position.y+=.22*sin(PI*s)
+     logs[2].position.lerpVectors(V([.454,y,z]),V(offset(at,Y,.169)),u)
+     logs[2].position.y+=.206*sin(PI*u)
+     lash.visible=p>.86
    },{mode:'turn',turns:1.23})
  }
+
  ;({clear,camp,cargo,path,heat,herbs,fell})[id]()
  bind(frame)
  r.total=sequence.length
@@ -901,7 +1268,8 @@ export function homesteading(r){
      r.tween(.62,null,()=>r.finish())
      return
    }
-   r.step({...current,done:advance})
+   const action=current.prepare?current.prepare():current
+   r.step({...action,done:advance})
  }
  advance()
 }

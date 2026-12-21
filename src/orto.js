@@ -1,3 +1,4 @@
+import {layHearth} from './fireRing.js'
 import {plots,byId,rowState,readBed} from './terraces.js'
 import {siteFrame} from './bedwork.js'
 import {supperGuest} from './supperGuest.js'
@@ -496,19 +497,8 @@ function crate(k,parent){
 
 function circleFire(k,root,scene){
  const {group,batch,noise}=k
+ layHearth(root)
  batch(root,({box,bar,arc,put})=>{
-  for(let i=0;i<17;i++){
-   const a=2*pi*i/17
-   const x=.502*Math.cos(a),z=.502*Math.sin(a)
-   const h=.073+.046*noise()
-   put(new T.DodecahedronGeometry(.132),[0x705c4c,0x65594f,0x493c31,0x877563][i%4],[x,.049,z],[.12,-a,.08],[1.02,h*7.4,.899])
-   if(i%3)put(new T.DodecahedronGeometry(.115),i%2?0x897869:0x5f5550,[x,.04+h,z],[.08,-a+.21,.14],[.99,.43,.84])
-  }
-  bar(0x382c27,[0,-.018,0],[0,.07,0],.51,.475,28)
-  for(let i=0;i<10;i++){
-   const a=i*2.4,h=.124+.012*i
-   bar(i%2?0x35241a:0x653623,[Math.cos(a)*.344,h,Math.sin(a)*.344],[-.121*Math.cos(a),h+.07,.141],.049,.04)
-  }
   for(const x of [-.71,.71])bar(ash,[x,-.018,.33],[-x*.14,1.86,-.03],.026,.018)
   bar(ash,[0,0,-.75],[0,1.86,.08],.026,.02)
   for(let j=0;j<6;j++)put(new T.TorusGeometry(.05,.008,6,16),[copper,ash][j%2],[0,1.59+.017*j,0],[pi/2,.12,0])

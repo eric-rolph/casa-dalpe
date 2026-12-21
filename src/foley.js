@@ -102,7 +102,7 @@ export function foley(ac,bus){
   if(v>.145)quietUntil=t+.27
   return true
  }
- function step({surface,foot,speed,wet},v){
+ function step({surface,foot,speed,wet,depth=0},v){
   if(!clips.has('bootwood0'))return 1
   const side=foot%2,pan=side?.115:-.115
   const rate=(side?.972:1.02)*clamp(.845+speed*.072,.88,1.16)
@@ -111,8 +111,9 @@ export function foley(ac,bus){
    const split=['stone','trail'].includes(mat),set=split?pool.slice(side*3,side*3+3):pool
    one(choose(split?mat+side:mat,set),v*mul,pan,rate,.57,0,delay,cut,feet)
   }
-  const gain={snow:.31,leaves:.2,trail:.21,stone:.215,wood:.25,grass:.25,gravel:.26}
-  hit(surface==='leaves'?'grass':surface,gain[surface],wet?4600:11600)
+  const crunch=clamp(.164+.014*speed+.018*depth+.012*Math.sin(foot*2.47),.14,.219)
+  const gain={snow:crunch,leaves:.2,trail:.21,stone:.215,wood:.25,grass:.25,gravel:.26}
+  hit(surface==='leaves'?'grass':surface,gain[surface],wet?4600:surface==='snow'?10800-3600*depth+650*Math.sin(foot):11600)
   if(surface==='leaves'&&Math.random()>.16)one('leaves',v*(wet?.066:.113),pan*2,range(.79,1.07),range(.17,.39),-1,range(0,.085),wet?3500:8200,feet)
   if(surface==='trail'&&foot%3!==2)hit('gravel',.083,5200,.038)
   if(surface==='wood'&&foot%6===2)one('creak',v*.044,-pan,.86,.44,-1,.066,2950)

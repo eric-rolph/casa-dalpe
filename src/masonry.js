@@ -58,23 +58,108 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
  }
 }
 
+// Sample the actual dressed faces once, in wall coordinates. The arrises
+// vary with each stone, even along a nominally level course.
+const beds=new WeakMap()
+function fitBed(house,face,at,reach){
+ const count=Math.ceil(2*reach/.012),half=20
+ const samples=Array.from({length:count+1},(_,i)=>({
+  p:at(i/count),front:new Float32Array(2*half+1).fill(-.012)
+ }))
+ const start=samples[0].p.x,dx=(samples[count].p.x-start)/count
+ const height=samples[0].p.y
+ const a=new T.Vector3(),b=a.clone(),c=a.clone()
+ function local(p,attr,i){
+   const x=attr.getX(i),y=attr.getY(i),z=attr.getZ(i)
+   if(face===0)return p.set(x,y,z-2.8)
+   if(face===1)return p.set(-x,y,-z-2.8)
+   if(face===2)return p.set(z,y,-x-4)
+   return p.set(-z,y,x-4)
+ }
+ for(const mesh of house.children){
+  if(!/^[AB](base\d+)?\/schist$/.test(mesh.name))continue
+  const attr=mesh.geometry.attributes.position
+  for(let k=0;k<attr.count;k+=3){
+   const y=attr.getY(k)
+   if(y<height-.6||y>height+.6)continue
+   local(a,attr,k);local(b,attr,k+1);local(c,attr,k+2)
+   if(Math.max(a.z,b.z,c.z)<-.012||Math.min(a.z,b.z,c.z)>.055)continue
+   const det=(b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y)
+   if(det<1e-9)continue
+   const l=(a.x-start)/dx,m=(b.x-start)/dx,n=(c.x-start)/dx
+   const lo=Math.max(0,Math.ceil(Math.min(l,m,n))),hi=Math.min(count,Math.floor(Math.max(l,m,n)))
+   for(let i=lo;i<=hi;i++){
+    const {p,front}=samples[i],x=p.x-a.x
+    for(let j=-half;j<=half;j++){
+     const y=p.y+j*.0025-a.y
+     const u=(x*(c.y-a.y)-y*(c.x-a.x))/det,v=((b.x-a.x)*y-(b.y-a.y)*x)/det
+     if(u<0||v<0||u+v>1)continue
+     const z=a.z+(b.z-a.z)*u+(c.z-a.z)*v
+     if(z<.055)front[half+j]=Math.max(z,front[half+j])
+    }
+   }
+  }
+ }
+ for(const s of samples){
+   const f=s.front
+   let sum=0,shift=0
+   // Weight the floor of the recess. Limit drift at vertical joints.
+   for(let j=-12;j<=12;j++){
+    const weight=Math.max(0,.003-f[half+j])*(1-(j/13)**2)
+    sum+=weight;shift+=weight*j*.0025
+   }
+   s.dy=shift/(.005+sum)
+   const low=Math.max(...f.subarray(0,13)),high=Math.max(...f.subarray(28))
+   s.z=Math.max(-.002,.7*Math.min(low,high)+.3*Math.max(low,high))
+ }
+ const smooth=samples.map((s,i)=>{
+   const left=samples[i-1]||s,right=samples[i+1]||s
+   return [(left.dy+2*s.dy+right.dy)/4,(left.z+2*s.z+right.z)/4]
+ })
+ return (t,z=.027)=>{
+   const q=clamp(t)*count,i=Math.min(count-1,Math.floor(q)),a=smooth[i],b=smooth[i+1]
+   const p=at(t,z)
+   p.y+=a[0]+(b[0]-a[0])*(q-i)
+   p.z+=a[1]+(b[1]-a[1])*(q-i)-.018
+   return p
+ }
+}
+// One profile drives both the moving blade and the cured lime left in place.
+export function jointProfile(level,house){
+ const [face,center,height,reach]=seams[level],dir=level%2?-1:1
+ const at=(t,z=.027)=>{
+   const x=center+(2*t-1)*reach*dir
+   const y=height+(height>=3.5?0:.019*Math.sin(x*3.9+height*10)+.01*Math.cos(x*6.52-height*5.13))
+   return new T.Vector3(x,y,z)
+ }
+ if(!house)return at
+ if(!beds.has(house))beds.set(house,[])
+ return beds.get(house)[level]??=fitBed(house,face,at,reach)
+}
 export function wedges(scene){
  const stone=new T.MeshStandardMaterial({color:0x9f9b94,...schistSurface(scene,"A")})
  const chips=[]
+ const map=aggregate()
+ const lime=new T.MeshStandardMaterial({color:0xe2d8bf,map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness:.76})
  for(const id of ['A','B']){
   const house=scene.getObjectByName('Baita '+id)
   seams.forEach(([face,x,y,reach],level)=>{
    const job=(level+(id==='B'?2:0))%5
-   if(job!==1&&job!==2)return
    const root=new T.Group()
    root.position.set(...[[0,0,2.8],[0,0,-2.8],[-4,0,0],[4,0,0]][face])
    root.rotation.y=[0,Math.PI,-Math.PI/2,Math.PI/2][face]
-   const u=x-.08*reach*(level%2?-1:1)
-   const v=y+(y>=3.5?0:.019*Math.sin(u*3.9+y*10)+.01*Math.cos(u*6.52-y*5.13))
-   const chip=new T.Mesh(schistChock(reach),stone)
-   chip.position.set(u,v,.014)
-   chip.receiveShadow=chip.castShadow=true
-   root.add(chip);house.add(root);chips.push({root,id,level})
+   const at=jointProfile(level,house)
+   const joint=new T.Mesh(jointGeometry(at,reach,level%2?-1:1,job,true).flat,lime)
+   joint.name='Finished lime '+id+(level+1)
+   joint.receiveShadow=true
+   root.add(joint)
+   if(job===1||job===2){
+     const chip=new T.Mesh(schistChock(reach,at),stone)
+     chip.position.copy(at(.46,-.002))
+     chip.receiveShadow=chip.castShadow=true
+     root.add(chip)
+   }
+   house.add(root);chips.push({root,id,level})
   })
  }
  return (cabin,n)=>{for(const {root,id,level} of chips)if(cabin===id)root.visible=n>level}
@@ -102,26 +187,26 @@ export function aggregate(){
  grit.generateMipmaps=true;grit.anisotropy=4;grit.needsUpdate=true
  return grit
 }
-export function pointing(r,parent,at,reach,dir,job){
+function jointGeometry(at,reach,dir,job,finished=false){
  const count=Math.max(78,Math.ceil(2*reach/.004)),rows=18,stride=6*rows
  const wet=[],dry=[],uv=[],tints=[],idx=[]
  const chock=job===1||job===2
  for(let i=0;i<=count;i++){
-  const u=i/count,{x,y}=at(u),end=clamp(Math.min(u,1-u)*16)
-  const seat=chock?clamp(1.52-Math.abs(u-.46)*reach*20):0
+  const u=i/count,{x,y,z:surface}=at(u,.018),end=clamp(Math.min(u,1-u)*12)
+  const seat=chock?clamp(2.6-Math.abs(u-.46)*reach*5/chockWidth(reach)):0
   const bulk=.0017*Math.sin(73*x)+.0011*Math.sin(169*x+1)+.0022*Math.sin(19*x)
   const center=y+bulk*.43
   for(let j=0;j<=rows;j++){
    const k=i*(rows+1)+j,t=2*j/rows-1,d=Math.abs(t)
    const chip=noise(i,t>0?5:9)-.5
-   const spread=.020+bulk+.0055*seat+.0029*Math.sin(43*x+t*1.8)+.004*chip
-   const h=t*spread*(.57+.43*end)
+   const spread=.016+bulk*.58+.004*seat+.0019*Math.sin(43*x+t*1.8)+.003*chip
+   const h=t*spread*(.08+.92*end)
    const speck=noise(i,j)-.5
    const run=Math.sin(32*t+1.5*Math.sin(x*37))+.6*Math.cos(t*13+x*18)
    const rim=d**5,graze=(.00087*run+.00115*speck)*(1-.52*rim)
-   const z=.039+bulk*.38-.028*rim-.02*(1-end)-.007*seat*(1-rim)
-   wet.push(x,center+h,z+.003*(1-d*d)+graze)
-   dry.push(x,center+h*.89,z-.011*(1-rim)+.42*graze+(job===3?-.24*h:0))
+   const z=surface+.009+bulk*.29-.030*rim-.022*(1-end)-.009*seat*(1-d*d)
+   if(!finished)wet.push(x,center+h,z+.003*(1-d*d)+graze)
+   dry.push(x,center+h*.94,z-.008*(1-rim)+.42*graze+(job===3?-.24*h:0))
    uv.push(x*6.4,(center+h)*6.4)
    const shade=(.96+.15*speck+.054*run+bulk*15)*(1-.52*rim)*(1-.31*(1-end))
    tints.push(shade,shade*.985,shade*.95)
@@ -132,17 +217,23 @@ export function pointing(r,parent,at,reach,dir,job){
    }
   }
  }
- const map=aggregate()
- function panel(pos,color,roughness){
+ function panel(pos){
   const g=new T.BufferGeometry()
   for(const [key,values,size] of [['position',pos,3],['color',tints,3],['uv',uv,2]])
    g.setAttribute(key,new T.Float32BufferAttribute(values,size))
-  g.setIndex(idx);g.computeVertexNormals();g.setDrawRange(0,0)
-  const material=r.mat(color,{map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness})
-  r.mesh(g,material,[0,0,0],parent)
+  g.setIndex(idx);g.computeVertexNormals()
   return g
  }
- const raised=panel(wet,0xd3c6aa,.55),flat=panel(dry,0xe2d8bf,.76)
+ return {flat:panel(dry),raised:finished?null:panel(wet),count,stride}
+}
+export function pointing(r,parent,at,reach,dir,job){
+ const {flat,raised,count,stride}=jointGeometry(at,reach,dir,job)
+ const map=aggregate()
+ for(const [geometry,color,roughness] of [[raised,0xd3c6aa,.55],[flat,0xe2d8bf,.76]]){
+   geometry.setDrawRange(0,0)
+   const material=r.mat(color,{map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness})
+   r.mesh(geometry,material,[0,0,0],parent)
+ }
  return (u,returning=false)=>{
   const cut=stride*Math.round(count*clamp(u))
   raised.setDrawRange(0,cut)
@@ -158,8 +249,10 @@ export function schistSurface(scene,id){
 
 // Extrude a broken section through a stack of thin cleavage planes. The
 // changing depth at each layer gives the fine dark faults a real shadow.
-export function schistChock(span){
- const w=.062*Math.min(1.79,span*11),height=.024,seed=span*41.5
+function chockWidth(span){return Math.min(.083,span*.49)}
+export function schistChock(span,at,center=.46){
+ const w=chockWidth(span),height=.014,seed=span*41.5
+ const origin=at?.(center),length=at?at(1).x-at(0).x:1
  const pos=[],colors=[],uv=[],idx=[]
  const bands=[[-1,.006,.53],[-.81,.022,.83],[-.63,.028,.92],[-.46,.025,.57],
   [-.41,.028,.88],[-.12,.029,.98],[.01,.026,.48],[.08,.029,1.31],
@@ -170,8 +263,9 @@ export function schistChock(span){
   for(let i=0;i<=cols;i++){
    const a=i/cols,b=a*2-1,spall=Math.abs(b)**8
    const x=w*(b*(1-(b>0?.1:.235)*edge**3)+.085*h+.038*(noise(j,seed)-.5)*spall)
-   const y=height*(h*(.81+.29*b)+.077*Math.sin(x*58+seed)+.07*(noise(i,seed)-.5))
-   const depth=z-.016*spall+.0025*(noise(i,j)-.5)+x*.04
+   const bed=at?.(center+x/length)
+   const y=height*(h*(.81+.29*b)+.077*Math.sin(x*58+seed)+.07*(noise(i,seed)-.5))+(bed?bed.y-origin.y:0)
+   const depth=z-.013*spall+.0018*(noise(i,j)-.5)+x*.018+(bed?bed.z-origin.z:0)
    const t=tone*(.74+.46*noise(i,j+seed))*(1-.27*spall)
    pos.push(x,y,depth);colors.push(t*.92,t,t*1.07)
    uv.push(.843+x*.63,.643+y*.63)

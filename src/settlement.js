@@ -164,13 +164,14 @@ export function advanceFarm(s,id){
  const f=s.farm
  if(id.endsWith('entry')){f.base[id[0]]++;return}
  if(id==='fell'){f.rounds++;return}
+ if(s.stoneSeats)delete s.stoneSeats[id]
  f[id]++
  if(id==='heat'){s.wood--;s.fire=s.day}
  if(id==='herbs'&&f.herbs===2)f.drying=s.day
 }
 export const payoffs={
  clear:['The old approach is open.','The hearth site is clear.','A level patch for the tent.'],
- camp:['Floorboards above the damp grass.','The canvas is up. Unroll your bedding by the door.','A warm bed and a lantern for the evenings.'],
+ camp:['Floorboards above the damp grass.','The canvas is up.','A warm bed and a lantern for the evenings.'],
  cargo:['The valley delivery is here.','The pallets and workbench are ready. Both sites can be surveyed.','The table, garden tools, solar panel and water fittings are in place.'],
  heat:['Hot coals for your first tripod supper.','The range is ready for espresso and your first ten recipes.','Eighteen more recipes. You can cook inside Casa del Sole.'],
  path:['Stone underfoot all the way to the meadow.','A dry approach to the tent.','A stone path to the house.','A firmer route past the workbench.','A path to the workshop.','The last stones lead to the solar stand.'],

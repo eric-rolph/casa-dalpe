@@ -44,12 +44,15 @@ function sweep(rows,stacks=48,sides=24){
 }
 
 // A narrow jacquard repeat, painted one pair of interlocking stitches at a time.
-function yarn(){
+const knitted=[]
+function yarn(rust=false){
+ const slot=Number(rust)
+ if(knitted[slot])return knitted[slot]
  const c=document.createElement('canvas');c.width=768;c.height=768
  const q=c.getContext('2d')
  let seed=4917
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- q.fillStyle='#243d3a';q.fillRect(0,0,768,768)
+ q.fillStyle=rust?'#5e2d21':'#243d3a';q.fillRect(0,0,768,768)
  const star=['0001000','0101010','0011100','1110111','0011100','0101010','0001000']
  q.lineCap='round'
  for(let i=0;i<72;i++)for(let j=-1;j<60;j++){
@@ -57,7 +60,7 @@ function yarn(){
    const band=j===7||j===19||j===21||j===5
    const gold=j===13&&i%9===3||j===9&&i%3===0||j===17&&i%3===0
    const motif=star[j-10]?.[i%9]==='1'
-   const paint=gold?'#bd642b':band||motif?'#f3d7a0':j<4||j>22?'#37584d':'#203d38'
+   const paint=gold?'#bd642b':band||motif?'#f3d7a0':j<4||j>22?(rust?'#8b4330':'#37584d'):(rust?'#592d27':'#203d38')
    for(const d of [-1,1]){
     q.beginPath();q.moveTo(x+d*3.85,y-2);q.quadraticCurveTo(x+d*4,y+4,x+d*.83,y+10)
     q.globalAlpha=.9;q.strokeStyle='#14201a';q.lineWidth=6;q.stroke()
@@ -71,16 +74,17 @@ function yarn(){
  }
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8
+ knitted[slot]=map
  return map
 }
 
-export function rightArm(scene,grip){
+function cupHand(grip,rust=false){
  const skin=new T.MeshStandardMaterial({color:0xc98768,vertexColors:true,roughness:.79})
  const nail=new T.MeshStandardMaterial({color:0xd9947d,roughness:.48})
  const root=new T.Group();grip.add(root)
  root.position.set(0,-.049,0)
  const wrist=V(.119,.015,.077).add(root.position)
- const map=yarn()
+ const map=yarn(rust)
  const knit=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:.002,roughness:.96,side:T.DoubleSide,vertexColors:true})
  const palm=sweep([
    [.123,.014,.093,.029,.026,.61],[.121,.018,.078,.034,.028,.87],
@@ -173,6 +177,10 @@ export function rightArm(scene,grip){
  thumb.add(tip)
  // The cloth starts at the wrist. The ribbing and the wider patterned
  // section share the same centre line, moving with the solved forearm.
+ return {map,knit,wrist,thumb,skin,nail}
+}
+
+function forearm(scene,knit){
  const sleeve=new T.Group();scene.add(sleeve)
 
  const points=[[.024,-.013],[.035,-.014],[.038,-.012],[.039,-.008],[.038,.012],[.04,.018],[.04,.024],[.039,.029],[.047,.033],[.05,.041],[.048,.052],[.049,.088],[.051,.109],[.054,.115],[.051,.125],[.05,.139],[.057,.15],[.058,.159],[.056,.169],[.064,.216],[.061,.231],[.06,.283],[.063,.296]]
@@ -188,6 +196,81 @@ export function rightArm(scene,grip){
  }
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
  sleeve.add(new T.Mesh(geo,knit))
+ return sleeve
+}
+
+export function tableHand(cup,side){
+ const grip=new T.Group()
+ cup.add(grip)
+ const {knit,thumb,skin,nail}=cupHand(grip,side===1)
+ // Enter the glove through its woven opening. Bend the sleeve out to
+ // each seat after the welt rather than stretching the wrist with it.
+ const cuff=sweep([
+   [.12,-.031,.08,.025,.025,.51],[.123,-.034,.089,.033,.032,.69],
+   [.125,-.038,.099,.039,.037,.95],[.126,-.039,.106,.04,.039,1],
+   [.127,-.04,.12,.038,.037,.91],[.13,-.04,.127,.039,.038,.64],
+   [.134,-.04,.135,.046,.043,.82],[.151,-.039,.159,.046,.045,1],
+   [.195,-.033,.19,.052,.049,.99],[.271,-.016,.225,.055,.053,.98],
+   [.292,-.011,.233,.059,.056,1],[.312,-.006,.24,.056,.054,.88],
+   [.373,.006,.261,.06,.057,.98],[.523,.044,.313,.063,.061,1],
+   [.728,.086,.384,.065,.062,1],[1.02,.148,.498,.068,.065,1]
+ ],112,72)
+ const {uv,position}=cuff.attributes
+ let travel=0
+ for(let i=0;i<position.count;i+=73){
+   if(i)travel+=V().fromBufferAttribute(position,i).distanceTo(V().fromBufferAttribute(position,i-73))
+   for(let j=0;j<=72;j++)uv.setY(i+j,.57-travel*3.68)
+ }
+ grip.add(new T.Mesh(cuff,knit))
+ // The two people sit on opposite sides of the table. The thumbs face
+ // the cup rims and the wool cuffs follow each handle through the tilt.
+ if(side===1){
+   nail.color.set(0xaa6f5e)
+   skin.color.set(0x965d43)
+ }
+ grip.scale.set(1.79,1.39,1.53)
+ let reach=0
+ grip.visible=false
+ return (dt,active,lift)=>{
+   reach=T.MathUtils.clamp(reach+(active?7:-5)*dt,0,1)
+   grip.visible=reach>0
+   if(!grip.visible)return
+   const t=1-T.MathUtils.smoothstep(reach,0,1)
+   grip.position.set(.004+.78*t,.072+.121*t,.048*t)
+   grip.rotation.x=-.26-.21*t
+   thumb.rotation.set(-.04*t,-.07*lift,.15*t+.04*lift)
+ }
+}
+
+// The same glove closes on the moka handle. Keep the sleeve in the
+// stove frame so the wrist can rotate while the elbow stays off-camera.
+export function mokaHand(pot,stove){
+ const grip=new T.Group()
+ pot.add(grip)
+ const {knit,wrist,thumb}=cupHand(grip)
+ grip.scale.set(1.32,1.17,1.21)
+ const sleeve=forearm(stove,knit)
+ const point=V(),axis=V()
+ const pose=()=>{
+   grip.visible=sleeve.visible=!!pose.holding
+   if(!pose.holding)return
+   grip.position.set(.046,.239,0)
+   grip.rotation.x=-.14
+   thumb.rotation.y=-.082*pot.rotation.z
+   grip.localToWorld(point.copy(wrist))
+   stove.worldToLocal(point)
+   axis.set(.69,.23,.72).sub(point).normalize()
+   sleeve.position.copy(point).addScaledVector(axis,-.018)
+   sleeve.quaternion.setFromUnitVectors(up,axis)
+   sleeve.scale.set(1.32,3.4,1.24)
+ }
+ pose()
+ return pose
+}
+
+export function rightArm(scene,grip){
+ const {map,knit,wrist,thumb}=cupHand(grip)
+ const sleeve=forearm(scene,knit)
  const upper=new T.Mesh(new T.CapsuleGeometry(.061,.186,6,20),new T.MeshStandardMaterial({map,roughness:1}))
  scene.add(upper)
  const shoulder=V(.172,-.224,.062),pole=V(.68,-1,.12),arm=V(),elbow=V(),across=V(),axis=V(),joint=V()

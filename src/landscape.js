@@ -164,7 +164,14 @@ export function landscape({scene,block,basketCenter}) {
  atlas.anisotropy=2
  const turf=new T.MeshLambertMaterial({map:diffuse('forrest_ground_01'),vertexColors:true})
  patch(turf,'alpe/turf',{uRain:rain,uFrost:snow,uSpring:green,footfall:{value:diffuse('rock_path')},moss:{value:diffuse('aerial_grass_rock')}},s=>{
-  s.fragmentShader='uniform sampler2D footfall,moss; uniform float uRain,uFrost,uSpring;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
+  // The compressed path stays low enough to show the schist. Carry the
+  // depth field to the fragment pass for self-shading beside the raised lip.
+  const banks='varying vec3 snowProfile; uniform float uFrost;\n'
+  s.vertexShader=banks+'attribute vec3 bank;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    snowProfile=bank;
+    transformed.y+=bank.y*uFrost;
+  `)
+  s.fragmentShader=banks+'uniform sampler2D footfall,moss; uniform float uRain,uSpring;\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`
     vec3 grass=texture2D(map,vMapUv).rgb;
     vec3 pasture=texture2D(moss,vMapUv*.234+0.13).rgb;
     vec2 stamp=mat2(.8,.6,-.6,.8)*vMapUv;
@@ -186,13 +193,21 @@ export function landscape({scene,block,basketCenter}) {
     soil*=mix(vec3(1.),vec3(.59,.63,.67),uRain*(.49+.51*runoff));
     vec2 tread=vMapUv/.33;
     float worn=sin(dot(tread,vec2(2.57,-1.7)))*.18+sin(tread.x*1.4+2.1*tread.y)*.16;
-    float frost=smoothstep(.06,.94,uFrost*(1.45+worn*foot)+(pasture.g-.13)*.83-foot*.29);
-    vec3 snowpack=vec3(.74,.808,.85)*(.86+pasture.g*.49+dust.r*.33);
-    snowpack=mix(snowpack,snowpack*vec3(.41,.49,.59)+dust*.21,smoothstep(.09,.84,foot)*.94);
+    float track=snowProfile.x+.073*worn+.10*(grass.g-.16);
+    float rut=(1.-smoothstep(.052,.175,abs(track-.41)))*smoothstep(.04,.31,pasture.g+grass.g*.47+.37*worn);
+    float crystals=(grit.r+.53*fibre.r-.24)*nearGround;
+    float compression=clamp(.84*foot+.31*rut,0.,1.);
+    float thaw=clamp(.4-grass.g-dust.r*.58,0.,.4);
+    float frost=smoothstep(.06,.94,uFrost*(1.45+worn*foot)+
+      (pasture.g-.13)*.83-compression*(.31+thaw+.17*rut)-.15*snowProfile.z);
+    vec3 snowpack=vec3(.74,.808,.85)*(.86+pasture.g*.49+dust.r*.33+crystals*.26);
+    snowpack=mix(snowpack,snowpack*vec3(.46,.56,.68)+dust*.21,compression);
+    snowpack*=1.-.16*rut-.18*snowProfile.z;
     soil*=mix(vec3(1.),vec3(1.21,1.13,.98),foot*.94);
     diffuseColor.rgb=mix(soil,snowpack,frost)*vColor.b;
   `).replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-    float alpeRelief=dot(soil,vec3(.3,.5,.2))*.013*(1.-frost*.89);
+    float alpeRelief=mix(dot(soil,vec3(.3,.5,.2))*.013,
+      snowProfile.y+crystals*.0035-.016*rut+.009*worn+.008*grass.g,frost);
     vec3 gx=dFdx(vViewPosition),gy=dFdy(vViewPosition);
     vec3 sx=cross(gy,normal),sy=cross(normal,gx);
     float det=dot(gx,sx);
@@ -813,6 +828,8 @@ export function landscape({scene,block,basketCenter}) {
     float pack=smoothstep(.36,1.33,uFrost*.91+worn+smear*.61);
     float grain=dot(diffuseColor.rgb,vec3(.3,.5,.2));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.31);
+    float seam=(1.-topFace)*smoothstep(.04,.22,smear);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.65,.49,.36),.72*seam);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.55,.62)*(.79+.87*smear),pack*(.49+.48*topFace));
   `)
  })
@@ -829,36 +846,97 @@ export function landscape({scene,block,basketCenter}) {
   const h=rng(.024,.056)*min(1,w*3.45),c=cos(a),s=sin(a),tilt=rng(-.016,.016)
   const tint=col(pick([0xcac0ac,0xaea694,0xc3b396,0xbab4aa,0xada797])).multiplyScalar(rng(.73,1.12))
   const count=9,first=flags.position.length/3,phase=rng(0,.55),U=rng(),V=rng()
-  function point(u,v,height,light){
+  // Keep all five layout draws per corner. Chipping and gravel get a
+  // separate stream so adding surface detail never moves another slab.
+  let gritSeed=seed
+  const roll=()=>((gritSeed=Math.imul(gritSeed,1664525)+1013904223>>>0)/4294967296)
+  const slope=smooth(.08,.91,mottling(x*1.21,z*1.78))
+  const proud=.012+.57*h-.007*slope
+  const contour=[]
+  function point(u,v,y,light){
    const X=x+u*c+v*s,Z=z+v*c-u*s
-   let inset=.012+.008*Math.sin(12*X+3*Z)
-     // Vary the height of whole groups and abrade the edges on the walking line.
-     inset+=.069*smooth(.08,.91,mottling(x*1.21,z*1.78))+.012*(Math.abs(u)+Math.abs(v))
    if(bench<2.05){
-    const U=(X+4.39)*.943+(Z-8.09)*.333,V=(Z-8.09)*.943-(X+4.39)*.333
-    inset+=.092*(1-smooth(.17,.48,Math.hypot(abs(U)-1.08,abs(V)-.25)))
+    const A=(X+4.39)*.943+(Z-8.09)*.333,B=(Z-8.09)*.943-(X+4.39)*.333
+    y-=.092*(1-smooth(.17,.48,Math.hypot(abs(A)-1.08,abs(B)-.25)))
    }
-   flags.position.push(X,ground(X,Z)+height+u*tilt-inset,Z)
-   flags.uv.push(U+u*.81,V+v*.81+height*.62)
+   flags.position.push(X,pastureAt(X,Z)+y+u*tilt,Z)
+   flags.uv.push(U+u*1.06,V+v*1.06+y*.72)
    flags.color.push(tint.r*light,tint.g*light,tint.b*light)
   }
-  point(0,0,h+.003,1.08)
+  point(0,0,proud+.004,1.09)
   const square=t=>Math.sign(t)*abs(t)**.66
+  const outline=[]
   for(let j=0;j<count;j++){
    const angle=(j+phase+rng(-.22,.22))*TAU/count,r=rng(.83,1.04)
    const u=w*square(cos(angle))*r,v=d*square(sin(angle))*r
-   const edge=h*rng(.8,1.06),bevel=rng(.81,.96)
-   point(u*bevel,v*bevel,edge,rng(.78,1.02))
-   point(u,v,edge*.57,.65)
-   point(u*.96,v*.96,-.036,.22)
-   const k=first+1+j*3,n=first+1+(j+1)%count*3
-   flagI.push(first,n,k)
-   for(let b=0;b<2;b++)flagI.push(k+b,n+b,n+b+1,k+b,n+b+1,k+b+1)
+   outline.push([u,v,proud*rng(.8,1.06),rng(.81,.96),rng(.78,1.02)])
   }
-  for(const side of [-1,0,1])stamp(x+side*w*.6*c,z-side*w*.6*s,d*1.93,.6)
+  // A thin, recessed fracture follows the shoulder of the stone. Split
+  // selected edges into short facets instead of repeating a uniform bevel.
+  const corners=[]
+  for(let j=0;j<count;j++){
+   const here=outline[j],next=outline[(j+1)%count]
+   corners.push(here)
+   if(roll()<.68){
+    const t=.27+.46*roll(),chip=.93+.089*roll()
+    const [u,v,y,b,l]=here.map((q,i)=>q+(next[i]-q)*t)
+    corners.push([u*chip,v*chip,y*(.81+.21*roll()),b,l*.93])
+   }
+  }
+  for(let j=0;j<corners.length;j++){
+   const [u,v,height,bevel,light]=corners[j]
+   const rim=height-.004*sin(12*(x+u)+3*(z+v))
+   point(u*.60,v*.60,.54*proud+.46*rim,.97+.12*light)
+   point(u*bevel,v*bevel,rim,light)
+   point(u*.982,v*.982,rim*.65,.76*light)
+   point(u,v,min(rim*.45,.010),.44)
+   point(u*.98,v*.98,-.032,.18)
+   contour.push([x+u*c+v*s,z+v*c-u*s])
+   const k=first+1+j*5,n=first+1+(j+1)%corners.length*5
+   flagI.push(first,n,k)
+   for(let b=0;b<4;b++)flagI.push(k+b,n+b,n+b+1,k+b,n+b+1,k+b+1)
+  }
+  outlines[runs.length-1].push(contour)
+  // Short fans of broken slate collect against one or two sides. Their
+  // shoulders emerge from the actual pasture triangles, with buried roots.
+  const fans=w>.25?2:1
+  for(let f=0;f<fans;f++){
+   const corner=Math.floor(roll()*corners.length)
+   const count=3+Math.floor(roll()*5)
+   for(let k=0;k<count;k++){
+    const j=(corner+Math.floor(roll()*3))%corners.length
+    const [a,b]=corners[j],[e,g]=corners[(j+1)%corners.length]
+    const t=roll(),u=a+(e-a)*t,v=b+(g-b)*t
+    const r=.012+.027*roll()**2,scale=1+(r+.008+.115*roll()**2)/Math.hypot(u,v)
+    const X=x+(u*c+v*s)*scale,Z=z+(v*c-u*s)*scale
+    if(structure(X,Z)<.18||bench<1.8)continue
+    const y=pastureAt(X,Z),angle=roll()*TAU
+    const radius=r*(.53+.39*roll()),rise=r*(.32+.31*roll())
+    const light=.43+.57*roll(),base=flags.position.length/3
+    function chip(px,pz,dy,m){
+     flags.position.push(X+px,y+dy,Z+pz)
+     flags.uv.push(U+u+px*2,V+v+pz*2)
+     flags.color.push(tint.r*light*m,tint.g*light*m,tint.b*light*m)
+    }
+    chip(0,0,rise,1.19)
+    for(let m=0;m<5;m++){
+     const phi=m*TAU/5,dx=r*cos(phi),dz=radius*sin(phi)
+     const px=dx*cos(angle)-dz*sin(angle),pz=dx*sin(angle)+dz*cos(angle)
+     chip(px*.78,pz*.78,rise*(.39+.5*roll()),.9)
+     chip(px,pz,-r*.53,.19)
+     const j=base+1+m*2,n=base+1+((m+1)%5)*2
+     flagI.push(base,n,j,j,n,n+1,j,n+1,j+1)
+    }
+    if(k===0&&path(X,Z)>.34){
+     const h=.059+.059*roll()
+     for(let b=0;b<2;b++)card(4,X,y-.019,Z,h*1.42,h,angle+1.57*b,.27,0,col(0xa59957),col(0x799644),.003)
+    }
+   }
+  }
+  for(const side of [-1,0,1])stamp(x+side*w*.6*c,z-side*w*.6*s,d*1.93,.23)
  }
  const approaches=[...tracks.slice(0,5),[[-1,9],[-.22,10.55],[0,12],[0,13.56]]]
- const runs=[0]
+ const runs=[0],outlines=approaches.map(()=>[])
  for(const line of approaches){
   const curve=new T.CatmullRomCurve3(line.map(([x,z])=>new T.Vector3(x,0,z)))
   const length=curve.getLength()
@@ -882,11 +960,13 @@ export function landscape({scene,block,basketCenter}) {
  const staged=[],edges=[0]
  // The original generation order keeps each stone in place. Its draw
  // order follows the walk from the meadow up to both doorsteps.
- for(const i of [5,1,0,4,3,2]){
+ const route=[5,1,0,4,3,2]
+ for(const i of route){
    staged.push(...flagI.slice(runs[i],runs[i+1]))
    edges.push(staged.length)
  }
  const causeway=new T.Mesh(geometry(flags,staged),paving)
+ causeway.userData.paverEdges=route.map(i=>outlines[i])
  // Keep one mesh and change its index only when the player changes route.
  const cuts=edges.slice(1).map((end,i)=>staged.slice(edges[i],end))
  let orderKey=''
@@ -910,7 +990,7 @@ export function landscape({scene,block,basketCenter}) {
 
  function terrain(a,b) {
   const x0=a*16,z0=b*16,steps=density(a,b)
-  const g={position:[],color:[],uv:[]},indices=[],stride=steps+1
+  const g={position:[],color:[],uv:[],bank:[]},indices=[],stride=steps+1
   for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){
    const x=x0+16*i/steps,z=z0+16*j/steps
    const y=nodeY(a,b,i,j,steps,x,z,x0,z0)
@@ -921,6 +1001,14 @@ export function landscape({scene,block,basketCenter}) {
    g.position.push(x,y,z)
    g.uv.push(x*.33,z*.33)
    g.color.push(dirt,hill,ao)
+   // Taper before the outer tessellation seam and protect door sills,
+   // pitched canvas, and the low-growing plants at each gathering site.
+   const envelope=smooth(0,1,min(x+32,16-x,z+16,32-z))
+   const clearance=smooth(.02,.74,mask)*smooth(.25,.83,opening(x,z))
+   const lip=1-smooth(.06,.64,abs(p-1.01-.17*mottling(x,z)))
+   const swell=.7+.21*sin(3*x+z*1.8)+.19*mottling(x*2,z*1.37)
+   const height=envelope*clearance*(.037*smooth(.42,1.38,p)+.082*lip)*swell
+   g.bank.push(min(p,2),height,1-smooth(.13,.76,mask))
    const k=j*stride+i
    if(i&&j)indices.push(k-stride-1,k-1,k-stride,k-stride,k-1,k)
   }
@@ -987,10 +1075,13 @@ export function landscape({scene,block,basketCenter}) {
   const a=rng(0,TAU),l=rng(.027,.071),w=l*rng(.36,.68)
   const c=cos(a),s=sin(a),tint=col(pick(fallen)).multiplyScalar(rng(.62,1.1))
   const idx=litter.position.length/3
+  const curl=sin(29*x+58*z),fold=cos(51*x-36*z)
   for(const [f,b,rise,k] of [[-1,0,.15,.91],[-.3,-1,.14,.87],[.52,-.71,.08,.93],[1,0,.15,1.1],[.32,.79,.24,1.14],[-.42,1,.26,1.02],[0,0,0,1.24]]){
    const u=x+l*f*c+w*b*s,v=z+l*f*s-w*b*c
-   litter.position.push(u,ground(u,v)+.012+rise*l,v)
-   litter.color.push(tint.r*k,tint.g*k,tint.b*k)
+   const lift=max(0,rise*(1+.8*curl)+.15*b*fold+.09*f*f+.09*f*curl)
+   litter.position.push(u,pastureAt(u,v)+.003+lift*l,v)
+   const light=k*(.71+.29*smooth(.01,.32,lift))
+   litter.color.push(tint.r*light,tint.g*light,tint.b*light)
    litter.uv.push(.5+.493*f,.5+.49*b)
   }
   for(let j=0;j<6;j++)li.push(idx+j,idx+(j+1)%6,idx+6)

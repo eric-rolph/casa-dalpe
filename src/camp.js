@@ -3,6 +3,7 @@ import {leafGeometry} from './notebook.js'
 import {doorFold,doorLeg,sideCloth,legRadius,yoke,canopy} from './doorway.js'
 import {climate} from './life.js'
 import {texture} from './houses.js'
+import {moka} from './moka.js'
 import {espressoCup} from './kitchen.js'
 import {gatheringSites,pastureAt} from './landscape.js'
 import {wildPatch} from './woodland.js'
@@ -205,6 +206,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  const frosted=standard(0xf7d398,{roughness:.15,metalness:.10,opacity:.25,transparent:true,depthWrite:false,side:T.DoubleSide})
  const wick=new T.MeshBasicMaterial({color:0xffbd40})
+ const lampWick=standard(0x181714)
  const lampCandle=standard(0xebcc95,{emissive:0xffae29,emissiveIntensity:.16})
  const burnished=standard(0xba7b37,{roughness:.31,metalness:.36})
  const stoveBlack=standard(0x343b3b,{roughness:.3,metalness:.27})
@@ -216,7 +218,7 @@ export function camp({scene,block,ground,trail,spot,props}){
   rim(burnished,.091,.013,.003);rim(brass,.086,.037,.002)
   profile(frosted,[[.064,.047],[.071,.061],[.075,.083],[.074,.128],[.069,.181],[.063,.209],[.064,.228]])
   cyl(lampCandle,x,y+.076,z,.039,.064)
-  cyl(black,x,y+.111,z,.004,.016)
+  cyl(lampWick,x,y+.111,z,.004,.016)
   const flame=mesh(new T.LatheGeometry([new T.Vector2(.002,0),new T.Vector2(.024,.013),new T.Vector2(.025,.033),new T.Vector2(.012,.061),new T.Vector2(.001,.089)],22),wick,x,y+.112,z)
   flame.rotation.z=-.12
   const heart=mesh(new T.SphereGeometry(.012,12,10),wax,x+.002,y+.142,z)
@@ -400,7 +402,6 @@ export function camp({scene,block,ground,trail,spot,props}){
   const a=i*tau/16,b=(i+1)*tau/16
   gore(a,b)
   boundSeam(a);pole(dark,at(a,2.29,1.19),at(a,2.332,.155),.028)
-  if(i%2===1)guy(a)
   const [x,,z]=at((a+b)/2,2.30,0)
   solid(x-.36,z-.36,x+.36,z+.36)
  }
@@ -436,6 +437,20 @@ export function camp({scene,block,ground,trail,spot,props}){
  paintSeed=beforeFrame
  pole(rope,[6,3.74,1],[6,2.365,3.34],.028);solid(5.94,.94,6.06,1.06)
  const canvas=batch()
+ // The canopy rises independently of the stakes. The two front knots
+ // stay loose until the player tensions them at the same anchors.
+ const tieDowns=[]
+ for(let j=1;j<16;j+=2){
+   const a=j*pi/8
+   guy(a)
+   if(j===1||j===15){
+     const [x,y,z]=at(a,3.06,.16)
+     box(woods[1],x,y+.042,z,.184,.046,.059,0,a,0,.009)
+     for(const s of [-1,1])mesh(new T.TorusGeometry(.031,.005,5,14),rope,x+s*.058*Math.cos(a),y+.042,z-s*.058*Math.sin(a),0,pi/2+a)
+   }
+   if(j===1||j===13||j===15)tieDowns.push(batch())
+ }
+ props.bellTent={canvas,tieDowns}
  box(dark,7.24,.29,1,1,.22,2.2);box(paper,7.24,.461,1,.906,.163,2.09,0,0,0,.083)
  // Wool coverlet draped over the long sides, tucked under a folded hem.
  {
@@ -481,7 +496,9 @@ export function camp({scene,block,ground,trail,spot,props}){
     pts.setXYZ(i,x+.013*Math.sin(44*t+5*u)*edge,y,.581+1.535*t+.031*Math.sin(4*u+t))
   }
   geo.computeVertexNormals();mesh(geo,quilt,7.24,0,0)
-  box(standard(0x883421,{map:cotton}),7.24,.538,1.303,.874,.024,1.391,0,0,0,.041)
+  props.coverlet=quilt
+  props.underquilt=standard(0x883421,{map:cotton})
+  box(props.underquilt,7.24,.538,1.303,.874,.024,1.391,0,0,0,.041)
  }
  // The two pillow panels meet at a pinched welt. The underside flattens on
  // the mattress, and the upper layer has a shallow hollow and corner folds.
@@ -511,9 +528,20 @@ export function camp({scene,block,ground,trail,spot,props}){
  box(standard(0xac583b,{map:cotton}),6,.189,2,1.29,.016,2.15)
  for(let i=0;i<10;i++)box(rope,6,.2,1.1+.19*i,1.28,.005,.028)
  for(let i=0;i<3;i++)box(wood(),4.69,.265+.158*i,1.26,.92,.153,.71)
- lantern(4.8,.66,1.26);lantern(6.59,.185,2.66);glow(5.8,1.36,2,2.94);glow(6.59,.36,2.66,.258);glow(4.8,.88,1.26,.35)
- solid(4.23,.95,5.06,1.55)
+ lantern(4.8,.66,1.26)
  const bedding=batch()
+ lantern(6.59,.198,2.66)
+ const floorLamp=batch()
+ props.sleepKit={
+   bedding,floorLamp,
+   lining:bedding.children.find(o=>o.material===props.underquilt),
+   blanket:bedding.children.find(o=>o.material===props.coverlet),
+   insert:floorLamp.children.filter(o=>o.material===lampCandle||o.material===lampWick),
+   flame:floorLamp.children.filter(o=>o.material===wick||o.material===wax),
+   glass:floorLamp.children.find(o=>o.material===frosted)
+ }
+ glow(5.8,1.36,2,2.94);glow(6.59,.36,2.66,.258);glow(4.8,.88,1.26,.35)
+ solid(4.23,.95,5.06,1.55)
  spot('rest',6.28,1.1,3.27,'Canvas shelter','Rest by candlelight')
  spot('snow',7.67,1.86,2.32,'Tent roof','Brush the canvas')
  function stacked(x,z,len,n){
@@ -540,11 +568,6 @@ export function camp({scene,block,ground,trail,spot,props}){
  const glaze=cookware(standard,'enamel'),lid=cookware(standard,'lid')
  const alloy=cookware(standard,'moka')
  function cup(x,y,z,m){cyl(m,x,y+.06,z,.065,.12,.05);cyl(black,x,y+.123,z,.056,.003);mesh(new T.TorusGeometry(.043,.009,6,16),m,x+.068,y+.073,z)}
- function moka(x,y,z){
-   cyl(alloy,x,y+.078,z,.066,.156,.112,8);cyl(black,x,y+.16,z,.074,.023)
-   cyl(alloy,x,y+.253,z,.121,.157,.07,8);cyl(alloy,x,y+.345,z,.024,.036,.127,8);cyl(iron,x,y+.384,z,.031,.042)
-   pole(iron,[x+.1,y+.3,z],[x+.19,y+.313,z],.02);pole(iron,[x+.19,y+.313,z],[x+.15,y+.185,z],.022);pole(alloy,[x-.097,y+.29,z],[x-.15,y+.34,z],.025,.04)
- }
  const timberPile=batch()
  shade(2.74,3,2.1,1.4)
  for(const a of [-1,1])for(const b of [-1,1])cyl(cast,2.74+a*.43,.137,3+b*.267,.043,.27)
@@ -562,13 +585,24 @@ export function camp({scene,block,ground,trail,spot,props}){
  const door=batch()
  cyl(cast,2.322,1.72,2.74,.079,1.77);cyl(cast,2.322,2.608,2.74,.11,.05)
  const flue=batch()
- moka(2.53,.892,3.1)
- cyl(glaze,2.981,1.01,3,.196,.24,.158);cyl(lid,2.981,1.138,3,.188,.022,.207);cyl(dark,2.981,1.179,3,.049,.063)
- for(const s of [-1,1])box(black,2.981+.224*s,1.07,3,.105,.048,.079)
+ cyl(glaze,3.022,1.012,2.915,.196,.24,.158);cyl(lid,3.022,1.138,2.915,.188,.022,.207);cyl(dark,3.022,1.179,2.915,.049,.063)
+ for(const s of [-1,1])box(black,3.022+.224*s,1.07,2.915,.105,.048,.079)
  const range=batch(),espresso=espressoCup(standard)
  range.name='Range utensils'
- espresso.cup.position.set(2.313,.892,3.211)
- range.add(espresso.cup)
+ cyl(cast,2.649,.897,3.092,.14,.008)
+ for(const k of [.72,.87])mesh(new T.TorusGeometry(.14*k,.006,8,48),burnished,2.649,.904,3.092,pi/2)
+ for(let i=0;i<6;i++){
+   const a=tau*i/6
+   box(iron,2.649+.1106*Math.cos(a),.907,3.092+.1106*Math.sin(a),.0714,.016,.018,0,-a,0,.004)
+ }
+ const pot=moka(alloy,black,iron,brass)
+ const tray=batch()
+ tray.name='Moka and saucer'
+ pot.base.position.set(2.649,.915,3.092)
+ pot.top.position.copy(pot.base.position);pot.top.position.y+=.132
+ espresso.cup.position.set(2.309,.893,3.186)
+ tray.add(espresso.cup,pot.base,pot.top)
+ range.add(tray)
  props.espressoBody=espresso.body
  solid(2.18,2.62,3.28,3.36,undefined,stoveBody)
  spot('coffee',2.51,1.26,3.21,'Stovetop espresso','Fill the moka pot');spot('cook',3.05,.97,3.24,'Enamel pot','Cook a meal')
@@ -951,6 +985,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  const plankX=[-3.86,-1.588]
  for(const x of plankX)for(const z of [3.081,4.032]){
+   shade(x,z,.73,.68)
    box(dark,x,.054,z,.343,.108,.33)
    pole(birch,[x,.106,z],[x,3.65,z],.058,.074)
    for(let j=0;j<17;j++){
@@ -982,6 +1017,9 @@ export function camp({scene,block,ground,trail,spot,props}){
  // appears on the outward end of each rung; the front face carries iron pins.
  const dz=-.851/2.632,lean=Math.atan(dz)
  for(let x of [-2.86,-2.4]){
+   // Batch the contact with its own rails so it also leaves during a repair.
+   shade(x,4.865,.405,.48)
+   shade(x,4.865,.178,.209)
    const rail=pole(wood(),[x,0,4.865],[x,2.632,4.014],.047,.054,14)
    rail.scale.x=.95
    for(const j of [.122,.15,2.484,2.506]){
@@ -1005,6 +1043,18 @@ export function camp({scene,block,ground,trail,spot,props}){
    }
  }
  const scaffold=batch();scaffold.rotation.y=.79;scaffold.position.set(-3,0,0)
+ // The gable scaffold is in cabin space. Its ladder rails start below
+ // grade, so locate their intersections with the terrace at y=0.
+ const sideFrame=scene.getObjectByName('Side scaffold A')
+ if(sideFrame){
+  for(const u of [.596,1.217]){
+   const z=3.145-.269*.927/2.912
+   shade(-4-u,z,.396,.449)
+   shade(-4-u,z,.17,.21)
+  }
+  for(const z of [-2.121,0,2.121])for(const d of [.244,1.309])shade(-4-d,z,.39,.39)
+  sideFrame.add(batch())
+ }
  const hc={x:-3,z:0,angle:.79}
  for(let x of plankX)for(let z of [3.081,4.032])block(x-.082,z-.082,x+.082,z+.082,hc,scaffold)
  block(-3.86,4.004,-1.588,4.21,hc,scaffold);block(-2.913,4.12,-2.356,4.864,hc,scaffold)
@@ -1180,8 +1230,8 @@ export function camp({scene,block,ground,trail,spot,props}){
  const arrivals=firstCamp({standard,painted,shadow,cotton,mesh,batch,board,box,pole,solid,woods,dark,iron,brass,rope})
  const stages=[
     [f=>f.camp>=1,[deck]],
-    [f=>f.camp>=2,[canvas]],
-    [f=>f.camp>=3,[bedding]],
+    [f=>f.camp>=2,[canvas,...tieDowns]],
+    [f=>f.camp>=3,[bedding,floorLamp]],
     [f=>f.heat>=2,[stoveBody,flue,door,range]],
     [f=>f.cargo>=2,[timberPile,pallets,lumber,horses,cart]],
     [f=>f.cargo>=3,[tableSet,notebook,tableTools,panelFoot,panel,stand,trough]],

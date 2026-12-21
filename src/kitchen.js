@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {moka} from './moka.js'
+import {mokaHand} from './sleeve.js'
 import {recordedMotion} from './sound.js'
 import {alpenPot} from './alpenPot.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -95,7 +97,7 @@ export function espressoCup(mat,carried=false){
 
 export function setup(r){
  const {mat,group,box,rod,sphere,mesh,sound}=r
- const range=r.scene.getObjectByName('Range utensils')
+ const range=r.scene.getObjectByName(r.kind==='coffee'?'Moka and saucer':'Range utensils')
  if(range)r.hide(range)
  if(r.indoor){
    const house=r.scene.getObjectByName('Baita A')
@@ -204,12 +206,59 @@ export function setup(r){
  else cook(kit)
 }
 
+// One batch of crushed coffee. Sample it at the same physical scale in
+// the square mill drawer and the circular filter, including on the slope.
+function groundCoffee(r){
+ let seed=12457
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ const size=128,data=new Uint8Array(size*size*4)
+ for(let i=0;i<data.length;i+=4){
+   const chip=random()**2,light=chip*random(),husk=random()<.03?1:0
+   data[i]=41+74*chip+31*light+42*husk
+   data[i+1]=17+37*chip+28*light+34*husk
+   data[i+2]=8+17*chip+14*light+15*husk
+   data[i+3]=255
+ }
+ const map=new T.DataTexture(data,size,size)
+ map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.generateMipmaps=true
+ map.minFilter=T.LinearMipmapLinearFilter
+ map.magFilter=T.LinearFilter
+ map.needsUpdate=true
+ r.cleanup(()=>map.dispose())
+ const grounds=r.mat(0xffffff,{map,bumpMap:map,bumpScale:.0018,roughness:.97})
+ function pile(parent,filter){
+   const g=new T.BoxGeometry(1,1,1,24,1,24)
+   const {position:p,uv}=g.attributes
+   for(let i=0;i<p.count;i++){
+     const u=2*p.getX(i),v=2*p.getZ(i)
+     // Round the grid into a disk without pulling all the UVs into a pole.
+     const x=filter ? .0511*u*Math.sqrt(1-v*v/2) : .0573*u
+     const z=filter ? .0511*v*Math.sqrt(1-u*u/2) : .0513*v
+     const d=Math.hypot(x+.004,z-.003)
+     const dome=clamp(1-d/.056)**1.4
+     const ridges=.00048*sin(x*370+sin(z*151))+.00039*cos(313*z-88*x)
+     const h=filter ? .0046+.0028*dome+.45*ridges : .013+.021*dome+ridges
+     p.setXYZ(i,x,p.getY(i)>0?h:0,z)
+     uv.setXY(i,x/.15+.5,z/.15+(filter ? .2 : .5))
+   }
+   g.computeVertexNormals()
+   const o=r.mesh(g,grounds,[0,filter ? .1237 : .0058,0],parent)
+   o.visible=false
+   return o
+ }
+ return pile
+}
+
 function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tube,disk,sync,shadow,steam,burner,board}){
  const {mat,group,box,rod,sphere,mesh,sound}=r
  r.total=6
  const surface=board(table),mill=group([-.153,0,-.063],surface)
- const wood=r.wood(0xb06c37),dark=mat(0x361507,{roughness:.48}),roast=mat(0x622910),grounds=mat(0x472111)
- const base=group([.116,0,.093],surface),top=group([.116,0,-.105],surface)
+ const wood=r.wood(0xb06c37),dark=mat(0x361507,{roughness:.48}),roast=mat(0x622910)
+ const {base,top}=moka(steel,black,iron,brass)
+ surface.add(base,top)
+ base.position.set(.116,0,.093);top.position.set(.116,0,-.105)
  shadow(surface,.116,.001,.093,.088)
  shadow(surface,.116,.001,-.105,.085)
  shadow(surface,-.153,.001,-.063,.118)
@@ -228,13 +277,8 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
  box(wood,[0,.024,.06],[.159,.077,.014],.005,bin)
  rod(brass,[0,.029,.061],[0,.029,.082],.007,.007,bin)
  sphere(brass,[0,.029,.083],[.014,.014,.01],bin)
- const dose=group([0,.006,0],bin)
- box(grounds,[0,.012,0],[.113,.024,.101],.004,dose)
- for(let i=0;i<44;i++){
-   const a=i*2.4,d=.048*Math.sqrt(i/44)
-   sphere(i%3?grounds:roast,[d*sin(a),.025+.009*(1-d/.048),d*cos(a)],[.006,.004,.006],dose)
- }
- dose.scale.y=.001
+ const pile=groundCoffee(r)
+ const dose=pile(bin,false),filled=pile(base,true)
  lathe(mill,brass,[[0,.172],[.046,.172],[.052,.181],[.082,.214],[.09,.25],[.086,.25],[.078,.216],[.046,.187],[0,.187]])
  ring(mill,brass,.088,.004,.25)
  const beans=group([0,.237,0],mill)
@@ -250,25 +294,6 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
  tube(crank,steel,[[0,0,0],[.04,0,0],[.074,.021,0],[.126,.021,0]],.008)
  rod(brass,[.126,.011,0],[.126,.064,0],.008,.008,crank)
  sphere(walnut,[.126,.057,0],[.024,.029,.024],crank)
- // Two octagonal chambers, lip, pressure valve, basket and hinge.
- lathe(base,steel,[[0,0],[.087,0],[.095,.012],[.068,.117],[.065,.132],[.059,.132],[.059,.115],[.083,.012],[0,.012]],origin,8)
- for(let j=0;j<3;j++)ring(base,iron,.062,.002,.119+j*.005,0,0,8)
- rod(brass,[0,.085,.063],[0,.085,.081],.011,.011,base,6)
- sphere(iron,[0,.085,.082],[.006,.006,.002],base)
- disk(base,iron,.124,.058)
- lathe(base,steel,[[.058,.123],[.058,.132],[.056,.134],[.052,.134],[.051,.132],[.051,.123]])
- ring(base,steel,.054,.0013,.134)
- const filled=disk(base,grounds,.1305,.0511,.007)
- filled.visible=false
- lathe(top,steel,[[0,0],[.065,0],[.068,.022],[.097,.153],[.094,.166],[.023,.19],[0,.19]],origin,8)
- ring(top,iron,.065,.006,.011,0,0,8)
- ring(top,iron,.096,.0025,.158,0,0,8)
- disk(top,black,.21,.021,.024,8)
- disk(top,brass,.215,.022,.005,8)
- tube(top,black,[[.086,.133,0],[.131,.135,0],[.146,.121,0],[.124,.031,0]],.016)
- box(steel,[.097,.15,0],[.036,.022,.033],.005,top)
- rod(steel,[-.075,.109,0],[-.136,.176,0],.03,.015,top,8)
- rod(iron,[-.136,.176,0],[-.137,.177,0],.012,.012,top)
  const grind=sync('coffee',13),clack=sync('metal',4,.37)
  r.view([.029,.735,.608],[0,.138,.006],44,table)
  r.step({parent:mill,brief:'Turn to grind',hint:'Circle the crank to grind the beans',mode:'turn',turns:1.3,from:[0,.283,0],radius:114,
@@ -277,14 +302,18 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
      beans.rotation.y=TAU*p
      beans.position.y=.237-.067*p
      beans.scale.setScalar(1-.69*p)
+     dose.visible=p>.015
      dose.scale.y=.001+.999*p
      grind(p)
    },done:transfer})
  function transfer(){
    r.view([.013,.706,.393],[0,.095,.038],43,table)
    const trickle=sync('coffee',3)
-   const bits=group([0,.138,0],base)
-   for(let i=0;i<26;i++)sphere(i%3?grounds:roast,[.043*sin(i*5),0,.028*cos(i*7)],[.004,.004,.004],bits)
+   const bits=new T.InstancedMesh(new T.OctahedronGeometry(1),roast,92)
+   bits.visible=bits.frustumCulled=false
+   base.add(bits)
+   r.cleanup(()=>bits.dispose())
+   const chip=new T.Object3D()
    surface.attach(bin)
    const start=bin.position.clone()
    r.step({parent:surface,brief:'Fill the filter',hint:'Slide the drawer over the filter',from:[-.153,.068,.112],to:[.116,.134,.093],fx:'wood',
@@ -294,10 +323,25 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
        bin.position.y+=.082*sin(p*PI)
        bin.rotation.z=-tilt*1.07
        dose.scale.y=1-.999*tilt
+       dose.visible=tilt<.985
+       // Follow the lowered edge of the drawer into the basket.
        bits.visible=tilt>.08&&tilt<1
-       bits.children.forEach((b,i)=>b.position.y=.047*(1-(tilt*2+i*.73)%1))
-       filled.visible=tilt>.1
-       filled.scale.x=filled.scale.z=Math.max(tilt,.001)
+       if(bits.visible){
+         const lip=V(.064,.045,0).applyQuaternion(bin.quaternion).add(bin.position).sub(base.position)
+         const width=sin(PI*(tilt-.08)/.92)
+         for(let i=0;i<bits.count;i++){
+           const t=(tilt*2.7+i*.618034)%1
+           const s=(.001+.00053*sin(i*21))*Math.sqrt(width)
+           chip.position.set(lip.x*(1-t)+.022*sin(i*5)*t,lip.y+(.13-lip.y)*t*t,.032*cos(i*7)*width+lip.z*(1-t))
+           chip.rotation.set(i,t*9,i*7)
+           chip.scale.set(s,s*.72,s*1.24)
+           chip.updateMatrix()
+           bits.setMatrixAt(i,chip.matrix)
+         }
+         bits.instanceMatrix.needsUpdate=true
+       }
+       filled.visible=tilt>.13
+       filled.scale.y=.05+.95*phase(tilt,.13,1)
        trickle(tilt)
      },done(){
        sound('metal',.31)
@@ -313,7 +357,10 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
      },done:heat})
  }
  function heat(){
+   stove.position.set(2.504,.893,3.132)
    const pot=group([.145,.022,-.04],stove),plate=group([.145,0,-.04],stove)
+   const hand=mokaHand(pot,stove)
+   r.update(()=>hand())
    pot.add(base,top)
    base.position.set(0,0,0)
    top.position.set(0,.132,0)
@@ -340,7 +387,8 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
      },done(){
        brew.stop()
        pot.rotation.z=0
-       r.view([-.05,.53,.858],[0,.277,.043],43,stove)
+       hand.holding=true
+       r.view([-.05,.554,.911],[0,.292,.043],44,stove)
        r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],brief:'Lift the moka',hint:'Lift the pot and bring its spout over the cup',fx:'metal',
          move(p){
            pot.position.set(.145-.043*sin(PI*p),.022+.234*smooth(p),-.04+.094*p)
@@ -371,6 +419,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
                  pot.position.set(.145,.256-.234*smooth(u),.054-.094*u)
                  fire(.14*(1-u))
                },()=>{
+                 hand.holding=false
                  sound('metal',.43)
                  r.view([-.211,.341,.442],[-.125,.102,.046],39,stove)
                  r.hint('Fresh from the moka')

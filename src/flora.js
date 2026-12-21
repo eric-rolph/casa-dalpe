@@ -10,7 +10,7 @@ function tint(h){
  if(!hues.has(h))hues.set(h,new T.Color(h))
  return hues.get(h)
 }
-const shear={nettle:.26,strawberry:.17,mint:.15,hazel:.118,rose:.14,lemon:.14,primrose:.075,elm:.105,bramble:.13,cherry:.088,maple:.11}
+const shear={nettle:.26,strawberry:.17,mint:.15,hazel:.118,rose:.14,hipLeaf:.094,lemon:.14,primrose:.075,elm:.105,bramble:.13,cherry:.088,maple:.11}
 export function organ(rand){
  const p=[],c=[],idx=[]
  const add=(point,h,f=1)=>{
@@ -40,6 +40,7 @@ export function organ(rand){
        const a=k*tau/n,flute=cos(5*a+phase)
        let d=1,off=0
        if(shape==='pear')d=(1-.41*y-.12*sin(PI*y))*(1+.018*flute)
+       if(shape==='hip')d=(1-.14*y-.22*pow(Math.max(0,y),3))*(1+.024*flute+.026*cos(2*a-phase))
        if(shape==='quince')d=(1-.198*y-.075*sin(PI*y))*(1+.068*flute+.013*cos(8*a-y*6))
        if(shape==='apple'){d=1+.11*y+.035*flute;off=-pow(abs(y),8)*y*.18}
        if(shape==='strawberry')d=1+.47*y+.018*flute
@@ -59,10 +60,10 @@ export function organ(rand){
    }
  }
  function leaf(start,a,L,w,lift,color,shape='oval',curl=.13){
-   const petal=shape==='petal', narrow=w<L*.105
+   const petal=shape==='petal', narrow=w<L*.105,hip=shape==='hipLeaf'
    const rows=narrow?6:shear[shape]?18:12,cols=narrow?2:4
    const roll=rand()*.72-.36,bow=(rand()-.5)*.19
-   const ink=petal?0xfff2c7:0xa8bd65
+   const ink=petal?0xfff2c7:hip?0xbfc574:0xa8bd65
    const q=p.length/3
    function point(t,b,peak=0){
      const s=sin(t*PI),r=abs(b)
@@ -74,9 +75,18 @@ export function organ(rand){
      if(shape==='dandelion')width*=.64+.6*t+.46*sin(t*8*PI)
      if(shape==='arrow')width=width*.85+Math.max(0,.23-t)*3.3
      if(shape==='maple')width*=.83+.32*cos(4*PI*t)
+     if(hip)width*=1.2-.42*t+.046*b*sin(a+5*t)
      width*=1-(shear[shape]||0)*(Math.round(t*rows)%2)*r*r
      const depth=t*L-(shape==='heart'?.26:shape==='arrow'?.31:shape==='dandelion'?.06:0)*L*r*(1-t)
      const side=w*b*width
+     if(hip){
+       const twist=roll*(.48+1.4*t)+.12*sin(6*t+a)
+       const vein=.5+.5*cos(t*12*PI-r*4.19)
+       const cup=w*width*(.37*r*r+.026*cos(PI*9*t+b)*r+.049*vein)
+       const y=lift*t+L*curl*(s-.7*t*t)+side*twist+cup+peak
+       const tooth=(Math.round(t*rows)%2?0:.022)*L*r*r*s
+       return radial(start,a,depth+tooth,y,side+L*bow*s)
+     }
      const y=lift*t+L*curl*(.97*s-.36*t*t)+side*roll+w*width*(.22*r+.042*Math.sin(26*t+b))*r+peak
      return radial(start,a,depth,y,side+L*bow*s)
    }
@@ -84,11 +94,23 @@ export function organ(rand){
      const t=j/rows
      for(let k=0;k<=cols;k++){
        const b=k*2/cols-1
-       const i=add(point(t,b),color,(.65+.43*t+.154*abs(b)+.08*rand())*(k===cols/2?1.13:1))
+       const f=(.65+.43*t+.154*abs(b)+.08*rand())*(k===cols/2?1.13:1)
+       const rib=hip&&(j-Math.abs(k-2))%3===0
+       const i=add(point(t,b),hip&&abs(b)===1&&t>.72&&sin(a*7)>.49?0xb3973e:color,
+         hip?f*(.71+.32*t+.09*sin(a*4+b*2+t*7)+(rib?.32:0)):f)
        if(k&&j)idx.push(i-cols-2,i-1,i,i-cols-2,i,i-cols-1)
      }
    }
-   if(!petal&&!narrow&&L>.045){
+   if(hip){
+     // A single tapered ribbon follows the central fold. The secondary
+     // veins use the existing rows so the close view stays inexpensive.
+     for(let j=0;j<=rows;j++){
+       const t=j/rows,r=.034-.022*t
+       add(point(t,-r,.00012),ink,.79+.17*t)
+       const i=add(point(t,r,.00012),ink,.8+.17*t)
+       if(j)idx.push(i-3,i-1,i,i-3,i,i-2)
+     }
+   }else if(!petal&&!narrow&&L>.045){
      for(let j=0;j<5;j++)rod(point(j/5,0,.00034),point((j+1)/5,0,.00034),L*(.0073-.0012*j),ink,L*(.006-.0011*j),3)
      if(w>.022)for(let i=1;i<5;i++)for(const k of [-1,1]){
        const t=i*.147

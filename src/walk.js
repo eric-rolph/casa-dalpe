@@ -140,8 +140,10 @@ export function walker(game){
     nextStep=(auto?.98:.91)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
     const side=foot%2?.091:-.091
     const surface=underfoot(x+Math.cos(yaw)*side,z-Math.sin(yaw)*side,climate)
+    const depth=surface==='snow'?climate.snow*clamp(.32+pathDistance(x,z)*.64,.32,1):0
+    if(depth)nextStep-=depth*(.082+.037*Math.sin(foot*2.47))
     const fx=surface==='wood'?'floor':surface==='snow'||surface==='leaves'?surface:'step'
-    sound(fx,(foot%2?.64:.56)+.031*Math.sin(foot*1.4),{surface,foot,wet:climate.rain,speed:delta/dt})
+    sound(fx,(foot%2?.64:.56)+.031*Math.sin(foot*1.4),{surface,foot,wet:climate.rain,speed:delta/dt,depth})
   }
  }
  function draw(menu=false,t=0){

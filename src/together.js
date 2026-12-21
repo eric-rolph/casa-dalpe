@@ -33,7 +33,7 @@ const isReview=new URLSearchParams(location.search).has('review')
 function caption(message,trail){
  clearTimeout(timer);$('notice').textContent=message;status=message
  timer=setTimeout(()=>$('notice').textContent='',1900)
- if(message==='Salute!'){clinked=true;buttons()}
+ if(message==='Salute!'){clinked=true;$('hint').textContent='Tap to sip or taste'}
  if(message==='Together'){solved=true;art.solvedTrail=trail;save();buttons()}
 }
 function save(){
@@ -61,7 +61,7 @@ function buttons(){
   if(art.solvedTrail)items+=btn('stamp',art.trail?'Change stamp':'Stamp painting','main')
  }else if(current==='ritual'){
   text=clinked?'Tap to sip or taste':'Bring the cups together'
-  items=btn('raise0','A · Raise')+btn('raise1','L · Raise')
+  items=btn('raise0','A · Raise','cupSeat')+btn('raise1','L · Raise','cupSeat')
  }else if(current==='look'){
   text=art.hung.place==='tent'?'Under canvas':names[art.hung.place]+' · On the wall'
   items=btn('print','Save print')+btn('fresh','New sheet')+btn('return','Table','main')
@@ -98,8 +98,28 @@ function buttons(){
  $('actions').innerHTML=items
  for(const el of $('actions').querySelectorAll('button[data-action^=brush]'))el.setAttribute('aria-pressed',String(el.dataset.action==='brush'+paintUI.focus))
 }
+function seatButtons(layout=false){
+ if(current!=='ritual')return
+ const portrait=camera.aspect<.77
+ for(let i=0;i<2;i++){
+  const key=i?'L':'A',side=i?1:-1
+  const button=$('actions').children[i]
+  const ready=String(games.ritual.raised(i))
+  if(layout||button.getAttribute('aria-pressed')!==ready){
+   button.setAttribute('aria-pressed',ready)
+   if(portrait||matchMedia('(pointer:coarse)').matches)button.innerHTML=icon('coffee')+(ready==='true'?' ✓':' Tap')
+   else button.textContent=key+(ready==='true'?'  ✓':' · Raise')
+   button.setAttribute('aria-label',(i?'Terracotta':'Teal')+' cup · '+(ready==='true'?'Ready, lower':'Raise')+' ('+key+')')
+  }
+  if(!layout)continue
+  const anchor=new T.Vector3(side*(portrait?.447:.592),0,portrait?-.292:-.086).add(table.position).project(camera)
+  const x=(1+anchor.x)*innerWidth/2,y=(1-anchor.y)*innerHeight/2
+  button.style.left=Math.max(47,Math.min(innerWidth-47,x))+'px'
+  button.style.top=Math.max(125,Math.min(innerHeight-84,y))+'px'
+ }
+}
 function mode(next){
- for(const id of pointers)games[current]?.up(id)
+ for(const id of pointers)games[current]?.up(id,true)
  pointers.clear();pending=''
  current=next
  for(const [id,g] of Object.entries(groups))g.visible=next===id
@@ -127,6 +147,7 @@ function position(){
   camera.fov=T.MathUtils.radToDeg(2*Math.atan(half/1.445))
  }
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ seatButtons(true)
 }
 function print(){
  const a=document.createElement('a')
@@ -206,7 +227,7 @@ view.onpointermove=e=>{
  const p=point(e);if(p)games[current]?.move(e.pointerId,p.x,p.z,e.pressure)
 }
 view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{
- if(pointers.delete(e.pointerId))games[current]?.up(e.pointerId)
+ if(pointers.delete(e.pointerId))games[current]?.up(e.pointerId,e.type!=='pointerup')
 }
 window.addEventListener('keydown',e=>{
  if(!ready||e.repeat||$('guideBook').open)return
@@ -218,7 +239,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>games[current]?.key(e.key.toLowerCase(),false))
 window.addEventListener('blur',()=>{
- for(const id of pointers)games[current]?.up(id)
+ for(const id of pointers)games[current]?.up(id,true)
  pointers.clear();for(const k of ['a','l'])games[current]?.key(k,false)
 })
 window.addEventListener('resize',()=>{game.resize();position()})
@@ -227,6 +248,7 @@ function frame(t){
  if(document.hidden)return
  const dt=Math.min(.1,(t-last)/1000);last=t;elapsed+=dt
  games[current]?.tick?.(dt,elapsed)
+ seatButtons()
  const place=current==='look'?art.hung.place:''
  birds.tick(dt,elapsed,sky,camera.position,0)
  if(started)ambient(sky,place?3.4:3.9,!!place,dt,false,place?8:0,{camera,zone:place,birds,noise:0,title:false,working:false,fires:[[2.72,3.35],[-5,-2]],pitched:true})
@@ -236,7 +258,7 @@ function frame(t){
 window.addEventListener('error',e=>errors.push(e.message))
 mode('paint')
 if(isReview)window.pairQA={
- get telemetry(){return {ready,current,strokes:art.strokes.map(s=>s.seat),locks:art.locks,hung:art.hung?.place,solved,errors,status,audio:audioEvents()}},
+ get telemetry(){return {ready,current,cups:games.ritual.report(),strokes:art.strokes.map(s=>s.seat),locks:art.locks,hung:art.hung?.place,solved,errors,status,audio:audioEvents()}},
  project(x,z,y=0){const p=new T.Vector3(x,y,z).add(table.position).project(camera);return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]},
  clay:game.setClayMode
 }

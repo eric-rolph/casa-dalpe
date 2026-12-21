@@ -6,7 +6,11 @@ with sync_playwright() as p:
   v.start()
   v.go('bench',mode='bench');v.click('job:Aroof');v.operate('starter')
   v.click('again');v.wait(875)
+  batten=v.tele()['work']
+  assert batten['mode']=='place' and len(batten['choices'])==3,batten
+  v.key('b');v.wait(875)
   full=v.tele()['work']['total']
+  assert full>batten['total']
   v.key('Escape')
   def toggle():
    v.key('Escape');v.click('settings');v.click('rack');v.key('Escape')
@@ -26,5 +30,6 @@ with sync_playwright() as p:
   toggle()
   v.go('bench',mode='bench');v.click('job:Aroof');v.operate('third',True)
   assert v.tele()['repairs']['Aroof']==3
+  assert w['total']==batten['total']
   print('PASS',full,w['total'],count,v.errors)
  finally:v.end()

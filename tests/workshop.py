@@ -83,6 +83,8 @@ class Visitor:
     if not prev:self.a.wait_for_function('n=>app.telemetry.frames>=n+6',arg=self.tele()['frames'],timeout=14000)
    elif snap:self.wait(107)
    else:self.wait(34)
+   # Read screen coordinates only after the camera has stopped moving.
+   self.a.wait_for_function('app.telemetry.work?.settled',timeout=6000)
    w=self.tele()['work']
    if w['mode']!='sweep' and not prev and not self.a.locator('#worksite .contact').is_visible():self.key('g')
    if snap:self.snap(name+'-'+str(w['step']))

@@ -58,7 +58,7 @@ const orchard={
 }
 export const fruitTree=name=>!!orchard[name]
 const shrub={
- 'Rose hips':['rose',0xda3816,0x819137],Sloes:['oval',0x404569,0x69782c],
+ 'Rose hips':['hipLeaf',0xda3816,0x819137],Sloes:['oval',0x404569,0x69782c],
  Lingonberries:['oval',0xcc1322,0x427039],Bilberries:['elm',0x434675,0x799629],
  'Hawthorn berries':['maple',0xb92014,0x9d652b],Juniper:['needle',0x505679,0x366345],
  'Rowan berries':['elm',0xe63812,0x9a4019],Redcurrants:['maple',0xee182a,0x58812d],
@@ -67,6 +67,57 @@ const shrub={
  Raspberries:['bramble',0xcf1437,0x477830],'Wild strawberry':['strawberry',0xd82b1e,0x53842a]
 }
 export const berry=name=>!!shrub[name]&&name!=='Elderflower'
+// Keep the same random samples as the other compound leaves and fruit.
+// The trail seed also determines the height of the next cane.
+const roseGreens=[0x617632,0x849036,0x567134,0x9a963d,0x768738,0x58743c]
+function roseSpray(stand,from,b,len,rand){
+ const end=tip(from,b,len*1.56,len*(.05+.19*sin(b*2)))
+ stand.rod(from,end,.00155,0x7d8138,.00068)
+ for(let u=0;u<3;u++){
+   const node=lerp(from,end,.22+.275*u)
+   for(const side of [-1,1]){
+     const phase=3*b+side+u*2.39
+     const dir=b+side*(1.31-.16*u+.09*cos(phase))
+     const reach=len*(.69+.086*u+.06*sin(phase))
+     const petiole=tip(node,dir,.004,.0007)
+     stand.rod(node,petiole,.00074,0x949346,.0005,4)
+     const dye=roseGreens[Math.floor(2.99+2.98*sin(phase))]
+     stand.leaf(petiole,dir,reach,reach*(.302+.026*cos(phase)),len*(rand()*.46-.24),dye,'hipLeaf',.155+.063*cos(phase))
+   }
+ }
+ stand.leaf(end,b,len,len*.3,len*.04,0x778634,'hipLeaf',.12+.08*sin(b))
+}
+function hips(crop,joint,a){
+ for(let k=0;k<3;k++){
+   const b=a+k*2.4
+   const r=.0114+.0012*cos(b*3),d=.0164+.0019*sin(3*b)
+   const elbow=tip(joint,b,.019,.029-.004*k)
+   const neck=tip(joint,b,.025+.002*cos(b),.012-.008*k)
+   const q=tip(neck,b,0,-d)
+   const socket=tip(neck,b,0,-.0006)
+   let prev=joint
+   for(let n=1;n<=5;n++){
+     const t=n/5
+     const next=lerp(lerp(joint,elbow,t),lerp(elbow,socket,t),t)
+     crop.rod(prev,next,.00153-.00011*n,n<4?0x717230:0x947336,.00145-.00011*n)
+     prev=next
+   }
+   const warm=sin(2*b)>.12
+   crop.bulb(q,r,d,(y,t)=>{
+     const light=.6*y+.52*cos(t-b)+.12*sin(3*t+y*6)
+     if(y<-.88)return 0x7c2614
+     if(light<-.24)return warm?0xc93412:0x9e1f19
+     if(light>.54)return warm?0xff762c:0xf54b1c
+     return warm?0xef531c:0xd72b19
+   },12,9,'hip',b)
+   const end=tip(q,b,0,-d*.966)
+   crop.bulb(end,r*.36,.0022,0x452117,7,4)
+   for(let j=0;j<5;j++){
+     const dir=b+j*tau/5
+     crop.leaf(end,dir,r*(.6+.17*sin(dir*3)),.0015,-.0045+.002*cos(dir),j%2?0x65391e:0x472719,'bay',-.27)
+   }
+ }
+}
 export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  const stone=orchard[name],rose=name==='Rose hips',needle=name==='Juniper',straw=name==='Wild strawberry'
  const elder=name.startsWith('Elder'),rowan=name==='Rowan berries',cherry=name==='Cherries',currant=name==='Redcurrants'
@@ -82,12 +133,13 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  stand.rod(heel,mid,high?.013:.0042,stalk,high?.006:.003)
  stand.rod(mid,joint,high?.006:.003,stalk,.0023)
  function blades(from,angle,scale){
-   const compound=elder||rose||rubus||rowan
+   if(rose)return roseSpray(stand,from,angle,.058*scale,rand)
+   const compound=elder||rubus||rowan
    const len=(straw?.072:compound?.058:needle?.038:low?.034:.085)*scale
    const wide=straw||currant||name.startsWith('Hawthorn')?.48:needle?.052:rowan?.21:.34
    const hue=(snow&&!needle&&!low)?0xa16a2e:leaf
    if(compound||straw){
-     const n=elder?2:rowan?5:rose?3:1
+     const n=elder?2:rowan?5:1
      const end=tip(from,angle,n*len*.47,len*.36)
      stand.rod(from,end,.0018,green,.0008)
      for(let u=0;u<n;u++)for(const side of [-1,1])
@@ -107,7 +159,8 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  }
  const count=high?8:needle?15:straw?4:9
  for(let j=0;j<count;j++){
-   const t=(j+.38)/count,b=a+2.39*j+i
+   // Leave the upper fork clear of the hanging hips.
+   const t=(j+.38)/count*(rose?.769:1),b=a+2.39*j+i
    const base=straw?p:t<.61?lerp(heel,mid,t/.61):lerp(mid,joint,(t-.61)/.39)
    const to=tip(base,b,straw?.051:high?.048:.018,straw?.055:.023)
    stand.rod(base,to,.0017,straw?green:stalk,.001)
@@ -126,6 +179,7 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
    if(rose||rubus||name==='Sloes'||name.startsWith('Hawthorn'))stand.rod(base,tip(base,b+.7,.012,-.007),.0026,0x6a3421,.00015)
  }
  if(needle||bil)return
+ if(rose)return hips(crop,joint,a)
  if(stone){
    const [w,d,gold,blush,kind]=stone
    const q=tip(joint,a,.014,-d-.024),scale=.9+rand()*.17
@@ -187,12 +241,11 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
      rake(crop,tip(q,0,0,.017),b,.015,6,green,'bay',.27,.001)
    }else{
      const radius=low||needle?.009:cherry?.014:.011
-     const d=rose?.019:radius
-     crop.bulb(q,radius,d,h,12,9,rose?'pear':'',b)
+     crop.bulb(q,radius,radius,h,12,9,'',b)
      if(!cherry){
-       const end=tip(q,0,0,-d*.94)
+       const end=tip(q,0,0,-radius*.94)
        crop.bulb(end,radius*.32,.0019,0x472727,7,4)
-       if(rose||bil)rake(crop,end,b,radius*.69,5,rose?0x49261a:0x48476e,'bay',.22,-.003)
+       if(bil)rake(crop,end,b,radius*.69,5,0x48476e,'bay',.22,-.003)
      }
    }
  }

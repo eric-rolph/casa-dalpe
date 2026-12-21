@@ -79,9 +79,15 @@ export function firstCamp({standard,painted,shadow,cotton,mesh,batch,board,box,p
  mesh(sheet,oilcloth,6,.188,1,-PI/2)
  torus(rope,6,.191,1,2.269,.01)
  for(let i=0;i<16;i++){
-   const a=turn*i/16
-   torus(brass,6+2.201*sin(a),.192,1+2.201*cos(a),.025,.005)
+   const a=turn*(i+.5)/16,x=6+2.167*sin(a),z=1+2.167*cos(a)
+   torus(brass,x,.192,z,.031,.006)
+   if(i===1||i===14){
+     pole(woods[2],[x,.15,z],[x,.237,z],.021,.026)
+     box(dark,x,.239,z,.109,.031,.079,0,a,0,.007)
+     torus(brass,x,.212,z,.027,.005)
+   }
  }
+ const floor=named('Green oilcloth and brass eyes')
  for(let k=0;k<3;k++){
    const x=5.84+k*.125,len=k===1?3.65:2.265,z=1.024+.083*k
    pole(woods[2+k],[x,.245,z-len/2],[x,.245,z+len/2],.053,.052,17)
@@ -175,6 +181,7 @@ export function firstCamp({standard,painted,shadow,cotton,mesh,batch,board,box,p
  const provision=named('Final box · kitchen tools')
  return f=>{
    kit.visible=!!f&&f.clear>=3&&f.camp===0
+   floor.visible=!f||f.camp>=1
    spread.visible=f?.camp===1
    bedroll.visible=f?.camp===2
    delivery.position.x=provision.position.x=offset
