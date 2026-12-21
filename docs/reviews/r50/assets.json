@@ -1,0 +1,44 @@
+{
+  "round_id": "r50",
+  "critic": "assets",
+  "candidate_sha256": "c45cd211a038768cc41a2fa45614d8b77c30cda6e4a5dee37cc04dc7c2e74a0b",
+  "reviewer": "Assets50",
+  "score": 7.5,
+  "evidence": [
+    "targets/manifest.json marks only targets/overlook.png as directly matched. In overlook.jpg and overlook-clay.jpg the open roof, scaffold decks, paired houses, tent and wheelbarrow remain distinct. The roof edges are straighter, the rafters more heavily latticed and both cabins more alike than in the illustration.",
+    "stone.jpg, stone-clay.jpg and yard-clay.jpg show individual wall courses, wrapped scaffold poles, projecting rafter ends, barrow braces and wheel. The most conspicuous repetitions are the long planar block faces with clipped corners and the stacks of virtually cylindrical firewood.",
+    "The weakest construction detail is visible in masonry/joint-1-4.jpg through joint-1-done.jpg. A raised bead of lime runs across the front of the stones, then flattens abruptly at completion. The entire dark wedge profile stays visible across the face of the lower stone. It is difficult to see where the wedge actually enters the joint.",
+    "The eight normal and clay angles in inspection-clean/Aroof and Agutter show substantial slate edges, separate support pads and a curved blade following the trough. Aroof-clay-045.jpg and campaign/Bgutter1-pour-22.jpg expose recurrent straight sides, planar chamfers and paired cut-off front corners even on adjacent stones.",
+    "slate-audit.json reports 179 stones and 179 returns across both cabins with maximum shoe gap 0.0004 mm. knife.json reports zero open edges and worst sampled gap 0.00143 mm. bearing.json and gutter.json put seating deviations within 0.0032 mm.",
+    "winch/crank/crank-first-moving.jpg, crank-resumed-moving.jpg and winch/hand/hand-resumed-moving.jpg show the sling and guide shoes tracking the tie from both sides. lift-audit.json gives a 2.5 mm minimum rail side gap across 16 tracks. In campaign/Bbeam1-3.jpg through Bbeam1-7.jpg, the jack screw reads as stacked rings, and the pared shoulder is hard to distinguish once the brace arrives.",
+    "camp.jpg, camp-clay.jpg, guy.jpg and tentjoin-clay.jpg resolve the folded entry, eyelet, twisted guy and stake. The identical bands wrapping each fold appear very stiff. espresso-5.jpg and visits/2-returned.jpg show the same regular log pyramids under different weather.",
+    "workshop.webm at 19 to 24 seconds shows the moka lifting, pouring into the cup and returning without visible rim contact. campaign/Bgutter1-pour-22.jpg, -52.jpg and -81.jpg show the handle remaining clear as the test cup tips and recovers. geometry-audit.json reports minimum cup clearance of 77.8 and 86.2 mm and zero bad or degenerate elements in the two houses.",
+    "orto.webm around 37 to 42 seconds and orto/two-bowls.jpg show the ladle clearing the pot and serving the bowl. ladle.json records 501 poses per stage and 21.3 mm minimum lip clearance. pointer.json records at least 26.9 mm to the jamb and 36.4 mm to the shutter. doorway.json gives 73.4 mm minimum clearance and 34 mm at the yoke on both sides.",
+    "The coffee and tripod orbits show a shaped grinder crank, a substantial rolled pot lip and a distinct bail. inspection-clean/coffee-normal-225.jpg hides much of the grinder behind the lamp arm. tripod-clay-180.jpg shows an opaque plane across the bowl in the diagnostic view. Its normal counterpart shows steam.",
+    "trail.jpg and trail-clay.jpg have legible sign, mushroom and tree forms. trail-winter.jpg exposes straight, sparsely tapered twig sections, abrupt branch forks and angular exposed roots. fans.json confirms attachment for all 240 sampled shelves.",
+    "In interior.jpg and interior-clay.jpg the turned chair, shelf brackets and curtain folds survive the material change. bed-done.jpg shows a draped hem. cot-audit.json reports closed edges and 9.5 mm end clearance. The jar shoulders show coarse horizontal facets in campaign/Bhome4-5.jpg. In visits/2-cooking.jpg five almost identical sharp-sided cheese wedges are already separated before the cutting stroke.",
+    "visits/0-welcome.jpg, visits/1-welcome.jpg and visits/2-welcome.jpg frame the seated guests at a distance. orto/two-bowls.jpg resolves the visitor's coat, scarf and satchel from behind. The table hides the hands.",
+    "campaign/return-view.jpg shows two contiguous roofs and the scaffolds removed. campaign/barrow-1.jpg retains the separate bracing and axle under the tray. In campaign/solar-1.jpg the leaves at handling distance look like flat ovals with single straight veins. Several turn nearly edge-on to the panel."
+  ],
+  "fixes": [
+    "1. Build the chock seat from the actual upper and lower stone boundaries. Recess the tip, let the stone edge occlude it and retain a compressed fillet of lime around the exposed heel after completion. Preserve that shape when leaving the work camera.",
+    "2. Vary exposed slate edges with uneven splits, small flakes, asymmetric corners and local changes in bevel width. Keep the underside, overlap and support pads fixed. Apply similar variation to the long dressed wall edges around working joints.",
+    "3. Give the jack a visible helical thread, a collar and a shaped bearing plate. Show the shoulder cut developing under the chisel and the matching brace heel entering it. Add a close side view of the loaded assembly.",
+    "4. Vary the diameter, taper and split ends of the stacked firewood while maintaining points of support. Soften the repeated jar shoulders, clump the tent ties around compressed folds and show a whole piece of cheese separating under the knife.",
+    "5. Blend collars into the nearest trail forks, taper secondary branches and spread roots into the ground. Check the forms with the autumn canopy removed. Give the leaves on the panel asymmetrical tips, a folded midrib and a resting orientation against the glass.",
+    "6. Suppress translucent effect cards in the clay pass, reframe the obscured grinder angle and capture additional neutral views at the masonry, winch, cot and visitor table."
+  ],
+  "verify": [
+    "Replay the west wall and gable repairs in each cabin from front and grazing angles. The tip must disappear into the bed, the heel must remain visibly supported and the mortar silhouette must persist through completion, exit and reload.",
+    "Repeat the eight paired roof and gutter views and the seating audits. Adjacent eave stones should differ in edge profile with no exposed gaps through the roof, no loss of support and no increase in maximum bearing error.",
+    "Record hand and crank lifts on the first and resumed tracks from the work camera and a perpendicular view. Follow one thread through a full turn, verify the loaded pad remains seated, and observe the brace entering the cut without clipping. Repeat the 101 position lift test.",
+    "Replay the cut, coffee, test pour and stew at quarter speed. Check that a new cut surface appears at the blade, the stream starts at the lip, and no handle, bail or ladle intersects a neighbouring prop. Retain positive clearance through the full sampled paths.",
+    "Capture neutral close orbits with steam hidden and the camera clear of the lamp. Show the full grinder, bail, ladle, guest grip, cot rails and masonry contact from both sides. Repeat the trail comparison in winter to expose any disconnected or abrupt branch ends."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Full unobstructed paired rotations of the cot, winch and finished masonry joint are absent. The supplied four inspection orbits concentrate on the roof, drawknife, grinder and tripod, with partial occlusion on the latter two.",
+    "The visitor shots do not establish finger-to-cup contact or close facial and seated anatomy from multiple directions.",
+    "The gutter test cup is shown at sampled phases. A continuous close side view of its full sweep and a clear view of the inside of the grip would allow direct visual verification between samples."
+  ]
+}

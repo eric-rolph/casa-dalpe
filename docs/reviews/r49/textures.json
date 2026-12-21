@@ -1,0 +1,34 @@
+{
+  "round_id": "r49",
+  "critic": "textures",
+  "candidate_sha256": "38503d705bc671876bb3e0117b700adbef7452bc12b3f0fabb5f5ed3d2cd96aa",
+  "reviewer": "Color49",
+  "score": 6.7,
+  "evidence": [
+    "targets/overlook.png versus overlook.jpg and overlook-clay.jpg. Roof courses, cut rafters and canvas read across the valley. The roof has a much more uniform dark grid than the illustration, and the paths have less fine gravel and dry grass between the paving stones. targets/manifest.json identifies only this camera as a direct reference.",
+    "stone.jpg and stone-clay.jpg distinguish pale bark poles, sawn braces, rusty barrow lip and weathered shutters. masonry/joint-1-5.jpg shows mineral cracks and localized green staining. In masonry/joint-2-done.jpg and masonry.webm around 22 s, the near shutter knot and adjacent block face turn soft beside the crisp wood and stone edges.",
+    "slate-11.jpg, slate-22.jpg and inspection-clean/Aroof-normal-045.jpg. The loose tiles share a cloudy horizontal grain, broad pale chamfers and very similar dark edges. Their faces are close in appearance to the wall blocks. weather/Agutter-rain.jpg has a convincing wet glint at one slate lip versus weather/Agutter-dry.jpg, while the drawknife blade remains flat gray. The handle end in inspection-clean/Agutter-normal-225.jpg has a radial pinwheel.",
+    "camp.jpg and camp-clay.jpg. Hem stitching, guy rope twist and the tied canvas folds carry the tent at arm's length. The orange blanket in bedroll.jpg has conspicuous pale scratch marks against a nearly smooth rug. The plaid in bed-done.jpg tracks the blanket folds much more convincingly.",
+    "interior.jpg and interior-clay.jpg. Window light separates the curtain weave, mottled wall and floorboards with correctly oriented grain. Book spines and jars look uniformly matte by comparison. gift.jpg shows a subtle rib on Teresa's coat, while the headscarf lacks the cloth detail of chat.jpg.",
+    "trail.jpg, trail-clay.jpg, trail-summer.jpg and trail-winter.jpg. The large trunk left of I Faggi repeats an oval wound vertically. Hard, straight edges cut off several foreground grass clumps at the soil on the right. The marks remain attached to the trunk in a 12-frame sample of hike.webm from 15.84 s.",
+    "espresso-5.jpg, weather/coffee-dry.jpg, weather/coffee-rain.jpg and workshop.webm at 16.20–16.64 s. The brushed highlight follows the moka pot as the pour ends. The teal cup has crisp trim, yet the glaze is subdued. In visits/2-returned.jpg the red enamel pot has very little reflected light beside the silver moka pot.",
+    "orto/gather-1.jpg and thaw/cloth-1.jpg show the weakest close work. Three similar leaf rosettes sit on sharply circular dark planting patches. Tomato skins lack individual ripening marks. In visits/1-cooking.jpg five toma pieces have uniformly bright featureless tops. In orto/firelight.jpg soup reads as flat paint behind the toppings. At inspection-clean/tripod-normal-315.jpg the pot's fire reflection breaks into highly visible square specks."
+  ],
+  "fixes": [
+    "1. Break up the repeated planting circles with a feathered soil moisture mask and displaced clumps. Vary leaf veins and fruit hue per plant. Add stem blush and a waxy reflection to tomatoes, pores and cut ridges to toma, and a shallow reflective meniscus around soup ingredients.",
+    "2. Filter the tripod metal's high-frequency normal and roughness detail at distance. Retain larger patches of soot and rim polish. Add a narrow reflected sky band to the glazed cup and enamel pot and give the drawknife a polished cutting edge.",
+    "3. Separate slate from fieldstone using fine cleavage layers along the slate edges and irregular chips along individual lips. Give close shutter boards and stone a second detail scale. Project end grain separately on the drawknife grip to remove radial pinching.",
+    "4. Vary the bark wound placement along the trunk. Feather grass bases at terrain contact and blend small embedded gravel, leaf litter and dry straw into the outer path. Check oblique views in each season.",
+    "5. Carry subtle directional weave and wear through the camp rug, headscarf and blanket. Reduce the isolated pale marks on orange wool and vary scuffing on the shelf objects."
+  ],
+  "verify": [
+    "Repeat orto/gather-1, thaw/cloth-1, visits/1-cooking and orto/firelight at native resolution. Each plant should vary in markings, no planting ring should end in a hard polygon, and rind, cut cheese, skin and liquid should remain distinguishable under both clear and overcast lighting.",
+    "Orbit the tripod, gutter, cup and slate at all eight inspection angles. Scrub a slow continuous pass at native scale. The iron glint should move without square sparkles, the handle cap should show continuous growth rings, and enamel should catch a distinct reflection without losing its colored trim.",
+    "Repeat the five matched views, then approach the green shutter, the trail sign and the camp bed. Pass when stone and slate stay distinguishable by surface relief, bark wounds do not repeat at even intervals and fibers remain attached to the folds without crawling."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The supplied compressed clips and sampled rotations do not establish shimmer-free playback through slow grazing-angle passes over the hot tripod, wool, roof and grass on target hardware.",
+    "The packet has one directly matched illustration. Close material judgments for other positions are inferred from it."
+  ]
+}

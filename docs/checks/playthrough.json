@@ -1,7 +1,7 @@
 {
-  "revision": 45,
-  "sha256": "da08187dd626c2eb7cfeaeb1d9fe2ac175d66a021469d5b4195b2c7170455f21",
-  "webGameSha256": "8defe5b2f699d0b41837c701d33b89f51b96bdf34491ee8a8c075391a9e0ffbc",
+  "revision": 50,
+  "sha256": "c45cd211a038768cc41a2fa45614d8b77c30cda6e4a5dee37cc04dc7c2e74a0b",
+  "webGameSha256": "e8eeab55109188f1582d3cb3fa0b9a5fbcbb7112a406d08c19150093f68a1d3c",
   "device": "Windows, NVIDIA RTX 5090, Edge headless with hardware acceleration. The phone test uses touch emulation.",
   "runs": {
     "tour": {
@@ -46,7 +46,7 @@
     },
     "inspection-clean": {
       "gestures": 0,
-      "captures": 48,
+      "captures": 64,
       "reportedErrors": []
     },
     "masonry": {
@@ -59,9 +59,24 @@
       "captures": 17,
       "reportedErrors": []
     },
+    "orto": {
+      "gestures": 11,
+      "captures": 18,
+      "reportedErrors": []
+    },
     "pacing": {
       "gestures": 4,
       "captures": 0,
+      "reportedErrors": []
+    },
+    "photo": {
+      "gestures": 0,
+      "captures": 4,
+      "reportedErrors": []
+    },
+    "plots": {
+      "gestures": 24,
+      "captures": 33,
       "reportedErrors": []
     },
     "rack-session": {
@@ -74,12 +89,22 @@
       "captures": 30,
       "reportedErrors": []
     },
+    "thaw": {
+      "gestures": 12,
+      "captures": 12,
+      "reportedErrors": []
+    },
     "thresholds": {
       "gestures": 0,
       "captures": 17,
       "reportedErrors": []
     },
     "thresholds-spring": {
+      "gestures": 0,
+      "captures": 7,
+      "reportedErrors": []
+    },
+    "thresholds-summer": {
       "gestures": 0,
       "captures": 7,
       "reportedErrors": []
@@ -127,7 +152,7 @@
   },
   "milestones": {
     "return-view": {
-      "frames": 39140,
+      "frames": 43032,
       "day": 0,
       "hour": 2,
       "repairs": {
@@ -217,7 +242,7 @@
       "errors": []
     },
     "waking-B": {
-      "frames": 6273,
+      "frames": 6293,
       "day": 1,
       "hour": 0,
       "repairs": {
@@ -266,7 +291,7 @@
       "errors": []
     },
     "waking-A": {
-      "frames": 6506,
+      "frames": 6521,
       "day": 2,
       "hour": 0,
       "repairs": {

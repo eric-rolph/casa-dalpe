@@ -1,0 +1,36 @@
+{
+  "round_id": "r48",
+  "critic": "environment",
+  "candidate_sha256": "3a0f4575175c2cdf92e562370ccab6c98fd199e8c64351c067dd2583baf52ef2",
+  "reviewer": "Light48",
+  "score": 8.1,
+  "evidence": [
+    "targets/manifest.json supplies one direct comparison. In overlook.jpg and overlook-clay.jpg the two roofs, open rafters, scaffold, tent and solar panel reproduce the hierarchy of targets/overlook.png. The main house occupies less of the frame, the second house faces the viewer and the flatter foreground lacks the painting’s rocky lip.",
+    "gold.jpg and season-summer.jpg show convincing ridge layering above the roofs. A pale straight stroke and row of small boxlike buildings sit on an unusually bright, smooth patch of hillside immediately above the stove. The abrupt loss of detail there weakens the valley’s depth.",
+    "stone.jpg, stone-clay.jpg and yard.jpg show substantial stage supports, eave shadows and a recognizable passage behind the barrow. The broad smooth dirt and nearly flush, sharply outlined paving undercut the apparent weight of the barrow and ladder. At thresholds-summer.webm 00:47.8 this is especially visible on the approach to B, where the wall meets a very even green strip.",
+    "trail.jpg and trail-clay.jpg retain a readable hollow below I Faggi. In hike.webm at 00:16–00:25 the route passes similar red mushroom groups and repeated low tufts. At 00:35–00:44 the yellow conifer frames a useful reveal of the scaffold, also visible in foot/bend8.jpg. No abrupt skyline break stood out in the sampled views.",
+    "thresholds/daylight-000.jpg and daylight-270.jpg expose the weakest foliage against the sky. The near beech limbs narrow into very long straight spikes and finish in flattened radial fans of orange leaves just above the cabin and tent.",
+    "thresholds-spring.webm at 00:23–00:33 and 00:43–00:51 preserves the tent, wheelbarrow and green shutters as navigation cues in rain. thresholds-summer.webm at 00:30–00:35 and 00:46–00:52 shows continuous entry into each room. masonry.webm at 00:08–00:14 distinguishes the second cabin through the warm hearth and blue cabinet.",
+    "camp.jpg and camp-clay.jpg show convincing rope anchors and layered canvas. visitor.jpg and visits/2-welcome.jpg frame the guest through the tent opening. The table, visitor and lamp align closely enough that the guest is initially hard to pick out in mist. gift.jpg confirms the seating at close range.",
+    "orto.webm at 00:14–00:25 carries the garden into fog and at 00:41–00:45 makes the cooking fire a focal point. thaw/winter-open.jpg and thaw/thaw-1.jpg retain the partly harvested row across the thaw. The identical spacing and scale of the three large tomatoes make this plot look staged.",
+    "weather/Agutter-rain.jpg shows wet slate highlights relative to weather/Agutter-dry.jpg. The outdoor book and coffee platform in weather/coffee-rain.jpg remain conspicuously dry. The winter, spring and summer trail and season stills preserve the landmark positions through substantial changes in vegetation and snow.",
+    "winter-night.jpg separates the tent and lantern well against blue snow. In thresholds-winter.webm at 00:29–00:36 and 00:45–00:52 the window glow guides entry, but thresholds-winter/A-inside.jpg and B-inside.jpg show almost no illumination from the burning candles on the adjacent shelf and sill. The stove glow falls off sharply and the tool rack recedes into the wall.",
+    "geometry-audit.json records zero bad and degenerate elements for both houses. The spring, summer and winter thresholds input logs show both interior positions and no errors."
+  ],
+  "fixes": [
+    "1. Vary the exposed lip, tilt and partial burial of path stones. Add fine gravel, compressed turf, irregular low plants and tight contact shading around the barrow feet, pallets and base of B. Preserve the approach width and smooth collision surface.",
+    "2. Break up the bright valley patch with terrain-following tree groups and shaded relief around the hamlet. Reduce the contrast and straightness of the pale line above the tent and carry the same haze through roads, buildings and ground.",
+    "3. Add localized warm bounce at candle bases and from hearths onto nearby shelving, tools and floorboards. Keep the cooler ambient light and the desk as the brightest point. Give exposed outdoor surfaces a coherent rain response.",
+    "4. Break up the pointed leaf fans over the yard with tapered forked twigs, shorter leaf clusters and gaps that survive an edge-on view. Vary forage groups between bends and fruit placement within the bed. Offset the guest slightly from the lamp in the view out of the tent."
+  ],
+  "verify": [
+    "Repeat the five manifest poses in color and clay, then walk obliquely past the barrow and up to B. Look for intermittent stone side faces, soil covering edges, continuous grounding of supports, no clipping and a clear route to each door.",
+    "Pan slowly in both directions across the valley at the overlook and on the descent from La Sella in all seasons. The hamlet should follow the terrain with no bright stripe, skyline discontinuity or sudden tree changes. Turn under the near beech and check that individual forked tips read against the sky from both sides.",
+    "Replay the two cabin entries in rain, sun and moonlight. Require distinct stove and task lighting, a visible local response beside each candle and legible tool silhouettes without lifting the black level throughout the room.",
+    "Repeat the hike, garden thaw, rainy coffee and guest arrival. The forage groups should differ at adjacent bends, picked fruit should stay absent, wet surfaces should read clearly and the seated face should be unobstructed from the tent."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "I inspected sampled movement and the four daylight bearings. I did not verify a full reverse night hike or frame-by-frame stability between samples."
+  ]
+}

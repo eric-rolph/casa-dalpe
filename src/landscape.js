@@ -301,7 +301,18 @@ export function landscape({scene,block,basketCenter}) {
  let batch
  // Orient each spray by a local branch vector, and roll to shape a volume.
  function card(slot,x,y,z,w,h,azimuth,tilt,roll,autumn,summer,gust) {
+  if(h<1.1&&y<.66){
+   if(Math.abs(x+7.42)<1.12&&Math.abs(z-9.64)<.91)return
+   if(Math.hypot(x-3.84,z-8.89)<.97)return
+  }
   // Keep each shrub's full reach outside the rotated cabin footprints.
+  if(slot===4){
+   const cluster=sin(117*x+131*z+azimuth*27)
+   h*=.93+.225*cluster
+   tilt+=.17*sin(51*x-79*z)
+   w*=.93-.135*cluster
+   roll+=.26*sin(37*z-x*23+azimuth)
+  }
   if(y<2.62&&structure(x,z)<.09+Math.hypot(.54*w,h)&&h<3.9)return
   const span=(x>=-32&&x<32&&z>=-32&&z<48)?16:42
   const key=span*1e4+Math.floor(x/span)*512+Math.floor(z/span)
@@ -342,7 +353,24 @@ export function landscape({scene,block,basketCenter}) {
   // Keep broadleaf sprays at the end of each draw. A stable shuffle thins
   // them across the entire crown, in both the color and shadow passes.
   if(slot===1||slot===3)batch.leaves.push(n)
-  else batch.i.push(n,n+1,n+2,n,n+2,n+3)
+  else if((slot===0&&x>-34&&x<14&&z>-13&&z<40&&y-ground(x,z)<6.5&&h>.21)||
+          (slot===4&&x>-29&&x<12&&z>-6&&z<37&&h>.106)){
+   // Fold both halves along a drooping, wind-bent midrib. The permanent
+   // needles can use a denser mesh without changing winter leaf counts.
+   const bow=Math.min(w,h)*.115
+   const nx=-s*a+c*b*t,ny=-c*p,nz=s*b+c*a*t
+   for(let j=0;j<3;j++){
+    const f=j*.5,r=bow*(j===1?1.36:.43)
+    g.position.push(x+f*dx+nx*r,y+f*dy+ny*r,z+f*dz+nz*r)
+    g.uv.push(u+.125,v+foot+(.494-foot)*f)
+    g.flex.push(gust*f)
+    g.normal.push(p*b*side,1,p*a*side)
+    const lit=floor+(1-floor)*f
+    g.color.push(autumn.r*lit,autumn.g*lit,autumn.b*lit)
+    g.summer.push(summer.r*lit,summer.g*lit,summer.b*lit)
+   }
+   batch.i.push(n,n+4,n+5,n,n+5,n+3,n+3,n+5,n+6,n+4,n+1,n+5,n+1,n+2,n+5,n+5,n+2,n+6)
+  }else batch.i.push(n,n+1,n+2,n,n+2,n+3)
  }
  const treePoints=[]
  // Old coppiced beeches along the mule track. Build continuous, tapered bark
@@ -603,7 +631,7 @@ export function landscape({scene,block,basketCenter}) {
  rails(-10.43,-9.65,11,-9.65,10)
  rails(11,-9.65,11,11,10)
  attach('Larches · Beech · Split rails',new T.Mesh(geometry(bark,barkI),wood))
- 
+
  // Shadows baked into the receiving hillside supply contact occlusion even on
  // devices with a very small real-time shadow frustum.
  const stamps=new Map()

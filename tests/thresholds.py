@@ -94,7 +94,7 @@ def sweep(v, name, hour):
 def walk(v, season='autumn'):
     v.start()
     if season!='autumn':
-        for i in range(1 if season=='winter' else 2):
+        for i in range({'winter':1, 'spring':2, 'summer':3}[season]):
             v.key('t')
             v.click('next')
             v.wait(1350)
@@ -103,11 +103,13 @@ def walk(v, season='autumn'):
         v.wait(1350)
         v.key('t')
         v.a.locator('details > summary:visible').first.click()
-        v.click('weather:Clear skies' if season=='winter' else 'weather:Light rain')
+        v.click('weather:Clear skies' if season in ('winter','summer') else 'weather:Light rain')
         v.wait(1350)
         t=v.tele()
         if season=='winter':
             assert t['sky']['index']==1 and t['sky']['night']==1
+        elif season=='summer':
+            assert t['sky']['index']==3 and t['sky']['sky']=='Clear skies'
         else:
             assert t['sky']['index']==2 and t['sky']['rain']
     route(v, 'pick2')
@@ -138,7 +140,7 @@ def walk(v, season='autumn'):
 if __name__ == '__main__':
     out = Path('rounds') / sys.argv[1] / 'judge_packet'
     season=sys.argv[3] if len(sys.argv)>3 else 'autumn'
-    assert season in ('autumn','winter','spring')
+    assert season in ('autumn','winter','spring','summer')
     folder='thresholds' if season=='autumn' else 'thresholds-'+season
     with sync_playwright() as pw:
         visitor = Visitor(pw, out / folder, sys.argv[2])

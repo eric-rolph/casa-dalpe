@@ -2,7 +2,7 @@
 // Shelter volumes live in the two cabin frames and the canvas footprint.
 export function exposure(scene, cabins) {
   const shelter=({x,z,angle})=>'enclosure(p,vec2('+x.toFixed(3)+','+z.toFixed(3)+'),'+angle.toFixed(4)+')'
-  const wet={value:0},frost={value:0},seen=new Set()
+  const wet={value:0},frost={value:0},sheltered={value:0},seen=new Set()
   scene.traverse(object=>{
     if(!object.isMesh)return
     const m=object.material
@@ -13,7 +13,7 @@ export function exposure(scene, cabins) {
     m.customProgramCacheKey=()=>program+'-weather3'
     m.onBeforeCompile=function(shader,renderer){
       prior.call(this,shader,renderer)
-      Object.assign(shader.uniforms,{yardWet:wet,yardFrost:frost})
+      Object.assign(shader.uniforms,{yardWet:wet,yardFrost:frost,bedCover:sheltered})
       const share='varying vec3 yardPoint;varying float skywardY;\n'
       shader.vertexShader=share+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
         vec4 site=vec4(transformed,1.);
@@ -23,7 +23,7 @@ export function exposure(scene, cabins) {
         yardPoint=(modelMatrix*site).xyz;
         skywardY=inverseTransformDirection(transformedNormal,viewMatrix).y;
       `)
-      shader.fragmentShader=share+`uniform float yardWet, yardFrost;
+      shader.fragmentShader=share+`uniform float yardWet, yardFrost, bedCover;
        float enclosure(vec3 pos,vec2 pivot,float a){
          vec2 p=pos.xz-pivot;
          vec2 d=abs(mat2(cos(a),sin(a),-sin(a),cos(a))*p);
@@ -36,6 +36,9 @@ export function exposure(scene, cabins) {
           dry=max(dry,1.-smoothstep(2.31,2.61,length(p.xz-vec2(6.,1.))));
           dry=max(dry,1.-smoothstep(.68,1.03,length(p.xz-vec2(2.74,3.))));
           dry=max(dry,1.-smoothstep(.46,.92,length(p.xz-vec2(5.05,6.13))));
+          vec2 bed=abs(p.xz-vec2(-7.42,9.54));
+          float shade=(1.-smoothstep(.63,.765,bed.x))*(1.-smoothstep(.24,.36,bed.y));
+          dry=max(dry,bedCover*shade*(1.-smoothstep(.744,.79,p.y)));
           float grain=.52+.21*sin(p.z*17.+sin(p.x*23.))+.16*sin(p.x*34.+p.y*16.+sin(p.z*64.))+.09*sin(p.x*92.);
           float upper=smoothstep(.58,.90,skywardY+.21*grain);
           float damp=yardWet*(1.-dry)*(.43+.43*grain+.12*upper);
@@ -48,7 +51,7 @@ export function exposure(scene, cabins) {
        `)
     }
   })
-  return sky=>{wet.value=sky.rain?1:0;frost.value=sky.snow}
+  return (sky,covered)=>{sheltered.value=covered?1:0;wet.value=sky.rain?1:0;frost.value=sky.snow}
 }
 
 // Worksite props are created after the yard traversal. Only their rain-time

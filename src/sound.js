@@ -1,11 +1,12 @@
 // Only synthesized sources. Each strike has a transient, a material and a tail.
 let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,moon=false,muted=false,nextCall=0,master,events=[],bird=0
+let morning=false,nextHerd=Infinity
 const hits={}
 let raining=false
 const rand=(a,b)=>a+Math.random()*(b-a)
 function env(source,gain,duration,delay=0,attack=.006,pan=0,fx){
  const t=ac.currentTime+delay,g=ac.createGain(),p=ac.createStereoPanner()
- p.pan.value=pan;g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.00002,gain),t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+duration)
+ p.pan.value=Math.max(-1,Math.min(1,pan));g.gain.value=0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.00002,gain),t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+duration)
  g.gain.linearRampToValueAtTime(0,t+duration+.01)
  if(fx)source.connect(fx).connect(g);else source.connect(g)
  g.connect(p).connect(dry)
@@ -35,8 +36,10 @@ function layer(hz,amount,q,rate,pan){
 export function audioStart(m){
  muted=m
  if(!ac){
-  ac=new AudioContext();master=ac.createDynamicsCompressor();master.threshold.value=-13;master.ratio.value=5;master.connect(ac.destination)
-  dry=ac.createGain();dry.gain.value=muted?0:1.39;dry.connect(master)
+  ac=new AudioContext();master=ac.createDynamicsCompressor();master.threshold.value=-13;master.ratio.value=5
+  // Mute after the room return, so echoes and dry contacts fade together.
+  level=ac.createGain();level.gain.value=muted?0:1;master.connect(level).connect(ac.destination)
+  dry=ac.createGain();dry.gain.value=1.39;dry.connect(master)
   const reverb=ac.createConvolver(),response=ac.createBuffer(2,ac.sampleRate*1.7,ac.sampleRate)
   for(let c=0;c<2;c++){let arr=response.getChannelData(c);for(let j=0;j<arr.length;j++)arr[j]=rand(-1,1)*Math.exp(-j/12000)}
   reverb.buffer=response;room=ac.createGain();room.gain.value=.15;dry.connect(reverb).connect(room).connect(master)
@@ -44,16 +47,37 @@ export function audioStart(m){
   wind=[layer(200,.048,.62,.083,-.23),layer(1540,.012,.81,.128,.4),layer(4250,.008,.66,.19,-.74)]
   rain=[layer(5300,.018,.45,.125,.6),layer(1190,.021,.73,.07,-.57)]
   wood=layer(227,.095,.48,.32,-.1);nextCall=ac.currentTime+6
- }else dry.gain.setTargetAtTime(muted?0:1.39,ac.currentTime,.03)
+ }else{
+  const t=ac.currentTime
+  level.gain.cancelScheduledValues(t)
+  level.gain.setTargetAtTime(muted?0:1,t,muted?.004:.025)
+  if(muted)level.gain.setValueAtTime(0,t+.045)
+ }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
+}
+// Loose clods scatter a little farther when dry. The low thud is the plug
+// hitting the bed. A lifted root leaves a tighter scrape and a delayed patter.
+function crumbs(v,p,delay,wet){
+ for(let i=0;i<8;i++){
+  const t=delay+rand(.003,.018)+i*i*rand(.002,.004)
+  rustle(rand(490,3450)*(1-.51*wet),v*rand(.05,.123)*(1-.061*i),rand(.031,.087),t,1.47,p+rand(-.13,.13)*(1-.62*wet))
+ }
+}
+function droplets(v,p,delay,spread){
+ for(let i=0;i<7;i++){
+  const h=rand(520,1650),offset=p+rand(-.085,.085)
+  const t=delay+spread*(i+Math.random())/7
+  ring(h,rand(.011,.028)*v,rand(.044,.085),t,h*rand(1.19,1.65),offset,.0015)
+  if(i%2===0)rustle(h*2.3,.067*v,.051,t,2,offset)
+ }
 }
 export function sound(type,vol=1,contact){
  if(!ac||muted)return
  const stamp=ac.currentTime
- const sharp=['wood','stone','metal','leaves','gravel'].includes(type)
+ const sharp=['wood','stone','metal','leaves','gravel','soil','root','stir','sprinkle','basalt','bowl'].includes(type)
  if(stamp-(hits[type]??-1)<(sharp?.052:.034))return
  hits[type]=stamp
- let v=Math.min(1.5,Math.max(.01,+vol||1)),p=rand(-.15,.15),r=rand(.89,1.1)
+ let v=Math.min(1.5,Math.max(.01,+vol||1)),p=contact?.pan??rand(-.15,.15),r=rand(.89,1.1)
  events.push([type,Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()
  if(type==='leaves'){
   rustle(860*r,.15*v,.19,0,1,p)
@@ -62,6 +86,63 @@ export function sound(type,vol=1,contact){
  }
  if(type==='coffee'){rustle(610,.25*v,.267,0,.83,p);for(let i=0;i<6;i++)rustle(rand(1700,3200),.078*v,.061,i*.022,2,p);return}
  switch(type){
+ case 'soil':case 'root':{
+   const pull=type==='root',wet=contact?.wet??(raining?1:0)
+   const release=pull?rand(.049,.081):0
+   if(pull){
+    rustle(1140*r,.26*v,.17,0,1.4,p)
+    rustle(3610*r,.18*v,.09,release,.93,p)
+    ring(475*r,.05*v,.069,release,223*r,p,.001)
+   }
+   ring((pull?216:128)*r,.113*v,.149,release,86*r,p,.005)
+   rustle(251*r,.32*v,.23,release,.77,p)
+   rustle(775*r*(1-.25*wet),.25*v,.162,release+.014,1.01,p)
+   crumbs(v,p,release+(pull?.061:.009),wet)
+   break
+  }
+ case 'sprinkle':{
+   const [s,f]=noise(2370*r,.89)
+   env(s,.116*v,.46,0,.057,p,f)
+   rustle(607*r,.153*v,.29,.021,.76,p)
+   droplets(v,p,.012,.33)
+   break
+  }
+ case 'stir':{
+   // Soup pushes ahead of the spoon and folds back behind the bowl.
+   const [s,f]=noise(317*r,1.17),t=ac.currentTime
+   f.frequency.setValueAtTime(317*r,t)
+   f.frequency.exponentialRampToValueAtTime(744*r,t+.113)
+   f.frequency.exponentialRampToValueAtTime(246*r,t+.354)
+   env(s,.31*v,.434,0,.082,p,f)
+   rustle(1340*r,.11*v,.271,.059,1.19,p)
+   for(let i=0;i<4;i++){
+    const hz=rand(273,594)
+    ring(hz,.029*v,.105,rand(.014,.236),hz*rand(1.26,1.74),p,.003)
+   }
+   if(Math.random()<.61)timber(238*r,.21*v,p,.103)
+   break
+  }
+ case 'bowl':{
+   // A full glazed bowl damps the lower wall mode. The lip still rings.
+   const h=rand(785,815)
+   timber(168*r,.37*v,p)
+   rustle(2670*r,.106*v,.057,.011,1.73,p)
+   for(const [ratio,a,d] of [[1,.079,.32],[1.034,.035,.194],[2.54,.038,.229],[4.31,.017,.127]])
+    ring(h*ratio,a*v,d,.011,h*ratio,p,.001)
+   ring(h,.023*v,.144,rand(.074,.113),h,p,.002)
+   break
+  }
+ case 'basalt':{
+   const weight=Math.max(0,Math.min(1,((contact?.width??.37)-.2)/.35))
+   const h=(434-202*weight)*r
+   ring(148*r,.168*v,.208,0,77*r,p,.002)
+   rustle(215*r,.32*v,.248,.006,.67,p)
+   rustle(1490*r,.243*v,.089,0,1.1,p)
+   for(const [ratio,a,d] of [[1,.097,.143],[2.31,.06,.098],[4.07,.036,.082]])
+    ring(h*ratio,a*v,d,0,h*ratio*.967,p,.001)
+   crumbs(v*.74,p,.02,raining?1:0)
+   break
+  }
  case 'pencil':rustle(2810,.159*v,.168,0,1.35,p);rustle(1180,.193*v,.123,.012,1.02,p);break
  case 'brush':
    rustle(1250,.25*v,.61,0,.73,p);rustle(4980,.151*v,.53,.037,1.18,p);rustle(362,.192*v,.381,.011,.9,p);break
@@ -181,20 +262,58 @@ export function sound(type,vol=1,contact){
  }
 }
 export const audioEvents=()=>events.slice()
+// Two grazing animals on the same slope. Their bells have fixed, slightly
+// split modes. A head movement can give the clapper a quieter return hit.
+function herd(gain){
+ const side=Math.random()<.5?-1:1
+ function clank(h,p,v,t){
+  rustle(1210,.011*v,.103,t,1.2,p)
+  for(const [ratio,a,d] of [[1,.0047,1.63],[1.023,.0029,1.12],[1.817,.0022,.94],[3.151,.0011,.64]])
+   ring(h*ratio,a*v,d,t,h*ratio,p,.012)
+ }
+ const h=Math.random()<.5?386:479,p=side*rand(.37,.64)
+ clank(h,p,gain,0)
+ if(Math.random()<.69)clank(h,p,.57*gain,rand(.19,.46))
+ if(Math.random()<.4)clank(h===386?479:386,p*.62,.53*gain,rand(.79,1.68))
+}
+function songbird(v){
+ const base=rand(1740,2470),p=rand(-.81,.81),count=2+Math.floor(Math.random()*3)
+ let delay=0
+ for(let i=0;i<count;i++){
+  const h=base*rand(.91,1.16),d=rand(.103,.227)
+  const o=ac.createOscillator(),t=ac.currentTime+delay
+  o.frequency.setValueAtTime(h*.87,t)
+  o.frequency.exponentialRampToValueAtTime(h*rand(1.17,1.39),t+d*.33)
+  o.frequency.exponentialRampToValueAtTime(h*rand(.85,1.1),t+d)
+  env(o,v*rand(.005,.009),d,delay,.021,p)
+  delay+=d*rand(.86,1.67)
+ }
+}
 export function ambient(sky,near,inside,dt,extra,roof=0){
  raining=!!sky.rain
  if(!ac||muted)return
  let time=ac.currentTime
  if(sky.night&&!moon)nextCall=time+1.3
  moon=!!sky.night
+ const dawn=!moon&&sky.daylight>0&&sky.daylight<1
+ const exposed=inside?.22/(1+.13*roof):1
+ const distant=exposed*(sky.fog?.63:1)*(1-.58*(sky.snow||0))
+ if(dawn!==morning){
+  morning=dawn
+  nextHerd=dawn?time+rand(9,18):Infinity
+  if(!moon)nextCall=time+rand(3,7)
+ }
+ if(time>nextHerd){
+  if(!sky.rain&&!sky.flakes&&sky.index!==1)herd(distant)
+  nextHerd=time+rand(49,87)
+ }
  fireGain=Math.max(.01,Math.min(1,(extra?1.65:1)*(1-near/5)))
  if(Math.random()<dt*(fireGain*4.5))rustle(rand(800,5900),rand(.023,.21)*fireGain,.03+Math.random()*.19,0,.73,rand(-.6,.6))
  if(sky.rain&&Math.random()<dt*(inside?2:9))rustle(rand(500,4000),rand(.007,.031),rand(.041,.23),0,1.46,rand(-.9,.9))
  if(time>nextCall){
   if(moon)sound('howl',.61)
-  else if(!sky.rain&&!sky.flakes){
-   const f=rand(1780,2910);for(let i=0;i<4;i++)ring(f*(1+.061*i),.013,.235,i*.147,rand(1.1,1.47)*f,.61,.028)
-  }nextCall=time+(moon?rand(47,85):rand(13,32))
+  else if(!sky.rain&&!sky.flakes)songbird(distant)
+  nextCall=time+(moon?rand(47,85):dawn?rand(12,25):rand(19,37))
  }
  if(time-bird<.13)return
  bird=time
@@ -220,6 +339,10 @@ const surfaces={
  batten:     [ 191,  518, .19, .15,  16,.026],
  hardwood:   [ 244, 1310, .33, .21,  91,.009],
  steel:      [1550, 4810, .16, .11,  82,.013],
+ soil:       [ 364, 1680, .21, .19,  43,.023],
+ sprinkle:   [ 651, 2830, .09, .11,  86,.015],
+ stir:       [ 437, 1190, .17, .09,  31,.029],
+ basalt:     [ 308, 2380, .23, .26,  39,.013],
  leaves:     [1120, 4370, .18, .23,  17,.045]
 }
 const grainBuffers=new Map()
@@ -245,6 +368,13 @@ function grains(material){
 }
 const isFibre=material=>/^(fibre|thyme|sage|fennel)$/.test(material)
 function contactMaterial(kind,hint){
+ if(kind==='garden'||kind==='gravel'){
+  if(/snow/i.test(hint))return 'snow'
+  if(/sweep the can/i.test(hint))return 'sprinkle'
+  if(/soil|carrot free/i.test(hint))return 'soil'
+  if(kind==='garden')return 'leaves'
+ }
+ if(kind==='tripod')return /stir|spoonful/i.test(hint)?'stir':'leaves'
  if(kind==='batten'||(kind==='roof'&&/\bbatten\b/i.test(hint)))return 'batten'
  const herb=/\b(thyme|sage|fennel)\b/i.exec(hint)
  if(herb)return herb[1].toLowerCase()
@@ -304,7 +434,7 @@ export function friction(kind){
    timber(rand(135,164),power*rand(.38,.67),side*.45)
    knocked=t;nextKnock=travel+rand(.112,.201)
   }
-  const wool=material==='fibre',wet=wool&&raining
+  const wool=material==='fibre',wet=(wool||material==='soil')&&raining
   for(const {s,g,f,p,hz,edge,level} of voices){
    if(edge)s.playbackRate.setTargetAtTime(soft?.58+.35*speed:.48+.56*speed,t,.024)
    f.frequency.setTargetAtTime(hz*(.71+.18*speed+.16*force)*(wet?.62:1),t,.022)

@@ -1,0 +1,37 @@
+{
+  "round_id": "r47",
+  "critic": "textures",
+  "candidate_sha256": "9cd95fb472ef7e9c5c3bd74472d8a57e7faa9fbd3207b747f6eac38be6869c02",
+  "reviewer": "Glaze47",
+  "score": 7.6,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png. The pale tent, bare honey rafters and mist between the ridges read immediately. Both roofs settle into much darker, tighter grids than the illustration's irregular pale scales. The broad foreground dirt loses the fine mix of gravel, roots and grass.",
+    "trail.jpg, trail-clay.jpg, foot/bend4.jpg and hike.webm at 18.12 to 18.56 s. The canopy catches amber light beautifully. The sunny verge repeats stiff, stair-stepped seed heads against very soft soil. The sharp leaves lack contact shading. The small bright tips break up between frames in this recording.",
+    "stone.jpg and stone-clay.jpg separate pale birch, darker weathered timber and new ladder wood well. In masonry/joint-1-3.jpg and masonry/joint-3-4.jpg the cracks and lichen add scale, but many chipped edges have a broad, straight polished border. Fresh lime reads as a pale cord with a dark gap still visible above the middle of the run.",
+    "slate-10.jpg and inspection-clean/Aroof-normal-045.jpg. Cool slate varies in value and moss coverage, but long parallel streaks recur across adjacent faces and the bright bevel gives nearly every piece a machined edge. weather/Agutter-rain.jpg adds a convincing slick glint along the middle tile compared with Agutter-dry.jpg.",
+    "inspection-clean/Agutter-normal-135.jpg, boards.jpg and visits/2-drawing.jpg. The gutter grain follows the hollow, but its cut rings are very regular. Two near-identical oval knots sit one above the other just right of the sketchbook. The drawknife blade lacks the fine scuffs visible on the moka pot.",
+    "camp.jpg, camp-clay.jpg, bedroll.jpg and campaign/Ahome1-done.jpg. The stitched fly and the plaid following the bed folds are strong. The flat striped rug, pale pillow and smooth tiebacks lack the blanket's visible fibre detail.",
+    "espresso-5.jpg, visits/1-returned.jpg and workshop.webm at 16.92 to 17.36 s. The brushed moka pot and the rising crema read clearly. An evenly spaced orange rust pattern repeats across the stovetop and front. The red enamel pot and teal cup show little glossy reflection compared with the brushed metal.",
+    "orto/plant-4.jpg, thaw/winter.jpg, thaw/winter-open.jpg and thaw/thaw-2.jpg. Snow covers the earth beneath the extended frost cloth. After rolling it away several leaves show a sharp split down the midrib between white and green. The rain view has uniformly matte red fruit.",
+    "interior.jpg, interior-clay.jpg and thresholds-summer/B-inside.jpg. Light from the opening, desk lamp and hearth makes the wall relief and direction of the floor grain clear. The nearly black strip along both wall bases is conspicuous. Book covers, jars and the stove flank lose much of that surface detail.",
+    "inspection-clean/tripod-normal-000.jpg through tripod-normal-315.jpg, orto/supper-2.jpg and orto/firelight.jpg. The changing fire reflection across pitted iron is excellent. Broth in the pot and bowls has little meniscus or reflected flame, especially at moonrise."
+  ],
+  "fixes": [
+    "1. Break up the repeating grass fans with varied blade lengths and orientations, preserve alpha coverage in the mip chain and blend gravel, flattened litter and fine contact shade into trail and yard edges.",
+    "2. Vary slate cleavage and edge abrasion per piece, brighten sun-facing roof stone toward the target and interrupt the uniform masonry bevels. Fit the wet lime width and shadow to the actual joint.",
+    "3. Replace the regular stove spots with wear tied to the grate, seams and damp edges. Give enamel a narrow moving reflection and bring firelight into the broth. Vary wood knots and end-ring spacing per piece while retaining the local grain axis.",
+    "4. Mask snow by shelter and exposure, then soften leaf coverage across the midrib. Add fine weave and contact wear to rugs and ties, and vary the wall-base darkening according to nearby objects.",
+    "5. Capture slow, continuous full-resolution pans of the verge, tiles and plaid in changing light to separate texture instability from video compression."
+  ],
+  "verify": [
+    "Walk the I Faggi bend at normal and half speed, then approach the houses from overlook. In consecutive native frames the verge should retain continuous seed heads without sparkling, and the path should show fine grit at walking distance.",
+    "Repeat the roof and gutter rotations dry and wet and pack the third masonry joint. Adjacent tiles should have distinct cleavage and broken highlights, rings should meet the long grain, and no black crescent should remain behind the finished mortar.",
+    "Repeat the espresso pour, inspect the stove straight on and stir supper at moonrise. No grid of rust spots should be visible. The enamel rim and broth should pick up the local light differently from the iron and wood.",
+    "Cover the plot before winter, reopen it and harvest in rain. Protected soil should carry less snow than the shelf outside, the leaf surfaces should have soft patch boundaries, and wet fruit should carry a restrained highlight.",
+    "Pull both wool covers out and pan across them under window and lantern light. Woven lines should follow the drape without crawling or a visible texture seam."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Lossless native-speed motion across foliage, wool and slate under changing light was unavailable. Compressed video samples cannot isolate subpixel shimmer from encoder artifacts."
+  ]
+}

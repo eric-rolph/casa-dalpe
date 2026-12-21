@@ -1,0 +1,13 @@
+{
+  "poses": 501,
+  "clearances": {
+    "lay": {
+      "toJambMm": 31.3,
+      "toShutterMm": 47
+    },
+    "smooth": {
+      "toJambMm": 26.9,
+      "toShutterMm": 36.4
+    }
+  }
+}

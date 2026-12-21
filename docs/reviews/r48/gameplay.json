@@ -1,0 +1,32 @@
+{
+  "round_id": "r48",
+  "critic": "gameplay",
+  "candidate_sha256": "3a0f4575175c2cdf92e562370ccab6c98fd199e8c64351c067dd2583baf52ef2",
+  "reviewer": "Craft48",
+  "score": 8.4,
+  "evidence": [
+    "campaign/input-log.json contains 517 gestures across all 80 repairs and 12 additional gestures. At return-view frame 38716 and completed frame 107 after reload, all ten repair counts are 8, both wool colors and the herb order persist. Waking in B and A resolves to the correct cabin. campaign/return-view.jpg shows the finished exteriors and a personal closing line.",
+    "Stone is weakest. In campaign/input-log.json the eight manual Aroof jobs consume 179 of 517 repair gestures. Each asks for at least 20 consecutive placements before the first tap. workshop.webm at 00:22–00:50 shows how little the question changes. The batten helps substantially, with 12 actions in materials/input-log.json including aligning the tool. Both houses still repeat shave, lift, fit and pin in all 16 gutter jobs. Seven add a water check.",
+    "contact/miss.jpg and decisions/returned.jpg say to release inside the ring. In cues/trace.json all five schist events and seat observations precede release. Scheduling falls within 0.8 ms of pointer movement. The first audible strike around 00:23.64 in workshop.webm coincides closely with the first stone settling. contact/input-log.json records zero on a miss and one on reload after leaving with one set.",
+    "input-log.json shows the cancelled bed at frame 1469 back in walk with Ahome zero. orders/left and orders/right retain distinct seven-stone sequences across tool changes and reload. winch/hand and winch/crank resume with different gestures and strain or tooth cues. resumed/Bhome-resumed.jpg keeps the first tied bunch and resumes at the sage.",
+    "The work HUD stays legible in work-390.jpg and work-844.jpg. touch/resumed.jpg restores 3/21 seats by hand. guides/settings.jpg offers hidden guides. manual.jpg identifies keyboard travel and journal controls. photo/pair.jpg compares day and moonlight, while photo/phone-album.jpg fits the portrait print and actions.",
+    "orto/input-log.json turns the crop into tomato soup and two bowls. plots/input-log.json retains a chicory through rye soup, then spends it once for radicchio and beans and restores the dish after reload. thaw/input-log.json keeps one picked tomato across the seasonal break. visits/input-log.json reaches coffee, cooking and drawing on three visits.",
+    "foot/map.jpg and foot/patch.jpg connect the named route to a two-meter bearing and a visible plant. weather/pick6-rain.jpg keeps the target readable. trail.webm at 00:36–00:47 separates footfalls and splits. workshop.webm at 00:11–00:19 and 01:13–01:24 distinguishes the moka, timber and cloth. materials/input-log.json also differentiates rolling gravel and stone contact.",
+    "pacing/rolling.json shows p95 of 6.1–6.2 ms across the sampled views. Three hitches remain. Walk entry stalls for 72.6 ms at 151.6 ms. The first gutter route stalls for 90.9 ms in the journal at 109.1 ms and 78.7 ms in Agutter step 1 at 7636.5 ms."
+  ],
+  "fixes": [
+    "Profile the first walk, journal opening and first drawknife interaction. Move the measured one-time work out of these input frames, then repeat the isolated capture.",
+    "Vary the middle of the manual roof jobs. Use the existing rule or keeper halfway through a course to let the player identify and correct a proud stone before the next row. Keep individual placement and the optional batten. Give a late gutter an adjustable saddle whose slope visibly changes the test pour.",
+    "Teach the actual commitment point on a miss. For example, say “Drag to the ring until the stone clicks” and make the locked state visible while the pointer is still down.",
+    "Run a complete hands-on pass and capture physical touch input, display and audible response together on the named target hardware."
+  ],
+  "verify": [
+    "Replay Aroof1–8 by hand and with the batten. In later sections verify a distinct alignment or drainage decision interrupts the long placement chain and changes the observed result. Check that all 80 repairs, covers, herbs and both waking locations survive another reload.",
+    "With mouse and touch, miss, enter the ring, hold for 500 ms, drag back and cancel. Check that the hint describes when a seat locks and the visual seat, cue and persisted count agree exactly once per stone. Repeat with each batten grip.",
+    "Repeat the isolated first walk, journal and gutter route on five fresh loads. Aim for zero intervals above 50 ms and p95 below 16.7 ms. On a physical phone, compare recorded sound onset to visible seats, wood strikes, cloth pulls and pours within two frames of 60 fps video."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Recorded play and telemetry establish scripted completion. Hands-on campaign play, physical touch behavior, hardware identity for frame tests and device audio latency remain unverified."
+  ]
+}

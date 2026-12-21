@@ -1,0 +1,275 @@
+{
+  "orto": {
+    "plant-done": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 0,
+        "sown": 0,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 0,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "gather-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": null,
+      "supper": null,
+      "pantry": {
+        "Ribbed tomatoes": 1
+      }
+    },
+    "supper-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": 1,
+      "supper": "Tomato and bread soup",
+      "pantry": {
+        "Ribbed tomatoes": 0
+      }
+    },
+    "two-bowls": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": 1,
+      "supper": "Tomato and bread soup",
+      "pantry": {
+        "Ribbed tomatoes": 0
+      }
+    }
+  },
+  "plots": {
+    "carrot-remaining-done": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 1,
+        "sown": 0,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 0,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "carrot-harvest-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": null,
+      "supper": null,
+      "pantry": {
+        "Golden carrots": 1
+      }
+    },
+    "carrot-cook-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": 1,
+      "supper": "Carrots with mountain thyme",
+      "pantry": {
+        "Golden carrots": 0
+      }
+    },
+    "chicory-remaining-done": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 2,
+        "sown": 1,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 1,
+      "feast": 1,
+      "supper": "Carrots with mountain thyme",
+      "pantry": {
+        "Golden carrots": 0
+      }
+    },
+    "chicory-harvest-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 2,
+      "feast": 1,
+      "supper": "Carrots with mountain thyme",
+      "pantry": {
+        "Golden carrots": 0,
+        "Red chicory": 1
+      }
+    },
+    "rye-cook-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 2,
+      "feast": 2,
+      "supper": "Rye and toma soup",
+      "pantry": {
+        "Golden carrots": 0,
+        "Red chicory": 1
+      }
+    },
+    "chicory-cook-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 2,
+      "feast": 2,
+      "supper": "Radicchio and beans",
+      "pantry": {
+        "Golden carrots": 0,
+        "Red chicory": 0
+      }
+    },
+    "after-reload": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 2,
+      "feast": 2,
+      "supper": "Radicchio and beans",
+      "pantry": {
+        "Golden carrots": 0,
+        "Red chicory": 0
+      }
+    }
+  },
+  "thaw": {
+    "plant-done": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 0,
+        "sown": 0,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 0,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "cloth-done": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 0,
+        "sown": 0,
+        "picked": 0,
+        "covered": true,
+        "ripe": false
+      },
+      "day": 0,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "winter": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 0,
+        "sown": 0,
+        "picked": 0,
+        "covered": true,
+        "ripe": true
+      },
+      "day": 7,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "winter-open": {
+      "garden": {
+        "prepared": true,
+        "count": 3,
+        "fruit": 0,
+        "sown": 0,
+        "picked": 0,
+        "covered": false,
+        "ripe": true
+      },
+      "day": 7,
+      "feast": null,
+      "supper": null,
+      "pantry": {}
+    },
+    "thaw-done": {
+      "garden": {
+        "prepared": false,
+        "count": 0,
+        "fruit": -1,
+        "sown": null,
+        "picked": 0,
+        "ripe": false
+      },
+      "day": 47,
+      "feast": null,
+      "supper": null,
+      "pantry": {
+        "Ribbed tomatoes": 1
+      }
+    }
+  }
+}

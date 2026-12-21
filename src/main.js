@@ -1,3 +1,5 @@
+import {photography} from './photo.js'
+import {gardenName,patch,ripe,crops,suppers,hearth} from './orto.js'
 import {rig,prepareTools} from './rig.js'
 let reveal=false,reviewTask=null,worksite=null,obstructions=[]
 function returnView(){
@@ -31,6 +33,7 @@ try{
  game=world($('view'),s)
 }catch(e){fatal();throw e}
 const {spots,camera,renderer}=game,walk=walker(game)
+const photo=photography({game,walk,state:s,sound,toast,close,show})
 if(s.lastPage!=null&&getDrawing(s.lastPage))game.hang(getDrawing(s.lastPage));
 const lookup=id=>spots.find(a=>a.id===id)
 const nameAt=id=>harvest[sky.index][+id.slice(4)]
@@ -46,6 +49,7 @@ function refresh(){
  $('elevation').innerHTML=`<svg viewBox="0 0 60 27"><path d="M2 24 16 8l6 7L32 2l17 22M9 24l7-8 3 3m-3 5L29 6m-3 5 4 3 3-5 5 3m3 2 6-5 12 15M3 24h56"/></svg>Italian Alps &nbsp; / &nbsp; 1,640 m`
  $('watch').innerHTML=`${icon(weatherGlyph(sky))}<div><b>${seasons[sky.index]} · ${hours[s.hour]}</b><span>${sky.sky} &nbsp;·&nbsp; Day ${s.day+1}</span></div>`
  for(const sp of spots){
+   if(sp.id==='garden')sp.verb=gardenName(s)
    if(sp.id.startsWith('pick'))sp.label=nameAt(sp.id)
    if(sp.id==='guest'&&visitor(s)>=0)sp.label=visitors[visitor(s)][0]
    sp.node.querySelector('span').textContent=sp.label
@@ -83,17 +87,19 @@ function journal(tab=0){
  let text='',index=visitor(s),n=0
  if(!tab){
   let points=[['coffee','Brew espresso','At the cast-iron range','coffee'],['bench','Choose a project','Carpenter’s bench','tool'],['slabs','Sort schist','By the pallets','house'],['barrow','Haul gravel','Wheelbarrow','tool'],['pipe','Gravity pipe',s.water===s.day?'Running clear':'Spring trough','pin'],['solar','Angle the panels',s.aligned===s.day?'Reading lamp charged':'East of the tent','sun'],['kindling','Split firewood','Beech trail · '+(s.wood||0)+' logs stacked','tool'],['fire','Lay a fire',s.wood?'From the drying rack':'The woodpile','fire'],['weather','Forecast','Brass barometer','cloud'],['cook','Cook supper','Enamel pot','food'],['sketch','Draw a plan','Picnic table','feather'],['rest','Turn in','Canvas tent','tent'],['Aentry',homes.A,'Lintel dated 1875','house'],['Bentry',homes.B,'Lintel dated 1859','house']]
+  points.splice(2,0,['garden','Kitchen garden',gardenName(s),'leaf'],['tripod','Tripod supper',s.feast===s.day?'Two bowls by the embers':'A pot over the fire','fire'])
   if(sky.snow>.36)points.unshift(['snow','Clear the canvas','The snowy tent','snow'])
   if(index>=0)points.unshift(['guest',visitors[index][0]+' is visiting','Picnic table','coffee'])
-  text=`<p class="sub">Choose a destination to walk there, or explore on foot. Move to take over.</p>${button('map','Trail map · L',true)}<div class="two">${points.map(([id,name,where,glyph])=>row('go:'+id,name,where,glyph)).join('')}</div>`
+  text=`<p class="sub">Choose a destination to walk there, or explore on foot. Move to take over.</p>${button('map','Trail map · L',true)}${button('camera','Camera · V',true)}${button('album','Photographs',true)}<div class="two">${points.map(([id,name,where,glyph])=>row('go:'+id,name,where,glyph)).join('')}</div>`
  }else if(tab==1){
   text=`<p class="sub">Choose a job to visit its place on the building. Progress survives every season.</p>${sum(s)===80?button('vista','Walk to the overlook'):''}${projects('A')}${projects('B')}`
  }else if(tab==2){
   text=`<p class="sub">${Object.keys(s.book).length} of 56 seasonal finds &nbsp; · &nbsp; ${Object.keys(s.plates).length} of ${recipes.length} meals made</p>${button('pot','Recipes')}${button('map','Trail map · L',true)}<h3>${seasons[sky.index]} on the beech trail</h3><p class="sub">Choose a patch to walk to it. Plants return each morning.</p><div class="two">${harvest[sky.index].map((item,i)=>row('go:pick'+i,item,s.harvest[i]===s.day?'Gathered today':'Patch '+(i+1),'leaf',s.pantry[item]?s.pantry[item]+' kept':'')).join('')}</div>`
+  text+=row('go:garden','Kitchen garden',gardenName(s),'leaf')+row('go:tripod','Tripod supper','Garden harvest or a loaf of rye','fire',Object.keys(s.suppers||{}).length+' / 4')
   let stash=Object.entries(s.pantry).filter(([k,q])=>q>0).map(([k,q])=>k+' × '+q)
   if(stash.length)text+='<h3>On the shelf</h3><p>'+stash.join(' · ')+'</p>'
  }else if(tab==3){
-  text=`<p class="sub">Twelve pages for sketches and floor plans. Pick up where you left off.</p><div class="two">${sketches.map((name,i)=>row('draw:'+i,name,s.drawings[i]?'Open drawing':'Blank page '+(i+1),'feather')).join('')}</div>`
+  text=`<p class="sub">Twelve pages for sketches and floor plans. Pick up where you left off.</p>${button('camera','Field camera · V',true)}${button('album','Photo album',true)}<div class="two">${sketches.map((name,i)=>row('draw:'+i,name,s.drawings[i]?'Open drawing':'Blank page '+(i+1),'feather')).join('')}</div>`
  }else{
   text=s.log.length?s.log.map(([d,h,t])=>`<small>Day ${d+1} &nbsp;·&nbsp; ${h}</small><p>${t}</p>`).join(''):'<p class="note">A year on the mountain. I’ll start by seeing what’s still standing.</p>'
  }
@@ -119,7 +125,7 @@ function advance(n=0,h=0,weather='',shelter=null){
    sound(n?'bell':'paper',.55)
    setTimeout(()=>{
     busy=false;$('veil').style.opacity=0
-    toast((sky.index===1&&sky.snow>.3?'Snow has settled on the canvas. ':hours[s.hour]+' · '+sky.sky+'. ')+(visitor(s)>=0?visitors[visitor(s)][0]+' has come up for a visit.':''))
+    toast((sky.index===1&&sky.snow>.3?'Snow has settled on the canvas. ':hours[s.hour]+' · '+sky.sky+'. ')+(n>0&&visitor(s)>=0?visitors[visitor(s)][0]+' has come up for a visit.':''))
    },210)
  },315)
 }
@@ -154,7 +160,7 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practi
    s.activity[kind]=(s.activity[kind]||0)+1
    const report=done(result)||title+' · finished'
    log(report);close();toast(report)
-   if(kind==='pipe')aftercare('pipe')
+   if(['pipe','tripod','garden'].includes(kind))aftercare(kind)
    if(repair){
     if(game.blocked(walk.data.x,walk.data.z)){
      const plan=walk.plan(lookup(id[0]+'entry'))?.at(-1)
@@ -215,6 +221,28 @@ function use(id){
    return 'Gathered '+item.toLowerCase()+'. The pot is ready for '+recipes[4+sky.index*14+i][0].toLowerCase()+'.'
   },item,id)
  }
+ if(id==='garden'){
+  const p=patch(s)
+  if(p.sown!=null&&!ripe(s)){
+   show('growing','The kitchen garden',crops[p.fruit],`<p class="note">The roots have taken. Come back after a night’s sleep. Ripe plants will wait as long as you like.</p>${button('day:1','Sleep until morning')}${button('cover',p.covered?'Roll back the cover':'Cover the bed for the night',true)}${button('back','Stay a while',true)}`,'leaf')
+   return
+  }
+  const picking=ripe(s)
+  return activity('garden',picking?'The first basket':'The kitchen garden','The terrace',0,i=>{
+   if(!picking)return crops[i]+' planted. Sleep once to harvest, then try the tripod fire.'
+   const veg=crops[i];s.pantry[veg]=(s.pantry[veg]||0)+1
+   delete s.patch
+   return veg+' in the basket. Cook '+suppers[i].toLowerCase()+' at the tripod fire.'
+  })
+ }
+ if(id==='tripod'){
+  return activity('tripod','Supper over the fire','By the larches',0,i=>{
+    if(i!==3)s.pantry[crops[i]]--
+    s.suppers??={};s.suppers[i]=(s.suppers[i]||0)+1
+    s.feast=s.day;s.supper=suppers[i]
+    return suppers[i]+'. Two bowls by the fire, one for a passing walker.'
+  })
+ }
  if(id==='kindling'){
   close();hide=false;screen='split'
   $('note').hidden=$('tools').hidden=$('hud').hidden=true
@@ -274,11 +302,14 @@ function doAction(a){
  if(act==='quality'){scale=scale===1?.74:1;game.resize(scale);doAction('settings');return}
  if(act==='sound'){doAction('mute');doAction('settings');return}
  if(act==='return'){isTitle=true;close();return}
- if(act==='reset')return show('reset','New journey','Start again?',`<p>This clears the two cabins, supplies, notes and sketches in this browser. You can also return to your current visit.</p>${button('erase','Clear my save')}${button('back','Keep my work',true)}`)
+ if(act==='reset')return show('reset','New journey','Start again?',`<p>This clears the two cabins, supplies, notes, photographs and sketches in this browser. You can also return to your current visit.</p>${button('erase','Clear my save')}${button('back','Keep my work',true)}`)
  if(act==='erase'){
+  photo.reset()
   Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,fresh());game.hang(null);try{sketches.forEach((_,i)=>{localStorage.removeItem(key+'.page'+i);delete pictures[i]})}catch{}save();walk.place(-2.78,18.48,-.025,-.196);isTitle=true;hide=false;close();return
  }
  if(isTitle)return
+ if(act==='camera')return photo.open()
+ if(act==='album')return photo.album()
  if(act==='act')return focus?go(focus.id):journal()
  sound('paper',.4)
  if(act==='journal')return journal(+(arg||0))
@@ -297,6 +328,9 @@ function doAction(a){
   }
   if(!walk.route(hill,arrive))arrive()
   return
+ }
+ if(act==='cover'&&screen==='growing'){
+  return activity('garden','The frost cloth','Woven linen',0,on=>on?'The bed is tucked in. Roll it back at harvest.':'The leaves are open to the light.','cloth')
  }
  if(act==='go')return go(arg)
  if(act==='job')return job(arg)
@@ -329,6 +363,7 @@ function doAction(a){
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-do]');if(el){el.blur();doAction(el.dataset.do)}else if(e.target===$('modal')&&screen!=='work')close()})
 addEventListener('keydown',e=>{
+ if(photo.active())return
  if(screen==='work'&&e.code==='Escape'){close();return}
  if(!ready||busy||screen==='work'||e.ctrlKey||e.altKey||e.metaKey)return
  let k=e.code
@@ -340,6 +375,7 @@ addEventListener('keydown',e=>{
  if(k==='KeyF')return doAction('full')
  if(isTitle){if(k==='Enter'||k==='Space'||k==='KeyW')doAction('walk');return}
  if(k==='Escape'){if(hide){hide=false;refresh()}else if(walk.data.route)walk.stop();else doAction('help');return}
+ if(k==='KeyV')return doAction('camera')
  if(k==='KeyH'){hide=!hide;refresh();return}
  if(k==='KeyJ'||k==='Tab'){e.preventDefault();doAction('journal');return}
  if(k==='KeyL')return doAction('map')
@@ -368,7 +404,7 @@ $('view').onpointercancel=()=>drag=null
 $('view').onpointerup=e=>{
  if(!drag)return
  const click=drag.dist<6;drag=null
- if(!click||isTitle||screen||busy)return
+ if(!click||isTitle||screen||busy||photo.active())return
  const hit=spots.filter(p=>p.shown).sort((a,b)=>Math.hypot(e.clientX-a.u,e.clientY-a.v)-Math.hypot(e.clientX-b.u,e.clientY-b.v))[0]
  if(hit&&Math.hypot(e.clientX-hit.u,e.clientY-hit.v)<65)go(hit.id)
  else if(focus&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<112)go(focus.id)
@@ -414,11 +450,11 @@ function prompts(t){
  let hint=''
  if(data.route)hint=`<div>${icon('pin')} Walking to ${walk.routeName} <span><kbd>Esc</kbd> Stop</span></div>`
  else if(focus)hint=`<button class="prompt glass" data-do="act"><kbd>E</kbd><div><b>${focus.label}</b><span>${focus.d<2.61?data.location&&focus.id===data.location+'entry'?'Cabin projects':focus.verb:'Walk over · '+Math.round(focus.d)+' m'}</span></div></button>`
- else if(t-startedAt<19500)hint=coarse||innerWidth<600?'':`<div><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Use</span><span><kbd>J</kbd> Journal</span><span><kbd>L</kbd> Trail</span></div>`
+ else if(t-startedAt<19500)hint=coarse||innerWidth<600?'<div>Left to walk · Swipe to look</div>':`<div><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Use</span><span><kbd>J</kbd> Journal</span><span><kbd>L</kbd> Trail</span></div>`
  if(hint!==lastPrompt){$('bottom').innerHTML=hint;lastPrompt=hint}
 }
 function aftercare(kind){
-  const poses={cook:[[4.23,1.53,7.03],[4.57,1,5.98]],snow:[[8.32,2.34,5.93],[6.12,1.74,1.22]],solar:[[9.14,1.92,6.65],[8.63,.95,4]],pipe:[[-9.17,2.10,6.34],[-9.93,.974,5]],fire:[[3.72,1.14,4.34],[2.74,.71,3]]}
+  const poses={garden:[[-7.03,1.59,11.01],[-7.42,.44,9.55]],tripod:[[4.26,1.23,10.74],[3.81,.78,8.9]],cook:[[4.23,1.53,7.03],[4.57,1,5.98]],snow:[[8.32,2.34,5.93],[6.12,1.74,1.22]],solar:[[9.14,1.92,6.65],[8.63,.95,4]],pipe:[[-9.17,2.10,6.34],[-9.93,.974,5]],fire:[[3.72,1.14,4.34],[2.74,.71,3]]}
   const [eye,at]=poses[kind].map(p=>new T.Vector3(...p))
   reviewTask=null
   const start=performance.now()
@@ -451,11 +487,12 @@ function frame(t){
      lastPrompt='reveal'
    }
  }else if(!shot&&screen!=='split'&&!worksite)walk.draw(isTitle,elapsed)
- if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
+ if(photo.active())photo.draw()
+ else if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
  const {x,z,location:walking}=walk.data
   const location=worksite?.interior||walking
-  ambient(sky,worksite?.interior?2.45:Math.min(Math.hypot(x-2.72,z-3),Math.hypot(x+5,z+2),Math.hypot(x+17.4,z+10.2)),!!location,dt,s.fire===s.day||s.longFire===s.day,location?s.build[location+'roof']||0:0)
- game.render(elapsed);frames++
+  ambient(sky,worksite?.interior?2.45:Math.min(game.places.fire.lit.visible?Math.hypot(x-hearth[0],z-hearth[1]):99,Math.hypot(x-2.72,z-3),Math.hypot(x+5,z+2),Math.hypot(x+17.4,z+10.2)),!!location,dt,s.fire===s.day||s.longFire===s.day,location?s.build[location+'roof']||0:0)
+ game.render(elapsed);if(photo.active())photo.expose();frames++
  if(frames===1)finishPrep()
  if(frames===3){
   ready=true;refresh();$('meter').style.width='100%';$('loading').style.opacity=0
@@ -464,9 +501,9 @@ function frame(t){
 }
 function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
- return {ready,frames,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
+ return {ready,frames,garden:{...patch(s),ripe:ripe(s)},supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
-const views={crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
+const views={garden:[-7.07,11.51,.18,-.56],tripod:[4.08,11.09,.12,-.41],crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{
  setClayMode:game.setClayMode,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?48.94:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
  routes:()=>spots.map(sp=>[sp.id,walk.plan(sp)?.at(-1)||null]),audit:()=>{
@@ -475,4 +512,3 @@ window.app=Object.freeze({get ready(){return ready},get telemetry(){return telem
 }:{})})
 T.DefaultLoadingManager.onLoad=()=>{renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame)}
 T.DefaultLoadingManager.onError=url=>{errorLog.push(url);console.error('Asset unavailable',url)}
-

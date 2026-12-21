@@ -1,6 +1,9 @@
+import {doorFold,doorLeg,sideCloth,legRadius,yoke,canopy} from './doorway.js'
 import {harvest,climate} from './life.js'
 import {texture} from './houses.js'
 import {espressoCup} from './kitchen.js'
+import {berryPatch} from './berries.js'
+import {cookware} from './patina.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -316,25 +319,26 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  pole(dark,at(-pi/8,2.29,1.19),at(-pi/8,2.332,.155),.028)
  boundSeam(-pi/8)
- cloth(linen,[at(-pi/8,2.36,1.22),[6,2.36,3.34],[6,3.73,1]],[-.91,0,0,1.13,0,3.7])
- cloth(linen,[[6,2.36,3.34],at(pi/8,2.36,1.22),[6,3.73,1]],[0,1.13,.91,0,0,3.7])
+ const [peak,left,top]=canopy(-1)
+ cloth(linen,[left,peak,top],[-.91,0,0,1.13,0,3.7])
+ cloth(linen,canopy(1),[0,1.13,.91,0,0,3.7])
+ // A mortised head block carries the ridge. Feet sit in brass deck sockets.
+ const beforeFrame=paintSeed
+ box(dark,...yoke,0,0,0,.012)
+ cyl(dark,6,2.332,3.158,.019,.209,.042)
+ cyl(brass,6,2.255,3.158,.044,.04)
  for(const s of [-1,1]){
-   let a=s*pi/8
-   pole(dark,[6,2.30,3.279],[6+s*.95,.15,3.35],.046)
-   
-   // Gathered door folds, cinched to a leather tie at the midpoint.
-   const fold=(u,t)=>{
-    const spread=.008+.992*Math.min(1,t/.31)
-    const gather=.45+Math.abs(t-.5)*1.64,pleat=Math.sin(6*pi*u+.67*t)
-    return [6+s*(.021+.937*t+gather*(u-.5)*.35*spread+.052*Math.sin(pi*t)),2.352-2.195*t-.033*u*t-.046*Math.sin(pi*u)*t*t,3.354+spread*(gather*(.058*pleat+.081*Math.sin(pi*u))+.052*Math.sin(t*2*pi))]
-   }
+   const [head,foot]=doorLeg(s)
+   pole(dark,head,foot,legRadius)
+   cyl(brass,foot[0],.202,foot[2],.061,.048,.069,20)
+   const fold=(u,t)=>doorFold(s,u,t)
    panelGrid(24,16,(u,t)=>fold(s<0?1-u:u,t),.57,2.39)
    for(let i=0;i<22;i++)pole(seam,fold(i/22,1),fold((i+1)/22,1),.009)
    for(let j=0;j<10;j++)pole(rope,fold(0,j/10),fold(0,(j+1)/10),.009)
    for(let j=0;j<3;j++)mesh(new T.TorusGeometry(.118,.014,8,32),seam,6+s*(.544-.01*j),1.227+j*.024,3.375,pi/2,-s*.37,0)
-   const sideFace=[[6,2.36,3.34],at(a,2.36,1.22),at(a,2.45,.136),[6+s*.95,.15,3.35]]
+   const sideFace=sideCloth(s)
    const mapping=[[0,2.21],[.95,1.08],[.95,0],[.89,0]]
-   if(s>0){sideFace.reverse();mapping.reverse()}
+   if(s>0)mapping.reverse()
    cloth(linen,sideFace,mapping.flat())
    const tail=t=>[6+s*(.552-.054*Math.sin(pi*t)+.027*t),1.24-.187*t,3.485+.018*Math.sin(6*t)]
    for(let j=0;j<7;j++)pole(seam,tail(j/7),tail((j+1)/7),.011)
@@ -342,6 +346,7 @@ export function camp({scene,block,ground,trail,spot,props}){
    mesh(new T.TorusGeometry(.017,.008,6,12),seam,tx,ty,tz,.21,.18)
    for(let k=-2;k<=2;k++)pole(rope,[tx,ty-.01,tz],[tx+k*.009,ty-.057-.012*Math.sin(8*k+s),tz+.012*Math.cos(k)],.004)
  }
+ paintSeed=beforeFrame
  pole(rope,[6,3.74,1],[6,2.365,3.34],.028);block(5.94,.94,6.06,1.06)
  box(dark,7.24,.29,1,1,.22,2.2);box(paper,7.24,.461,1,.906,.163,2.09,0,0,0,.083)
  // Wool coverlet draped over the long sides, tucked under a folded hem.
@@ -435,25 +440,34 @@ export function camp({scene,block,ground,trail,spot,props}){
    }block(x-n*.101,z-len/2,x+n*.101,z+len/2)
  }
  stacked(2.49,-1.63,1.52,8);stacked(2.91,-.18,.98,6);spot('fire',2.8,.79,.28,'Larch woodpile','Lay a fire')
- // Cast-iron camp range, moka pot, copper pot and enamel mugs.
+ // Cast-iron camp range, moka pot, enamel pot and mugs.
+ const cast=cookware(standard,'iron'),hob=cookware(standard,'hob')
+ const glaze=cookware(standard,'enamel'),lid=cookware(standard,'lid')
+ const alloy=cookware(standard,'moka')
  function cup(x,y,z,m){cyl(m,x,y+.06,z,.065,.12,.05);cyl(black,x,y+.123,z,.056,.003);mesh(new T.TorusGeometry(.043,.009,6,16),m,x+.068,y+.073,z)}
  function moka(x,y,z){
-   cyl(pewter,x,y+.078,z,.066,.156,.112,8);cyl(black,x,y+.16,z,.074,.023)
-   cyl(pewter,x,y+.253,z,.121,.157,.07,8);cyl(pewter,x,y+.345,z,.024,.036,.127,8);cyl(iron,x,y+.384,z,.031,.042)
-   pole(iron,[x+.1,y+.3,z],[x+.19,y+.313,z],.02);pole(iron,[x+.19,y+.313,z],[x+.15,y+.185,z],.022);pole(pewter,[x-.097,y+.29,z],[x-.15,y+.34,z],.025,.04)
+   cyl(alloy,x,y+.078,z,.066,.156,.112,8);cyl(black,x,y+.16,z,.074,.023)
+   cyl(alloy,x,y+.253,z,.121,.157,.07,8);cyl(alloy,x,y+.345,z,.024,.036,.127,8);cyl(iron,x,y+.384,z,.031,.042)
+   pole(iron,[x+.1,y+.3,z],[x+.19,y+.313,z],.02);pole(iron,[x+.19,y+.313,z],[x+.15,y+.185,z],.022);pole(alloy,[x-.097,y+.29,z],[x-.15,y+.34,z],.025,.04)
  }
  batch()
- for(const a of [-1,1])for(const b of [-1,1])cyl(iron,2.74+a*.43,.137,3+b*.267,.043,.27)
- box(iron,2.74,.546,3,1.03,.59,.695);box(black,2.74,.862,3,1.12,.06,.756)
+ for(const a of [-1,1])for(const b of [-1,1])cyl(cast,2.74+a*.43,.137,3+b*.267,.043,.27)
+ box(cast,2.74,.546,3,1.03,.59,.695)
+ const plate=box(hob,2.74,.862,3,1.12,.06,.756).geometry.attributes
+ // Reserve the contact rings for the cooking face. Wrap the lip with the
+ // outermost strip of rubbed iron from that same map.
+ for(let i=0;i<plate.uv.count;i++){
+   if(plate.normal.getY(i)<.7)plate.uv.setY(i,.09*plate.uv.getY(i))
+ }
  const stoveBody=batch()
  box(brass,2.72,.56,3.36,.658,.37,.038);box(black,2.72,.56,3.383,.612,.324,.03)
  box(wax,2.72,.55,3.405,.513,.204,.012)
- for(let j=0;j<9;j++)box(iron,2.49+j*.058,.56,3.419,.022,.243,.026)
+ for(let j=0;j<9;j++)box(cast,2.49+j*.058,.56,3.419,.022,.243,.026)
  const door=batch()
- cyl(iron,2.322,1.72,2.74,.079,1.77);cyl(iron,2.322,2.608,2.74,.11,.05)
+ cyl(cast,2.322,1.72,2.74,.079,1.77);cyl(cast,2.322,2.608,2.74,.11,.05)
  batch()
  moka(2.53,.892,3.1)
- cyl(red,2.981,1.01,3,.196,.24,.158);cyl(iron,2.981,1.138,3,.188,.022,.207);cyl(dark,2.981,1.179,3,.049,.063)
+ cyl(glaze,2.981,1.01,3,.196,.24,.158);cyl(lid,2.981,1.138,3,.188,.022,.207);cyl(dark,2.981,1.179,3,.049,.063)
  for(const s of [-1,1])box(black,2.981+.224*s,1.07,3,.105,.048,.079)
  const range=batch(),espresso=espressoCup(standard)
  range.name='Range utensils'
@@ -726,7 +740,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  const hc={x:-3,z:0,angle:.79}
  for(let x of plankX)for(let z of [3.081,4.032])block(x-.082,z-.082,x+.082,z+.082,hc,scaffold)
  block(-3.86,4.004,-1.588,4.21,hc,scaffold);block(-2.913,4.12,-2.356,4.864,hc,scaffold)
- 
+
  // spring trough
  let aqua=standard(0x70b9bb,{metalness:.08,roughness:.24})
  box(dark,-10,.274,5,1.686,.507,.741);box(aqua,-10,.53,5,1.541,.01,.61)
@@ -1032,7 +1046,8 @@ export function camp({scene,block,ground,trail,spot,props}){
     }
     seasonal.push(growth)
   }
-  patches.push({bush,fruits,seasonal,deadwood})
+  const berries=i===2?berryPatch(fruits[3],{mesh,pole,batch,standard,greens,ground}):null
+  patches.push({bush,fruits,seasonal,deadwood,berries})
  }
  mesh(mergeGeometries(contacts),litterShade)
  contacts.forEach(g=>g.dispose())
@@ -1068,7 +1083,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  const aggregate=batch()
  Object.assign(props,{stream,scaffold,panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
- 
+
  return (s,night,snow)=>{
    espresso.level.visible=s.brew===s.day
    scaffold.visible=['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
@@ -1085,10 +1100,20 @@ export function camp({scene,block,ground,trail,spot,props}){
    reading.intensity=charged?.875*night:0
    led.emissiveIntensity=charged?.39+2.7*night:0
    snowCap.visible=snow>.36&&s.cleared!==s.day
-   patches.forEach(({bush,fruits,seasonal,deadwood},i)=>{
+   patches.forEach(({bush,fruits,seasonal,deadwood,berries},i)=>{
     const herb=harvest[climate(s).index][i]
     const kind=/mushroom|chanterelle|porcin|bolet|morel|shanks|truffle|dryad/i.test(herb)?0:/thyme|garlic|nettle|sorrel|balm|mint|chiv|leaf|leaves|bay|sage|savory|fiddle|fennel|oregano|marjoram|dandelion|violet|flower|primrose/i.test(herb)?2:/nut|mast/i.test(herb)?4:/quince|pear|apple|plum|apricot|medlar|persimmon/i.test(herb)?1:3
-    bush.visible=kind!==0
+    bush.visible=kind!==0&&!berries
+    if(berries){
+      const sky=climate(s)
+      berries.forEach(({plant,crop,skin},j)=>{
+        plant.visible=j===sky.index
+        crop.visible=false
+        skin.roughness=sky.rain?.25:.49
+        skin.emissiveIntensity=sky.night?.11:sky.rain?.055:.02
+      })
+      fruits[3]=berries[sky.index].crop
+    }
     for(const m of fruits[3].children)if(m.material.map===skin){
       if(!m.material.userData.unique){m.material=m.material.clone();m.material.userData.unique=true}
       m.material.color.setHex(/blackberr|sloe|juniper|bilberr|elderberr/i.test(herb)?0x654e77:0xd95136)

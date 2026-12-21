@@ -2,66 +2,66 @@
   {
     "input": {
       "type": "pointermove",
-      "start": 16009,
-      "after": 16010.100000023842
+      "start": 21336.899999976158,
+      "after": 21340.100000023842
     },
-    "releaseAtMs": 16050.700000047684,
-    "scheduledAtMs": 16009,
-    "observedAtMs": 16012.600000023842,
+    "releaseAtMs": 21532.100000023842,
+    "scheduledAtMs": 21338,
+    "observedAtMs": 21344.100000023842,
     "seats": 1,
+    "event": "schist",
+    "inputToScheduleMs": 1.100000023841858
+  },
+  {
+    "input": {
+      "type": "pointermove",
+      "start": 22645.600000023842,
+      "after": 22647.600000023842
+    },
+    "releaseAtMs": 22690.899999976158,
+    "scheduledAtMs": 22646,
+    "observedAtMs": 22668.200000047684,
+    "seats": 2,
+    "event": "schist",
+    "inputToScheduleMs": 0.3999999761581421
+  },
+  {
+    "input": {
+      "type": "pointermove",
+      "start": 23827.200000047684,
+      "after": 23828.899999976158
+    },
+    "releaseAtMs": 23938.899999976158,
+    "scheduledAtMs": 23827,
+    "observedAtMs": 23830.200000047684,
+    "seats": 3,
+    "event": "schist",
+    "inputToScheduleMs": -0.20000004768371582
+  },
+  {
+    "input": {
+      "type": "pointermove",
+      "start": 25188,
+      "after": 25190.5
+    },
+    "releaseAtMs": 25273.600000023842,
+    "scheduledAtMs": 25188,
+    "observedAtMs": 25193.600000023842,
+    "seats": 4,
     "event": "schist",
     "inputToScheduleMs": 0
   },
   {
     "input": {
       "type": "pointermove",
-      "start": 16937.700000047684,
-      "after": 16938.399999976158
+      "start": 26718.600000023842,
+      "after": 26720.100000023842
     },
-    "releaseAtMs": 16958.600000023842,
-    "scheduledAtMs": 16938,
-    "observedAtMs": 16940.899999976158,
-    "seats": 2,
-    "event": "schist",
-    "inputToScheduleMs": 0.2999999523162842
-  },
-  {
-    "input": {
-      "type": "pointermove",
-      "start": 17760.700000047684,
-      "after": 17765
-    },
-    "releaseAtMs": 17787,
-    "scheduledAtMs": 17761,
-    "observedAtMs": 17767.299999952316,
-    "seats": 3,
-    "event": "schist",
-    "inputToScheduleMs": 0.2999999523162842
-  },
-  {
-    "input": {
-      "type": "pointermove",
-      "start": 18500.700000047684,
-      "after": 18501.399999976158
-    },
-    "releaseAtMs": 18521.399999976158,
-    "scheduledAtMs": 18501,
-    "observedAtMs": 18504.600000023842,
-    "seats": 4,
-    "event": "schist",
-    "inputToScheduleMs": 0.2999999523162842
-  },
-  {
-    "input": {
-      "type": "pointermove",
-      "start": 19269.600000023842,
-      "after": 19270.600000023842
-    },
-    "releaseAtMs": 19286.299999952316,
-    "scheduledAtMs": 19270,
-    "observedAtMs": 19273.299999952316,
+    "releaseAtMs": 26753.5,
+    "scheduledAtMs": 26720,
+    "observedAtMs": 26721.899999976158,
     "seats": 5,
     "event": "schist",
-    "inputToScheduleMs": 0.3999999761581421
+    "inputToScheduleMs": 1.399999976158142
   }
 ]

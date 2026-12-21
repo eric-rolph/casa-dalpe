@@ -1,0 +1,34 @@
+{
+  "round_id": "r47",
+  "critic": "gameplay",
+  "candidate_sha256": "9cd95fb472ef7e9c5c3bd74472d8a57e7faa9fbd3207b747f6eac38be6869c02",
+  "reviewer": "Move47",
+  "score": 8.3,
+  "evidence": [
+    "campaign/input-log.json records 517 gestures for 80 repairs plus 12 for camp utilities. Broof8-done and completed after reload retain 8/8 across all ten tracks, madder and bracken covers, then waking-B and waking-A place the player in the correct house. campaign/return-view.jpg clearly shows both roofs finished.",
+    "All 16 gutter jobs in campaign/input-log.json start with scrub, drag, place and tap. Seven append a hold. Agutter8-pour-81.jpg and Bgutter8-pour-81.jpg show virtually the same spill test in each final bay. Aroof alone accounts for 179 gestures on the hand route. The optional batten helps, reducing the first course from 22 gestures to 12 in rack-session/input-log.json.",
+    "orto/two-bowls.jpg shows Teresa at the table after tomato soup. At Moonrise orto/firelight.jpg announces her arrival over an empty bench. decisions/before-charge.jpg repeats this in winter. Both matching logs show visitorAtTable null. visits/0-welcome.jpg shows what the daytime arrival actually looks like.",
+    "decisions/returned.jpg gives useful missed-drop correction at 0/21. contact/input-log.json retains a single batten seat after reload. input-log.json records cancelled returning to walk with zero repairs. orders/left and orders/right retain different seat orders. winch/hand and winch/crank retain different lift gestures and sounds.",
+    "resumed/Bhome-resumed.jpg and resumed/Bgutter-resumed.jpg retain the correct visible step after interruption. plots/input-log.json preserves the first carrot, consumes the intended ingredients and retains Radicchio and beans on reload. thaw/input-log.json shows a covered winter crop and one tomato stock after harvest.",
+    "photo/pair.jpg compares the same overlook in sun and moonlight. photo/phone-album.jpg and work-390.jpg keep their primary controls legible. touch/resumed.jpg retains 3/21 seated. guides/settings.jpg confirms a guide toggle.",
+    "hike.webm around 12 to 18 seconds has clear leaf sounds on three berry gathers. foot/ledger.jpg crosses off rose hips. workshop.webm around 25 to 28 seconds pairs the stone slide with a distinct impact and around 69 to 75 seconds switches to wood and cloth. cues/trace.json measures five schist cues scheduled within 0.5 ms of pointer contact.",
+    "telemetry.json shows a 12.3 ms p95. Recorded snapshots in campaign/input-log.json reach 36.4 ms on Ahome1 and orto/input-log.json reaches 48.5 ms at two-bowls. Capture load prevents a clean performance conclusion."
+  ],
+  "fixes": [
+    "1. Trigger visitor arrival text only on an actual arrival while the guest is available. Suppress the repeat when changing the time to Moonrise.",
+    "2. Give the second house a distinct drainage task. Let the player adjust a low bracket, read where water pools and retry the pour without repeating completed work. Offer a quicker way to fit already mastered lengths.",
+    "3. Collect an isolated frame trace on the intended devices and check audio onset against visible contacts. Investigate persistent spikes on bed, meal and map transitions."
+  ],
+  "verify": [
+    "On days 2 and 8 leave Teresa unclaimed, serve supper and switch to Moonrise. An empty bench must produce no arrival text or interaction marker. Repeat after claiming the gift and on returning to daylight.",
+    "Run both houses from a blank save. Confirm the second gutter provides an independent correction with visible flow feedback, then reload at 80/80 and wake once in each house with choices intact.",
+    "Miss a drop, seat one stone, cancel and reload using pointer and touch. Only the seated stone persists. Verify distinct order for both grips and one impact per seat.",
+    "With capture off, repeat the hike, first bed, spill test and meal on named targets. Report p95 and worst frames against the selected refresh budget. Separately check recorded onset within one video frame of contact for each material."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence-only review of scripted play. No independent hands-on run or full touch campaign was available.",
+    "No isolated r47 pacing run on identified target hardware or physical handset performance trace was available.",
+    "The five precise timing probes measure slate scheduling. End-to-end device latency and equally precise contact measurements for the other materials remain unverified."
+  ]
+}

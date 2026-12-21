@@ -14,6 +14,9 @@ $build = "$folder/Casa-dAlpe.html"
 Copy-Item Casa-dAlpe.html $build
 $url = ([uri](Resolve-Path $build).Path).AbsoluteUri
 py -3.13 tests/panel.py --digest --candidate $build
+node tests/pointer.mjs > "$folder/judge_packet/pointer.json"
+node tests/ladle.mjs > "$folder/judge_packet/ladle.json"
+node tests/doorway.mjs > "$folder/judge_packet/doorway.json"
 node tests/geometry.mjs > "$folder/judge_packet/geometry.json"
 node tests/lift.mjs > "$folder/judge_packet/lift-audit.json"
 node tests/slate.mjs > "$folder/judge_packet/slate-audit.json"
@@ -24,6 +27,10 @@ node tests/gutter.mjs > "$folder/judge_packet/gutter.json"
 node tests/fans.mjs > "$folder/judge_packet/fans.json"
 py -3.13 tests/visits.py $round $url
 py -3.13 tests/cues.py $round $url
+py -3.13 tests/orto.py $round $url
+py -3.13 tests/plots.py $round $url
+py -3.13 tests/thaw.py $round $url
+py -3.13 tests/photo.py $round $url
 py -3.13 tests/masonry.py $round $url
 py -3.13 tests/weather.py $round $url
 py -3.13 tests/pacing.py $round $url
@@ -43,10 +50,11 @@ py -3.13 tests/explore.py $round $url
 py -3.13 tests/thresholds.py $round $url
 py -3.13 tests/thresholds.py $round $url winter
 py -3.13 tests/thresholds.py $round $url spring
+py -3.13 tests/thresholds.py $round $url summer
 py -3.13 tests/campaign3d.py $round $url
 ```
 
-For supplementary camera angles, run `py -3.13 tests/inspect_work.py $round http://127.0.0.1:51632/` against a matching local server. The test builds a separate instrumented copy with a rotating camera and captures eight views in color and eight in clay for each of three objects. Use the normal camera for judging player visibility. Run frame pacing on its own with recording off.
+For supplementary camera angles, run `py -3.13 tests/inspect_work.py $round http://127.0.0.1:51632/` against a matching local server. The test builds a separate instrumented copy with a rotating camera and captures eight views in color and eight in clay for each of four objects. Use the normal camera for judging player visibility. Run frame pacing on its own with recording off.
 
 Record each exit status and any console errors. The geometry test covers the houses in the source snapshot. Inspect the rest of the scene separately. Add matched reference and in-game views, camera poses, fields of view, close crops, neutral clay views, frame times, audio and input logs to `judge_packet/`. List all sections and target devices. Use identical views and play routes across rounds.
 

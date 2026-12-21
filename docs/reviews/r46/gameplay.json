@@ -1,0 +1,36 @@
+{
+  "round_id": "r46",
+  "critic": "gameplay",
+  "candidate_sha256": "de6be31ffd534f0cc580288f5392843e172db2f40a3d880f495c172ea781ab2f",
+  "reviewer": "Play46",
+  "score": 8.1,
+  "evidence": [
+    "campaign/input-log.json, completed f129 and waking-B/A f6157/6389. Ten repair counters reach eight. Both houses support waking inside, with distinct bedcovers. campaign/completed.jpg shows the repaired roofs and the scaffolding gone. All 80 repairs fit within Day 1 golden hour.",
+    "campaign/input-log.json, Aroof1 through Aroof8 consume 179 of 517 repair gestures, 165 of them placements. All 16 gutters repeat scrub, drag, place and tap, with a final hold on seven. workshop.webm 00:22–00:44 shows the hand sequence. rack-session/input-log.json rack-12 f5953 shows the welcome alternative of 21 slates seated before the twelfth batten action.",
+    "contact/miss.jpg and contact/input-log.json f997, 1018 and 982. A wrong drop explains where to release and awards nothing. One seated slate survives exit and reload. input-log.json cancelled f1642 returns to walking. orders/left and orders/right retain different seat orders. winch/hand and winch/crank retain different motions and cues.",
+    "resumed/Bhome-resumed.jpg and resumed/Bgutter-resumed.jpg keep the player-facing counters at 6/8 for meadow sage and 5/5 for the pour. resumed/input-log.json f963 and f972 count only remaining actions. The interrupted motions restart cleanly.",
+    "orto/input-log.json two-bowls f5650 links tomatoes to a shared meal. plots/input-log.json f95 retains Radicchio and beans after reload. thaw/winter.jpg and thaw/thaw-1.jpg preserve the partially harvested crop across snowmelt. Ripe tomatoes sit exposed in snow with no visible protection.",
+    "visits/input-log.json returned f1866, 3413 and 5032 restores three guest identities after work. weather/Agutter-rain.jpg keeps both guides readable against wet wood. photo/phone-album.jpg and work-390.jpg keep controls and task descriptions legible in portrait.",
+    "foot/map.jpg and hike.webm 00:12–00:51 show an identifiable forage stop, signed bends and a return to the workbench. thresholds-winter.webm 00:27–00:51 shows both lit interiors reachable on foot.",
+    "cues/trace.json seats 1–5 schedule schist within 0.8 ms of pointer movement. In trail.webm the strong 41.98 s audio peak lands near axe contact. In workshop.webm the 70.92 s peak coincides with moving the bed frame. These are capture-level observations.",
+    "pacing/rolling.json reports 6.2 ms p95 in steady play. Walk entry stalls 54.5 and 90.8 ms. The journal stalls 109.1 and 60.6 ms. The first gutter stalls 84.8 ms at 7672.9 ms. No logged gameplay errors or progression failures surfaced."
+  ],
+  "fixes": [
+    "1. Break the repeat pattern on later roof and gutter bays. Let players read a gap, stagger a joint, or correct a low spot after a flow test. Keep the batten and hand routes available and preserve successful seats.",
+    "2. Profile first walk, first journal and first drawknife separately. Prepare expensive work before control passes to the player, cache reusable views and spread any remaining setup across frames.",
+    "3. Give season and elapsed work a visible role without forcing a deadline. For example, offer a dusk break after a completed trade and let a player cover a planted bed before snowfall.",
+    "4. Capture cold performance and synchronized feedback on named devices and observe an unaided player taking both routes."
+  ],
+  "verify": [
+    "Run both houses by hand and with the batten. Log each late bay's decision and result, require distinct corrective actions, then reload all ten 8/8 counters and sleep in both houses.",
+    "Repeat five cold walk, journal and first gutter entries on each target. Require zero intervals above 50 ms in the interactive portions and report p95 and maximum separately.",
+    "Cancel during the sixth rack motion and the last pour. After reload retain 6/8 and 5/5, keep completed work intact and award the finish once.",
+    "Repeat interrupted harvest through snowfall and thaw, verify visible cover and the exact remaining fruit, then cook once and compare pantry and meal after reload.",
+    "Record real touch and desktop sessions with shared input, visible contact and audio output timestamps. Check each section for a single timely cue per contact, no success cue on misses and readable prompts without coaching."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Evidence-only review. No independent hands-on campaign or blind first-time player session. Touch evidence covers a short roof interaction, not both houses on a physical phone.",
+    "No device-specific repeated cold-run distributions or calibrated input-to-audible-output latency across all five locations. The slate trace measures scheduling."
+  ]
+}

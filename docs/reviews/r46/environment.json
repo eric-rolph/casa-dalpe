@@ -1,0 +1,33 @@
+{
+  "round_id": "r46",
+  "critic": "environment",
+  "candidate_sha256": "de6be31ffd534f0cc580288f5392843e172db2f40a3d880f495c172ea781ab2f",
+  "reviewer": "Terrain46",
+  "score": 7.9,
+  "evidence": [
+    "Only the overlook has a direct target per targets/manifest.json. Compared with targets/overlook.png, overlook.jpg and overlook-clay.jpg preserve the twin cabins, stripped roof and canvas camp. The main house occupies about 37% of the width versus roughly 50% in the painting. The bright tent and saturated tree line compete with the smaller, darker repair site. The left mountain lacks the reference’s exposed terraces.",
+    "stone.jpg and stone-clay.jpg show a readable step and open door alongside substantial scaffolding. camp.jpg and camp-clay.jpg give the tent depth and substantial folds. In yard.jpg and tripod.jpg the broad, flush paving stones have almost no visible edge relief against the even dirt.",
+    "The weakest section is the trail. trail.jpg and trail-clay.jpg clearly lead the eye past I Faggi. In foot/bend8.jpg and hike.webm at 42.08–43.20 s a left foreground conifer bough becomes a long flat yellow blade. The cabin and layered ridges remain continuous in these samples. trail-winter.jpg exposes repeated straight forks at upper left and sharp horizontal foliage planes at right.",
+    "season-spring.jpg, season-summer.jpg and season-winter.jpg preserve recognizable paths in rain, sun and snow. The cleared strip in winter has even blue-grey edges around isolated white stone shapes. thresholds-winter.webm at 41.4 s shows an orange patch on snow under the scaffold against the solid gable of A. The entrance to B at 44.65–46.10 s has bright amber panes and a cold, dark sill.",
+    "interior.jpg and interior-clay.jpg show sunlight through exposed roof framing. thresholds/A-door.jpg and thresholds/B-door.jpg distinguish the writing desk and tool station. thresholds-spring.webm at 22–33 s and 43–51 s retains legible doorways through mist. Rain is visible inside A in thresholds-spring/A-door.jpg at logged frame 4156 with Aroof at 0. This is compatible with an open roof.",
+    "weather/Agutter-rain.jpg has a wet edge highlight absent in weather/Agutter-dry.jpg. inspection-clean/Aroof-normal-270.jpg and its clay view preserve the camp below the eave. garden.jpg and garden-clay.jpg locate the plot against the slate stacks. thaw/winter.jpg shows three nearly identical upright, bright tomatoes in snow. orto.webm at 31–39 s and orto/firelight.jpg show legible firelight on the pot and benches through moonrise.",
+    "thresholds.webm at 54–68 s and 70–85 s returns to the same ridge and chimney during daylight and moonrise turns. No clear skyline split or whole-object pop appeared in the sampled frames.",
+    "geometry-audit.json records zero bad or degenerate vertices for both houses. The spring and winter threshold logs report no errors."
+  ],
+  "fixes": [
+    "1. Give trail-side conifers tapered woody branches and several short, crossed needle clusters per bough. Vary branch pitch, fork length and snow load. Crossfade distant foliage using stable world-space dithering.",
+    "2. Restore the main roof as the visual focus. Move the overlook slightly closer, shift the tent farther down the slope, lower the bright margin trees and add a broken rock shelf behind the left cabin. Preserve the accessible yard and both entrances.",
+    "3. Mask the hearth light against solid walls and add restrained spill through actual openings. Add local contact shadows around paving, irregular grit and compacted snow that responds to the worn path. Vary crop posture and add frost or a lifted cover during winter without hiding saved fruit.",
+    "4. Record the same route through both finished cabins during rain and in summer daylight. Include a slow, lossless pan past the near conifer and valley skyline."
+  ],
+  "verify": [
+    "Replay I Faggi to Il Prato in autumn and winter, then turn back in both directions. The near bough must retain volume from the side and avoid blade-shaped silhouettes or sudden changes. The ridge and tree line must close continuously at 360 degrees.",
+    "Compare the new 16:9 overlook beside the target in color and clay. Aim for the main roof and scaffold to occupy about half the frame width, with a clear valley gap and the tent visibly subordinate.",
+    "Repeat the winter walk from A to B with the hearth on and off. Solid walls must block direct orange light on the snow, while apertures allow localized spill. Inspect the path at grazing angles for seated stone edges. Revisit the winter plot and thaw it with the same remaining harvest.",
+    "Walk from I Faggi through both doors before and after roof completion in rain and summer sun. Require a clear threshold, stable skyline and no precipitation below completed roofing."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "No matched continuous summer or fully repaired rainy route through both doors was observed. Compressed samples cannot rule out single-frame foliage changes."
+  ]
+}

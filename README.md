@@ -8,7 +8,7 @@ Two stone houses need a roof. Your tent has a stove, dry bedding and a few candl
 
 ## First morning
 
-Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide the grounds into the boiler, seat the upper chamber, warm the pot and tip the coffee into the cup. A gold ring marks where to start. A dashed line points to the resting place. For parts you can lift, drag in any direction. Release near the seat to fit a piece or away from it to put it down. Hold Space to guide a step. Escape puts your tools down and leaves finished work intact.
+Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide the grounds into the boiler, seat the upper chamber, warm the pot and tip the coffee into the cup. A gold ring marks where to start. A dashed line points to the resting place. For parts you can lift, drag in any direction. Drag into the far ring until the piece seats. If you let go early it returns to its rest. Hold Space to guide a step. Escape puts your tools down and leaves finished work intact.
 
 ![Grinding coffee at the picnic table](docs/espresso-1.jpg)
 
@@ -18,7 +18,8 @@ Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide
 | Drag, arrow keys or swipe | Look |
 | E or click | Use the nearest object |
 | J | Open the journal, find a task or choose a destination |
-| L | Open the trail map and mark a find or the carpenter’s bench |
+| L | Mark a find, the garden, hearth, camp or bench on the map |
+| V | Take out or put away the camera |
 | B | Swap between a setting batten and individual slates during roofing |
 | T | Check the forecast, rest or change seasons |
 | G | Hide or show the tool guides during work |
@@ -28,13 +29,35 @@ Take a walk or open **J** and choose **Brew espresso**. Circle the handle, slide
 
 Chrome or Edge with hardware acceleration and WebGL 2 is recommended. For a lighter render, press Escape while walking and open Settings. Saves live in browser storage for the current origin. The website and standalone file maintain separate saves. The settings screen also offers a confirmed local reset.
 
+## From the garden to the fire
+
+Open **J → Kitchen garden**. Draw the fork through the soil, then drag a tomato, carrot or chicory seedling from its pot. That first choice sets the row. Set the other two plants. Sweep the watering can across the bed, or let rain or a working gravity pipe water it for you.
+
+| Which row will you grow? | Harvesting by hand |
+| --- | --- |
+| ![Three pots on the seed shelf](docs/kitchen-garden.jpg) | ![Lifting tomatoes into the crate](docs/tomatoes.jpg) |
+
+Visit the bed again to pull a striped frost cloth over the leaves. You can also leave the bed open. Sleep when you feel ready. The next time you visit, roll back the cloth to see the harvest. The plants keep their fruit through snow and thaw. Collect all three in the crate for one basket in your pantry. You can leave partway through planting or harvesting and finish later.
+
+Choose **J → Tripod supper**. Bring an ingredient to the pot, stir in a circle and lift a spoonful into the green bowl. The broth changes with your choice. There is always rye bread, so you can save a crop for tomorrow. The fire and two bowls stay until morning.
+
+| Cooking at dusk | Two places by the fire |
+| --- | --- |
+| ![A spoon and herbs over the fire](docs/supper.jpg) | ![Tomato soup ready to share](docs/tripod.jpg) |
+
+## A record of the work
+
+The first photograph is worth taking before laying a single stone. Press **V** to frame a view. Drag to look, use **+** and **−** for the lens and press **Space** to take the picture. Open **J → Photographs** to compare any two views or download a JPEG. Each print records the season, day, light and number of completed repairs. The album holds ten photographs in this browser. You choose which prints to remove. Resetting the journey clears the album too.
+
+![The same rooftop in golden light and at moonrise](docs/album.jpg)
+
 ## On the mountain
 
-Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 60 recipes, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
+Each house has eight stages each of stonework, timber framing, roofing, gutter carving and joinery. Fit the actual pieces into the cabin. Finishing the last repair removes its building equipment and opens the house for overnight stays. The garden and trail have 14 foraging sites that change through four seasons. The journal tracks 56 finds, 60 stove recipes, four tripod suppers, 12 meetings and 12 sketch prompts. These are variations within a smaller set of interactions.
 
 When both houses are restored, choose **Walk to the overlook** after the last repair or from the projects page in your journal. You can turn back at any point.
 
-Press **L** to take the long way home. Follow the seven numbered landmarks around the beech circuit. The arrow shows your position and heading. Mark a seasonal find and follow its bearing, then mark the bench to return. You can leave a journal walk at any time by moving in another direction.
+Press **L** to take the long way home. Follow the seven numbered landmarks around the beech circuit. Look for rose hips in autumn, lingonberries in winter, wild strawberries in spring and raspberries in summer at I Faggi. The arrow shows your position and heading. Mark a seasonal find and follow its bearing, then mark the bench to return. You can leave a journal walk at any time by moving in another direction.
 
 ![A field map of the two cabins and the beech loop](docs/map.jpg)
 
@@ -84,6 +107,10 @@ Neighbors give you the table when you cook, sketch or brew coffee and sit down a
 | --- | --- |
 | ![A close look at the knife and the larch](docs/blade.jpg) | ![After the final course](docs/homecoming.jpg) |
 
+The desk in Casa del Sole faces the valley. Casa del Faggio has a cabinetmaker’s bench and tools. After the last roof beam goes in, a loft shelf holds two woven baskets. The books, furniture and tools in these corners are scenery.
+
+![The reading corner in Casa del Sole](docs/desk.jpg)
+
 ## Local build
 
 Use Node.js 22 or newer with npm. From the repository root run
@@ -102,14 +129,19 @@ For hosting, publish the contents of `dist/` as a static site. The included Work
 - `src/world.js`, `landscape.js`, `houses.js` and `camp.js` build the scene and its seasonal changes.
 - `src/rig.js` projects interactions into the 3D view. Restoration, kitchen, utility, firewood and notebook modules own the gestures and objects. The herb bundles in `src/loft.js` share geometry with their permanent counterparts.
 - `src/main.js` coordinates walking, workshop sessions, the field journal and local saves. `src/life.js` holds the calendar and activity catalog.
+- `src/berries.js` models the four plants at I Faggi. `src/doorway.js` defines the fabric and supports at the tent entrance.
+- `src/orto.js` owns the planted bed and cooking fire. `src/ladle.js` models stirring, lifting and serving. `src/new-texture.js` shades the garden and hearth. `src/patina.js` supplies cookware finishes. `src/photo.js` manages the local camera roll.
 - `src/sound.js` synthesizes the ambience and tool sounds with Web Audio.
 - `public/assets` includes textures, typefaces, credits and license files. [Artwork notes](asset-notes.md) describe the mountain panorama and character portraits.
 
 ## Testing
 
-With the local server running, use a separate shell with Python, Playwright, Microsoft Edge and FFmpeg installed. Run one recording at a time. The browser checks use fresh temporary sessions. Windows and Edge with hardware acceleration are the tested combination.
+With the local server running, use a separate shell with Python, Pillow, Playwright, Microsoft Edge and FFmpeg installed. Run one recording at a time. The browser checks use fresh temporary sessions. Windows and Edge with hardware acceleration are the tested combination.
 
 ```sh
+node tests/pointer.mjs
+node tests/ladle.mjs
+node tests/doorway.mjs
 node tests/geometry.mjs
 node tests/lift.mjs
 node tests/slate.mjs
@@ -120,6 +152,10 @@ node tests/knife.mjs
 node tests/fans.mjs
 python tests/campaign3d.py local
 python tests/cues.py local http://127.0.0.1:51632/
+python tests/orto.py local http://127.0.0.1:51632/
+python tests/plots.py local http://127.0.0.1:51632/
+python tests/thaw.py local http://127.0.0.1:51632/
+python tests/photo.py local http://127.0.0.1:51632/
 python tests/masonry.py local http://127.0.0.1:51632/
 python tests/consequences.py local
 python tests/batten.py local http://127.0.0.1:51632/
@@ -142,6 +178,7 @@ python tests/inspect_work.py local http://127.0.0.1:51632/
 python tests/thresholds.py local http://127.0.0.1:51632/
 python tests/thresholds.py local http://127.0.0.1:51632/ winter
 python tests/thresholds.py local http://127.0.0.1:51632/ spring
+python tests/thresholds.py local http://127.0.0.1:51632/ summer
 ```
 
 The inspection test compiles a second local bundle under the test directory to photograph an active tool from eight angles. Those camera positions are for model inspection. The original view remains in the normal playthrough. For timing, run the pacing test separately without recording. It measures browser frame intervals during entry, the first gutter job and four settled views.
@@ -152,8 +189,14 @@ The bearing check samples all 44 rain gutter supports against the actual timber.
 
 The slate test casts rays through the trestle pads to all 179 loose slates, checks both feet of the trestle and cancels each placement before seating. The cues test timestamps five placements and the corresponding audio scheduling calls. The masonry test plays the first three joints of Casa del Faggio and checks the saved progress after reloading.
 
+The pointer test checks all vertices of the narrow trowel against the jamb and shutter planes during laying and smoothing. The ladle test samples the spoon against the pot, lip, legs, bail and bowl, including the range of free movement during the lift. The garden checks cover the three crops, all four soups, hand watering, rain, the gravity pipe and an interrupted harvest across seasons. The camera check reads the saved JPEGs, compares two light conditions, tests zoom and removal, and checks a narrow portrait viewport.
+
+## Reference notes
+
+The raised bed and the fire came from revisiting [the kitchen garden](https://www.youtube.com/watch?v=GhtmIof43ok&t=5530s), [a gathering at a tripod fire](https://www.youtube.com/watch?v=GhtmIof43ok&t=5620s) and [the outdoor kitchen](https://www.youtube.com/watch?v=GhtmIof43ok&t=6310s) in the reference film. The game uses its own planting choices and recipes. The source video and reference illustration are excluded from this repository.
+
 ## Reviewing builds
 
-See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [latest reports](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. After `npm run offline`, run `python tests/panel.py docs/reviews/r45 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
+See the [playthrough and geometry results](docs/checks/README.md). Read the [four-critic review procedure](docs/critics.md) and the [latest reports](docs/reviews/README.md). Each critic records evidence, proposed corrections, retests and gaps against the same standalone file. After `npm run offline`, run `python tests/panel.py docs/reviews/r50 --candidate Casa-dAlpe.html` to check the reports against a matching build. Exit 1 means the panel still requests changes. Exit 2 means the reports or build identity are invalid.
 
 This is a playable prototype. The mountain backdrop is painted, with drifting layers of mist. Neighbors are fictional. Foraged items and meals are part of the game world.

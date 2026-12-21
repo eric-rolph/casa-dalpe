@@ -1,0 +1,41 @@
+{
+  "round_id": "r46",
+  "critic": "textures",
+  "candidate_sha256": "de6be31ffd534f0cc580288f5392843e172db2f40a3d880f495c172ea781ab2f",
+  "reviewer": "Surface46",
+  "score": 6.2,
+  "evidence": [
+    "overlook.jpg and overlook-clay.jpg against targets/overlook.png. Warm rafters, slate, canvas and mist read clearly across the valley. The illustration separates worn tile lips and rough grass from the path more clearly. Both game roofs resolve into a regular grid with little rim contrast.",
+    "stone.jpg and stone-clay.jpg. Birch, cord and fresh ladder timber read separately. The densely packed firewood ends share concentric marks. The wheelbarrow's large rust pixels and smeared rubble contrast with the fine masonry.",
+    "campaign/Awall1-4.jpg to Awall1-done.jpg and masonry/joint-1-5.jpg to joint-1-done.jpg. Fresh granular lime runs along one joint. At completion the new fill extends into adjacent courses, loses its coarse profile and picks up similar mottling to the stone. The chock survives in Casa del Faggio.",
+    "slate-17.jpg and inspection-clean/Aroof-normal-000.jpg, Aroof-normal-225.jpg and Aroof-clay-225.jpg. Broken lines and lichen vary across top faces. At grazing angles the thick side faces become uniform dark bands with little visible splitting.",
+    "weather/Agutter-dry.jpg and Agutter-rain.jpg. Rain darkens slate and reveals a distinct glint on the middle lip. The blade still reads as smooth grey facets. In inspection-clean/Agutter-normal-270.jpg the ferrules have a clearer metallic highlight than the cutting edge.",
+    "visits/1-returned.jpg and visits/2-returned.jpg. The red enamel pot and black stove stay nearly matte in morning sun and snow. In espresso-4.jpg and workshop.webm at 17.44 s the moka shows broad pale reflections, the cup has an attractive flower motif and the steam resolves into hard translucent ribbons.",
+    "inspection-clean/coffee-normal-090.jpg, coffee-normal-180.jpg and weather/coffee-rain.jpg. Brass catches the light on rotation. Most of the upper grinder plate blooms yellow at 180 degrees and the dark filter opening has little depth in the rain.",
+    "writing.jpg and orto/plant-3.jpg. Near-identical oval knots align across adjoining planks. In visits/0-cooking.jpg the rolling pin grain runs in narrow bands around the barrel. The nuts repeat as five equally spaced clusters.",
+    "camp.jpg and camp-clay.jpg, tentjoin.jpg and bedroll.jpg. Stitched hems and folds sell the canvas. The striped rug is nearly flat in color and the tiebacks smooth. In campaign/Ahome1-done.jpg and Bhome1-done.jpg the plaid follows the folds and border on both wool covers.",
+    "interior.jpg and interior-clay.jpg. Light from the window and lamp separates the curtain, desk and wall. A broad dark stripe follows both wall bases and the jars and books on the left shelf look flat beside the wood.",
+    "trail.jpg and trail-clay.jpg, foot/bend6.jpg and hike.webm near 19.28 s. Warm canopy light reveals repeated grass fans with stepped tips. The front right tree in bend6 repeats a pale and dark knot pair vertically. In weather/pick6-rain.jpg the ground stays soft beside the intricate basket weave.",
+    "foot/gather-2.jpg and thresholds-spring/i-faggi.jpg. Autumn rose hips and spring wild strawberries share the same upright cluster of smooth oval fruit. The texture gives little indication of species.",
+    "orto/supper-2.jpg, orto/firelight.jpg and orto.webm around 33 s. Firelight picks out the worn kettle and rim convincingly. The broth and scattered round ingredients read as flat colored discs, even during stirring."
+  ],
+  "fixes": [
+    "1. Give enamel a reflective glaze over colored paint, iron a rough oxidized surface and the moka and drawknife brushed metal with polished edges. Add small wear masks at the lid, spout, blade and grips. Retain reflection detail in the brightest brass and soften steam opacity at its edges.",
+    "2. Preserve the trowelled lime footprint and aggregate as it sets. Derive residual dampness and roughness from the tool stroke. Break up slate lips with layered cleavage and intermittent chips, and match the wheelbarrow rust and rubble detail density to the wall.",
+    "3. Generate knot shape and position independently per board and offset bark repeats along trunks. Orient rolling pin fibers lengthwise, reserve end grain for cut surfaces and vary ring centers across the log pile.",
+    "4. Blend close soil grit, compressed trail wear and wet patches with the existing broad terrain color. Vary grass clump profiles and use coverage-preserving mipmaps. Give the strawberries fine seed pits and distinct leaves.",
+    "5. Give the rug, wool and tiebacks different weave scales and grazing sheen. Localize interior contact darkening at actual intersections. Add a meniscus and moving highlights around submerged ingredients and vary nut placement and surface color."
+  ],
+  "verify": [
+    "Orbit the stove, grinder and drawknife in eight 45-degree increments in sunlight, rain and lamplight. Check that a narrow highlight travels across the blade and enamel, broad bands remain on brushed metal and iron stays diffuse. Inspect the pour frame by frame for hard steam edges.",
+    "Record before, final stroke, completion and reload at each house's west wall and gable. The same chock, granular fill boundary and tool marks must remain visible, with neighboring joints unchanged. Check the eave from above and beside it for continuous layered edges.",
+    "Repeat the desk, seed shelf, baking and bend6 cameras. Adjacent planks and successive trunk sections must have distinct knots and the rolling pin grain must follow the shaft through a full turn.",
+    "Walk both directions from the overlook through I Faggi in dry and wet conditions. Inspect native-resolution frames for foliage sparkle, sudden loss of coverage and sliding soil detail. Identify spring and autumn fruits with prompts hidden.",
+    "Compare the tent and two finished beds under side light. Plaid, canvas, rug and ties must remain distinguishable through the folds without crawling stripes. Replay supper through moonrise and check that broth reflections move around the ladle and ingredients."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Only the overlook has a directly matched illustration. Other camera comparisons use the inferred direction in targets/manifest.json.",
+    "Compressed clips and sampled frames cannot rule out fine shimmer at native refresh rates. Continuous close orbits under matched dry, wet and grazing light for all cloth, enamel and stone surfaces remain unverified."
+  ]
+}

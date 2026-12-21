@@ -1,3 +1,4 @@
+import {outside} from './orto.js'
 import {friction} from './sound.js'
 import {notebook} from './notebook.js'
 import * as T from 'three'
@@ -156,7 +157,7 @@ export function rig(settings){
    step(s){
      if(dead)return
      count++;gesture=null;phase=0;step={mode:s.to?'drag':'tap',...s};nextStep=elapsed
-     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
+     r.refreshCount=()=>{el('small').textContent=((settings.id[0]==='A'||settings.id[0]==='B')?settings.detail.split('·')[0].trim():({garden:'Orto alto',tripod:'Supper outside',coffee:'The morning pot',cook:'The camp kitchen',pipe:'Gravity feed',solar:'Off the grid',barrow:'The stone yard',fire:'By the stove',snow:'Basecamp',gather:'Beech trail'}[kind]||'Casa d’Alpe'))+'   /   '+(r.slateCount?r.slateCount():String(count+(r.offset||0)).padStart(2,'0')+(r.total?' OF '+(r.total+(r.offset||0)):''))}
      r.refreshCount()
      layer.querySelectorAll('.gripMark').forEach(o=>o.remove())
      if(step.grips)for(let i=1;i<step.choices().length;i++){
@@ -191,7 +192,9 @@ export function rig(settings){
     phase=0;progress.style.width='0%';step.move?.(0)
     if(r.slateCount){
      sound('brush',.19)
-     r.hint('Still loose · release inside the far ring')
+     const load=step.surface==='batten'?'the grip':'the stone'
+     r.hint(r.state.freehand?'Still loose · drag '+load+' until the slate seats':
+       'Drag '+load+' into the far ring until it clicks')
     }else r.hint(step.hint)
     renderer.shadowMap.needsUpdate=true
    }
@@ -302,7 +305,7 @@ export function rig(settings){
    root.removeFromParent();layer.remove();renderer.shadowMap.needsUpdate=true
  }
  try{
-   const setup=kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep
+   const setup=kind==='garden'||kind==='tripod'?outside:kind==='sketch'?notebook:['beam','home','wall','roof','gutter'].includes(kind)?restoration:['coffee','cook'].includes(kind)?kitchen:upkeep
    if(kind==='wall'||kind==='gutter'||kind==='home'&&settings.level>=6||kind==='roof'&&r.state.rack){
     if(settings.id[0]==='A')r.hide(game.props.scaffold)
     r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
@@ -318,4 +321,3 @@ export function rig(settings){
  }catch(e){close();throw e}
  return {tick,close,interior:kind==='home'&&settings.level<6?r.id[0]:null,report:()=>({id:r.id,kind,step:count,total:r.total,mode:step?.mode,hint:step?.hint,choices:step?.choices?.().map(s=>({from:projected(s.from),to:s.to?projected(s.to):null,label:s.label})),from,to,phase,turns:step?.turns,passes:step?.passes,ready:!!step&&!dead})}
 }
-

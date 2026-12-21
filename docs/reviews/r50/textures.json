@@ -1,0 +1,39 @@
+{
+  "round_id": "r50",
+  "critic": "textures",
+  "candidate_sha256": "c45cd211a038768cc41a2fa45614d8b77c30cda6e4a5dee37cc04dc7c2e74a0b",
+  "reviewer": "Color50",
+  "score": 6.9,
+  "evidence": [
+    "targets/overlook.png, overlook.jpg and overlook-clay.jpg. The open roof, light rafters, darker slate and warm tent read immediately across the valley. Roof courses lose the reference's irregular pale lips and deep overlap shadows. Paths have broad smooth brown gaps between isolated stones. The manifest identifies the other four views as inferred.",
+    "stone.jpg and stone-clay.jpg. Sunlight and birch scars separate scaffold, ladder and rock. The small firewood ends have much stronger, more regular ring contrast than the bark. In masonry/joint-3-done.jpg the five green shutter board ends repeat a centered ring pattern side by side. In writing.jpg twin dark knots line up just above the notebook.",
+    "masonry/joint-1-1.jpg and joint-1-done.jpg. Cracks and olive patches make the old blocks legible. The newly filled gap below the small left block immediately has the same mottled green staining as aged stone. In joint-3-done.jpg the underside of the large central block stretches into diagonal streaks.",
+    "slate-16.jpg and inspection-clean/Aroof-normal-000.jpg compared with Aroof-clay-000.jpg. The slate shows attractive cleavage lines. Its bright bevel remains nearly uniform through the corners. weather/Agutter-dry.jpg and Agutter-rain.jpg show genuine darkening and a concentrated gold glint on the middle lip. The gutter has a bullseye knot on the left and an abruptly truncated knot near the knife. The latter is clear in inspection-clean/Agutter-normal-045.jpg.",
+    "camp.jpg, camp-clay.jpg, tentjoin.jpg and bedroll.jpg. Double stitching and the door folds survive bright lighting. The wool border follows the blanket well, but scattered bright slashes dominate the fabric. Canvas, rug, tiebacks and bedding have little differentiation in sheen.",
+    "espresso-4.jpg and espresso-6.jpg. Brushed metal highlights track the tilted moka pot. The flower and colored rim stand out on the cup, but the teal glaze stays almost uniformly matte. The red enamel in espresso-done.jpg has much less variation than the worn stove. In orto/firelight.jpg and the tripod orbit the pot picks up firelight while the soup and lit food pieces read as flat patches.",
+    "trail.jpg and trail-clay.jpg. The weak point is the near trail surface. Golden grass clumps at bottom right end in bright jagged cutouts, red litter looks stamped on soft dirt, and the same trunk scar recurs vertically beside the sign. Consecutive hike.webm crops from 15.52 s show broken outlines on flowers and grass. The recorded samples cannot isolate compression from rendering.",
+    "thresholds-spring, thresholds-summer and thresholds-winter i-faggi.jpg. Berry species and snow coverage change clearly. In orto/gather-2.jpg, thaw/winter.jpg and thaw/thaw-1.jpg, shelter and frost placement read well but the three pot interiors repeat the same patches and the planter soil looks like evenly sized round gravel.",
+    "interior.jpg and interior-clay.jpg. Dappled window light and warm local light model the writing corner well. A conspicuous dark band runs along the wall base, shelf jars and books read as nearly flat color blocks, and the jars repeat the same short label marks.",
+    "visits/0-welcome.jpg, 1-welcome.jpg, 2-welcome.jpg and orto.webm at 12.6 s. Scarf and hat palettes distinguish the guests. In orto/two-bowls.jpg the gold stitching on the green scarf and the jacket seams read at table distance, while the bag and sleeves have similarly broad matte tones.",
+    "audit.json records zero bad meshes. The inspection-clean, weather, masonry, orto and foot input logs have empty errors arrays."
+  ],
+  "fixes": [
+    "1. Break up the near trail at walking height. Blend packed soil, small gravel and moss by traffic and slope, darken contact under litter and tufts, vary bark offsets and use coverage-preserving mipmaps on foliage. Check alpha edges against sky and shadow.",
+    "2. Keep wood grain along the stock at a consistent physical scale. Use distinct off-center pith positions per board, vary knot spacing and continue the gutter coordinates around the hollow. Give the narrow cut faces of stone their own metric projection.",
+    "3. Separate new lime mortar from weathered stone. Use a finer aggregate and continuous damp trowel marks, reserving moss for established joints. Break slate highlights with thin irregular edge chips and vary the exposure of each lap.",
+    "4. Give glaze a narrow moving reflection, keep brushed aluminum directional, and let wool, canvas and jacket fibers scatter light differently. Replace large wool flecks with a softer weave. Give shelf ceramics and the soup subtle highlights under the actual light sources.",
+    "5. Vary the soil patches per pot, mix smaller crumbs with larger clods and let dampness gather along the furrow. Recheck planting, shelter and thaw under the same sun angle."
+  ],
+  "verify": [
+    "Replay the I Faggi walk at the supplied trail pose and compare consecutive native frames around the turn in hike.webm at 15.52 s. The bright grass tips should retain coverage without flashing, leaf contact should hold, and the nearest bark scar should not recur at equal intervals.",
+    "Compare writing.jpg, masonry/joint-3-done.jpg and the eight dry and wet gutter angles at 100 percent. Neighboring boards should have distinct rings and knot positions. Knots must continue around the hollow and the block undersides should retain the face grain scale.",
+    "Replay joint 1 before and after filling. Freshly filled bands should read as clean finer mortar with no instant moss. Compare the finished roof from slate-16.jpg distance and the overlook. Individual broken lips and overlap shadows should read in both without glitter in a slow pan.",
+    "Hold the pot, cup, wool and visitor clothing at matching distances in sun, diffuse rain and lantern light. Rotate the view slowly. The glossy glaze should move a tight reflection, wool should keep a broad soft edge, and the moka brushing should remain attached to its facets.",
+    "Repeat the winter cover and spring harvest at the fixed planter camera. Verify distinct pot patterns, a visible darker furrow, snow concentrated outside the cover and no lingering snow on the thawed tabletop."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "JPEG stills and sampled WebM frames do not establish native temporal stability on wet slate edges, grass or fine cloth. A continuous uncompressed moving comparison under changing light is still needed.",
+    "The visit views show guests at a distance. They do not resolve the weave on every guest or provide a fixed-angle comparison of wool and enamel across lighting states."
+  ]
+}

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {climate} from './life.js'
 import {wetWood} from './exposure.js'
+import {cookware,vapourMask} from './patina.js'
 
 const {sin,cos,PI}=Math, TAU=2*PI, V=(...a)=>new T.Vector3(...a)
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -63,9 +64,19 @@ export function setup(r){
  if(range)r.hide(range)
  const table=group([5.798,.884,6.114]),stove=group([2.74,.893,3.06])
  const walnut=r.wood(0x8b4f2a),maple=r.wood(0xe6ad68),black=mat(0x22201e),iron=mat(0x414042,{metalness:.31,roughness:.44})
- const brass=mat(0xe4a448,{metalness:.38,roughness:.31}),steel=mat(0xd5dedc,{metalness:.32,roughness:.28})
- const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27}),rust=mat(0xbd5025,{roughness:.32})
- const lathe=(p,m,path,at=origin,n=40)=>mesh(new T.LatheGeometry(path.map(q=>new T.Vector2(...q)),n),m,at,p)
+ const brass=cookware(mat,'brass'),steel=cookware(mat,'moka')
+ const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27}),rust=cookware(mat,'enamel')
+ const lathe=(p,m,path,at=origin,n=40)=>{
+   const geo=new T.LatheGeometry(path.map(q=>new T.Vector2(...q)),n)
+   // LatheGeometry indexes contours by point count. Use actual height for
+   // the brushed finish so the heat stain stays at the foot of the vessel.
+   if(m===steel||m===rust||m===brass){
+     const ys=path.map(q=>q[1]),lo=Math.min(...ys),span=Math.max(...ys)-lo
+     const {uv,position}=geo.attributes
+     if(span>0)for(let i=0;i<uv.count;i++)uv.setY(i,(position.getY(i)-lo)/span)
+   }
+   return mesh(geo,m,at,p)
+ }
  const ring=(p,m,R,w,y=0,x=0,z=0,n=48)=>{
    const obj=mesh(new T.TorusGeometry(R,w,8,n),m,[x,y,z],p)
    obj.rotation.x=PI/2
@@ -92,7 +103,7 @@ export function setup(r){
    let strength=0
    r.update(()=>{if(strength>.01)p.getWorldQuaternion(plume.quaternion).invert()})
    for(let k=0;k<6;k++){
-     const m=new T.MeshBasicMaterial({color:0xfff6e3,side:T.DoubleSide,transparent:true,depthWrite:false})
+     const m=new T.MeshBasicMaterial({color:0xfff6e3,alphaMap:vapourMask(),side:T.DoubleSide,transparent:true,depthWrite:false})
      const geo=new T.PlaneGeometry(1,1,1,18),pos=geo.attributes.position
      const q=mesh(geo,m,origin,plume)
      q.frustumCulled=q.castShadow=q.receiveShadow=false
@@ -100,7 +111,7 @@ export function setup(r){
        q.visible=strength>.01&&p.visible
        if(!q.visible)return
        const f=(t*(.59+k*.027)+k*.17)%1
-       m.opacity=.21*strength*sin(PI*f)
+       m.opacity=.275*strength*sin(PI*f)
        for(let i=0;i<=18;i++){
          const u=i/18,w=(.003+.013*f)*sin(PI*u)
          const a=f*6+k*2.4-u*3
@@ -394,6 +405,37 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
    }
    return q
  }
+ // Cut narrow sectors off a small wheel. Both cut sides share the original
+ // curved rind and the scatter of tiny eyes across the paste.
+ const rind=n===0&&mat(0xc4792e),eye=n===0&&mat(0xd39c4f)
+ function toma(q,i,side=0){
+   const H=.032+.003*cos(i*5),R=.085+.003*sin(i*2)
+   const start=side===1?0:-.402,end=side===-1?0:.402
+   const shift=side*.017
+   function sector(m,inner,outer,h,y){
+     const path=new T.Shape()
+     for(let j=0;j<=10;j++){
+       const a=start+(end-start)*j/10
+       path[j?'lineTo':'moveTo'](outer*sin(a)-shift,.047-outer*cos(a))
+     }
+     for(let j=10;j>=0;j--){
+       const a=start+(end-start)*j/10
+       path.lineTo(inner*sin(a)-shift,.047-inner*cos(a))
+     }
+     path.closePath()
+     const g=new T.ExtrudeGeometry(path,{depth:h,bevelSize:.001,bevelThickness:.001,bevelSegments:2})
+     mesh(g,m,[0,y,0],q).rotation.x=-PI/2
+   }
+   sector(pale,.011,R-.005,H,.001)
+   sector(rind,R-.005,R,H,.001)
+   sector(skin,R-.005,R+.0003,H*.44,.004)
+   for(let j=0;j<9;j++){
+     const a=.307*sin(i*7+j*13),d=.024+.049*((j*5+i*3)%9)/8
+     if(side&&a*side<0)continue
+     const w=.001+.0017*sin(6*i+j*2)**2
+     sphere(eye,[d*sin(a)-shift,H+.002,d*cos(a)-.047],[w,.0006,w*.87],q)
+   }
+ }
  function piece(p){
    const q=group(origin,p)
    if(fungus){
@@ -414,7 +456,9 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
        sphere(skin,[j===4?0:.021*cos(a),j===4?.033:.014,j===4?0:.021*sin(a)],[.014,.014,.014],q)
        sphere(nut?pale:black,[j===4?0:.021*cos(a),j===4?.047:.028,j===4?0:.021*sin(a)],[.004,.002,.004],q)
      }
-   }else if(n===0||n===1){
+   }else if(n===0){
+     toma(q,ingredients.length)
+   }else if(n===1){
      box(skin,[0,.019,0],[.064,.036,.067],.008,q)
      box(pale,[0,.025,0],[.059,.034,.06],.008,q)
    }else{
@@ -443,10 +487,20 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
    sphere(pale,[0,.021,0],[.161,.024,.082],pastry)
    for(let j=1;j<44;j++)sphere(cream,[.18*sin(27*j),.001,.027+.126*cos(14*j)],[.003,.001,.002],surface)
    const pin=group([0,.075,.101],surface)
-   rod(maple,[-.176,0,0],[.176,0,0],.034,.034,pin,32)
+   // Project the existing long fibers through the barrel. The caps have
+   // separate vertices, whose radial coordinate follows the growth rings.
+   function turned(o,radius,span){
+     const {uv,normal,position}=o.geometry.attributes
+     for(let i=0;i<uv.count;i++){
+       const x=position.getX(i)/radius,z=position.getZ(i)/radius
+       if(Math.abs(normal.getY(i))>.99)uv.setXY(i,.4+.09*x,.3+.16*Math.hypot(x,z)+.035*x)
+       else uv.setXY(i,.5+span*(uv.getY(i)-.5),.56+.18*x+.045*z)
+     }
+   }
+   turned(rod(maple,[-.176,0,0],[.176,0,0],.034,.034,pin,32),.034,.91)
    for(let s of [-1,1]){
      rod(brass,[s*.171,0,0],[s*.189,0,0],.021,.019,pin)
-     rod(walnut,[s*.187,0,0],[s*.254,0,0],.014,.018,pin)
+     turned(rod(walnut,[s*.187,0,0],[s*.254,0,0],.014,.018,pin),.018,.24)
      sphere(walnut,[s*.254,0,0],[.016,.018,.018],pin)
    }
    const rub=sync('brush',6,.39)
@@ -502,8 +556,10 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
        else if(fungus){
          box(pale,[0,.008,.005],[.023,.015,.045],.005,h)
          mushroomCap(h,i+.31*s,true)
-       }else if(n===0||n===1){
-         box(n===1?skin:egg,[0,.011,0],[.029,.023,.06],.004,h)
+       }else if(n===0){
+         toma(h,i,s)
+       }else if(n===1){
+         box(skin,[0,.011,0],[.029,.023,.06],.004,h)
          box(pale,[0,.022,0],[.023,.003,.054],.001,h)
        }else if(n===2){
          sphere(cream,[0,.013,0],[.017,.013,.03],h)

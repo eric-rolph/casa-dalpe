@@ -1,0 +1,34 @@
+{
+  "round_id": "r47",
+  "critic": "assets",
+  "candidate_sha256": "9cd95fb472ef7e9c5c3bd74472d8a57e7faa9fbd3207b747f6eac38be6869c02",
+  "reviewer": "Sculpt47",
+  "score": 7.7,
+  "evidence": [
+    "Compared all five color and clay pairs to targets/overlook.png. Per targets/manifest.json only overlook is directly matched. In overlook.jpg and overlook-clay.jpg the exposed rafters, pole scaffolds, solar stand and bell tent retain distinct profiles. The regular roof courses and broad second facade lack some of the broken edges and gable emphasis of the painting.",
+    "stone.jpg and stone-clay.jpg preserve lashed poles, deep window returns and separate supports. masonry/joint-2-3.jpg and campaign/Bwall2-3.jpg both show the green shutter cutting a right angle out of the lime on the trowel. In masonry.webm at 23.6–24.1 s the cut transfers from the lime to the blade as the tool moves left.",
+    "Reviewed all 64 inspection-clean views at 45 degree intervals. Aroof-normal-180 and Aroof-clay-225 show the depth of the temporary shoes. The stones read as uniformly chamfered slabs in Aroof-clay-045 and slate-10.jpg. slate-audit.json measures the temporary supports within 0.0004 mm. Agutter-normal-135 shows a formed drawknife and discrete ferrules. knife.json reports zero open edges across all 16 bays.",
+    "geometry-audit.json reports zero bad or degenerate vertices or faces in the two house checks. lift-audit.json gives 2.5 mm side clearance. bearing.json and gutter.json show 11 seats per side with at most 0.0031 mm bearing error and at least 2.7668 mm roof clearance. campaign/Agutter8-pour-52.jpg and campaign/Bgutter1-pour-52.jpg retain a visible handle opening during the pour.",
+    "camp.jpg, camp-clay.jpg, guy.jpg and tentjoin.jpg show deep curtain folds with rope ties and reinforced guy tabs. In inspection-clean/coffee-normal-045 the crank and drawer separate clearly, though the lamp obscures much of the grinder at 225 degrees. espresso-1.jpg through espresso-6.jpg and workshop.webm at 15.4–19.2 s show the spout clearing the cup, the stream landing inside its rim and the pot returning to the burner.",
+    "inspection-clean/tripod-normal-135.jpg resolves the bail, suspension hook, rolled lip and spoon. An opaque plane obscures the pot in tripod-clay-135 and 180. orto.webm at 34–39 s shows the stir, lift and pour. ladle.json records 501 poses per stage with minimum scoop clearances of 21.3 mm at the lip and 49.4 mm at the bail. orto/two-bowls.jpg shows the seated visitor and both bowls. visits/0-cooking.jpg and visits/1-cooking.jpg show the distinct rolling pin and kitchen knife.",
+    "trail.jpg and trail-clay.jpg have readable path markers, though clumps of foliage show flat cut edges. foot/gather-2.jpg has a convincing woven basket. In plots/carrot-harvest-2.jpg the harvested carrot is a smooth cone and its full radial leaf cluster remains in the soil. plots/chicory-harvest-2.jpg and thaw/thaw-1.jpg reuse similar pointed leaf forms for different crops. thaw/winter.jpg shows a taut cover above the plants.",
+    "interior.jpg and interior-clay.jpg retain chair spindles, shelf braces and curtain folds. The jars have repeated stepped profiles, especially in campaign/Bhome4-6.jpg. campaign/Ahome1-done.jpg and campaign/Bhome1-done.jpg show the blanket hanging over the rail. cot-audit.json reports zero open edges and 9.5 mm end clearance."
+  ],
+  "fixes": [
+    "First correct the Low Corner trowel approach. Rotate the tool around its working tip toward the room available on the left, or narrow the right end of the stroke. Sweep the complete loaded blade, ferrule and grip against the shutter and jamb.",
+    "Give working slates irregular split edges and thinner secondary flakes outside the protected bearing surfaces. Vary shoulder radii and neck profiles on the interior jars.",
+    "Give each crop a distinct growth habit and visible attachment. Lift carrot tops with their roots, model branching tomato stems and use overlapping curved leaves for chicory. Break up the straight edges of nearby foliage clumps.",
+    "Exclude translucent steam and action indicators from clay captures and add an unobstructed reverse angle for the grinder."
+  ],
+  "verify": [
+    "Replay Bwall joint 2 step 3 using masonry/input-log.json from (766,366) to (512,353) at 1280 by 720. Compare the initial hold and every frame of the first quarter of the stroke in front and side views. Require positive shutter clearance for the entire loaded tool and continuous tip contact with the target joint.",
+    "Repeat all eight clay and normal angles for each inspection subject. Require clear views of the spoon and crank at the previously obscured angles, distinct edge profiles on adjacent slates and unchanged support, knife, gutter and ladle audit tolerances.",
+    "Compare the three harvests in clay before and after each pull. Require identifiable plant profiles without color, attached produce before picking and no intact carrot crown left in the soil after removal."
+  ],
+  "hard_flags": [
+    "Casa del Faggio, Bwall Low Corner step 3 has a repeatable shutter intersection with the loaded trowel in masonry/joint-2-3.jpg, campaign/Bwall2-3.jpg and masonry.webm at 23.6–24.1 s."
+  ],
+  "missing_checks": [
+    "No measured clearance for the loaded masonry tool versus the shutter. Full clay inspection of the tripod is obstructed by effects, and a full orbit of the furnishings and the second house roof was unavailable."
+  ]
+}

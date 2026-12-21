@@ -1,0 +1,34 @@
+{
+  "round_id": "r49",
+  "critic": "environment",
+  "candidate_sha256": "38503d705bc671876bb3e0117b700adbef7452bc12b3f0fabb5f5ed3d2cd96aa",
+  "reviewer": "Env49",
+  "score": 7.8,
+  "evidence": [
+    "targets/manifest.json provides one direct composition. In overlook.jpg the torn roof, scaffold, slate stacks and canvas tent read clearly against successive mountain ridges. Compared with targets/overlook.png the rear house faces forward, more of the yard is bare, and a tall bright tent and orange trees compete with the smaller main roof. The left rocky slope is much less prominent.",
+    "hike.webm at 15–23 s follows I Faggi to Le Rocce. At 26–39 s the changing tree overlap reveals the valley, then the scaffold and chimney. The signposts, open track and return to the bench around 48 s are legible. No sustained skyline tear or major landmark pop was visible at one-second intervals.",
+    "thresholds/i-faggi.jpg and foot/patch.jpg identify rose hips. thresholds-spring/i-faggi.jpg, thresholds-summer/i-faggi.jpg and thresholds-winter/i-faggi.jpg repeat the same arrangement of stems and red fruits for wild strawberries, raspberries and lingonberries. Even the upper-right spray and brown fruits on the left recur. The label carries most of the seasonal change here.",
+    "stone.jpg, yard.jpg and inspection-clean/Aroof-normal-135.jpg show good separation between slate, battens, scaffolds and entry, with sunlight breaking across the stone. In tripod.jpg the stepping stones sit like flat pale patches, and the two stools meet the grass with weak contact shadows. The path becomes a very regular dark strip with white shapes in season-winter.jpg.",
+    "camp.jpg, guy.jpg and winter-night.jpg have strong canvas folds, ties, warm light and an inviting open doorway. In moon.jpg the coffee steam forms a broad nearly solid column. In winter-night.jpg it reads much like the larger flue plume. The two stone chimneys have little visible exhaust in night.jpg despite the bright rear stove.",
+    "weather/Agutter-rain.jpg gains a wet glint and loses hard sunlight relative to weather/Agutter-dry.jpg. Rain is less evident on the exposed table in weather/coffee-rain.jpg. thaw/winter-open.jpg keeps protected tomatoes bare while the planter edges accumulate snow. orto/firelight.jpg gives the tripod, stools and pot a coherent warm reflection.",
+    "thresholds-spring.webm at 22–36 s shows the descent through mist to the lit writing desk. thresholds-summer.webm at 27–35 s repeats the route under direct light. interior.jpg and thresholds-summer/B-door.jpg distinguish the writing room from the workshop by their furniture. The same dark band along the bottom wall course and isolated black floor patches are conspicuous in thresholds-spring/A-door.jpg and thresholds-spring/B-door.jpg.",
+    "geometry-audit.json records zero bad or degenerate elements in both houses.",
+    "thresholds-spring.webm at 43–54 s shows the turn past the slate stacks, around the scaffold and into the workshop. thresholds/A-door.jpg, thresholds/B-door.jpg and the corresponding thresholds-winter views retain furniture positions and warm focal lights at moonrise. Spring and summer threshold input logs end with empty error lists."
+  ],
+  "fixes": [
+    "1. Make the foraging silhouettes distinct. Use low trifoliate foliage with hanging strawberries, arching canes with clustered raspberries, woody stems with elongated hips and short evergreen lingonberry clusters. Preserve the visible approach and interaction point.",
+    "2. Break up the evenly spaced paving. Give individual stones exposed edges and variable burial, blend soil and grass into their margins and vary compacted snow with traffic. Add localized contact shadows at tripod feet and stool bases. Reduce uniform blackening on the bottom interior wall course.",
+    "3. Move the overlook emphasis back to the damaged roof with a broader view of the lit slate face, less contrast on the right tree line and a rocky middle slope with grouped larches. Keep the tent entrance visible from the trail.",
+    "4. Separate quickly dissipating coffee vapor from slower drifting chimney smoke with irregular translucent wisps. Connect chimney activity to each hearth. Add a subtle damp response to exposed work surfaces in rain."
+  ],
+  "verify": [
+    "Repeat the I Faggi approach at all four seasonal dates with the HUD hidden. Each plant must be identifiable from the fruit and foliage alone, with no duplicated branch layout and no obstruction to gathering.",
+    "Walk from the tripod to both doors and back across the same stones at noon, in rain, after snow and at moonrise. Inspect at ground level for stone lips, soft contact under each support, snow around edges, and consistent light across each threshold.",
+    "Compare the 48.94 degree overlook to the supplied painting at equal width. Check that the roof remains the first focal point and a continuous rocky ridge remains visible above it. Pan both ways from the trail at capture frame rate and check individual frames for tree swaps or sky gaps.",
+    "Record the stove and roofs together for ten seconds in each lighting state. Verify vapor disperses before the flue plume, exhaust stays attached at the outlets during turns and exposed table planks show moisture in rain."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The route review used sampled video and stills. Autumn and winter door crossings were assessed from stills. Continuous movement through both doorways at moonrise and frame-by-frame temporal stability remain unverified."
+  ]
+}

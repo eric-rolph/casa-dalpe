@@ -2,21 +2,29 @@
   "overlook": {
     "frames": 541,
     "screen": "walk",
-    "medianFrameMs": 6.099999999999455,
-    "p95FrameMs": 6.199999999998909,
-    "drawCalls": 328,
-    "triangles": 1178772
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.100000000000364,
+    "drawCalls": 350,
+    "triangles": 1330011
   },
   "walk entry": {
     "frames": 194,
-    "medianFrameMs": 6.099999999999454,
-    "p95FrameMs": 6.199999999999818,
-    "maxFrameMs": 78.80000000000018,
-    "intervalsAbove50ms": 1,
+    "medianFrameMs": 6.099999999998545,
+    "p95FrameMs": 6.100000000000364,
+    "maxFrameMs": 90.79999999999927,
+    "intervalsAbove50ms": 2,
     "stalls": [
       {
-        "atMs": 157.69999999999982,
-        "ms": 78.80000000000018,
+        "atMs": 84.89999999999964,
+        "ms": 54.600000000000364,
+        "screen": "walk",
+        "target": null,
+        "task": null,
+        "step": 0
+      },
+      {
+        "atMs": 181.79999999999927,
+        "ms": 90.79999999999927,
         "screen": "walk",
         "target": null,
         "task": null,
@@ -27,29 +35,29 @@
   "first gutter and approach": {
     "frames": 1409,
     "medianFrameMs": 6.099999999998545,
-    "p95FrameMs": 6.199999999998909,
-    "maxFrameMs": 96.89999999999964,
+    "p95FrameMs": 6.100000000002183,
+    "maxFrameMs": 109.10000000000036,
     "intervalsAbove50ms": 3,
     "stalls": [
       {
-        "atMs": 115.10000000000036,
-        "ms": 96.89999999999964,
+        "atMs": 127.39999999999964,
+        "ms": 109.10000000000036,
         "screen": "journal",
         "target": null,
         "task": null,
         "step": 0
       },
       {
-        "atMs": 169.70000000000073,
-        "ms": 54.600000000000364,
+        "atMs": 187.89999999999964,
+        "ms": 60.5,
         "screen": "journal",
         "target": null,
         "task": null,
         "step": 0
       },
       {
-        "atMs": 7648.700000000001,
-        "ms": 78.79999999999927,
+        "atMs": 7666.9000000000015,
+        "ms": 84.90000000000146,
         "screen": "work",
         "target": null,
         "task": "Agutter",
@@ -62,23 +70,23 @@
     "screen": "work",
     "medianFrameMs": 6.099999999998545,
     "p95FrameMs": 6.100000000002183,
-    "drawCalls": 338,
-    "triangles": 935378
+    "drawCalls": 339,
+    "triangles": 965548
   },
   "loft": {
-    "frames": 3152,
+    "frames": 3137,
     "screen": "work",
     "medianFrameMs": 6.099999999998545,
     "p95FrameMs": 6.100000000002183,
-    "drawCalls": 168,
-    "triangles": 982892
+    "drawCalls": 169,
+    "triangles": 1067845
   },
   "gather": {
-    "frames": 5058,
+    "frames": 5048,
     "screen": "work",
     "medianFrameMs": 6.099999999998545,
-    "p95FrameMs": 6.100000000005822,
-    "drawCalls": 143,
-    "triangles": 820224
+    "p95FrameMs": 6.19999999999709,
+    "drawCalls": 137,
+    "triangles": 901972
   }
 }

@@ -1,0 +1,35 @@
+{
+  "round_id": "r47",
+  "critic": "environment",
+  "candidate_sha256": "9cd95fb472ef7e9c5c3bd74472d8a57e7faa9fbd3207b747f6eac38be6869c02",
+  "reviewer": "Vale47",
+  "score": 7.8,
+  "evidence": [
+    "targets/manifest.json supplies one matched illustration. In overlook.jpg and overlook-clay.jpg the open roof, scaffolds, second house, tent and solar panel immediately identify targets/overlook.png. The nearer house occupies less of the frame, the tent more, and the reference's rocky left slope and steep wooded valley give way to a much paler, smoother saddle.",
+    "stone.jpg, stone-clay.jpg and yard.jpg show a convincing doorway scale and a readable view to the lit desk. The wheelbarrow and bench feet have little local shadow in the broad pool of shade. The evenly spaced, flat-edged pavers are particularly conspicuous beside them.",
+    "camp.jpg and camp-clay.jpg show a clear rope-to-stake connection and a distinct lantern-lit bed. visits/0-welcome.jpg frames the visitor through the flap. orto/firelight.jpg and orto/two-bowls.jpg separate the hearth from the table well in both mist and moonlight.",
+    "trail.jpg, trail-clay.jpg and foot/bend0.jpg show a clear path and recognizable signs. In foot/bend8.jpg long triangular streaks extend from the near yellow conifer across the view to the houses. The same tree fills the left side of hike.webm at 42–44 s on the return to foot/home.jpg.",
+    "thresholds-summer.webm at 24–35 s and 44–53 s preserves the distant ridge, scaffold and two doorways on approach. No obvious skyline seam or major disappearing landmark in these samples. campaign/return-view.jpg shows completed roofs and cleared scaffolds.",
+    "thresholds-spring.webm at 43.66 s on the way to B shows intense orange light along the exterior lower joints of A and under the scaffold deck. The glow recurs in season-spring.jpg above the pallets. This is the weakest stretch of the walk.",
+    "interior.jpg and interior-clay.jpg show light through the open roof reaching the desk. thresholds-winter.webm at 20–35 s and 41–51 s retains both destinations at moonrise. thresholds-winter/B-inside.jpg shows broad dark blue joints and bright wall illumination with little shadow from the hanging herbs or tool rack.",
+    "weather/Agutter-rain.jpg has darker, glossier slate than weather/Agutter-dry.jpg. season-winter.jpg, winter-night.jpg and trail-winter.jpg carry the snow across roofs, canvas and trail, but repeated white angular stones sit sharply on a smooth blue path. thaw/winter.jpg shows heavy snow on the soil under the closed cloth, persisting in thaw/winter-open.jpg.",
+    "geometry-audit.json reports zero bad and degenerate elements for A and B. The summer, spring and winter threshold input logs report empty error arrays."
+  ],
+  "fixes": [
+    "1. Confine stove and lantern lighting to the room with wall occlusion or a room mask with door and window openings. Check the wall backing separately for open seams. Keep the visible glow through the door.",
+    "2. Rework near conifer branches at Il Prato with tapering branch geometry, shorter overlapping needle clusters and filtered cutout edges. Vary grass clump silhouettes at the trail margins and break up the uniform rock spacing.",
+    "3. Ground the bench, wheelbarrow, path stones and shelf objects with small contact shadows. Vary snow depth and exposed edges along the path. Use the deployed cloth footprint to shelter the garden soil as snow accumulates.",
+    "4. At the overlook, restore a stronger rocky left shoulder and darker, overlapping wooded slopes around the mist. Bring the main roof forward in the composition while keeping the playable path and both doorways clear.",
+    "5. Record slow full-circle skyline pans and lateral passes at the saddle and both thresholds in clear weather and snow, with the repaired version as well as the initial state."
+  ],
+  "verify": [
+    "Repeat the spring route past the trough at 43–45 s and the winter moonrise route. From the same pose, toggle the stove. Exterior mortar and the underside of the scaffold must stay neutral while the room and doorway brighten.",
+    "Replay the hike at 41–45 s at native resolution and step through the Il Prato turn. No stretched triangular foliage, isolated solid streaks or abrupt swaps should cross either gable.",
+    "Compare the four seasonal views at the yard and inspect each prop foot from both sides. Contact shadows should meet their supports. Close the cloth before snowfall and roll it back after accumulation. The protected bed should carry less snow than the exposed ledge.",
+    "Repeat the manifest overlook pose and the slow pans. The main roof should dominate the tent, multiple distinct slopes should remain visible below the distant peaks, and no camera turn should expose a panorama boundary or a moving gap. Repeat the walk to both doors before and after restoration."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "Sampled recordings show the principal approaches. Full 360-degree skyline sweeps and continuous lateral passes at both repaired houses across seasons were not established."
+  ]
+}

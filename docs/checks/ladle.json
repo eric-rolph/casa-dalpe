@@ -1,0 +1,27 @@
+{
+  "unit": "millimetres",
+  "posesPerStage": 501,
+  "minimumClearance": {
+    "stir": {
+      "wall": 42.5,
+      "lip": 51.9,
+      "support": 188.1,
+      "bail": 97.2,
+      "bowl": 581.6
+    },
+    "scoop": {
+      "wall": 34,
+      "lip": 21.3,
+      "support": 71.7,
+      "bail": 49.4,
+      "bowl": 101.1
+    },
+    "serve": {
+      "wall": 549.4,
+      "lip": 517,
+      "support": 447.5,
+      "bail": 692.4,
+      "bowl": 101.5
+    }
+  }
+}

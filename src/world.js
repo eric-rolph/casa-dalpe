@@ -1,3 +1,5 @@
+import {caller as arriving} from './life.js'
+import {homestead} from './orto.js'
 import {cairns} from './waymarks.js'
 import {valley} from './valley.js'
 import {setupWater} from './utilities.js'
@@ -115,6 +117,7 @@ export function world(canvas,state){
  const woodlot=firewood({scene,block,spot,ground})
  const props={}
  const campUpdate=camp({scene,block,ground,trail,spot,props})
+ const places=homestead({scene,block,spot})
  const sketch=new T.Mesh(new T.PlaneGeometry(.894,.477),new T.MeshStandardMaterial({color:0xffecc8,side:T.DoubleSide}))
  sketch.position.set(-1.36,2.68,-2.333);sketch.visible=false;scene.getObjectByName('Baita B').add(sketch)
  function hang(url){
@@ -128,7 +131,7 @@ export function world(canvas,state){
  function cast(g,x,y){const a=new T.Mesh(g,new T.MeshStandardMaterial({color:0xe6b052,metalness:.19,roughness:.42}));a.position.set(x,y,0);lost.add(a)}
  cast(new T.TorusGeometry(.039,.009,8,19),0,.041);cast(new T.BoxGeometry(.018,.155,.02),0,-.064);cast(new T.BoxGeometry(.044,.021,.021),.02,-.125);cast(new T.BoxGeometry(.046,.017,.021),.02,-.088)
  cast(new T.CylinderGeometry(.017,.017,.22,10).rotateX(1.571),0,.067);lost.position.set(1.246,1.54,2.37)
- 
+
  const weathered=exposure(scene,cabins)
  const seated=guests(scene);spot('guest',5.55,1.055,6.67,'A caller','Sit together')
  const dome=new T.Mesh(new T.SphereGeometry(208,64,48),new T.ShaderMaterial({
@@ -208,9 +211,9 @@ export function world(canvas,state){
    renderer.shadowMap.needsUpdate=true
  }
  function apply(){
-  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.wood,state.gravel,state.slates,state.covers,state.dryOrder])
+  sky=climate(state);let next=JSON.stringify([sky,state.build,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.feast,state.supper,state.wood,state.gravel,state.slates,state.covers,state.dryOrder])
   if(prev==next)return
-  prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
+  prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky,state.patch?.covered);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
   for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
   let noon=sky.daylight
   scene.fog.color.set(0xffe8ce).lerp(new C(0xc1d3de),air).lerp(new C(0x51617e),night)
@@ -227,7 +230,7 @@ export function world(canvas,state){
     const cover=scene.getObjectByName(id+'home/'+name)
     cover.material.map=weave(state.covers?.[id]||name)
    }
-   lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
+   places.update(state,sky);lost.visible=!!state.brassKey;campUpdate(state,night,snow);woodlot.apply(state)
   renderer.shadowMap.needsUpdate=true
  }
  // Depth-dependent contact shading and a subtle photographic shoulder.
@@ -279,8 +282,8 @@ export function world(canvas,state){
   renderer.setPixelRatio(r);renderer.setSize(w,h,false);target.setSize(Math.floor(w*r),Math.floor(h*r));finish.uniforms.pixel.value.set(1/(w*r),1/(h*r));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  function render(t){
-  water(state,t)
-  const caller=!props.tableInUse&&state.day%2===1&&state.hour!==3?Math.floor(state.day/2)%3:-1
+  places.tick(t);water(state,t)
+  const caller=props.tableInUse||arriving(state)<0?-1:arriving(state)%3
   props.visitorAtTable=seated(caller,t)
   wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){
@@ -317,8 +320,5 @@ export function world(canvas,state){
   renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
  }
  apply();resize()
- return {workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {places,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
 }
-
-
-

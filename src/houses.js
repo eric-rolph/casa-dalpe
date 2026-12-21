@@ -1,6 +1,7 @@
 // Dry-stacked beola, larch joinery and hand-cut lose. Units are metres.
 import * as T from 'three'
 import {bakeDryingRack} from './loft.js'
+import {furnish,windowDress} from './interiors.js'
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
 const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]
 const mul=(a,k)=>a.map(v=>v*k)
@@ -109,7 +110,22 @@ function material(name){
  if(name==='plain')options.defines={CASA_PLAIN:1}
  if(name==='botany')options.side=T.DoubleSide
  if(name==='glow')return new T.MeshBasicMaterial({vertexColors:true})
- if(name==='glass')return new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
+ if(name==='glass'){
+   const mat=new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
+   // Each window is a closed pane. Only the outward face carries the room glow.
+   mat.onBeforeCompile=shader=>{
+    shader.vertexShader='varying float paneOut;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npaneOut=dot(position.xz,normal.xz);')
+    shader.fragmentShader='varying float paneOut;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     if(paneOut < 0.){
+       float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+       outgoingLight-=totalEmissiveRadiance*(.99-.14*edge);
+       diffuseColor.a=.078+.21*edge;
+     }
+     #include <opaque_fragment>`)
+   }
+   return mat
+ }
  if(['larch','schist'].includes(name)){
   options.map=texture(name)
   options.normalMap=texture(name+'-n')
@@ -340,13 +356,10 @@ export function house({scene,x,y,z,angle,id,block}){
   const inner=width-.25,ih=height-.245
   box(cx,sill+.093+ih/2,-.213,inner,ih,.043,0x708995,'glass',-1)
   box(cx,sill+.093+ih/2,-.213,.065,ih,.128,wood())
-  // Crocheted linen softens the sill and catches candlelight after dark.
-  for(const side of [-1,1])for(let j=0;j<7;j++){
-   const topX=cx+side*(inner*.471-.053*j),bottomX=cx+side*(inner*.471-.026*j)
-   const z=-.327+(j%2)*.032
-   bar(F(bottomX,sill+.116,z),F(topX,top-.1,z),.027,.065,tint(0xffdfae,.73+.12*(j%2)),'plain',-1,minus(F(1),F()))
-   bar(F(bottomX,sill+.194,z+.015),F(bottomX+side*.031,sill+.194,z+.023),.019,.018,0xa14431,'plain',-1)
-  }
+  const dressSeed=seed
+  windowDress({A,F,batch,clothGrid,tint,pole,cx,sill,top,inner})
+  seed=dressSeed
+  for(let j=0;j<56;j++)rand() // two UV draws for each of the original 28 strips
   candle(cx-.157,sill+.103,-.309)
   for(let j=1;j<=2;j++)box(cx,sill+.093+ih*j/3,-.21,inner,.035,.091,wood())
   for(const k of [-1,1]){
@@ -925,7 +938,8 @@ export function house({scene,x,y,z,angle,id,block}){
    pole([x-.036,y+.448,z],[x+.036,y+.448,z],.016,coal,'iron')
  }
  lantern(2.193,.947,-1.871)
- // Pantry ledges flank the opening. Clay pots hold last autumn's harvest.
+ // The pantry occupies the same bay as the carpenter's tool wall in B.
+ if(A){
  for(let h of [1.277,1.906]){
    box(-1.572,h,-2.176,1.461,.073,.407,pine)
    for(let x of [-2.151,-1.018]){
@@ -948,6 +962,10 @@ export function house({scene,x,y,z,angle,id,block}){
  }
  for(let k=0;k<3;k++)pole([-1.231,1.943+k*.073,-2.175],[-1.231,2.016+k*.073,-2.175],.292,0xc79963,'plain',20)
  candle(-.979,1.943,-2.179)
+ }else{
+  // Keep downstream joinery, herb and flower UV seeds stable in old saves.
+  for(let i=0;i<210;i++)rand()
+ }
  // Sprigs of thyme, yarrow and mountain savory, suspended from the rear wall.
  if(A){
  pole([.812,2.654,-2.134],[2.89,2.654,-2.134],.042,old)
@@ -1202,6 +1220,9 @@ export function house({scene,x,y,z,angle,id,block}){
  phase()
 
 
+ // Static fittings share the house batches, independent of movable work pieces.
+ furnish({A,phase,box,pole,bar,blade,batch,tint,clothGrid})
+
  // Bake broad indirect occlusion and narrow foot contact in cabin coordinates.
  // A small common map makes room shadows a single texture fetch per pixel.
  const sw=384,sh=256,shadowPixels=new Uint8Array(sw*sh).fill(255)
@@ -1352,6 +1373,13 @@ export function house({scene,x,y,z,angle,id,block}){
        roughnessFactor=mix(roughnessFactor,.17+.15*(1.-sheet),wetFilm);
        totalEmissiveRadiance+=vec3(.074,.097,.123)*wetFilm*glance*glance*(.57+.43*sheet);
      #endif
+     // Low indirect light from the iron range and table lamp, masked
+     // by the inner wall faces. The exterior stays cool at moonrise.
+     vec2 margin=abs(vCasaP.xz)-vec2(3.61,2.43);
+     float room=(1.-smoothstep(.0,.20,max(margin.x,margin.y)))*(1.-smoothstep(2.57,3.46,vCasaP.y));
+     float stoveBounce=1.-smoothstep(.28,3.47,length(vCasaP-vec3(-2.81,.87,-1.19)));
+     float readingGlow=1.-smoothstep(.10,2.87,length(vCasaP-vec3(2.16,1.28,-1.78)));
+     totalEmissiveRadiance+=room*diffuseColor.rgb*(vec3(.35,.127,.041)*stoveBounce+vec3(.29,.159,.063)*readingGlow);
      #if defined(USE_MAP) && defined(CASA_PLAIN)
      if(vMapUv.y<.25 && vCasaP.y>1.604 && vCasaP.y<1.91 &&
         vCasaP.z< -2.045 && vCasaP.z> -2.33 && vCasaP.x>.99 && vCasaP.x<2.77){
@@ -1377,10 +1405,12 @@ export function house({scene,x,y,z,angle,id,block}){
   if(track==='roof')mesh.userData.courses=b.steps
   if(track&&!temporary)tracks.push([track,b.steps,mesh.geometry])
  }
- const fire=new T.PointLight(0xff7a32,1.65,4.85,1.74)
- fire.position.set(hx,.826,-1.005);root.add(fire)
- const lamp=new T.PointLight(0xffb456,1.5,4.15,1.73)
- lamp.position.set(2.191,1.237,-1.804);root.add(lamp)
+ // Keep both bounce volumes within the walls. The glass and door
+ // openings carry their own outward glow at dusk.
+ const fire=new T.PointLight(0xff7a32,1.65,1.42,1.74)
+ fire.position.set(hx+.325,.826,-1.005);root.add(fire)
+ const lamp=new T.PointLight(0xffb456,1.5,1.31,1.73)
+ lamp.position.set(2.191,1.285,-1.448);root.add(lamp)
  let present=0
  function update(progression={},snowAmount=0,night=0){
    present=Math.round((progression.home||0)*8)
@@ -1388,13 +1418,12 @@ export function house({scene,x,y,z,angle,id,block}){
    snow.value=Math.max(0,Math.min(1,snowAmount))
    scaffold.visible=!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
    for(const [name,cuts,geo] of tracks){
-    const reached=Math.round(8*Math.max(0,Math.min(1,progression[name]||0)))
+    const reached=Math.round(8*Math.max(0,Math.min(1,progression[name==='creels'?'beam':name]||0)))
     geo.setDrawRange(0,cuts[reached]??geo.attributes.position.count)
    }
    allMats.glass.emissive.set(0xe99542).multiplyScalar(.041+night*1.091)
-   fire.intensity=3.12+night*1.28; lamp.intensity=2.26+night*1.45
+   fire.intensity=3.45+night*1.38; lamp.intensity=2.62+night*1.65
  }
  update()
  return update
 }
-

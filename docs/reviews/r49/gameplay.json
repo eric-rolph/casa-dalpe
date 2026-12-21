@@ -1,0 +1,36 @@
+{
+  "round_id": "r49",
+  "critic": "gameplay",
+  "candidate_sha256": "38503d705bc671876bb3e0117b700adbef7452bc12b3f0fabb5f5ed3d2cd96aa",
+  "reviewer": "Play49",
+  "score": 7.8,
+  "evidence": [
+    "targets/overlook.png and overlook.jpg make the open roof, scaffold and camp clear destinations. campaign/return-view.jpg shows the closed roof, cleared scaffolding and flowers from the same approach. Both houses read as repaired even without the completion text.",
+    "campaign/input-log.json ends with eight repairs in each of ten tracks and no reported errors. campaign/waking-B.jpg and waking-A.jpg show distinct furnished rooms on successive mornings. The complete campaign fits into the first golden hour before sleeping.",
+    "The weakest stretch is the first roof. In campaign/input-log.json, 179 of 529 recorded gestures are Aroof, including 165 placements. Three recurring prompts account for 142 gestures. The second roof takes 36 gestures. The manual route in workshop.webm at 00:20–00:40 repeats a short scrape and click through almost the entire course. The batten can group stones, but the manual route offers little new judgement once the first few gaps are filled.",
+    "slate-1.jpg invites any of three slates but marks only one source and its destination. contact/miss.jpg says to guide a stone to the far ring even though the selected object is the batten's left grip. It correctly shows zero seated. contact/one-after-reload.jpg retains one seated stone. touch/before.jpg and touch/resumed.jpg show three seated after switching back to hand placement.",
+    "input-log.json records bed-approach then cancelled. resumed/input-log.json includes interrupted joinery, gutter and roof work. guides/settings.jpg exposes guide and batten switches. work-390.jpg keeps the crank hint readable and photo/phone-album.jpg fits the portrait preview and controls.",
+    "hike.webm at 00:08–00:15 has three audible plucks followed by resumed walking. foot/ledger.jpg crosses out rose hips. workshop.webm at 00:08–00:18 has distinct grind, simmer and pour sounds. The rustling and tapping at 01:04–01:10 help distinguish bedding from wood. cues/trace.json shows five stone cues scheduled within a millisecond of the recorded input, allowing for timestamp rounding.",
+    "plots/input-log.json retains Radicchio and beans after reload with red chicory consumed. thaw/winter.jpg and winter-open.jpg change The first basket from 01 OF 1 to 02 OF 4 immediately after uncovering. The next season preserves the tomato already picked in thaw/thaw-1.jpg.",
+    "In campaign/input-log.json, 33 of 224 captured event snapshots report p95 above 33.3 ms, including 42.4–42.5 ms across the three Bgutter4 pour snapshots. These are overlapping samples collected during capture. telemetry.json gives a much better 6.2 ms walk p95. Neither observation establishes sustained performance across devices."
+  ],
+  "fixes": [
+    "P1. Break up long manual courses. After the first successful trio, demonstrate the centre batten grip with a three-stone preview. Give later courses a distinct fault to diagnose, such as a proud edge identified with the existing rule before tapping. Preserve hand placement and saved order.",
+    "P1. Show a faint pickup marker on every selectable loose slate and reveal its matching destination on selection. On a batten miss, name the selected grip and point to its specific seat. Use separate feedback for dropping an individual stone.",
+    "P2. Count uncovering and the remaining harvest together from the outset, or give uncovering its own title and begin the basket at one of three. Keep the fruit count stable across reload and thaw.",
+    "P2. Vary stone scrape duration and contact tone with travel and slate size. Keep the current prompt onset for successful contact.",
+    "P2. Profile late repairs with capture disabled on named hardware. Investigate stalls during gutter pours and interior changes if the high frame times recur."
+  ],
+  "verify": [
+    "Complete both houses on separate manual and batten saves. Check all ten repair counters reach eight and that a new player can find the grouped placement after the first trio. Test that each later fault requires the correct tool or location.",
+    "Miss with the left, centre and right batten grips and each loose stone at 1280 by 720 and 844 by 390. Each miss must identify the attempted grip or stone, preserve the count and let a retry seat the intended pieces exactly once. Cancel and reload after each successful variant.",
+    "Uncover three tomatoes in winter, pick one, reload in spring and finish. Show a consistent total within each named task and award one harvest. Cook it, reload and verify it cannot be spent twice.",
+    "Repeat the recorded hike, full first course, late B gutter and bedding with recording disabled. Publish per-section median, p95 and p99 against the target frame budget. On a separate synchronized recording, check one audible contact per seated stone, no success sound on misses and distinct short and long scrapes."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This was an evidence-only review. I could not independently play through both houses or assess physical touch response and control comfort on target devices.",
+    "No isolated frame pacing run tied to named desktop and mobile hardware was available. The recorded event samples cannot resolve capture overhead.",
+    "The five stone timing traces measure scheduling. End-to-end output latency for the other interactions and devices was not measured."
+  ]
+}

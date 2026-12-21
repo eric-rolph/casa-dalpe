@@ -145,6 +145,11 @@ def stop(a, path):
               f"audio starts {offset:+.3f}s", flush=True)
         # The concat demuxer reads JPEGs at 25 Hz. Fill sparse slots or static
         # tails with the last frame, preserving each compositor timestamp.
+        # Optional local acceleration for simultaneous camera recordings.
+        codec = (["-c:v", "av1_nvenc", "-preset", "p3", "-cq", "21", "-b:v", "0"]
+                 if os.environ.get("ALPE_NVENC") == "1" else
+                 ["-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "6",
+                  "-threads", "6", "-b:v", "3200k"])
         subprocess.run([
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-f", "concat", "-safe", "0", "-i", "frames.ffconcat",
@@ -152,8 +157,7 @@ def stop(a, path):
             "-map", "0:v:0", "-map", "1:a:0",
             "-vf", f"fps={_FPS},tpad=stop_mode=clone:stop_duration={length:.3f}",
             "-t", f"{length:.3f}", "-pix_fmt", "yuv420p",
-            "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "6",
-            "-threads", "6", "-b:v", "3200k", "-g", "50", "-c:a", "copy",
+            *codec, "-g", "50", "-c:a", "copy",
             str(path)
         ], cwd=folder, check=True, timeout=480,
            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

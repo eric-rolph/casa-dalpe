@@ -1,0 +1,36 @@
+{
+  "round_id": "r46",
+  "critic": "assets",
+  "candidate_sha256": "de6be31ffd534f0cc580288f5392843e172db2f40a3d880f495c172ea781ab2f",
+  "reviewer": "Forms46",
+  "score": 6.7,
+  "evidence": [
+    "orto.webm, approximately 32.4–33.6 s, stirring. On the near pass the orange handle end emerges below the black rim. On the right pass the lip separates the outside grip from the shaft in the soup. At about 35.1 s the spoon stays level and the serving bowl fills in a single step.",
+    "orto/two-bowls.jpg and orto/supper-3.jpg show a convincing articulated chain and bail, but the soup pieces are flat discs and the sliced loaf has an egg silhouette. The contrast is conspicuous at the working camera.",
+    "visits/0-welcome.jpg, visits/1-welcome.jpg and visits/2-welcome.jpg frame small seated figures. In gift.jpg Teresa's rounded forearms and mitten shapes obscure the cup grip. Her bag, scarf knot and stitched hood read more clearly than her grasp.",
+    "targets/overlook.png compared with overlook.jpg and overlook-clay.jpg. Both cabins, the open roof, scaffolding and tent are legible in silhouette. The model gives both buildings similar rectangular masonry and regular roof courses. The reference has a much more broken stone perimeter.",
+    "stone-clay.jpg and stone.jpg show convincing separate ladder rungs, scaffold lashings and deep window reveals. The repeated circular log ends and unusually straight pole outlines are conspicuous beside chipped walls.",
+    "camp.jpg and camp-clay.jpg preserve the tied folds, guy line twists and pegs. bedroll.jpg shows repetitive waves across the cover. In interior.jpg and interior-clay.jpg the chair has real spindles and stretchers, while the shelf pots repeat one angular profile.",
+    "trail.jpg and trail-clay.jpg. The central tree forks read clearly. The near right grasses resolve into intersecting planes with straight bases, and several branching silhouettes have the same thin fork.",
+    "inspection-clean/Aroof-clay-045.jpg and Aroof-normal-225.jpg show thick seated slates with exceptionally uniform planar bevels. inspection-clean/Agutter-normal-135.jpg and Agutter-clay-135.jpg show a fitted drawknife but visibly faceted trough and sharp blade shoulders.",
+    "inspection-clean/coffee-normal-045.jpg shows separation between the crank knob and bowl. The lamp arm obscures the lower mechanism at 225 degrees. workshop.webm at 15–19 s shows the moka spout clearing the rim, a continuous stream into the cup and a rising fill. campaign/Bgutter4-pour-22.jpg through Bgutter4-pour-81.jpg show the cup returning upright without visible roof contact.",
+    "geometry-audit.json reports zero bad or degenerate vertices or faces for both houses. slate-audit.json shows maximum shoe gaps of 0.0004 mm or less. bearing.json, gutter.json, knife.json, lift-audit.json and cot-audit.json show close seating and sampled travel clearances for those assemblies. These reports do not cover the soup spoon."
+  ],
+  "fixes": [
+    "First fix the spoon. Anchor the scoop inside the soup and solve the grip height and angle from the nearest rim crossing. Constrain the swept shaft and grip against the wall, lip, bail and tripod. Lift above the rim before translating, then tilt and transfer visible liquid progressively.",
+    "Shape the loaf base and crust, give cut vegetables thickness and vary their immersion. Articulate the visitor's thumb and fingers around the cup and check the pose from both sides.",
+    "Preserve the tested bearing surfaces while varying slate edges, log taper, irregular stone shoulders and pot profiles. Add narrow bevels and smooth the trough profile. Vary blanket folds according to support and replace the closest planar grass clumps with curved blades.",
+    "Extend the clay and normal rotations to the moving spoon, visitor grip, furniture and second cabin joints. Move the obstructing lamp out of the supplementary coffee camera's sightline."
+  ],
+  "verify": [
+    "Replay the entire stir and serve sequence at low and high soup levels in both directions. Inspect each frame from the side and above. The shaft must remain continuous above the lip, with nonnegative swept clearance against pot and supports, and the bowl should fill only during the tipped pour.",
+    "Repeat the eight clay and textured angles on both cabins, coffee, visitor and supper. Check for clear fingers and handles, consistent edge highlights, seated legs and no surface penetration. Rerun the supplied mesh, slate, lift, gutter, knife and cot audits without regressions."
+  ],
+  "hard_flags": [
+    "orto.webm at approximately 32.4–33.6 s shows the stirring spoon passing through the near and right pot wall below the rim."
+  ],
+  "missing_checks": [
+    "No full multi-angle motion or swept-clearance measurements for the spoon, visitor fingers or serving sequence. The supplied eight-angle rotations cover only the first roof, first gutter and coffee station. Furniture and second-cabin joints have partial views.",
+    "Only the overlook has a directly matched target in targets/manifest.json. The other four comparisons use the same art direction."
+  ]
+}

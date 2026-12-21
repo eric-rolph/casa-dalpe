@@ -1,0 +1,16 @@
+[
+  {
+    "side": -1,
+    "triangles": 1542,
+    "axisSamples": 301,
+    "minimumClearanceMm": 73.4,
+    "yokeClearanceMm": 34
+  },
+  {
+    "side": 1,
+    "triangles": 1542,
+    "axisSamples": 301,
+    "minimumClearanceMm": 73.4,
+    "yokeClearanceMm": 34
+  }
+]

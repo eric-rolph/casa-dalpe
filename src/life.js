@@ -46,5 +46,6 @@ export const visitors=[
  ['Aldo','Village carpenter','Even indoors the beams kept growing darker. Forty years later I can still see the pale square where the old clock hung.','Lift a length of larch'],
  ['Viola','Field botanist','I have walked all afternoon looking for the first elderflower. I found it just as I came back to the gate.','A spray of elderflower','Elderflower']
 ]
-export function visitor(s){return s.day%2===1&&!s.visits.includes(s.day)?Math.floor(s.day/2)%visitors.length:-1}
+export function caller(s){return s.day%2===1&&s.hour!==3?Math.floor(s.day/2)%visitors.length:-1}
+export function visitor(s){return s.visits.includes(s.day)?-1:caller(s)}
 

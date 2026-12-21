@@ -1,10 +1,10 @@
 // Work in the cabin's coordinates. Each moving assembly is a slice of the same
 // non-indexed, vertex-coloured batch that will take its place when we commit.
-import {prepareJoint,schistChock} from './masonry.js'
+import {prepareJoint,schistChock,schistSurface,pointing,aggregate,seams} from './masonry.js'
+import {pointingTool,pointLime} from './pointer.js'
 import {runoff} from './sound.js'
 import {dryingRack} from './loft.js'
 import {weave} from './houses.js'
-import {seams} from './masonry.js'
 import * as T from 'three'
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const pt=v=>v.isVector3?v.clone():V(...v)
@@ -516,6 +516,8 @@ function wall(w){
  const standoff=Math.max(.64,2.03*reach)
  view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent)
  const handle=r.wood(0x984f2f),metal=r.metal(0x696359),brass=r.metal(0xc48c48)
+ const stone=schistSurface(r.scene,id),map=aggregate()
+ const pasteSurface={map,bumpMap:map,bumpScale:.0017}
  const scraper=r.group([0,0,0],parent)
  r.box(metal,[0,0,.095],[.036,.015,.19],.003,scraper)
  r.box(0xd2cab9,[0,0,.009],[.039,.018,.012],.001,scraper)
@@ -536,8 +538,8 @@ function wall(w){
   const mixingY=y<3.3?Math.min(y,2.002):y
   const bowl=r.group([x,mixingY,.18],parent),scale=standoff*.84
   bowl.scale.setScalar(scale)
-  const tin=r.metal(0x736b62),cream=r.mat(0xc9b494),sand=r.mat(0x9f8869)
-  const dust=r.mat(0xd7c4a2,{vertexColors:true,roughness:.92})
+  const tin=r.metal(0x736b62),cream=r.mat(0xc9b494,pasteSurface),sand=r.mat(0x9f8869,pasteSurface)
+  const dust=r.mat(0xe7d3b4,{...pasteSurface,vertexColors:true,roughness:.58})
   const mortar=r.group([0,-.142,.306],bowl)
   const lip=new T.LatheGeometry([[.001,0],[.158,0],[.183,.011],[.23,.125],[.225,.136],[.219,.137],[.21,.119],[.15,.02],[.001,.021]].map(p=>new T.Vector2(...p)),40)
   r.mesh(lip,tin,[0,0,0],mortar)
@@ -548,20 +550,20 @@ function wall(w){
   for(let i=0;i<2;i++)r.rod(brass,[-.193+.009*i,-.076,.369-.024*i],[-.189+.009*i,-.076,.359-.024*i],.036,.036,mortar)
   const paste=new T.BufferGeometry()
   // Build a ridged lime surface on concentric rings.
-  const top=[],indices=[],tints=[],phase=[]
+  const top=[],indices=[],tints=[],phase=[],uv=[]
   for(let ring=0;ring<=32;ring++)for(let k=0;k<84;k++){
    const d=(ring+.01)*.0064,a=2*Math.PI*k/84,x=Math.sin(a)*d,z=Math.cos(a)*d
    const noise=(Math.sin(k*1936.185+ring*32)+Math.cos(k*4.26-ring*.808))*.5
    const shade=.655+.157*Math.sin(a*3+d*47)+.143*noise
    phase.push([a,d,noise]);tints.push(shade,shade*.982,shade*.94)
-   top.push(x,.101,z)
+   top.push(x,.101,z);uv.push(x*6.4,z*6.4)
    if(ring){
     const i=ring*84+k,j=ring*84+(k+1)%84
     indices.push(i-84,i,j,j,j-84,i-84)
    }
   }
   paste.setAttribute('position',new T.Float32BufferAttribute(top,3))
-  paste.deleteAttribute('normal');paste.deleteAttribute('uv');paste.setIndex(indices)
+  paste.setAttribute('uv',new T.Float32BufferAttribute(uv,2));paste.setIndex(indices)
   paste.setAttribute('color',new T.Float32BufferAttribute(tints,3))
   dust.side=T.DoubleSide
   r.mesh(paste,dust,[0,0,0],mortar)
@@ -581,7 +583,7 @@ function wall(w){
   const lumps=[]
   for(let j=0;j<69;j++){
     const a=j*2.4,radius=.177*Math.sqrt(j/69)
-    const bit=r.mesh(new T.IcosahedronGeometry(.004+(j%7)*.0016,1),j%3?sand:cream,[radius*Math.cos(a),.102,radius*Math.sin(a)],mortar)
+    const bit=r.mesh(new T.IcosahedronGeometry(.003+(j%7)*.0013,0),j%3?sand:cream,[radius*Math.cos(a),.102,radius*Math.sin(a)],mortar)
     bit.rotation.y=j*52;bit.scale.set(.76+(j%3)*.42,.38,.83);lumps.push(bit)
   }
   const hoe=r.group([0,.11,0],mortar)
@@ -607,12 +609,14 @@ function wall(w){
     ()=>{bowl.visible=false;r.view([x+.119,y+(y>3?-.106:.12),standoff],[x,y,.006],49,parent,.001)})
  }
  if(job===2||job===3){
-   const loose=r.mesh(new T.DodecahedronGeometry(.084,1),r.mat(0x77644c),at(.47,.056),parent)
-   loose.scale.set(1.55,.343,.71)
+   const loose=r.mesh(schistChock(reach),r.mat(0x897f73,stone),at(.47,.056),parent)
+   loose.scale.set(1.06,1.13,.91)
    const pinch=r.group(at(.47,.09),parent)
    for(const k of [-1,1]){
      r.rod(metal,[0,k*.039,-.045],[0,0,.078],.011,.017,pinch)
      r.rod(handle,[0,0,.078],[0,-k*.061,.19],.012,.019,pinch)
+     r.rod(brass,[0,-k*.057,.183],[0,-k*.061,.19],.019,.0195,pinch)
+     r.sphere(handle,[0,-k*.061,.19],[.0188,.0188,.012],pinch)
    }
    pinch.rotation.y=.52
    step({parent,mode:'place',from:at(.47),to:at(.83,.247).add(V(0,-standoff*.14,0)),hint:'Pull the cracked wedge clear with the pincers',fx:'stone',
@@ -640,60 +644,18 @@ function wall(w){
    })
   }
  },null,()=>{scraper.visible=false;grit.forEach(o=>o.visible=false)})
- // A tapered pointing trowel with an offset shank. Its point follows the
- // joint while the hand grip clears the protruding faces of the schist.
- const trowel=r.group([0,0,0],parent)
- const blade=new T.Shape()
- blade.moveTo(0,0);blade.lineTo(-.067,.144);blade.lineTo(-.055,.194)
- blade.lineTo(.054,.194);blade.lineTo(.067,.144);blade.closePath()
- const foil=new T.ExtrudeGeometry(blade,{depth:.006,bevelEnabled:true,bevelSize:.002,bevelThickness:.001,bevelSegments:1})
- foil.rotateX(Math.PI/2)
- r.mesh(foil,r.metal(0xc0bcae),[0,0,0],trowel)
- r.rod(metal,[0,0,.175],[0,.052,.21],.011,.013,trowel)
- r.rod(brass,[0,.052,.21],[0,.052,.246],.019,.027,trowel)
- r.rod(handle,[0,.052,.242],[0,.052,.376],.026,.033,trowel)
- r.rod(brass,[0,.052,.37],[0,.052,.389],.034,.031,trowel)
- const wet=r.sphere(0xddc9a1,[0,.015,.097],[.039,.023,.078],trowel)
+ const {trowel,wet}=pointingTool(r,parent,handle,metal,brass,map,pasteSurface)
  trowel.visible=false
- const lime=new T.CatmullRomCurve3(Array.from({length:38},(_,i)=>at(i/37,.023+Math.sin(i*24)*.003)))
- const seam=new T.TubeGeometry(lime,72,.0168,7,false)
- const vertices=seam.attributes.position,colors=[]
- for(let n=0;n<vertices.count;n++){
-   const u=Math.floor(n/8)/72,center=lime.getPointAt(u)
-   const vector=V().fromBufferAttribute(vertices,n).sub(center)
-   const tip=ease(sat(Math.min(u,1-u)*12))
-   const bed=.94+.23*Math.cos(u*44)+.19*Math.sin(u*103)+.083*Math.sin(8.9*(n-n%8+n%8%7))
-   const socket=(job===1||job===2)?Math.exp(-(((u-.46)*reach/.05)**2)):0
-   vector.y*=bed*(.45+.68*tip+.39*socket)
-   vector.z=vector.z>0?Math.min(.006,vector.z*.82)*(.83+.27*Math.sin(77*u))-.013*socket:vector.z*.78
-   vector.z-=.028*(1-tip)
-   vector.add(center)
-   vertices.setXYZ(n,vector.x,vector.y,vector.z)
-   const tone=.78+.12*Math.sin(n*65)+.09*Math.sin(32*u)
-   colors.push(tone,tone*.968,tone*.855)
- }
- seam.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- seam.computeVertexNormals()
- const bead=r.mesh(seam,r.mat(0xc2b49d,{vertexColors:true,roughness:.34}),[0,0,0],parent)
- bead.visible=false
- const flush=seam.clone(),faces=flush.attributes.position
- for(let i=0;i<faces.count;i++){
-  const u=Math.floor(i/8)/72,taper=1-ease(sat(Math.min(u,1-u)*12))
-  faces.setZ(i,.018+(faces.getZ(i)-.023)*.42-.023*taper+.0012*Math.sin(u*78))
- }
- faces.needsUpdate=true;flush.computeVertexNormals();flush.setDrawRange(0,0)
- const finished=r.mesh(flush,r.mat(0xd9cbae,{vertexColors:true,roughness:.58}),[0,0,0],parent)
+ const lay=pointing(r,parent,at,reach,dir,job)
  step({parent,hint:'Draw the trowel across to press in fresh lime',from:at(0),to:at(1),fx:'mortar',
   move(p){
-   trowel.position.copy(at(p))
-   trowel.rotation.set(.47,-dir*.54,-.18*dir)
-   wet.scale.y=.023*(1-.83*p)
-   bead.geometry.setDrawRange(0,42*Math.floor(p*72))
+   pointLime(trowel,wet,at,p,dir,r.level,false)
+   lay(p)
    // Local lime is laid first. The permanent bedding replaces it on commit.
   }
- },()=>{trowel.visible=bead.visible=true})
+ },()=>{trowel.visible=true})
  if(job===1||job===2){
-   const flake=r.mesh(schistChock(reach),r.mat(0x907b68,{vertexColors:true}),at(.46),parent)
+   const flake=r.mesh(schistChock(reach),r.mat(0x9f9b94,stone),at(.46),parent)
    flake.visible=false
    const rest=at(.46,.014),start=at(.19,.15).add(V(0,-standoff*.14,0))
    step({parent,hint:'Seat the flat chock on the bed of lime',from:start,to:rest,mode:'place',fx:'stone',
@@ -706,10 +668,8 @@ function wall(w){
  }
  step({parent,hint:job===3?'Strike a slope so the rain drains away':job===1||job===2?'Pack the edges around the chock':'Pull the edge back to smooth the seam',from:at(1),to:at(0),fx:'mortar',
   move(p){
-   trowel.position.copy(at(1-p,.022))
-   trowel.rotation.set(.21,.56*dir,dir*1.12)
-   bead.geometry.setDrawRange(0,42*Math.floor((1-p)*72))
-   finished.geometry.setDrawRange(42*Math.floor((1-p)*72),42*Math.ceil(p*72))
+   pointLime(trowel,wet,at,p,dir,r.level,true)
+   lay(1-p,true)
   }
  },()=>{wet.visible=false},()=>{trowel.visible=false})
 }
@@ -1230,6 +1190,8 @@ function planters(w){
 // Choose a lifting rig for the second cabin. Reuse the same setup as work moves
 // down the loft, including after a saved visit and an overnight stay.
 function faggioLift({r,site,step},tie,x,z,side){
+ // A practice lift in a finished room needs the same clear headroom.
+ r.scene.traverse(o=>{if(o.name.startsWith('Bcreels/'))r.hide(o)})
  const hoist=r.group([x,3.23,z*1.65],site)
  hoist.visible=false
  const iron=r.metal(0x454439),hemp=r.wood(0xb28b54),oak=r.wood(0x9b6738)

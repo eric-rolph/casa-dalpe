@@ -1,0 +1,41 @@
+{
+  "round_id": "r49",
+  "critic": "assets",
+  "candidate_sha256": "38503d705bc671876bb3e0117b700adbef7452bc12b3f0fabb5f5ed3d2cd96aa",
+  "reviewer": "Assets49",
+  "score": 7.2,
+  "evidence": [
+    "Only the overlook has a direct illustration per targets/manifest.json. In overlook.jpg and overlook-clay.jpg the chimney caps, exposed rafters, scaffold, loaded barrow and bell tent read clearly. Against targets/overlook.png the roof edges are much straighter and the firewood stacks form regular cylinders of almost equal diameter.",
+    "stone.jpg, stone-clay.jpg and yard-clay.jpg show modeled rungs, lashings, shutter braces and real depth at the jamb. The nearly planar wall faces share clipped corners and the wheelbarrow load resolves into many small triangular facets.",
+    "Camp is the weakest view. In camp.jpg at roughly x968–1014, y410–580 the right sloping pole cuts through the lower flap below the tieback. The reverse side is visible in visits/1-welcome.jpg. The left pole also breaks through in guy.jpg and gift.jpg. In camp-clay.jpg and tentjoin-clay.jpg the pleats and stitched edge have real depth, but the lower folds close across the poles.",
+    "trail.jpg and trail-clay.jpg preserve the fork, sign and layered canopy. The large trunk beside the near sign enters the bank like a smooth tube with very little root flare. The mushroom stems and caps repeat a similar profile.",
+    "interior.jpg, interior-clay.jpg and campaign/Ahome1-done.jpg show a framed chair, shelf brackets, separate curtain folds and a convincing cover hanging past the bed rail. The pantry jars repeat a single stepped contour and the books become very plain blocks. In crosspiece-clay.jpg the workbench diagonal ends remain square to the braces at the top, leaving very little apparent bearing on the underside.",
+    "Across the eight angles per object in inspection-clean, Aroof-normal-225.jpg shows the center slate on its shoe and Agutter-clay-135.jpg shows the curved knife seated in the hollow. coffee-normal-225.jpg is partly masked by the lamp. The opaque steam plane masks the ladle in tripod-clay-135.jpg. Neither obstruction is visible in the matching player shots.",
+    "workshop.webm at about 14–17 seconds shows the moka pot rotating, the stream entering the cup and a visible handle opening. At about 20–40 seconds the individual slates descend and the first course closes. contact/one-after-reload.jpg preserves one seated stone. campaign/Agutter8-pour-22.jpg, -52.jpg and -81.jpg show the cup tip, water travel and recovery clear of the eave.",
+    "winch/crank/crank-first-moving.jpg shows a loaded sling under the beam and two sheaves. winch/hand/hand-resumed-moving.jpg shows an iron shoe in its guide. campaign/Abeam8-4.jpg gives the jack visible threads and a bearing pad. lift-audit.json samples 101 positions per track using bounds.",
+    "masonry/joint-1-5.jpg and masonry/joint-1-done.jpg show the bright mortar ridge shrinking into the backing at completion. The projecting wedge remains, with very little packed material visibly wrapping its edges. masonry/joint-2-4.jpg shows a conspicuously polygonal tool cap at handling distance.",
+    "orto/gather-1.jpg, plots/carrot-harvest-1.jpg and plots/chicory-harvest-1.jpg repeat a pointed leaf rosette under three different crops. The tomato sits directly on this rosette despite the trellis. visits/1-cooking.jpg shows five already separated identical blocks before the slicing action. In gift.jpg the visitor has distinct headwear and clothing, but the sleeves read as rounded segments at the elbows.",
+    "audit.json reports zero bad values across 729 meshes. geometry-audit.json records zero bad or degenerate geometry on both houses and at least 77.8 mm cup clearance. slate-audit.json reports 179 stones, maximum shoe gap 0.0004 mm. bearing.json reports maximum seat error 0.0031 mm. knife.json and cot-audit.json report closed edges.",
+    "ladle.json samples 501 poses per stage with 21.3 mm minimum scoop lip clearance. pointer.json samples 501 poses with 26.9 mm minimum jamb clearance and 36.4 mm to the shutter. These probes support the tool paths visible in orto/supper-3.jpg and masonry/joint-2-4.jpg."
+  ],
+  "fixes": [
+    "P0. Fit both entrance flaps to the actual sloping pole surfaces. Offset the pleat vertices around the pole radius from tieback to hem, preserve cloth thickness and wrap the ropes around the final bundle. Keep the entire pole on the inside of the panel.",
+    "P1. Give harvest crops distinct plant geometry. Train tomato stems and trusses up the trellis, build a carrot crown with divided fronds and nest cupped chicory leaves around the heart. Model a continuous piece of cheese that separates along the knife stroke. Give the visitor sleeves compression folds at the bent elbow.",
+    "P1. Keep a narrow irregular mortar fillet at the seated wedge after tooling, taper it into the joint and soften the cap edge on the pointing tool. Cut workbench braces flush to their bearing planes and expose a peg or fitted shoulder.",
+    "P2. Vary slate outlines and split edges without moving the seating surfaces. Introduce individual cut and split forms in the log stacks, flare the near trail trunks into the slope and vary jar shoulders, lids, book spines and page blocks.",
+    "P2. Capture unobstructed inspection passes for the grinder and tripod by moving the diagnostic camera past the lamp and excluding transparent effects from the clay override. Add explicit intersection and contact probes for the entrance, bench and seated visitors."
+  ],
+  "verify": [
+    "Repeat camp, guy, tentjoin and the inside welcome view in color and clay. Rotate around both tiebacks down to deck height. Pass when no pole pierces a fold, no rope ends inside the cloth, both feet contact the platform and a triangle intersection test finds zero crossings through the flaps.",
+    "Compare identical harvest cameras in neutral clay before and after picking. Each crop must be identifiable from foliage alone and the fruit must connect visibly to a stem. Scrub the cutting stroke and confirm each piece separates only at blade contact.",
+    "Inspect the wedge and workbench from grazing angles. Require continuous packed edges on both sides of the seated chock and full-width contact between each cut brace end and its support, without penetrating through the top.",
+    "Repeat all eight normal and clay rotations with transparent effects handled separately. Replay both lift methods, slate miss and reload, coffee and gutter pours, pointing and serving. Require unobscured views, no visible clipping, zero bad or degenerate geometry, seated slates and positive clearance to unintended obstacles throughout each gesture."
+  ],
+  "hard_flags": [
+    "Visible tent-frame penetration through both gathered entrance flaps below their tiebacks in camp.jpg, guy.jpg and gift.jpg. The house mesh audits do not test this assembly."
+  ],
+  "missing_checks": [
+    "No measured pole-to-cloth or bench brace contact test was visible in the packet. The tent finding is based on multiple rendered views.",
+    "Complete unobstructed clay rotations of furnishings, visitor hand and seat contacts, and a continuous close-up of the moving gutter cup from the side remain unverified. The available full rotations cover four work objects."
+  ]
+}

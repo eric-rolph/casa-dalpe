@@ -1,0 +1,34 @@
+{
+  "round_id": "r50",
+  "critic": "gameplay",
+  "candidate_sha256": "c45cd211a038768cc41a2fa45614d8b77c30cda6e4a5dee37cc04dc7c2e74a0b",
+  "reviewer": "Play50",
+  "score": 7.6,
+  "evidence": [
+    "Overlook. In targets/overlook.png and play.jpg the exposed roof, camp and workbench make the first tasks easy to locate. The walk keys, journal and route takeover instructions remain legible. Photo comparison in photo/pair.jpg retains the same view across sunset and night, and photo/phone-album.jpg shows usable portrait controls.",
+    "Opening performance. In pacing/rolling.json the walk has 54.6 and 90.8 ms frames in its first 182 ms. The first journal approach has 109.1 and 60.5 ms frames, then an 84.9 ms frame on Agutter step 1. All five stalls disappear in the 6.1 ms p95 summary. The isolated coffee, loft and gathering samples have p95 values of 6.1 to 6.2 ms.",
+    "Stone is the weakest sustained activity. In campaign/input-log.json the manual A roof consumes 179 of 517 repair gestures, including 165 placements. Just three prompts account for 142 placements. In batten/input-log.json the third section takes 14 gestures including four rotations, against 22 by hand in campaign/input-log.json. The shortcut helps. Across both houses all 16 gutters still start with scrub, drag, place and tap.",
+    "Contact. contact/miss.jpg gives a clear recovery arrow at zero. contact/input-log.json preserves exactly one seat after reload. The two orders logs retain different seven-stone sequences through tool changes. touch/seated.jpg and touch/resumed.jpg retain 3 of 21 when switching to loose slates. The resumed/Bhome-resumed.jpg prompt correctly returns to winding sage at 6 of 8.",
+    "Camp and sound. Sampled video frames and embedded audio in workshop.webm. The moka pot heats, lifts and pours at 15 to 24 s with distinct sputtering and liquid cues. Stone scrapes at 26 to 36 s and mortar strokes at 60 to 66 s have sharp, frequently repeated noise bursts. In cues/trace.json all five slate sounds were scheduled within 1.4 ms of contact, including contacts well before release.",
+    "Trail. In hike.webm at 12 to 16 s three harsh short bursts punctuate berry picking. The sound resembles tool friction. At 43 to 45 s the bearing names the carpenter's bench but Use offers the schist pallets. The bench becomes the action by 47 s. foot/ledger.jpg crosses out collected rose hips and foot/input-log.json ends at the bench with one portion saved.",
+    "Interior and progression. campaign/input-log.json reaches 8 in all ten repair tracks at Broof8-done, still at day 0, hour 2. campaign/return-view.jpg shows the cleared scaffold and repaired roofs. Waking A and B retain different blankets. The bed assembly and sketching in workshop.webm at 79 to 89 s have distinct impacts, fabric movement and pencil strokes.",
+    "Consequences. plots/input-log.json preserves the carrot planting interruption and records three different suppers, ending with radicchio and beans after reload. thaw/input-log.json records a covered winter plot, one fruit already picked upon return and exactly one basket after the remaining two picks. No progression failure or console error appears in the supplied successful traces."
+  ],
+  "fixes": [
+    "1. Profile first walk, journal and drawknife entry separately. Prepare expensive scene and menu resources before their first use or spread the work over several frames. Keep controls live through the transitions.",
+    "2. Vary the later roof and gutter decisions. For example, let the player identify and reseat a proud edge under a straightedge or adjust a low bracket after seeing where water pools. Keep the batten and free choice of order. Let completed repairs affect a later rain inspection.",
+    "3. Give berry picking and mortar smoothing different attack and decay sounds. Scale rubbing volume with movement speed and soften repeated high-frequency bursts. Preserve the immediate slate contact cue.",
+    "4. Give the pinned bench an identifiable marker when another action takes focus. Distinguish the detour from continuing toward the marked destination before the player presses Use."
+  ],
+  "verify": [
+    "Run five fresh starts per declared target with capture off. Log every interval through first motion, journal, approach and gutter. Require zero frames above 50 ms in those transitions and no lost first gesture.",
+    "Finish both houses manually and with the batten. Confirm later courses and gutters require observable choices with different correct actions for different defects. A corrected seam should shed rain. A miss must leave the count unchanged through cancel and reload.",
+    "Replay the rose-hip walk past the pallets on keyboard and touch. Confirm the pinned bench stays distinguishable from the current action and each can be selected deliberately. Verify the saved harvest and both bed choices after relaunch.",
+    "Record berry, slate, lime and textile gestures with synchronized input and speaker output. Check one impact per contact, no sound on a missed drop, and recognizable material differences in an audio-only comparison."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "This was a review of recorded play, traces and stills. Independent hands-on play through both houses and sustained physical touch use were not demonstrated to this reviewer.",
+    "No target hardware inventory or repeated cold-start distributions accompanied the timing samples. The five slate timestamps measure scheduling. End-to-end output latency across other interactions remains unmeasured."
+  ]
+}

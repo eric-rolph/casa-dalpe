@@ -1,3 +1,4 @@
+import {orto,hearth} from './orto.js'
 import {trail} from './landscape.js'
 import {landmarks,station} from './waymarks.js'
 import {button} from './ui.js'
@@ -21,6 +22,14 @@ export function trailMap(p,s,items,spots){
   <path stroke="#836842" stroke-dasharray="2 3" d="M162 42l-5 115m106 9 70-46m-77-19 8 68"/>
   <g fill="#664324"><text x="136" y="77">1859</text><text x="217" y="110">1875</text><text x="336" y="147">Camp</text><text x="358" y="30">N</text></g>
   <g stroke="#503f2a" fill="#ae8053"><path d="M145 49V34l16-11 17 11v15z M241 119V99l17-13 17 13v20zM310 126l24-32 20 32zM355 67l3-30 5 30-5-6z"/><path fill="#f1deb1" d="M244 118l14-20 12 20zM326 126l8-21 5 21zM155 49V36h9v13z"/></g>
+  <g transform="translate(${xy(...orto)})" stroke="#f8eece" stroke-width="1.55">
+   <circle r="11" fill="${s.mark==='garden'?'#b23220':'#49664e'}"/>
+   <path d="M0 7V0Q-7 1-6-5Q0-5 0 0Q0-7 6-7Q7 0 0 1" fill="#e3c877"/>
+  </g>
+  <g transform="translate(${xy(...hearth)})" stroke="#f8eece" stroke-width="1.55">
+   <circle r="11" fill="${s.mark==='tripod'?'#b23220':'#915332'}"/>
+   <path d="M-6 6 1-7M6 6-1-7M0-5V0M-4 0H4Q3 6 0 5Q-3 6-4 0" fill="#f0ae48"/>
+  </g>
   ${plots}${dots}
   <g transform="translate(${xy(p.x,p.z)}) rotate(${-p.yaw*180/Math.PI})"><path d="M0-15 9 9 0 6-9 9Z" fill="#b23220" stroke="#fff5ce" stroke-width="2"/></g>
  </svg>`
@@ -28,7 +37,7 @@ export function trailMap(p,s,items,spots){
   const finds=items.map((name,k)=>station(k)!==l?'':s.harvest[k]===s.day?`<s>${name}</s>`:`<button data-do="mark:pick${k}">${name}</button>`).filter(Boolean)
   return `<div><b>${i+1} · ${l[1]}</b><div>${finds.join(' · ')||l[2]}</div></div>`
  }).join('')
- return `<p class="sub">The red arrow shows your heading. Pick a find for a compass bearing, then follow the timber signs on foot.</p><div class="routeSheet"><div>${svg}${button('mark:coffee','Camp',true)}${button('mark:bench','Bench',true)}${s.mark?button('mark:','Unpin',true):''}</div><div class="gazetteer">${rows}</div></div>${button('journal:2','Pantry & recipes',true)}`
+ return `<p class="sub">The red arrow shows your heading. Pick a find for a compass bearing, then follow the timber signs on foot.</p><div class="routeSheet"><div>${svg}${button('mark:coffee','Camp',true)}${button('mark:bench','Bench',true)}${button('mark:garden','Garden',true)}${button('mark:tripod','Hearth',true)}${s.mark?button('mark:','Unpin',true):''}</div><div class="gazetteer">${rows}</div></div>${button('journal:2','Pantry & recipes',true)}`
 }
 export function showBearing(el,spot,p){
  el.hidden=!spot||!!p.route

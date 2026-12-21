@@ -1,0 +1,33 @@
+{
+  "round_id": "r50",
+  "critic": "environment",
+  "candidate_sha256": "c45cd211a038768cc41a2fa45614d8b77c30cda6e4a5dee37cc04dc7c2e74a0b",
+  "reviewer": "Env50",
+  "score": 7.7,
+  "evidence": [
+    "targets/manifest.json provides one directly comparable view. In overlook.jpg the broken roof, paired cabins, work yard, panel and canvas read immediately. The main eaves span about 38% of the frame against 50% in targets/overlook.png. The larger rear facade, bright tent and second roof opening divide attention. Distant forest strips and the glowing meadow above the tent flatten the valley.",
+    "hike.webm at 29 and 41.4 s, foot/bend4.jpg, foot/bend8.jpg and foot/home.jpg show the autumn loop returning successfully. This is the weakest section. Long tapering strips project from the near green and gold conifers, crossing open sky and the sightline to the rear cabin. The straight, dark lower trunk makes the strips conspicuous in motion.",
+    "thresholds.webm at 5-39 s follows the autumn walk to both desks. At 53-85 s the daylight and moonrise turns preserve ridge placement. thresholds/daylight-000.jpg and thresholds/daylight-270.jpg expose additional angular foliage and sharply pointed leaf clusters overhead.",
+    "thresholds-summer.webm at 23-28 s shows the transition from berries to a clear ridge panorama. No conspicuous skyline break appeared in those samples. thresholds-spring.webm at 23-55 s and thresholds-winter.webm at 21-53 s keep the tent, scaffold, doors and worktables legible through mist and moonlight. The three seasonal input logs agree on both interior endpoints and report no errors there.",
+    "stone.jpg and yard.jpg have a clear door sightline and convincing ladder scale. At the wheelbarrow foot and the approach stones, weak edge shadows and uniformly clean soil intersections reduce the sense of weight. The smooth dark snow margins around individual stations amplify this effect in season-winter.jpg.",
+    "camp.jpg, night.jpg and winter-night.jpg retain a strong warm lantern cue. The stove plume and coffee steam have similar smooth, narrow profiles. inspection-clean/tripod-normal-270.jpg shows similar straight wisps over the soup. The fire gives convincing local light in orto/firelight.jpg.",
+    "trail.webm at 69-85 s shows a readable return from forest to camp. orto.webm at 15-35 s connects the plot to the tripod around the same scaffold. thaw/winter-open.jpg preserves the cleared soil and snow rim. thaw/thaw-done.jpg restores green margins. The rain darkening on the slate in weather/Agutter-rain.jpg is more convincing than the exposed, nearly dry journal in weather/coffee-rain.jpg.",
+    "interior.jpg and thresholds-winter/B-door.jpg distinguish the pantry and tool room by their work areas. campaign/return-view.jpg removes the scaffolds and closes both roofs. campaign/waking-A.jpg and campaign/waking-B.jpg repeat the same bed, rug and window layout despite distinct fabrics and wall dressing."
+  ],
+  "fixes": [
+    "1. Rework the near conifers at Il Gomito and on the descent toward La Baite. Replace long pointed foliage planes with short branched sprays around a tapered woody core. Check the silhouettes from below and keep the gaps that reveal both cabins. Repeat the off-path approach beyond Le Rocce and soften the terrain shading transition if it recurs.",
+    "2. Reframe the overlook to give the damaged roof more width. Test a closer, slightly more oblique viewpoint before adjusting the yard layout. Reduce the strength of the distant meadow and break the even forest bands into clumps following the slopes.",
+    "3. Seat the stepping stones with varied edge heights, small gravel and soil lips. Add compact occlusion at the barrow, scaffold and bench feet. Break up the snow clearance with uneven tracked edges and local accumulation.",
+    "4. Vary the opacity, drift and breakup of smoke relative to steam. Give exposed camp items a rain response or shelter. Differentiate the restored rooms through bed orientation and circulation while preserving clear door paths."
+  ],
+  "verify": [
+    "Replay the autumn hike. At Il Gomito and the gold conifer 17 m from the bench, strafe both ways and examine consecutive frames at eye height. Require no stretched needles, sudden silhouette changes or exposed hillside shading boundaries.",
+    "Overlay the two 16:9 overlooks. Aim for a primary roof width near half the image while keeping the tent, second house, path and solar panel readable. Scrub the descent in all seasons for haze jumps, horizon seams and tree swaps.",
+    "Repeat the I Faggi to A to B walk in every season and at night. Confirm both worktables remain reachable with no view obstruction. Compare side-lit and snowy crops of the path and feet for grounded edges and no smooth clearance halos.",
+    "Record camp from two angles during rain and moonrise. Smoke should emerge continuously from the flue, break up downwind and remain distinct from kettle steam. Verify that water or cover is visible on exposed work surfaces and that the restored rooms can be identified from the doorway without the HUD."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The assessment used sampled recordings and stills. A sharp change in hillside shading at 36 s in the initial overshoot past Le Rocce lies outside the successful replacement hike.webm route. Its cause and reproducibility remain unverified."
+  ]
+}

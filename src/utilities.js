@@ -618,7 +618,7 @@ function shoots(r,patch,pos,kind,season){
    }
   }
   const bounds=new T.Box3().setFromObject(g)
-  const grip=bounds.getCenter(v())
+  const grip=src.userData.grips?.[i]?.clone()??bounds.getCenter(v())
   if(fungi||kind===2)grip.y+=.037
   if(kind===2)grip.y=base.y+.124
   for(const o of g.children)o.position.copy(base).sub(grip)

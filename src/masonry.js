@@ -12,25 +12,13 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
  scraper.visible=false
  if(n===0||n===4||n===6){
   const from=at(n===0?.31:.64,.065),to=from.clone().add(new T.Vector3(.21*depth*dir,-.15*depth,.16*depth))
-  const shoot=r.group(from,parent),bark=r.mat(0x715033)
+  const shoot=r.group(from,parent)
   shoot.visible=false
-  const foliage=[0x688239,0x90a647,0x47642c].map(c=>r.mat(c))
-  for(let i=0;i<5;i++){
-   const a=(i-2)*.58,tip=new T.Vector3(Math.sin(a)*.19,Math.cos(a)*(.2-.013*i),.033+.024*Math.cos(i*4))
-   r.rod(bark,[0,0,0],tip,.006,.002,shoot,6)
-   for(let j=0;j<3;j++){
-    const angle=a+(j===2?0:j?1:-1)
-    const center=tip.clone().multiplyScalar(.54+.23*j)
-    center.x+=.037*Math.sin(angle);center.y+=.037*Math.cos(angle)
-    const leaf=r.mesh(new T.OctahedronGeometry(1,1),foliage[(i+j)%3],center,shoot)
-    leaf.scale.set(.025,.051,.006)
-    leaf.rotation.set(.26*Math.sin(i+j),.4*Math.cos(i-j),-angle,'ZXY')
-   }
-   r.rod(bark,[0,0,0],[.06*Math.sin(a),-.023*Math.cos(i*8),-.09-.013*i],.006,.001,shoot,6)
-  }
+  const flex=sapling(r,shoot,n)
   step({parent,mode:'place',from,to,surface:'gather',fx:'leaves',
    hint:n===0?'Pull the beech seedling out by its roots':n===4?'Lift the rooted shoot clear of the west wall':'Draw the roots out beside the shutter',
    move(p,delta){
+    flex(p)
     shoot.position.lerpVectors(from,to,p)
     if(delta)shoot.position.add(delta)
     shoot.rotation.set(-.43*p,0,-dir*.6*p)
@@ -40,14 +28,8 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
   // A short iron bar through the eye gives purchase as the threads emerge.
   const from=at(n===1?.5:.7,.101*Math.min(1,depth)),eye=r.group(from,parent)
   eye.visible=false
-  const rust=r.metal(0x89472a),iron=r.metal(0x49413d),turns=n===1?1:n===3?1.5:1.25
-  r.rod(rust,[0,0,-.158],[0,0,-.025],.008,.015,eye)
-  for(let j=0;j<8;j++)r.rod(iron,[0,0,-.147+.011*j],[0,0,-.142+.011*j],.016,.012,eye)
-  const loop=r.mesh(new T.TorusGeometry(.044,.011,8,24),rust,[0,0,0],eye)
-  loop.rotation.y=Math.PI/2
-  r.rod(iron,[-.098,0,0],[.19,0,0],.008,.013,eye)
-  r.rod(r.wood(0xad6a39),[.088,0,0],[.196,0,0],.019,.024,eye)
-  r.rod(r.metal(0xd7a24c),[.079,0,0],[.101,0,0],.02,.02,eye)
+  const turns=n===1?1:n===3?1.5:1.25
+  shutterEye(r,eye)
   eye.scale.setScalar(Math.min(1,depth))
   step({parent,mode:'turn',from,turns,surface:'steel',fx:'metal',
    hint:n===1?'Unscrew the rusty shutter eye':n===3?'Wind the old clothesline eye out of the stone':'Unthread the iron eye beneath the gable',
@@ -57,13 +39,7 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
    }
   },()=>eye.visible=true,()=>eye.visible=false)
  }else{
-  const moss=r.group([0,0,0],parent),greens=[0x536332,0x87913a,0x6e782e].map(c=>r.mat(c))
-  const tufts=Array.from({length:29},(_,i)=>{
-   const u=.06+.88*i/28
-   const m=r.mesh(new T.DodecahedronGeometry(.03),greens[i%3],at(u,.033),moss)
-   m.scale.set(1.24,.63+.39*Math.sin(19*i),.64)
-   return {m,u,base:m.position.clone()}
-  })
+  const tufts=mossBed(r,parent,at,n)
   let cleared=0
   step({parent,from:at(0),to:at(1),fx:'brush',
    hint:n===2?'Scrape the moss from above the window':'Scrape the gable joint clean of moss',
@@ -71,10 +47,10 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
     scraper.position.copy(at(p,.026))
     scraper.rotation.set(.37,-dir*.55,0)
     while(cleared<tufts.length&&p>=tufts[cleared].u){
-     const {m,u,base}=tufts[cleared++]
-     r.tween(.36,t=>{
-      m.position.set(base.x+dir*.054*t,base.y-.63*t*t,base.z+(.08+.05*u)*t)
-      m.rotation.z=dir*t*7
+     const {m,u,base,spin}=tufts[cleared++]
+     r.tween(.32+.17*spin,t=>{
+      m.position.set(base.x+dir*(.018+.072*spin)*t,base.y-.63*t*t,base.z+(.08+.05*u)*t)
+      m.rotation.set(spin*t*6,0,dir*t*(4+spin*6))
      },()=>m.visible=false)
     }
    }
@@ -83,7 +59,7 @@ export function prepareJoint({r,step},parent,at,depth,dir,scraper){
 }
 
 export function wedges(scene){
- const stone=new T.MeshStandardMaterial({color:0x907b68,roughness:.92,vertexColors:true})
+ const stone=new T.MeshStandardMaterial({color:0x9f9b94,...schistSurface(scene,"A")})
  const chips=[]
  for(const id of ['A','B']){
   const house=scene.getObjectByName('Baita '+id)
@@ -104,18 +80,266 @@ export function wedges(scene){
  return (cabin,n)=>{for(const {root,id,level} of chips)if(cabin===id)root.visible=n>level}
 }
 
-// A chipped wedge cut from the same piece for both the tool and the finished wall.
-export function schistChock(span){
- const g=new T.DodecahedronGeometry(.062,1)
- const p=g.attributes.position,tones=[]
- for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-  const u=x*Math.min(1.79,span*11),h=.004*Math.sin(73*x+42*z)
-  p.setXYZ(i,u,y*(.39+1.21*x)+h,z*.61-.014+.048*x)
-  const c=.72+.21*Math.sin(185*y+22*x)+.22*Math.sin(92*x+z*43)+.18*Math.cos(53*y)
-  tones.push(c,c*.98,c*.95)
+
+// Draw the two tool passes from the same wall-space profile. The blade lays
+// down a rounded ridge, then compacts the face while leaving its edges intact.
+const clamp=t=>Math.max(0,Math.min(1,t))
+const noise=(a,b=0)=>{const t=Math.sin(a*127.1+b*311.7)*43758.5453;return t-Math.floor(t)}
+let grit
+export function aggregate(){
+ if(grit)return grit
+ const n=256,pixels=new Uint8Array(n*n*4)
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const k=4*(i+n*j),s=noise(i,j),grain=noise(i>>1,j>>1)
+  const tone=.70+.26*(s-.5)+.16*(noise(i>>3,j>>3)-.5)
+    +(grain<.054?-.35:grain>.936?.18:0)+(s<.06?-.28:0)
+  pixels[k]=pixels[k+1]=pixels[k+2]=Math.round(255*clamp(tone))
+  pixels[k+3]=255
  }
- g.setAttribute('color',new T.Float32BufferAttribute(tones,3))
- g.computeVertexNormals()
+ grit=new T.DataTexture(pixels,n,n)
+ grit.wrapS=grit.wrapT=T.RepeatWrapping
+ grit.magFilter=T.LinearFilter;grit.minFilter=T.LinearMipmapLinearFilter
+ grit.generateMipmaps=true;grit.anisotropy=4;grit.needsUpdate=true
+ return grit
+}
+export function pointing(r,parent,at,reach,dir,job){
+ const count=Math.max(78,Math.ceil(2*reach/.004)),rows=18,stride=6*rows
+ const wet=[],dry=[],uv=[],tints=[],idx=[]
+ const chock=job===1||job===2
+ for(let i=0;i<=count;i++){
+  const u=i/count,{x,y}=at(u),end=clamp(Math.min(u,1-u)*16)
+  const seat=chock?clamp(1.52-Math.abs(u-.46)*reach*20):0
+  const bulk=.0017*Math.sin(73*x)+.0011*Math.sin(169*x+1)+.0022*Math.sin(19*x)
+  const center=y+bulk*.43
+  for(let j=0;j<=rows;j++){
+   const k=i*(rows+1)+j,t=2*j/rows-1,d=Math.abs(t)
+   const chip=noise(i,t>0?5:9)-.5
+   const spread=.020+bulk+.0055*seat+.0029*Math.sin(43*x+t*1.8)+.004*chip
+   const h=t*spread*(.57+.43*end)
+   const speck=noise(i,j)-.5
+   const run=Math.sin(32*t+1.5*Math.sin(x*37))+.6*Math.cos(t*13+x*18)
+   const rim=d**5,graze=(.00087*run+.00115*speck)*(1-.52*rim)
+   const z=.039+bulk*.38-.028*rim-.02*(1-end)-.007*seat*(1-rim)
+   wet.push(x,center+h,z+.003*(1-d*d)+graze)
+   dry.push(x,center+h*.89,z-.011*(1-rim)+.42*graze+(job===3?-.24*h:0))
+   uv.push(x*6.4,(center+h)*6.4)
+   const shade=(.96+.15*speck+.054*run+bulk*15)*(1-.52*rim)*(1-.31*(1-end))
+   tints.push(shade,shade*.985,shade*.95)
+   if(i&&j){
+    const a=k-rows-2,b=k-1,c=k,d=a+1
+    if(dir>0)idx.push(a,b,c,a,c,d)
+    else idx.push(a,c,b,a,d,c)
+   }
+  }
+ }
+ const map=aggregate()
+ function panel(pos,color,roughness){
+  const g=new T.BufferGeometry()
+  for(const [key,values,size] of [['position',pos,3],['color',tints,3],['uv',uv,2]])
+   g.setAttribute(key,new T.Float32BufferAttribute(values,size))
+  g.setIndex(idx);g.computeVertexNormals();g.setDrawRange(0,0)
+  const material=r.mat(color,{map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness})
+  r.mesh(g,material,[0,0,0],parent)
+  return g
+ }
+ const raised=panel(wet,0xd3c6aa,.55),flat=panel(dry,0xe2d8bf,.76)
+ return (u,returning=false)=>{
+  const cut=stride*Math.round(count*clamp(u))
+  raised.setDrawRange(0,cut)
+  flat.setDrawRange(cut,returning?count*stride-cut:0)
+ }
+}
+
+// The loose and installed chock use the same mineral maps as the house.
+export function schistSurface(scene,id){
+ const ref=scene.getObjectByName(id+'wall/schist')?.material
+ return {map:ref?.map||null,normalMap:ref?.normalMap||null,vertexColors:true,roughness:.86}
+}
+
+// Extrude a broken section through a stack of thin cleavage planes. The
+// changing depth at each layer gives the fine dark faults a real shadow.
+export function schistChock(span){
+ const w=.062*Math.min(1.79,span*11),height=.024,seed=span*41.5
+ const pos=[],colors=[],uv=[],idx=[]
+ const bands=[[-1,.006,.53],[-.81,.022,.83],[-.63,.028,.92],[-.46,.025,.57],
+  [-.41,.028,.88],[-.12,.029,.98],[.01,.026,.48],[.08,.029,1.31],
+  [.27,.028,.89],[.56,.026,1.07],[.65,.023,.71],[.85,.021,.96],[1,.009,1.13]]
+ const cols=26
+ for(let j=0;j<bands.length;j++){
+  const [h,z,tone]=bands[j],edge=Math.abs(h)
+  for(let i=0;i<=cols;i++){
+   const a=i/cols,b=a*2-1,spall=Math.abs(b)**8
+   const x=w*(b*(1-(b>0?.1:.235)*edge**3)+.085*h+.038*(noise(j,seed)-.5)*spall)
+   const y=height*(h*(.81+.29*b)+.077*Math.sin(x*58+seed)+.07*(noise(i,seed)-.5))
+   const depth=z-.016*spall+.0025*(noise(i,j)-.5)+x*.04
+   const t=tone*(.74+.46*noise(i,j+seed))*(1-.27*spall)
+   pos.push(x,y,depth);colors.push(t*.92,t,t*1.07)
+   uv.push(.843+x*.63,.643+y*.63)
+   const k=i+j*(cols+1),l=k-cols-1
+   if(i&&j)idx.push(l-1,l,k,l-1,k,k-1)
+  }
+ }
+ // Taper the hidden end into the socket. Keep the back and all edge
+ // strips closed so that the stone also reads correctly in the pincers.
+ const ring=[]
+ for(let i=0;i<cols;i++)ring.push(i)
+ for(let j=0;j<bands.length-1;j++)ring.push((j+1)*(cols+1)-1)
+ for(let i=cols;i>0;i--)ring.push((bands.length-1)*(cols+1)+i)
+ for(let j=bands.length-1;j>0;j--)ring.push(j*(cols+1))
+ const start=pos.length/3,last=start+ring.length
+ ring.forEach((k,i)=>{
+  const x=pos[k*3]*.77,y=pos[k*3+1]*.49
+  pos.push(x,y,-.045+.003*Math.sin(i*1.34))
+  uv.push(.843+x*.63,.623+y*.63);colors.push(.38,.39,.38)
+  const j=(i+1)%ring.length
+  idx.push(k,start+i,start+j,k,start+j,ring[j],last,start+j,start+i)
+ })
+ pos.push(0,0,-.047);uv.push(.843,.623);colors.push(.43,.44,.42)
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(idx);g.computeVertexNormals()
  return g
+}
+
+// Paired ribs, a folded midline and a fine wavy edge are cut into the
+// surface. The second side stays visible as the root ball tips forward.
+function beechBlade(seed){
+ const pos=[],colors=[],idx=[],cols=10,rows=32
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const u=j/rows,v=i/cols*2-1,d=Math.abs(v)
+  const ripple=Math.cos((u-d*.083)*Math.PI*14)
+  const width=.025*(.025+Math.sin(Math.PI*u)**.71)*(1.12-.31*u+.044*ripple)
+  const x=width*v+.004*Math.sin(u*4+seed)*u
+  const z=.012*Math.sin(3.3*u)-width*(.39*d+.024*ripple)+.006*u*v
+  pos.push(x,u*.101,z)
+  const rib=Math.max(0,ripple)**5
+  const t=(.65+.33*u+.18*noise(i,j+seed)+.17*rib+.14*d*d)*(v<0?.82:1)
+  colors.push(t*(i===5?1.62:1),t*(i===5?1.19:1),t*.86)
+  const k=i+j*(cols+1),l=k-cols-1
+  if(i&&j)idx.push(l-1,l,k,l-1,k,k-1)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(idx);g.computeVertexNormals()
+ return g
+}
+
+function sapling(r,shoot,n){
+ const bark=r.mat(0x685037),roots=r.mat(0x58442e)
+ const foliage=[0x658246,0x9ca94b,0x557734,0x769336].map(c=>r.mat(c,{side:T.DoubleSide,vertexColors:true}))
+ const blades=[]
+ const fork=new T.Vector3(-.008,.025,.009)
+ r.rod(bark,[0,0,-.047],fork,.008,.005,shoot,7)
+ for(let i=0;i<4;i++){
+  const a=(i-1.55)*.72+.28*(noise(i,n)-.5)
+  const tip=new T.Vector3(Math.sin(a)*.202,Math.cos(a)*(.165+.048*noise(i,3)),.03+.056*noise(i,6))
+  const bend=fork.clone().lerp(tip,.55);bend.y-=.012;bend.z+=.011
+  r.rod(bark,fork,bend,.0048,.0031,shoot,7)
+  r.rod(bark,bend,tip,.0032,.0016,shoot,7)
+  for(let j=0;j<4;j++){
+   const seed=4*i+j+n*23,angle=a+(j===3?0:(j%2?1:-1)*(1.1+.39*noise(seed)))
+   const base=j?bend.clone().lerp(tip,(j-1)*.5):fork.clone().lerp(bend,.52)
+   const leaf=r.mesh(beechBlade(seed),foliage[(i+2*j+(j===3?1:0))%4],base,shoot)
+   const size=.62+.41*noise(seed,4)
+   leaf.scale.set(size*(.86+.3*noise(seed,19)),size,size)
+   leaf.rotation.set(.76*noise(seed,2)-.24,1.37*noise(seed,3)-.68,-angle,'ZXY')
+   blades.push({leaf,angle,seed})
+  }
+  const root=new T.Vector3(Math.sin(a)*.072,-.008-.019*noise(i,n),-.106-.042*noise(i,5))
+  const mid=root.clone().multiplyScalar(.52);mid.y+=.014
+  r.rod(roots,[0,0,-.019],mid,.006,.004,shoot,6)
+  r.rod(roots,mid,root,.004,.0012,shoot,6)
+  for(let k=0;k<3;k++){
+   const foot=mid.clone().lerp(root,k*.31)
+   r.rod(roots,foot,foot.clone().add(new T.Vector3(.022*Math.sin(k*3+i),-.021-.024*noise(i,k),-.021)),.0016,.0004,shoot,5)
+  }
+ }
+ return p=>{for(const {leaf,angle,seed} of blades)leaf.rotation.z=-angle+.165*Math.sin(12*p+seed)*Math.sin(p*Math.PI)}
+}
+
+// A mat peels in uneven strips. In each strip, dark compact growth hugs
+// the joint and the surface carries a broken fringe of tiny raised shoots.
+function mossBed(r,parent,at,n){
+ const greens=r.mat(0xffffff,{side:T.DoubleSide,vertexColors:true,roughness:.97})
+ const tufts=[]
+ const length=at(0).distanceTo(at(1))
+ let start=.035
+ while(start<.95){
+  const seed=tufts.length+n*71
+  const end=Math.min(.975,start+(.028+.054*noise(seed))/length)
+  const u=(start+end)/2,base=at(u,.024)
+  const pos=[],tints=[],idx=[]
+  const rand=i=>noise(seed,i)
+  function tuft(t){
+   const mound=clamp(.62+.31*Math.sin(t*22+n)+.24*Math.cos(51*t)+.17*Math.sin(t*114))
+   const size=(.18+.82*mound)*clamp(Math.min(t,1-t)*10)
+   const c=at(t,.019+.014*size).sub(base)
+   c.y+=Math.sin(t*58)*.006
+   return {c,size}
+  }
+  for(let i=0;i<48;i++){
+   const v=rand(i*7),{c,size}=tuft(start+v*(end-start))
+   const h=(.009+.018*rand(i*7+1))*size
+   const x=c.x,y=c.y+(rand(i*7+2)-.5)*h*1.62,z=c.z+.009*rand(i*7+3)
+   const col=new T.Color(0x405027).lerp(new T.Color(0x929339),rand(i*7+4)*.92)
+   function point(a,b,d,t){
+    pos.push(x+a,y+b,z+d)
+    tints.push(col.r*t,col.g*t,col.b*t)
+   }
+   const k=pos.length/3,w=.004+h*.49
+   point(-w,-h*.26,-.013,.29);point(w*.24,-h*.68,-.013,.28)
+   point(w*.76,h*.26,-.014,.6);point(-w*.22,h*.72,-.014,.66);point(0,0,h*.23,.84)
+   for(let j=0;j<4;j++)idx.push(k+j,k+(j+1)%4,k+4)
+   for(let j=0;j<8;j++){
+    const q=pos.length/3,a=rand(812+i*8+j)*6.28
+    const dx=Math.sin(a)*w,dz=Math.cos(a)*h*.61
+    point(dx-.002,dz,.001,.47);point(dx+.002,dz,.002,.57)
+    point(dx*1.68,dz*1.98+.008*rand(q),h*.47+.005,1.05+.75*rand(q+12))
+    idx.push(q,q+1,q+2)
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  g.setIndex(idx);g.computeVertexNormals()
+  const m=r.mesh(g,greens,base,parent)
+  tufts.push({m,u,base,spin:rand(301)})
+  start=end
+ }
+ return tufts
+}
+
+function shutterEye(r,eye){
+ const map=aggregate()
+ const iron=r.mat(0x615853,{metalness:.57,roughness:.54,map,bumpMap:map,bumpScale:.00075})
+ const rust=r.mat(0x8b492d,{map,bumpMap:map,bumpScale:.0011,metalness:.29,roughness:.77})
+ r.rod(rust,[0,0,-.158],[0,0,-.033],.007,.014,eye)
+ const points=Array.from({length:145},(_,i)=>{
+  const a=i*Math.PI/9,rad=.009+.004*i/144
+  return new T.Vector3(rad*Math.cos(a),rad*Math.sin(a),-.151+i*.00062)
+ })
+ r.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),144,.0023,5),iron,[0,0,0],eye)
+ const loop=new T.TorusGeometry(.044,.0116,16,70),colors=[]
+ const p=loop.attributes.position
+ for(let i=0;i<p.count;i++){
+  const a=i%71%70,b=Math.floor(i/71)%16
+  const patina=noise(a>>2,b>>1)*.52+noise(a,b)*.48
+  const col=new T.Color(0x443c36).lerp(new T.Color(0xcc6d39),patina**1.6)
+  if(patina>.89)col.lerp(new T.Color(0xc9ab82),.45)
+  colors.push(col.r,col.g,col.b)
+  p.setZ(i,p.getZ(i)+.0023*(noise(a,b)-.5))
+ }
+ loop.setAttribute('color',new T.Float32BufferAttribute(colors,3));loop.computeVertexNormals()
+ const oxides=r.mat(0xffffff,{map,bumpMap:map,bumpScale:.00084,metalness:.27,roughness:.69,vertexColors:true})
+ r.mesh(loop,oxides,[0,0,0],eye).rotation.y=Math.PI/2
+ r.rod(iron,[-.098,0,0],[.19,0,0],.008,.013,eye)
+ const wood=r.wood(0xa6683d),brass=r.mat(0xc79a5d,{metalness:.61,roughness:.47,map})
+ r.rod(wood,[.088,0,0],[.181,0,0],.019,.024,eye)
+ r.rod(wood,[.181,0,0],[.197,0,0],.024,.019,eye)
+ r.rod(brass,[.079,0,0],[.101,0,0],.02,.02,eye)
+ r.rod(brass,[.192,0,0],[.199,0,0],.021,.018,eye)
+ for(let j=0;j<2;j++)r.rod(iron,[.084+j*.012,0,0],[.086+j*.012,0,0],.0203,.0203,eye)
 }

@@ -1,0 +1,37 @@
+{
+  "round_id": "r48",
+  "critic": "assets",
+  "candidate_sha256": "3a0f4575175c2cdf92e562370ccab6c98fd199e8c64351c067dd2583baf52ef2",
+  "reviewer": "Volume48",
+  "score": 7.6,
+  "evidence": [
+    "targets/overlook.png and the overlook.jpg and overlook-clay.jpg pair retain the two gables, open roof, tied scaffold, pallet stacks and bell tent. The reference has a much less regular split-stone roofline. campaign/completed.jpg and campaign/return-view.jpg show both roof surfaces closed and both scaffolds removed.",
+    "stone.jpg and stone-clay.jpg preserve the ladder rungs, scaffold wraps and brackets. At working distance in masonry/joint-1-2.jpg and campaign/Awall2-done.jpg the wall faces have long straight margins and repeated flat corner cuts. The chock spans the seam visually but its depth of insertion is hard to read.",
+    "inspection-clean/Aroof-clay-045.jpg and Aroof-clay-225.jpg show finite thickness and support under the loose slate. campaign/Broof8-done.jpg repeats straight-sided slabs with similar chamfers. slate-audit.json reports 161 and 18 returns with maximum shoe gap at most 0.0004 mm.",
+    "inspection-clean/Agutter-clay-135.jpg shows a thick drawknife fitted to the trough and visibly angular facets around the channel. knife.json reports zero open edges and at most 0.00143 mm gap over both houses. bearing.json reports at most 0.0031 mm bearing error. gutter.json has at least 2.7668 mm of roof clearance.",
+    "masonry/joint-2-3.jpg and joint-2-4.jpg show the trowel between the jamb and shutter. pointer.json records 501 poses and at least 26.9 mm to the jamb and 36.4 mm to the shutter on the smoothing pass.",
+    "camp.jpg, camp-clay.jpg, tentjoin-clay.jpg and bedroll-clay.jpg show shaped door folds, separate lashings, twisted rope and a draped blanket. visits/1-welcome.jpg shows the visitor from across the table. orto/two-bowls.jpg shows the back of the seated coat, bag and boots.",
+    "espresso-6.jpg and workshop.webm around 15.8 to 17.5 s show a clear gap under the moka grip and a stream landing inside the cup. campaign/Agutter8-pour-52.jpg and campaign/Bgutter8-pour-81.jpg show the separate test mug tipping and recovering over the channel.",
+    "orto.webm around 38 to 41 s shows the ladle leaving the pot and serving the bowl. ladle.json reports 501 poses per stage and at least 21.3 mm rim clearance on the scoop. inspection-clean/tripod-clay-045.jpg obscures the back of the pot with an opaque steam plane that is transparent in tripod-normal-045.jpg.",
+    "trail.jpg and trail-clay.jpg show convincing branching at path scale. foot/gather-2.jpg and hike.webm around 12 to 15 s show a detailed wicker rim, but rose hips read substantially smaller in the basket than on the bush. The scattered leaves near the basket have conspicuously angular, flat outlines.",
+    "The weakest handling views are plots/carrot-harvest-3.jpg, plots/chicory-harvest-3.jpg and orto/gather-3.jpg. The carrots are straight cones and the chicory heads resemble rings of identical round lobes. Similar radial leaf clusters remain at the two emptied planting positions even after pulling up whole carrots. visits/1-cooking.jpg presents five identical rounded cheese blocks before the slicing stroke.",
+    "interior.jpg and interior-clay.jpg retain discrete shelf braces, rails and chair spindles. campaign/Bhome4-done.jpg has a legible hook and bow for each herb bunch. campaign/Ahome1-done.jpg shows a convincing wool overhang. cot-audit.json reports zero open edges and 9.5 mm minimum end clearance in both houses.",
+    "campaign/Bbeam8-2.jpg shows the jack at the tie. lift-audit.json reports 2.5 mm minimum rail side gap and zero maximum loaded gap on the sampled jack tracks. geometry-audit.json reports zero bad or degenerate elements for both houses. audit.json reports zero bad elements across 724 meshes."
+  ],
+  "fixes": [
+    "1. Give each crop a distinct growth form. Model irregular tapered roots with feathery tops, cupped overlapping chicory leaves and branching tomato stems. Carry the carrot tops with the root and leave a small disturbed socket. Preserve the picked fruit's scale through its landing.",
+    "2. Break up visible slate and wall edges with uneven cleavage, local chips and varying bevel widths. Keep the bearing planes intact. Seat the wedge into an actual recess and taper the mortar around its exposed edge.",
+    "3. Improve close silhouettes with a smoother curved channel, a distinct cutting bevel on the drawknife, and a cheese wedge that progressively separates along the knife path. Bend and curl the larger trail leaves.",
+    "4. Exclude steam and other transparent effects from the clay override. Capture unobstructed side views of the working joints, furnished rooms, visitor grips and the loaded gutter cup through its full motion."
+  ],
+  "verify": [
+    "Replay the three crop harvests and rose hip gathering from the same camera. Compare color and neutral clay before lift, at the rim and after release. Require distinct crop silhouettes, no detached tops left on an uprooted carrot and continuous fruit size through landing.",
+    "Repeat both houses' slate, gutter, knife, bearing, pointer, ladle, lift, cot and mesh audits. Require no bad geometry or new open edges, unchanged support tolerances and positive obstacle clearances. Check the finished chock and slate courses edge-on for visible gaps or penetration.",
+    "Repeat the eight paired angles with steam hidden, then record continuous low side views of both pours, the scoop, cheese cut, jack stroke and furnished cot. Require visible grip clearance, stable contact at supports, streams remaining inside their targets and no popping or inverted faces."
+  ],
+  "hard_flags": [],
+  "missing_checks": [
+    "The four eight-angle sets cover the grinder, initial slate, drawknife and tripod. The packet does not establish full paired orbits of the finished joints, furnishings or visitor hands. Several tripod clay views are obstructed by opaque effects.",
+    "Gutter cup motion is sampled at 22, 52 and 81 percent. Continuous side and underside views of that pour and the seated masonry chock are missing."
+  ]
+}

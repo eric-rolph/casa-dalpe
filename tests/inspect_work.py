@@ -20,10 +20,14 @@ with sync_playwright() as p:
         a.wait_for_function('app?.ready')
         v.wait(690)
         v.start()
-        for dest,tab,radius,high in [('Agutter',1,.6,.36),('Aroof',1,.77,.49),('coffee',0,.55,.34)]:
+        for dest,tab,radius,high in [('Agutter',1,.6,.36),('Aroof',1,.77,.49),('coffee',0,.55,.34),('tripod',0,.92,.42)]:
             v.go(dest,tab)
             a.wait_for_function('app.telemetry.work?.ready')
             v.wait(660)
+            if dest=='tripod':
+                v.use(v.tele()['work'])
+                a.wait_for_function("app.telemetry.work?.mode==='turn'")
+                v.wait(480)
             layer=a.locator('#worksite')
             layer.evaluate("(el)=>el.style.visibility='hidden'")
             for mode in ['normal','clay']:

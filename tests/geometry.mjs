@@ -27,11 +27,16 @@ for(const id of ['A','B']){
   scene.traverseVisible(o=>{
    if(!o.isMesh)return
    const g=o.geometry,n=g.index?.count||g.attributes.position.count
+   if(o.name.startsWith('Bcreels/')){
+    data.loft??=Array(9).fill(0)
+    data.loft[i]+=Math.min(n,g.drawRange.count)/3
+   }
    if(g.drawRange.count!==Infinity&&(g.drawRange.count>n||g.drawRange.count%3!==0))data.bad++
    visible+=Math.min(n,g.drawRange.count)/3
   })
   data.stages.push(visible)
  }
+ if(id==='B'&&(!data.loft?.[8]||data.loft.slice(0,8).some(Boolean)))throw Error('Storage loft overlaps active hoist')
  // The cup pivots about X. Bound rim, body and handle over the entire pour.
  const extent=Math.max(Math.hypot(.082,.074),.055+.011)
  // The handle runs down the exterior, below the rolled lip.
