@@ -38,6 +38,20 @@ The [player’s guide](docs/guide.md) goes through the activities in detail, fro
 
 **Returning players** keep their original journey. On the title screen, **First arrival** is the new start, and **Established camp** returns to the furnished campsite. Each has its own progress.
 
+## The old houses
+
+**The old houses** on the title screen is a separate journey with a save of its own. You step out of the car in October above two stone houses that are still standing. There is no list of jobs. Take something from the coat, carry the crate down the track, light the lantern and find a place to sleep.
+
+| Do this | Press |
+| --- | --- |
+| Walk, look, take, move and use | As at the camp, see below |
+| Open the notebook with its sketches and photographs | H |
+| Photograph what you see | P |
+| Sleep until morning, once you lie down | E |
+| Play side by side on one screen | 2 |
+
+The rack uphill of the big house holds larch, slate, lime, cloth and glass for the work on the houses. One turn of the key in the car takes you away, and you come back in the next season.
+
 ## Controls
 
 | Do this | Press |

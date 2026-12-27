@@ -587,6 +587,9 @@ export function reach({game,state:s,save,sound,walk,site=null}){
      if(x*x+y*y+z*z-d*d>reach*reach)continue
      c.add(tmp2.copy(pick.c).applyQuaternion(pick.root.quaternion))
     }
+    // A mark on the boards overhead is not reached from the room below. A slab
+    // of the roof is.
+    if(site&&t.kind==='press'&&!walk.data.level&&hit&&hit.normal.y<-.6&&c.y>hit.point.y+.03)continue
     const along=tmp2.copy(c).sub(eye).dot(dir)
     if(along<.15||along>limit)continue
     const off=c.distanceTo(tmp2.copy(eye).addScaledVector(dir,along))-Math.min(maxPad,(t.size||.1)*.4)
@@ -707,7 +710,7 @@ export function reach({game,state:s,save,sound,walk,site=null}){
    const d=line.copy(h.point).setY(h.point.y+.03).sub(eye).length(),seen=phys.cast(eye,line.divideScalar(d),d,{skip:t})
    if(d>REACH||seen&&seen.distance<d-.05)continue
    const s=rest.spot(t,h,yaw)
-   if(s&&!s.crowd&&!s.on?.alive&&s.point.distanceTo(hit.point)<.5)return s
+   if(s&&!s.crowd&&!s.on?.alive&&!hidden(t,s)&&s.point.distanceTo(hit.point)<.5)return s
    at.n++
   }
   return null
@@ -751,7 +754,14 @@ export function reach({game,state:s,save,sound,walk,site=null}){
    return {p:foot.point.clone().sub(low(t,r)).addScaledVector(UP,.006),r,surface:foot.surface,on:foot.thing}
   }
   const at=hit.thing?.well&&rest.into(t,hit,r)||rest.spot(t,hit,yaw)
-  return at&&(at.on?.alive||at.crowd>.04)?null:at
+  return at&&(at.on?.alive||at.crowd>.04||hidden(t,at))?null:at
+ }
+ // Moved along step by step it can end behind a thin panel, in the shut back of
+ // a car, where no hand finds it again.
+ function hidden(t,s){
+  if(!site)return false
+  const d=line.copy(s.point).setY(s.point.y+(/turf|gravel|snow/.test(s.surface)?.12:.03)).sub(eye).length(),seen=phys.cast(eye,line.divideScalar(d),d,{skip:t})
+  return !!seen&&seen.distance<d-.05
  }
  // Against a wall it leans. What is too squat for that stands at its foot.
  function wall(t,hit,how){
@@ -791,11 +801,14 @@ export function reach({game,state:s,save,sound,walk,site=null}){
   const near=hit&&hit.distance<=REACH;let spot=hit!==false&&landing(t,hit)
   if(near&&(!spot||spot.crowd))spot=beside(t,hit)||spot
   // Too low, too narrow or too full, and nothing free beside it.
-  // The key and the button that only put down let go of it at a wall.
-  if(!spot&&near&&!(sure&&hit.normal.y<=.6&&!hit.thing?.alive)){touchOn(t,hit);return false}
+  // The key and the button that only put down let go of it at a wall. Here it
+  // is laid before one's feet, and so is what takes both arms: nobody looks
+  // for a place on the frame of a window with a crate before the chest.
+  const drops=!!near&&!hit.thing?.alive&&(sure||site&&t.grip==='two')
+  if(!spot&&near&&!(drops&&(site||hit.normal.y<=.6))){touchOn(t,hit);return false}
   // Nothing in reach. Where letting go never throws, the thing stays in the
   // hand, or is laid before one's feet when the hand is needed.
-  if(site&&!spot){if(hit!==false&&!sure)return false;spot=feet(t)}
+  if(site&&!spot){if(hit!==false&&!sure&&!drops)return false;spot=feet(t)}
   unuse();t.fetch=null
   if(spot){send(t,spot);return true}
   // Let it go in front, softly.
@@ -1103,7 +1116,7 @@ export function reach({game,state:s,save,sound,walk,site=null}){
    if(grip.mode==='hand'&&(grip.out||=time(e)-grip.start>REST||grip.own&&grip.moved>=14))return true
   }
   if(grip.mode==='hand'){if(grip.moved<14)return true;grip=null;return 'look'}
-  if(grip.moved<5&&!grip.dragging)return true
+  if(!grip.dragging&&grip.moved<(site?PULL(e):5))return true
   if(!grip.dragging){
    // A shut door fills a telephone. A finger pulls it at its free edge or by a
    // ledge, and everywhere else on it one looks round.

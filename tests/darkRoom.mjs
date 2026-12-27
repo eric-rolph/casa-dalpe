@@ -8,7 +8,9 @@ const page=await open(),{d,moment,walk,follow}=page,wrong=[],say=[],W=224
 const inn=(name,v,[a,b],known)=>{const ok=v>=a&&v<=b,near=!ok&&known&&v>=known[0]&&v<=known[1];say.push(`${ok?'ok    ':near?'known ':'FAILS '} ${name.padEnd(44)} ${String(v).padStart(5)}   wanted ${a} to ${b}${near?', a known miss':''}`);if(!ok&&!near)wrong.push(name)}
 {const r=moment('shut',W);inn('a closed room at noon',r.mean,[5,9]);inn('points of sun in it',r.top,[90,100]);inn('its darkest places are not black',r.low,[.4,5])}
 {const r=moment('shutUp',W);inn('the roof from below is black',r.high,[0,40]);inn('and has points of light',r.top,[90,100])}
-{const r=walk('enterSole',W,null,[.5,1,2]);inn('half a second after the door',r[.5].mean,[2,4]);inn('one second after it',r[1].mean,[2,4],[4,7]);inn('two seconds after it',r[2].mean,[10,16])}
+{const r=walk('enterSole',W,null,[.5,1,2]);inn('half a second after the door',r[.5].mean,[2,4]);inn('one second after it',r[1].mean,[6,13]);inn('two seconds after it',r[2].mean,[15,24])}
+// The drawings had 2 to 4 after one second and 10 to 16 after two. Two readers
+// found nothing to go by in that dark, so the eye now opens in one step.
 // 38 to 50 is for the browser, where the same wall reads a tenth more.
 {const r=moment('blue',W);inn('a wall one metre from the lantern',r.wall,[34,50]);inn('a corner in its light',r.corner,[12,16]);inn('the hand that carries it',r.hand,[15,60])}
 {const r=moment('blueEdge',W);inn('a place behind an edge',r.edge,[3,6],[6,11])}

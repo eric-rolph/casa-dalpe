@@ -204,11 +204,14 @@ export function bodies(R,game){
  // to sleep together, unless the ground under one of them was taken away.
  const laid=t=>t.laid&&t.laid.distanceToSquared(t.root.position)<1e-8
  const seen=new T.Vector3(),turned=new T.Matrix4(),pile=new Set()
- function footed(t){
+ function footed(t,room=t.snowed?.05:.025){
   t.box.getCenter(seen).applyMatrix4(t.root.matrixWorld);t.box.getSize(bulk);const e=turned.makeRotationFromQuaternion(t.root.quaternion).elements
-  const half=.5*(Math.abs(e[1])*bulk.x+Math.abs(e[5])*bulk.y+Math.abs(e[9])*bulk.z),h=cast(seen,DOWN,half+(t.snowed?.05:.025),{skip:t})
+  const half=.5*(Math.abs(e[1])*bulk.x+Math.abs(e[5])*bulk.y+Math.abs(e[9])*bulk.z),h=cast(seen,DOWN,half+room,{skip:t})
   return !!h
  }
+ // Kept in the middle of a fall, or out of a hand that never got to open.
+ // What leans on a wall or a slope has the ground much closer than this.
+ const floats=t=>!!t.box&&!footed(t,.3)
  const joins=c=>{const o=owners.get(c.handle);if(o?.body&&!o.parts&&o.colliders&&o.body.isDynamic()&&o.body.isEnabled())pile.add(o)}
  // 0 let it go, 1 wait for the others, 2 all may sleep.
  function together(t){
@@ -389,5 +392,5 @@ export function bodies(R,game){
   }
   return left/STEP
  }
- return {R,world,sources,touch(){fresh=true},flood,survey,near,stale,hold,ready,holds,seat,rest,doze,cast,sweep,attach,detach,tick,awake,loose,movers,cells,owners,key,build}
+ return {R,world,sources,touch(){fresh=true},flood,survey,near,stale,hold,ready,holds,seat,rest,doze,cast,sweep,attach,detach,tick,floats,awake,loose,movers,cells,owners,key,build}
 }

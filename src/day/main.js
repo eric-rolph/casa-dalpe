@@ -23,7 +23,7 @@ addEventListener('resize',fit);fit()
 // The hands are asked first. A finger or a button that finds nothing to take
 // hold of turns the head. That goes for every finger, also while another one
 // looks about.
-let drag=null,press=null
+let drag=null,press=null,pane=null
 const from=e=>drag={id:e.pointerId,x:e.clientX,y:e.clientY}
 // On a telephone the lower part of the picture is mostly ground, and a thumb
 // that comes down there cannot know what it covers. So nothing is taken before
@@ -116,7 +116,11 @@ function frame(t){
  if(!frames&&view.style)view.style.opacity=1
  // Behind another page time stands still. Coming back is one short step.
  const dt=T.MathUtils.clamp((t-last)/1000,0,.05);last=t
- game.tick(dt);game.render();book.frame(dt);if(!(frames++&3))pointer()
+ game.tick(dt)
+ // With the picture divided, or whole again, the same finger is somewhere else.
+ // It has to come down anew, or the head would spin.
+ if(game.hostPane!==pane){pane=game.hostPane;for(const pointerId of [...mine])release({pointerId,clientX:0,clientY:0},true)}
+ game.render();book.frame(dt);if(!(frames++&3))pointer()
 }
 requestAnimationFrame(t=>{last=t;frame(t)})
 // For the tests, as in the old game.

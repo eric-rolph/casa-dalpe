@@ -25,7 +25,9 @@ const target=p=>{
  return p
 }
 const handWord={beam:'wood',larch:'wood',slate:'schistLift',glass:'pin',iron:'metal',cloth:'cloth',lime:'mortar'}
-const doorHome=m=>m==='paintedDoor'?{at:[-3.78,-.748,-6.36],yaw:0}:{at:[1.08,.004,-.825],yaw:PI}
+// The painted one leans in the far corner, clear of the chimney, the bed and the
+// table that may come into that room.
+const doorHome=m=>m==='paintedDoor'?{at:[-6.72,-.748,-6.36],yaw:0}:{at:[1.08,.004,-.825],yaw:PI}
 
 export function make(game,plan=game.store.plan){
  const {hands,scene,walk,store,daily,journey}=game
@@ -130,7 +132,8 @@ export function make(game,plan=game.store.plan){
   let done=false
   if(j){
    if(m==='iron'&&j.m!=='iron')done=w.cancel(p)
-   else done=w.stroke(p,which)
+   // A press between the slings takes the one that hangs lower.
+   else done=w.stroke(p,which??(j.ends&&j.ends[0]>j.ends[1]?1:0))
   }else if(which==null)done=w.tryOn(p,m||'hand',workSide(p,hit))
   if(done||j&&!s.work[p.key])after(p)
   return done

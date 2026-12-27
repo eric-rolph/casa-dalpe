@@ -78,7 +78,12 @@ def go(p, name, **kw):
         need(r['down the passage on foot'][1] < -1.5, 'nobody comes down the passage'); shot('in the passage')
 
     def passage_door():
-        d = 'F.pass.door'; stand(d); shot('passage door shut'); q = J('i=>tour.board(i)', d); pull(q, 0, -230, 'passage door in the hand'); r[d] = [J('i=>tour.angle(i)', d), *J('i=>tour.share(i)', d)]
+        d = 'F.pass.door'; stand(d); shot('passage door shut'); q = J('i=>tour.board(i)', d)
+        # A thumb on bare boards looks round or walks. One tap sends the door all the
+        # way, and 46 kg take their time. A second one past the middle would shut it.
+        if thumb: touch('touchStart', q); time.sleep(.06); touch('touchEnd'); time.sleep(1.5); shot('passage door in the hand'); time.sleep(4.5)
+        else: pull(q, 0, -230, 'passage door in the hand')
+        r[d] = [J('i=>tour.angle(i)', d), *J('i=>tour.share(i)', d)]
         shot('passage door open'); need(r[d][0] > 60 and r[d][1] > .6 and abs(r[d][2] - r[d][0]) < 4, f'the passage door: {r[d]}')
         ahead(1.6); time.sleep(2.5); at = J('()=>{const {x,z,room}=app.game.walk.data;return [x,z,room]}'); r['through it'] = at; need(at[2] == 'F.up', f'nobody gets into the small cabin: {at}'); shot('inside faggio, from the door')
 

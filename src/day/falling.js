@@ -460,7 +460,7 @@ export function bodies(R,game,limits=null){
  // Grass and earth give way under what rolls on them, and hold it. What tips
  // over is not held: its middle goes down to the ground and not along it. With
  // a slab on its corner that is only a little at first.
- let soft='',kind='',mine=null;const way=new T.Vector3(),HALT=.5,NONE={x:0,y:0,z:0}
+ let soft='',kind='',mine=null;const way=new T.Vector3(),HALT=.5
  const digs=m=>{for(let i=m.numContacts();!soft&&i--;)if(m.contactDist(i)<.012){soft=kind;m.normal(way)}}
  const soils=c=>{const o=owners.get(c.handle);if(!soft&&o?.parts){kind=o.kind;world.contactPair(mine,c,digs)}}
  function sinks(t){
@@ -474,7 +474,8 @@ export function bodies(R,game,limits=null){
   if(now>.9){const k=Math.exp(-Math.min(6,(now-.9)*2.4)*STEP),v=t.body.angvel();t.body.setLinvel({x:x*k,y:y*k,z:z*k},false);t.body.setAngvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
   if(Math.floor(now/HALT)===Math.floor(was/HALT))return
   const o=t.sunkAt,far=o?Math.hypot(X-o.x,Y-o.y,Z-o.z):1;(t.sunkAt??=new T.Vector3()).set(X,Y,Z)
-  if(now>3*HALT&&far<.04+.04*now){t.body.setLinvel(NONE,false);t.body.setAngvel(NONE,false);t.body.sleep()}
+  // Never alone out of a pile, see doze().
+  if(now>3*HALT&&far<.04+.04*now)doze([t])
  }
  let left=0
  // Rays only see what the last step has filed, so a new square, a moved door

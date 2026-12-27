@@ -95,9 +95,9 @@ function shares(game,state,made,name){
  return {
   asks,name,find:id=>made.get(id)||null,
   daily:{book:(k,s)=>s,bag:{},give:none,take:none,count:()=>0,spend:none,on:()=>none,emit:none,guide:()=>none,hints:()=>[],save:none},
-  road:{arrive:none,report:()=>({})},winter:{report:()=>({}),heatAt:()=>0},dwelling:{report:()=>({}),cooperate:none},
+  road:{arrive:none,report:()=>({})},winter:{report:()=>({}),heatAt:()=>0,source:()=>false,fillAt:()=>null,waterLine:()=>({})},joins:{report:()=>({}),fall:none,hand:none},dwelling:{report:()=>({}),cooperate:none},
   tandem:{camera:null,toggle:none,event:none,stop:none,before:none,after:none,report:()=>({active:false})},
-  company:{report:()=>({}),cooperate:none},path:{report:()=>({}),fieldCall:()=>true},table:{report:()=>({}),intent:none,use:none,cooperate:none},
+  company:{report:()=>({}),cooperate:none,present:()=>false,offering:()=>[0,0,0]},path:{report:()=>({}),fieldCall:()=>true},table:{report:()=>({}),intent:none,use:none,cooperate:none,rainTop:()=>-Infinity},
   walk:walker(game),sound:none,
   store:{deeds,things,days:null,walk:null,tick:none,write:none,thing:id=>things[id]||null,put:(id,t)=>things[id]={turn:[0,0,0,1],state:'lying',held:null,...things[id],...t},drop:id=>delete things[id],deed(d){
    const full={n:deeds.length+1,day:now.day,...d},wrong=deedFaults(full)

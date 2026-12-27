@@ -102,7 +102,9 @@ function furniture(b,l){
  for(let i=0;i<9;i++)stick([a-.06+i*.046,F+.996-i*.009,z+.405],[a-.06+i*.046,F+.998-i*.009,z+.493],.006,oak,5)
  // The break at the back of the bench is intentional, for the way out.
  for(let i=0;i<12;i++){
-  const u=x-4.15+i*.34,v=z-.54+.062*sin(i*2),y=ground(u,v)
+  // Let in up to the grass on the downhill side, so that no foot sinks into them.
+  const u=x-4.15+i*.34,v=z-.54+.062*sin(i*2)
+  let y=ground(u,v);for(const a of [-.24,.24])for(const b of [-.15,.15])y=Math.min(y,ground(u+a,v+b)+.02)
   stone(u,y-.087,v,.486,.183,.312,i%2?slate:0x81776d,i+7)
  }
  const u=x-5.32,v=z+2.85,hill=ground(u,v)

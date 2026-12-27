@@ -28,7 +28,8 @@ export function album(daily,open=()=>indexedDB.open('casa-dalpe-prints',1)){
  const serial=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)
  let connection,closed=false
  function db(){
-  return connection??=new Promise((ok,no)=>{
+  if(connection)return connection
+  const mine=connection=new Promise((ok,no)=>{
    const r=open()
    r.onupgradeneeded=()=>r.result.createObjectStore('photos')
    r.onblocked=()=>no(Error('Photo storage busy'))
@@ -39,6 +40,9 @@ export function album(daily,open=()=>indexedDB.open('casa-dalpe-prints',1)){
     ok(r.result)
    }
   })
+  // A door that stuck once is tried again with the next photograph.
+  mine.catch(()=>{if(connection===mine)connection=null})
+  return mine
  }
  const access=async(key,blob)=>{
   const database=await db()

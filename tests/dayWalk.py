@@ -35,6 +35,8 @@ with sync_playwright() as p:
         put = "([x,z,yaw,pitch,y])=>app.game.walk.place(x,z,yaw,pitch,y)"; shot = lambda n: page.screenshot(path=str(out / f'desk-{n}.png'))
         # Down the meadow, across the threshold, and through the low door below it.
         for n, to, secs, room in [('meadow', [20, 19, .75, -.15], 4, ''), ('passage', [-.8, 1, 0, -.1], 3, ''), ('door above', [-1.2, -1.55, -1.5708, 0], 1.4, 'S.hill'), ('door below', [-.95, -4.5, -1.5708, 0], 2.6, 'S.deep'), ('small cabin', [-1.6, -3.75, 1.5708, 0, -.78], 1.8, 'F.up'), ('its stable', [-1.2, -6, 1.5708, 0], 3.4, 'F.down')]:
+            # Its door is shut when one comes. Here only the feet are tried, so it stands open.
+            if n == 'small cabin': page.evaluate("()=>{const t=app.game.hands.get('hinge F.pass.door');t.latched=false;t.goal=t.max}"); time.sleep(1.5)
             page.evaluate(put, to); time.sleep(.2); a = page.evaluate(FEET); page.evaluate(NOTE); page.keyboard.down('KeyW')
             for i in range(4): time.sleep(secs / 4); shot(f'{n} {i + 1}')
             page.keyboard.up('KeyW'); time.sleep(.5); z = page.evaluate(FEET); r[n] = {**page.evaluate(READ), 'from': [round(a[k], 2) for k in 'xyz'], 'to': [round(z[k], 2) for k in 'xyz'], 'room': z['room']}

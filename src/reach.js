@@ -311,6 +311,7 @@ export function reach({game,state:s,save,sound,walk}){
    }
    if(t.gone!=null)t.gone=null,t.shown=null,t.fresh?.()
    unhang(t)
+   t.again=!!kept;t.asked=0
    if(kept){t.root.position.fromArray(kept);t.root.quaternion.fromArray(kept,3).normalize()}
    else{t.root.position.copy(t.home.p);t.root.quaternion.copy(t.home.q)}
    snow.read(t,kept)
@@ -702,7 +703,8 @@ export function reach({game,state:s,save,sound,walk}){
   grip.lx=e.clientX;grip.ly=e.clientY
   const t=grip.thing
   if(grip.mode==='hand'){if(grip.moved<14)return true;grip=null;return 'look'}
-  if(grip.moved<5&&!grip.dragging)return true
+  // A finger never comes down quite still.
+  if(!grip.dragging&&grip.moved<(e.pointerType==='touch'?10:5))return true
   if(!grip.dragging){
    grip.dragging=true
    if(t.kind==='loose'&&t.fixed!==true){unhang(t);lift(t)}
@@ -980,8 +982,10 @@ export function reach({game,state:s,save,sound,walk}){
     o.body.setEnabled(here);phys.touch()
     if(!here){if(phys.awake.delete(o))store(o)}
     else if(o.brief){o.body.wakeUp();phys.awake.add(o);o.was=null}
-    else{phys.seat(o,o.nudge);o.nudge=false;came.push(o)}
+    else{phys.seat(o,o.nudge);o.nudge=false;came.push(o);if(o.again){o.again=false;o.asked=3}}
    }else if(here&&o.nudge){o.nudge=false;phys.seat(o,true)}
+   // The ground hears a ray only after a few steps.
+   else if(here&&o.asked&&!--o.asked&&!o.bed&&!o.fixed&&!phys.awake.has(o)&&phys.floats(o))phys.seat(o,true)
    o.far=o.root.position.distanceTo(camera.position)
    if(o.size<.34&&!o.held)o.root.visible=o.shown&&!o.aside&&o.far<30
   }

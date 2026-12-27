@@ -1,13 +1,16 @@
 // node tests/dayLand.mjs      ground and boxes of the new entry, by their owner
 import v8 from 'node:v8'
 import vm from 'node:vm'
-import {T,site,found,world,check,done} from './stub/day.mjs'
+import {T,site,found,world,makers,check,done} from './stub/day.mjs'
 import {rays} from './stub/rays.mjs'
 import {FACES,lay,slopes,SPOT,there} from '../src/slabs.js'
 import {apply,may,slotOf} from '../src/plans.js'
 import * as places from '../src/places.js'
 import {finish,houses} from '../src/day/houses.js'
 import {air,make} from '../src/day/landscape.js'
+// The land and the houses with what lay there on the first day. The later parts
+// have suites of their own, and are neither ground nor wall.
+for(const k of ['road','winter','dwelling','path','table','company','joins','tandem'])delete makers[k]
 const w=world(null,{box:null}),{abs,atan2,cos,hypot,max,min,PI,sin,tan}=Math,RAD=PI/180,EYE=1.635,homes=['faggio','sole'],{pictures,path,spots}=places,L={faggio:'F',sole:'S'}
 w.tick(1/60);finish(w)
 const all=[];w.scene.traverse(o=>{if(o.isMesh)all.push(o)})

@@ -97,6 +97,7 @@ export function tableLife(game,changed){
   const p=row(i),key=p.seed,n=stage(i).n
   s.rows[i]={...bare(),prev:key}
   s.picked[key]=(s.picked[key]||0)+n
+  if(season()==='autumn')s.autumn=journey.now.year
   give(key,n)
   return finish('pick','root',.33,'picked',{key,n})
  }
@@ -383,6 +384,7 @@ export function tableLife(game,changed){
   journey.wait('evening.supper',()=>s.supper===day()),
   journey.wait('summer.supper',()=>s.summer===journey.now.year),
   journey.wait('summer.bed',()=>s.summerBed===journey.now.year),
+  journey.wait('autumn.harvest',()=>s.autumn===journey.now.year),
   journey.hear?.(event=>{if(event==='night')dawn()}))
  return {s,withHand,stage,bed,cover,can,seed,turn,add,putBack,spoon,pan,chop,invite,clear,linen,parcel,dine,fuel,
   tray,count,plate,next,gesture,current,dawn,shower,suggestion,remembered,

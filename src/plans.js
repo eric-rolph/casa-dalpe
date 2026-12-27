@@ -81,6 +81,16 @@ export function clean(deed){
  }
  return spot(out)?out:null
 }
+// One gets into a stable over a lower threshold, but not out again: the grass
+// before it stays where it is, and a leg goes up no further than BODY.up. A save
+// that has it lower gets the threshold back, under the same lintel.
+export const STEPS={'F.pass.stable':-2.5,'S.pass.stable-1':-1.9}
+export function stepOut(d){
+ const low=d.do==='open'?own(STEPS,d.slot):undefined;if(low===undefined||!d.size)return d
+ const o=slotOf(found,d.slot),top=d.sill===undefined?o.sill+o.size[1]:d.sill+d.size[1]
+ if(top-d.size[1]>=low-1e-6)return d
+ return {...d,size:[d.size[0],Math.round((top-low)*1e3)/1e3],...(d.sill===undefined?{}:{sill:low})}
+}
 // The place a deed belongs to.
 export function spot(d){
  switch(d.do){

@@ -9,7 +9,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 here = Path(__file__).resolve().parent; root = here.parent
 out = Path(sys.argv[1]).resolve(); ask = out / 'ask'; ask.mkdir(parents=True, exist_ok=True)
-PLAY = Path(sys.argv[2]) if len(sys.argv) > 2 else here / 'stub' / 'coffeePlay.json'
+PLAY = Path(sys.argv[2]) if len(sys.argv) > 2 else out / 'play.json'
+if len(sys.argv) < 3: subprocess.run([sys.executable, str(here / 'stub' / 'coffeePlay.py'), str(PLAY)], check=True)
 STAY = float(sys.argv[3]) if len(sys.argv) > 3 else 0
 SITE = root / 'dist-journey' / 'coffee'; start = time.time()
 SIZES = {'desk': dict(viewport={'width': 1280, 'height': 720}), 'phone': dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)}

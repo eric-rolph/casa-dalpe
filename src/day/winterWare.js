@@ -198,6 +198,9 @@ export function putage(at,only=false){
   k.tube('iron',[[0,0,-.174],[0,0,.034],[0,.041,.122],[0,.184,.122]],.076,{caps:false,n:13,steps:11})
   ring(k,iron,.076,.007,[0,0,-.174],[PI/2,0,0])
   ring(k,iron,.076,.007,[0,.184,.122])
+  // One looks into soot, and not through a tube with one skin.
+  k.tube('black',[[0,0,-.164],[0,0,-.15]],.075,{n:13,steps:1})
+  k.tube('black',[[0,.174,.122],[0,.16,.122]],.075,{n:13,steps:1})
  })
  const cap=part('flue cowl',2,k=>{
   k.turn(iron,[[.09,-.117],[.091,.005],[.079,.012],[.077,-.007]],{n:15})

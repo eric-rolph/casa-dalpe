@@ -29,7 +29,7 @@ const mark=id=>'hearth '+id
 function checkGaps(h){
  const part=[...pieces(g.store.plan)].find(t=>t.name==='Flue '+h)
  const boxes=[]
- part.cut({box(...b){boxes.push(b)},pole(a,b,r){assert(b[1]>a[1]&&r>0)}})
+ part.cut({skin(){},box(...b){boxes.push(b)},pole(a,b,r){assert(b[1]>a[1]&&r>0)}})
  for(const b of boxes){assert(b.every(Number.isFinite));for(let j=0;j<3;j++)assert(b[j]<b[j+3])}
  for(const hull of part.way()){
   assert(hull.every(Number.isFinite))

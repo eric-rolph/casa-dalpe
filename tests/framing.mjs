@@ -11,6 +11,7 @@ import {again,Heap,hew,masonry} from '../src/day/mason.js'
 import {pieces,shut} from '../src/day/houses.js'
 import {log} from '../src/day/wood.js'
 import {roofLights} from '../src/day/frameRoof.js'
+import {cover} from '../src/day/highRoofCover.js'
 
 const {abs,min,max,round}=Math
 const homes=['sole','faggio']
@@ -297,7 +298,9 @@ function roofs(home){
     assert.equal(s.n,ids[i]);assert.equal(s.from,next)
     assert(s.count>=3&&s.count%3===0);next+=s.count
    }
-   assert.equal(next,probe.count)
+   // After the numbered slabs come the fixed laps, which no hand takes out.
+   const laps=sink(()=>{});cover(laps,plan,home,'S',roofLights(plan[home]),[],1)
+   assert.equal(next,probe.count-laps.count)
   }
   return probe.result()
  }
