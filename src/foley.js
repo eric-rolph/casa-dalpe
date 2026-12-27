@@ -8,7 +8,7 @@ const series=(prefix,n)=>Array.from({length:n},(_,i)=>prefix+i)
 const boots={grass:series('bootgrass',5),wood:series('bootwood',5),water:series('bootwater',5),
  trail:series('boottrail',6),stone:series('bootstone',6),snow:series('bootsnow',6),
  gravel:['stepgravel','stepgravel2','stepgravel3','stepgravel4']}
-const voices={
+const originals={
  hammer:['hammer','hammer2','hammer3','hammer4'],axe:['split','split2','axe'],wood:['timber','timber2'],
  rock:['stone','stone2','stone3'],gravel:['grit','grit2','grit3'],cloth:['leather','leather2'],
  rope:['hemp','hemp2','hemp4'],knead:['knead','knead2'],ceramic:['cup','cup2'],
@@ -26,6 +26,9 @@ const glide={
 }
 export function foley(ac,bus){
  const clips=new Map(),beds=new Map(),history=[],errors=[],last={},pending={},counts={}
+ // Build a fresh palette for this context. Only add alternatives once their
+ // entire recording is ready. Existing clips remain usable on a failed fetch.
+ const voices={...originals,pencil:['pencil'],stir:['stir'],chisel:originals.hammer,crate:originals.wood}
  let herdAt=-Infinity,herdLength=0,bellTake='cowbells'
  let running=0,loaded=0,poll=0,quietUntil=0,sipUntil=0,muted=false,activity=''
  const now=()=>ac.currentTime
@@ -63,16 +66,24 @@ export function foley(ac,bus){
    const response=await fetch(window.CASA_ART?.[path]||path)
    if(!response.ok)throw Error(response.status)
    const buffer=await ac.decodeAudioData(await response.arrayBuffer())
-   for(const [k,[start,len]] of Object.entries(soundMap[name])){
+   const ready=[]
+   for(const [k,[start,len,trim=1]] of Object.entries(soundMap[name])){
     const length=Math.min(buffer.duration-start,len)
     if(length<len-.045)throw Error(k+' short')
-    clips.set(k,{buffer,start,length})
+    ready.push([k,{buffer,start,length,trim}])
+   }
+   for(const [key,clip] of ready){
+    clips.set(key,clip)
+    if(key.startsWith('extra_')){
+     const family=key.split('_')[1]
+     voices[family]=[...voices[family],key]
+    }
    }
    loaded++
   }catch(err){errors.push(name+' '+err.message)}
  }
  for(const name of Object.keys(soundMap))load(name)
- // A rack holds three rounds. Hear every cut once before reusing a take.
+ // Draw each available axe strike once per cycle without repeating a boundary.
  let rounds=[]
  function choose(id,list){
   if(id==='axe'){
@@ -87,14 +98,16 @@ export function foley(ac,bus){
  // A short release belongs to every slice, including sounds interrupted
  // by the next movement. Guard bands prevent neighbouring takes leaking in.
  function one(id,amount,pan=0,rate=1,span=99,offset=0,delay=0,cutoff=13500,destination=output){
-  const key=voices[id]?choose(id,voices[id]):id
+  const available=voices[id]?.filter(k=>clips.has(k))
+  if(available&&!available.length)return false
+  const key=available?choose(id,available):id
   if(!clips.has(key))return false
   if(running>31)return true
   const {src,g,lp,pan:p,start,length}=chain(key,false,destination)
   const t=now()+delay,speed=clamp(rate*range(.965,1.03),.55,1.5)
   const a=offset<0?range(0,Math.max(0,length-span*speed)):Math.min(offset,length*.63)
   const d=Math.min(span,(length-a)/speed),r=Math.min(d*.24,.047)
-  const v=amount*range(.91,1.045)*(key==='pot2'?.78:1)
+  const v=amount*clips.get(key).trim*range(.91,1.045)*(key==='pot2'?.78:1)
   lp.frequency.value=cutoff;p.pan.value=clamp(pan,-1,1)
   src.playbackRate.value=speed
   g.gain.setValueAtTime(0,t).linearRampToValueAtTime(v,t+.002).setValueAtTime(v,t+d-r).linearRampToValueAtTime(0,t+d)
@@ -139,7 +152,7 @@ export function foley(ac,bus){
   switch(type){
    case 'axe':return play('axe',.307,range(.91,1.13),.178,0,.25,.16)
    case 'hammer':case 'pin':return play('hammer',.245,.97,.57)
-   case 'chisel':case 'chiselHit':return play('hammer',.215,1.18,.24,0,.078,.31)
+   case 'chisel':case 'chiselHit':return play('chisel',.215,1.18,.24,0,.078,.31)
    case 'saw':return play('sawStroke',.156,1,.29)
    case 'tooth':return play('clink',.056,1.23,.078,0,.061,.16)
    case 'pluck':return play('leaves',.09,1.23,.098,-1,.062,.2)
@@ -157,7 +170,7 @@ export function foley(ac,bus){
    case 'wood':
     if(/tap|hammer|drive|nail|mallet|beat /i.test(hint))return play('hammer',.235,.91,.53)
     return play('wood',.179,.9,.51,0,.09,.31)
-   case 'pallet':case 'lath':case 'crate':return play('wood',.18,.82,.65,0,.13,.32)
+   case 'pallet':case 'lath':case 'crate':return play('crate',.18,.82,.65,0,.13,.32)
    case 'schistLift':return play('rockdrag2',.175,.93,.29,-1)
    case 'schist':case 'stone':case 'basalt':
     if(c?.weight>.56||/boulder|cornerstone|foundation/i.test(hint))return play('rocksettle',.224,.97,.83)
@@ -290,5 +303,5 @@ export function foley(ac,bus){
   }}
  }
  return {hit,tick,herd,moving,friction,ready:id=>clips.has(id),
-  report:()=>({loaded,errors,history,counts,running,beds:Object.fromEntries([...beds].map(([key,v])=>[key,[+v.g.gain.value.toFixed(4),+v.pan.pan.value.toFixed(2)]]))})}
+  report:()=>({loaded,expected:Object.keys(soundMap).length,errors,history,counts,running,beds:Object.fromEntries([...beds].map(([key,v])=>[key,[+v.g.gain.value.toFixed(4),+v.pan.pan.value.toFixed(2)]]))})}
 }

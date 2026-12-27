@@ -1,6 +1,7 @@
 // Structural audit of the supplied MP3s and cue sheets. No audio device,
 // codec, network, browser, OS clock or generated media required.
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync} from 'node:fs'
 import {soundMap} from '../src/soundMap.js'
 import {excerpt} from '../src/day/pathRecordings.js'
@@ -39,7 +40,7 @@ function read(name){
  }
  assert.equal(i,bytes.length,name)
  assert.equal(n,1+count,name)
- return {name,rate,bytes,duration:(unit*count-(padding>>>12)-(padding&4095))/rate,tag:bytes.toString('utf8',0,first)}
+ return {name,rate,bytes,stereo:(bytes.readUInt32BE(first)>>>6&3)!==3,duration:(unit*count-(padding>>>12)-(padding&4095))/rate,tag:bytes.toString('utf8',0,first)}
 }
 
 export const recordings=new Map()
@@ -65,19 +66,40 @@ for(const [name,bytes] of Object.entries(excerpt)){
  const take='valle-'+name+'-1.mp3'
  assert.ok(field.has(take)&&Buffer.from(bytes,'base64').equals(recordings.get(take).bytes),take)
 }
+// Original workshop recordings credit their individual Signal Arcade takes.
+const workshop='work_c4cbc9d35d'
+const sourceTakes=new Set()
 for(const block of foley.split(/\r?\n\r?\n/)){
  for(const [,id,from,end] of block.matchAll(/^(\w+\/\w+) +([\d.]+)–([\d.]+) s/gm)){
   assert.ok(!slices.has(id)&&Number(end)>Number(from),id)
+  if(id.startsWith(workshop+'/')){
+   assert.ok(block.startsWith('Signal Arcade · Workshop and kitchen · alpe-'+workshop+'.mp3'))
+   const line=block.split(/\r?\n/).find(s=>s.startsWith(id+' '))
+   const source=line?.split(' · ').at(-1)
+   assert.match(source,/^ex_[a-z]+_0[1-3]$/)
+   assert.ok(!sourceTakes.has(source),source)
+   sourceTakes.add(source)
+   const [offset,length,trim]=soundMap[workshop][id.split('/')[1]]
+   assert.ok(Math.abs(+from-offset)<.00001&&Math.abs(+end-offset-length)<.00001,id)
+   assert.ok(trim>0&&trim<=2,id)
+   slices.set(id,false)
+   continue
+  }
   assert.match(block,/https:\/\/(?:opengameart\.org|freesound\.org)\//)
   const license=block.match(/^(CC0 1\.0|CC BY [34]\.0) · https:\/\/creativecommons\.org\//m)
   assert.ok(license,id);licenses.add(license[1])
   slices.set(id,false)
  }
 }
+assert.equal(sourceTakes.size,36)
 let cuts=0
 for(const [bank,row] of Object.entries(soundMap)){
  const r=recordings.get('alpe-'+bank+'.mp3')
- assert.equal(r?.rate,32000,bank)
+ if(bank===workshop){
+  assert.equal(r?.rate,48000,bank)
+  assert.ok(r.stereo)
+  assert.equal(createHash('sha256').update(r.bytes).digest('hex').slice(0,10),workshop.slice(5))
+ }else assert.equal(r?.rate,32000,bank)
  let prior=0
  for(const [k,[offset,length]] of Object.entries(row)){
   const id=bank+'/'+k

@@ -88,7 +88,9 @@ assert.equal(contexts,0,'no audio before the household starts it')
 audioStart(false)
 const bus=soundBus(),ac=bus.context,base=ac.buffers.length,first=ac.nodes.length
 const level=bus.next.next.gain,master=bus.next
-assert.equal(requests.length,22)
+// Thirteen wildlife recordings and ten Foley banks load before the house.
+const originalRequests=23
+assert.equal(requests.length,originalRequests)
 part.tick();await flush()
 const listeners=()=>[getEventListeners(doc,'visibilitychange').length,getEventListeners(ac,'statechange').length]
 const dryListeners=listeners()
@@ -110,7 +112,7 @@ stand(22,41);advance(450)
 const calls=part.events.map(e=>e[0])
 for(const k of ['jay','bells','tractor'])assert.ok(calls.includes(k))
 assert.ok(calls.some(k=>k.startsWith('robin'))&&!calls.includes('owl'))
-assert.deepEqual(requests.slice(22).map(p=>p.split('/').at(-1)),[
+assert.deepEqual(requests.slice(originalRequests).map(p=>p.split('/').at(-1)),[
  'alpe-spring.mp3','alpe-pasture.mp3','valle-robin-1.mp3','valle-robin-2.mp3',
  'valle-greatTit-1.mp3','valle-greatTit-2.mp3','valle-owl-1.mp3','valle-buzzard-1.mp3'])
 console.log('dry October',part.events.map(e=>e.join('@')).join(' '))
@@ -363,7 +365,7 @@ assert.ok(listened.size>55&&listened.size<330)
 assert.ok(new Set([...listened].map(s=>s.from.toFixed(4))).size>.95*listened.size)
 assert.equal(ac.buffers.length,dryCount+5)
 assert.equal(dryLoops(),9)
-assert.equal(requests.length,30)
+assert.equal(requests.length,originalRequests+8)
 assert.equal(contexts,1)
 assert.equal(bus.gain.value,1.39);assert.equal(level.value,1)
 assert.equal(master.threshold.value,-13);assert.equal(master.ratio.value,5)
@@ -419,6 +421,6 @@ assert.equal(dryLoops(),6,'only the pre-existing engine loops remain')
 assert.ok(ac.nodes.slice(first).every(n=>!n.links.length),'dangling landscape node')
 const ended=ac.all.length
 hide(true);hide(false);advance(12)
-assert.equal(ac.all.length,ended);assert.equal(contexts,1);assert.equal(requests.length,30)
+assert.equal(ac.all.length,ended);assert.equal(contexts,1);assert.equal(requests.length,originalRequests+8)
 assert.equal(bus.next,master);assert.equal(level.value,1)
 console.log('OK: field, shelter, materials, winter, budget, interruptions and disposal')

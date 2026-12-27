@@ -38,7 +38,7 @@ def test(v):
     a.evaluate(METER)
     v.start()
     v.waitfor('walk')
-    a.wait_for_function('app.telemetry.mix?.loaded===9 && app.telemetry.fauna.calls.loaded===13')
+    a.wait_for_function('app.telemetry.mix?.expected > 0 && app.telemetry.mix.loaded === app.telemetry.mix.expected && app.telemetry.fauna.calls.loaded===13')
     a.wait_for_function('outputPeak()>.0005')
     v.key('m')
     v.wait(415)
@@ -78,7 +78,10 @@ def test(v):
     print(c)
     # A round may ask for a second blow. The long scrape of the hoe belongs to
     # the old scene: by hand the load falls out of the tray at once.
-    assert all(c.get(k, 0) >= 1 if HAND else c.get(k) == 1 for k in ('split', 'split2', 'axe'))
+    strikes = {k: n for k, n in c.items() if k in ('split', 'split2', 'axe') or k.startswith('extra_axe_')}
+    assert len(strikes) >= 3, strikes
+    if not HAND:
+        assert sum(strikes.values()) == 3, strikes
     assert (HAND or c.get('gravel')) and any(k.startswith('grit') for k in c)
     assert sum(k.startswith('walk-') for k in c) >= 2
     assert mix['running'] <= len(mix['beds']) + 1, mix

@@ -5,6 +5,46 @@ Each extract is credited with its original recording, contributor, source page a
 Edits for the game include selection, cropping, channel conversion, filtering, fades, level matching, crossfades on sustained backgrounds, resampling and MP3 encoding. Playback can vary in pitch, speed, position and filtering.
 For example, steps/bootwood1 is part of alpe-steps.mp3. The cue sheet is in src/soundMap.js. Bird and animal credits are in valle-recordings.txt.
 
+Signal Arcade · Workshop and kitchen · alpe-work_c4cbc9d35d.mp3
+These 36 stereo takes come from the original Signal Arcade Sound sessions.
+Each line gives the range in the packed recording and the source take ID.
+work_c4cbc9d35d/extra_pencil_1 0.070000–0.440000 s · ex_pencil_01
+work_c4cbc9d35d/extra_pencil_2 0.510000–0.787208 s · ex_pencil_02
+work_c4cbc9d35d/extra_pencil_3 0.857208–1.222000 s · ex_pencil_03
+work_c4cbc9d35d/extra_paper_1 1.292000–1.477708 s · ex_page_01
+work_c4cbc9d35d/extra_paper_2 1.547708–1.697000 s · ex_page_02
+work_c4cbc9d35d/extra_paper_3 1.767000–1.997958 s · ex_page_03
+work_c4cbc9d35d/extra_snip_1 2.067958–2.118021 s · ex_shears_01
+work_c4cbc9d35d/extra_snip_2 2.188021–2.264750 s · ex_shears_02
+work_c4cbc9d35d/extra_snip_3 2.334750–2.379854 s · ex_shears_03
+work_c4cbc9d35d/extra_chisel_1 2.449854–2.539750 s · ex_chisel_01
+work_c4cbc9d35d/extra_chisel_2 2.609750–2.693292 s · ex_chisel_02
+work_c4cbc9d35d/extra_chisel_3 2.763292–2.926104 s · ex_chisel_03
+work_c4cbc9d35d/extra_stir_1 2.996104–3.288542 s · ex_stir_01
+work_c4cbc9d35d/extra_stir_2 3.358542–3.626375 s · ex_stir_02
+work_c4cbc9d35d/extra_stir_3 3.696375–4.010583 s · ex_stir_03
+work_c4cbc9d35d/extra_ceramic_1 4.080583–4.187875 s · ex_cup_01
+work_c4cbc9d35d/extra_ceramic_2 4.257875–4.349208 s · ex_cup_02
+work_c4cbc9d35d/extra_ceramic_3 4.419208–4.513208 s · ex_cup_03
+work_c4cbc9d35d/extra_axe_1 4.583208–4.753083 s · ex_split_01
+work_c4cbc9d35d/extra_axe_2 4.823083–4.990708 s · ex_split_02
+work_c4cbc9d35d/extra_axe_3 5.060708–5.213750 s · ex_split_03
+work_c4cbc9d35d/extra_hammer_1 5.283750–5.433750 s · ex_hammer_01
+work_c4cbc9d35d/extra_hammer_2 5.503750–5.623208 s · ex_hammer_02
+work_c4cbc9d35d/extra_hammer_3 5.693208–5.835875 s · ex_hammer_03
+work_c4cbc9d35d/extra_chop_1 5.905875–5.999146 s · ex_chop_01
+work_c4cbc9d35d/extra_chop_2 6.069146–6.153354 s · ex_chop_02
+work_c4cbc9d35d/extra_chop_3 6.223354–6.321708 s · ex_chop_03
+work_c4cbc9d35d/extra_rope_1 6.391708–6.891708 s · ex_rope_01
+work_c4cbc9d35d/extra_rope_2 6.961708–7.461708 s · ex_rope_02
+work_c4cbc9d35d/extra_rope_3 7.531708–7.997708 s · ex_rope_03
+work_c4cbc9d35d/extra_knead_1 8.067708–8.238812 s · ex_knead_01
+work_c4cbc9d35d/extra_knead_2 8.308813–8.479521 s · ex_knead_02
+work_c4cbc9d35d/extra_knead_3 8.549521–8.671479 s · ex_knead_03
+work_c4cbc9d35d/extra_crate_1 8.741479–9.276188 s · ex_creak_01
+work_c4cbc9d35d/extra_crate_2 9.346187–9.858875 s · ex_creak_02
+work_c4cbc9d35d/extra_crate_3 9.928875–10.410979 s · ex_creak_03
+
 Footsteps on different surfaces · grass
 swuing, edited by congusbongus · https://freesound.org/people/swuing/sounds/38874/
 https://opengameart.org/content/footsteps-on-different-surfaces
