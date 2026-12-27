@@ -3,22 +3,26 @@ const {sin,cos,PI}=Math,tau=PI*2
 const rake=(o,p,a,r,n,h,shape='oval',wide=.31,tilt=0)=>{
  for(let i=0;i<n;i++)o.leaf(p,a+i*tau/n,r,r*wide,tilt,h,shape,.12)
 }
-const wood=0x704635,green=0x637637
+const wood=0x704635,bough=0x6b5c50,green=0x637637
 export function mast(name,i,p,a,stand,crop,rand){
- const beech=name.startsWith('Beech'),hazel=name==='Hazelnuts',nut=name==='Walnuts'
- const center=tip(p,0,0,beech?.018:nut?.026:.029)
+ const beech=name.startsWith('Beech'),hazel=name==='Hazelnuts',pine=name==='Stone pine nuts'
+ const center=tip(p,0,0,beech?.018:pine?.023:.029)
  for(let j=0;j<4;j++){
    const r=a+j*1.7
+   if(pine){for(let k=0;k<5;k++)stand.leaf(tip(p,r,.04,.006),r+(k-2)*.13,.074,.0011,.004+.012*rand(),k%2?0x3f6142:0x5b7a55,'needle',.1);continue}
    stand.leaf(tip(p,r,.036,.011),r,.049+rand()*.045,.023,.007,rand()>.5?0xa9602c:0x745127,beech?'oval':hazel?'hazel':'elm',.047)
  }
- if(nut){
-   // Paired shell halves, with a raised longitudinal seam and corrugation.
-   crop.bulb(center,.024,.025,0xbc8247,28,14,'walnut')
-   for(let j=0;j<24;j++){
-     const ring=t=>tip(center,a,.025*cos(t*tau/24),.025*sin(t*tau/24))
-     crop.rod(ring(j),ring(j+1),.0016,0x865129,.0016)
+ if(pine){
+   // The cone of the stone pine never opens. It falls whole, plum brown with
+   // a grey bloom, and the nutcracker breaks it for the seeds.
+   const L=.064,W=.0225,at=(t,b,d=1)=>{const w=W*Math.pow(sin(PI*Math.min(1,.1+t*.86)),.62)*d;return tip(center,a+PI/2,cos(b)*w,sin(b)*w,(.5-t)*L)}
+   crop.bulb(center,.017,.017,0x3f2c2a,9,6)
+   for(let j=0;j<54;j++){
+     const t=(j+.5)/54,b=j*2.4,q=at(t,b),e=at(Math.max(0,t-.045),b,1.16)
+     crop.bulb(lerp(q,e,.45),.0068*(1-.42*t),.0056*(1-.42*t),j%3?0x6b4a4a:0x7d5a4e,6,3)
+     crop.bulb(e,.0021,.0019,j%4?0xa98c78:0xc9b39a,4,2)
    }
-   if(!(i%2))stand.bulb(tip(p,a,.069,.018),.024,.021,0x523c25)
+   for(let j=0;j<3;j++)crop.bulb(tip(p,a+.6+j*.5,.041+.006*j,.0065),.0062,.0064,[0x5f3722,0x74462a,0x523020][j],8,5,'chestnut',a+j)
  }else if(hazel){
    for(let j=0;j<6;j++)stand.leaf(tip(p,0,0,.005),a+j*1.047,.025,.012,.029,0x9a9e38,'hazel',-.18)
    for(const side of [-1,1]){
@@ -45,24 +49,21 @@ export function mast(name,i,p,a,stand,crop,rand){
    }
  }
 }
-// Fruit on the low branches of old garden trees.
+// Fruit on the low bough of the trail's own trees. See alberi.js.
 const orchard={
- 'Wild quince':[.052,.057,0xc7a62f,0xecc64f,'quince'],
- 'Russet apple':[.043,.042,0xbb8736,0x9a4d20,'apple'],
- 'Wild pear':[.028,.043,0xa59737,0xad6331,'pear'],
- Medlar:[.026,.025,0x9f592b,0xc07941,'medlar'],
- 'Crab apple':[.021,.019,0xdcad28,0xcd3422,'apple'],
- Persimmon:[.052,.045,0xeb5716,0xfa8620,'apple'],
- 'Wild plums':[.021,.031,0x493452,0x684877,'stone'],
- Apricot:[.033,.034,0xf8a12f,0xe76723,'stone']
+ 'Wild apple':[.0195,.0185,0xbdb04a,0xb5532f,'apple'],
+ 'Frosted apple':[.0175,.0155,0xa3712f,0x7f4524,'apple'],
+ 'Briançon plums':[.0135,.0142,0xf0c232,0xe89a2a,'stone']
 }
 export const fruitTree=name=>!!orchard[name]
 const shrub={
- 'Rose hips':['hipLeaf',0xda3816,0x819137],Sloes:['oval',0x404569,0x69782c],
+ Barberries:['elm',0xcc2417,0x77853a],Crowberries:['needle',0x1b1a22,0x4a6a3a],Gooseberries:['maple',0xa8b24c,0x5f8a37],
+ 'Sea buckthorn':['needle',0xf08a18,0x93a08a],
+ 'Rose hips':['hipLeaf',0xda3816,0x819137],Sloes:['oval',0x404569,0xb19a3e],
  Lingonberries:['oval',0xcc1322,0x427039],Bilberries:['elm',0x434675,0x799629],
  'Hawthorn berries':['maple',0xb92014,0x9d652b],Juniper:['needle',0x505679,0x366345],
  'Rowan berries':['elm',0xe63812,0x9a4019],Redcurrants:['maple',0xee182a,0x58812d],
- Cherries:['cherry',0x930b23,0x507429],Elderberries:['elm',0x321a39,0x5c752b],
+ Cherries:['cherry',0x930b23,0x507429],Elderberries:['elm',0x321a39,0xb3a644],
  Elderflower:['elm',0xfff8c9,0x668b2d],Blackberries:['bramble',0x2e172e,0x637529],
  Raspberries:['bramble',0xcf1437,0x477830],'Wild strawberry':['strawberry',0xd82b1e,0x53842a]
 }
@@ -126,29 +127,32 @@ function lingonSkin(y,angle){
 }
 export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
  const stone=orchard[name],rose=name==='Rose hips',needle=name==='Juniper',straw=name==='Wild strawberry'
+ const barb=name==='Barberries',crow=name==='Crowberries',goose=name==='Gooseberries',thorn=name==='Sea buckthorn'
  const elder=name.startsWith('Elder'),rowan=name==='Rowan berries',cherry=name==='Cherries',currant=name==='Redcurrants'
- const rubus=name==='Blackberries'||name==='Raspberries',bil=name==='Bilberries',lingon=name==='Lingonberries',low=bil||lingon
- const [shape,h,leaf]=shrub[name]||[stone[4]==='quince'?'oval':'cherry',0,0x759136]
+ const rubus=name==='Blackberries'||name==='Raspberries',bil=name==='Bilberries',lingon=name==='Lingonberries',low=bil||lingon||crow
+ const [shape,h,leaf]=shrub[name]||['cherry',0,name==='Wild apple'?0xc4a03a:0x5f8536]
  const high=stone||rowan||elder||cherry||name==='Hawthorn berries'||name==='Sloes'
- const H=(high?.42:straw?.104:low?.174:.299)*(.81+rand()*.47)
+ const H=(high?.42:straw?.104:crow?.115:low?.174:thorn||barb?.36:.299)*(.81+rand()*.47)
  const joint=tip(p,a,high?.017:.035,H)
  const heel=high?root:p
  const mid=lerp(heel,joint,.6)
- mid[1]+=high?.135:.022
+ // A side shoot of the tree leaves its bough in a low, uneven bow.
+ mid[1]+=high?.034+.03*sin(a*2.3):.022
+ if(high){mid[0]+=.034*cos(a*3.1);mid[2]+=.034*sin(a*2.7)}
  if(lingon){
    // Bow the lower shoot without shifting its root or the picking point.
    mid[0]+=.027*cos(1.7*a)
    mid[2]+=.031*sin(1.7*a)
    mid[1]+=.019*sin(2.2*a)
  }
- const stalk=bil?0x61843a:straw?0x88943c:rubus?0x834731:wood
- stand.rod(heel,mid,high?.013:.0042,stalk,high?.006:.003)
- stand.rod(mid,joint,high?.006:.003,stalk,.0023)
+ const stalk=bil?0x61843a:crow?0x6b4a35:barb?0xa9924f:thorn?0x6d645a:goose?0x9a8a6a:straw?0x88943c:rubus?0x834731:high?bough:wood
+ stand.rod(heel,mid,high?.0062:.0042,stalk,high?.0042:.003)
+ stand.rod(mid,joint,high?.0042:.003,stalk,.0023)
  function blades(from,angle,scale){
    if(rose)return roseSpray(stand,from,angle,.058*scale,rand)
    const compound=elder||rubus||rowan
    const len=(straw?.072:compound?.058:needle?.038:low?.034:.085)*scale
-   const wide=straw||currant||name.startsWith('Hawthorn')?.48:needle?.052:rowan?.21:.34
+   const wide=straw||currant||goose||name.startsWith('Hawthorn')?.48:needle?.052:rowan?.21:.34
    const hue=lingon?(sin(angle)>.1?0x6f974e:0x41715b):(snow&&!needle&&!low)?0xa16a2e:leaf
    if(compound||straw){
      const n=elder?2:rowan?5:1
@@ -157,8 +161,8 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
      for(let u=0;u<n;u++)for(const side of [-1,1])
        stand.leaf(lerp(from,end,.32+.63*(u+1)/n),angle+side*(straw?.99:1.19),len*.91,len*wide,len*(rand()*.51-.19),hue,shape)
      stand.leaf(end,angle,len,len*wide,len*.1,hue,shape)
-   }else if(currant||name==='Hawthorn berries'){
-     for(let k=-2;k<=2;k++)stand.leaf(from,angle+k*.51,len*(1-.156*Math.abs(k)),.017,k*.007,hue,'maple')
+   }else if(currant||goose||name==='Hawthorn berries'){
+     for(let k=-2;k<=2;k++)stand.leaf(from,angle+k*.51,len*(goose?.5:1)*(1-.156*Math.abs(k)),goose?.009:.017,k*.007,hue,'maple')
    }else stand.leaf(from,angle,len,len*wide,rand()*len*.41-len*.14,hue,shape)
  }
  if(needle){
@@ -168,6 +172,37 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
      stand.rod(foot,end,.0037,wood,.0013)
      for(let u=0;u<9;u++)rake(stand,lerp(foot,end,.08+.113*u),b+u*1.05,.032,3,u>6?0x729278:0x315849,'needle',.065,.019)
    }
+ }
+ if(barb||thorn||crow)return special()
+ // Barberry hangs in short red strings from a wand with threefold thorns, in
+ // tufts of small leaves. Crowberry is a mat of heath. Sea buckthorn has lost
+ // its silver leaves by now, the fruit sits on the bare thorny wood.
+ function special(){
+   if(crow){
+     for(let k=0;k<7;k++){
+       const b=a+k*2.4,from=lerp(heel,mid,.1+.08*k),end=tip(from,b,.07+.05*rand(),.03+.06*rand())
+       stand.rod(from,end,.0017,stalk,.0009)
+       for(let u=0;u<40;u++){const q=lerp(from,end,.06+.0235*u);stand.rod(q,tip(q,u*2.4,.0105,.0052),.0011,u%5===3?0x7d8a45:u>32?0x7d9f50:0x4a6f3f,.0005,3)}
+       if(k%2===0||k===5)for(let u=0;u<3;u++){const q=tip(lerp(from,end,.62+.13*u),b+u*2.2,.0062,.0052);crop.bulb(q,.0052,.005,u%2?0x1a1920:0x24202c,9,6);crop.bulb(tip(q,0,0,.0047),.0013,.0007,0x5a4a52,4,2)}
+     }
+     return
+   }
+   const n=barb?7:9
+   for(let k=0;k<n;k++){
+     const t=.22+.76*k/n,b=a+k*2.4,base=t<.61?lerp(heel,mid,t/.61):lerp(mid,joint,(t-.61)/.39)
+     if(barb){
+       for(const d of [-.6,0,.6])stand.rod(base,tip(base,b+d,.013,.005),.0009,0xc2ab6a,.0001,3)
+       for(let u=0;u<5;u++)stand.leaf(base,b+(u-2)*.55,.026+.009*rand(),.0064,.012+.012*rand(),[0xa9883a,0x7d8a3c,0xb8702f,0x6f833a][(u+k)%4],'elm',.12)
+     }else{
+       const end=tip(base,b,.05+.04*rand(),.03+.03*rand());stand.rod(base,end,.0026,stalk,.0003,4)
+       for(let u=0;u<9;u++){const q=tip(lerp(base,end,.06+.07*u),u*2.4,.0058,.0015);crop.bulb(q,.0044,.0052,u%3?h:0xf6a52c,7,5);if(u%3===0)crop.bulb(tip(q,0,0,-.005),.0008,.0006,0x5a3a1a,4,2)}
+     }
+   }
+   if(barb)for(let k=0;k<5;k++){
+     const b=a+k*2.1,from=k?lerp(mid,joint,1-.17*k):joint,end=tip(from,b,.03,-.058)
+     crop.rod(from,end,.0008,0x9c8a45,.0004)
+     for(let u=0;u<9;u++){const s=lerp(from,end,.16+.1*u),q=tip(s,b+u*2.4,.0058,-.0052);crop.rod(s,q,.0004,0xa8703a,.0003,3);crop.bulb(tip(q,0,0,-.005),.0036,.0062,u%3?h:0xb01a14,6,5)}
+   }else for(let u=0;u<12;u++)crop.bulb(tip(lerp(mid,joint,.5+.045*u),u*2.4,.0062,0),.0045,.0053,u%3?h:0xf6a52c,7,5)
  }
  const count=high?8:needle?15:straw?4:9
  for(let j=0;j<count;j++){
@@ -187,22 +222,20 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
      }
    }
    if(needle)rake(stand,base,b,.042,3,0x497362,'needle',.043,.021)
-   else if(!snow||low||j===2&&name==='Medlar')blades(to,b,.8+rand()*.39)
-   if(rose||rubus||name==='Sloes'||name.startsWith('Hawthorn'))stand.rod(base,tip(base,b+.7,.012,-.007),.0026,0x6a3421,.00015)
+   else if(!snow||low)blades(to,b,.8+rand()*.39)
+   if(rose||rubus||goose||name==='Sloes'||name.startsWith('Hawthorn'))stand.rod(base,tip(base,b+.7,.012,-.007),.0026,0x6a3421,.00015)
  }
  if(needle||bil)return
  if(rose)return hips(crop,joint,a)
  if(stone){
-   const [w,d,gold,blush,kind]=stone
-   const q=tip(joint,a,.014,-d-.024),scale=.9+rand()*.17
-   crop.rod(joint,tip(q,0,0,d*.69),.0024,0x765124,.0017)
-   crop.bulb(q,w*scale,d*scale,(y,r)=>cos(r-a)+.18*rand()>.55?blush:gold,23,17,kind,a)
-   if(name==='Persimmon')rake(crop,tip(q,0,0,.034*scale),a,.037,4,0x616025,'oval',.38,.004)
-   if(kind==='medlar'){
-     const apex=tip(q,0,0,-d*.89)
-     crop.bulb(apex,.014,.005,0x482213)
-     rake(crop,apex,a,.023,5,0x6c321a,'bay',.18,-.014)
-   }else if(kind!=='stone')rake(crop,tip(q,0,0,-d*scale*.914),a,.008,5,wood,'bay',.24,-.004)
+   const [w,d,gold,blush,kind]=stone,plum=kind==='stone'
+   // Plums hang in twos and threes, an apple by itself.
+   for(let k=0;k<(plum?3:1);k++){
+     const b=a+k*2.1,q=tip(joint,b,plum?.017:.012,-d-.014-.004*k),scale=.9+rand()*.17
+     crop.rod(joint,tip(q,0,0,d*.69),.0014,0x765124,.0011)
+     crop.bulb(q,w*scale,d*scale,(y,r)=>cos(r-b)+.18*rand()>.55?blush:gold,plum?16:23,plum?11:17,kind,b)
+     if(!plum)rake(crop,tip(q,0,0,-d*scale*.914),b,.005,5,wood,'bay',.24,-.003)
+   }
    return
  }
  if(elder||rowan){
@@ -232,10 +265,10 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
    }
    return
  }
- for(let k=0;k<(straw?1:rubus||cherry?2:low?4:3);k++){
-   const b=a+k*2.4
-   const q=tip(joint,b,straw?.005:cherry?.023:.017,cherry?-.062-k*.01:straw?-.02:-.014-.011*k)
-   crop.rod(joint,q,.0016,green,.0008)
+ for(let k=0;k<(straw?1:goose?6:rubus||cherry?2:low?4:3);k++){
+   const b=a+k*2.4,from=goose?lerp(joint,mid,k*.19):joint
+   const q=tip(from,b,straw?.005:cherry?.023:.017,cherry?-.062-k*.01:straw?-.02:goose?-.021:-.014-.011*k)
+   crop.rod(from,q,.0016,green,.0008)
    if(rubus){
      for(let m=0;m<42;m++){
        const f=1-2*m/42
@@ -251,8 +284,12 @@ export function woody(name,i,p,a,stand,crop,rand,nectar,root,snow){
        crop.bulb(tip(q,j*2.4,.014*Math.sqrt(1-f*f)*(1+.47*f),f*.019),.00082,.00148,0xf5be59,5,3)
      }
      rake(crop,tip(q,0,0,.017),b,.015,6,green,'bay',.27,.001)
+   }else if(goose){
+     // Veined like a glass marble, with the dry flower still on it.
+     crop.bulb(q,.0098,.0112,(y,t)=>Math.abs(sin(t*4.5))<.2?0xd6d98a:cos(t-b)>.5?0xb98a4a:h,18,10)
+     crop.bulb(tip(q,0,0,-.0122),.0015,.0028,0x6b4a2c,5,3)
    }else{
-     const radius=low||needle?.009:cherry?.014:.011
+     const radius=low||needle?.009:cherry?.0095:name==='Hawthorn berries'?.0068:name==='Sloes'?.0088:.011
      crop.bulb(q,radius,radius,lingon?lingonSkin:h,12,9,'',b)
      if(!cherry){
        const end=tip(q,0,0,-radius*.94)

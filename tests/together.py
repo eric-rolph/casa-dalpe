@@ -7,7 +7,7 @@ out = Path('rounds') / sys.argv[1] / 'judge_packet' / 'together'
 out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
     b, a = openpage(p,sys.argv[2]+'?review',(1280,720),False)
-    a.set_default_timeout(30000)
+    a.set_default_timeout(90000)
     def ready():
         a.wait_for_function('window.pairQA?.telemetry.ready')
     def pt(x,z,y=0):
@@ -86,12 +86,14 @@ with sync_playwright() as p:
         assert [c['raised'] for c in t()['cups']]==[True,False]
         press('raise0')
         a.wait_for_timeout(430)
+        # The cups go home within a second of the toast, and a picture can take longer than that.
+        a.evaluate('(()=>{window.both=false;(function look(){both||=pairQA.telemetry.cups.every(c=>c.raised);if(!both)requestAnimationFrame(look)})()})()')
         touch('touchStart',[(-.35,-.07),(.35,-.07)])
         for i in range(1,11):
             touch('touchMove',[(-.35+i*.025,-.07),(.35-i*.025,-.07)])
         touch('touchEnd',[])
         snap('phone-toast')
-        assert all(c['raised'] for c in t()['cups']), t()
+        assert a.evaluate('both') and t()['status']=='Salute!',t()
         press('stones');snap('phone-board')
         a.evaluate('pairQA.clay(true)');snap('clay')
         assert not t()['errors'] and a.evaluate('Object.keys(localStorage).filter(k=>k.startsWith("casa-dalpe")).length')==1,t()

@@ -11,13 +11,13 @@ The harvest view uses the same plant you saw on the walk. Choose **Look closer**
 | Place to pause | Details to look for |
 | --- | --- |
 | A patch of summer brambles | Each [raspberry](https://plants.ces.ncsu.edu/plants/rubus-idaeus/) has a cluster of small drupelets. Follow a leaflet back to its shared stalk. Look for the hooks along the cane. |
-| The edge of the old orchard | Turn a quince and watch the ribs on the skin. A medlar has an open crown of dried sepals. A persimmon keeps a large green calyx. |
+| The small trees of the trail | Each one keeps its place, its branches and its species through the year. Visit the wild apple by Il Gomito in blossom, in fruit and in snow. The Briançon plum by the kitchen garden is a wild plum of the valleys around the Monviso. Its fruit is yellow. |
 | Under the beeches | The [beech](https://plants.ces.ncsu.edu/plants/fagus-sylvatica/) husk splits into four parts. Look for three-sided nuts inside. [Hazelnuts](https://plants.ces.ncsu.edu/plants/corylus-avellana/) sit in leafy husks. |
 | A low berry bush | [Bilberries](https://www.infoflora.ch/fr/flore/vaccinium-myrtillus.html) hang singly from short stalks. Redcurrants hang in strings. Look for the three needles around a juniper shoot. |
 | The broken stump | Oyster mushrooms spread like overlapping fans. Winter velvet shanks have small, warm caps on dark stems. In spring the [dryad’s saddle](https://www.first-nature.com/fungi/polyporus-squamosus.php) forms a much broader patterned shelf. |
 | The edge of the kitchen garden | Follow a pumpkin runner and compare it with the compact center of a [courgette](https://gardeningsolutions.ifas.ufl.edu/mastergardener/resources/plantid/vegetables/squash-zucchini/). A beet has deep red veins. Florence fennel has finely divided leaves. |
 
-The game compresses a year into 32 mornings. For variety, the same 14 places can feature different species at different times of year. Plants replenish overnight, and each bed fits three crops at a reduced scale. Winter bay leaves and sliced porcini hang on drying lines. The old orchard and its sheltered microclimate are fictional. These stylized models are for play. They cannot establish whether a plant or fungus is safe to eat.
+The game compresses a year into 32 mornings. For variety, the same 14 places can feature different species at different times of year. Plants replenish overnight, and each bed fits three crops at a reduced scale. Winter genepì and sliced porcini hang on drying lines. The trees stay the same all year. Only the plants on the ground between them change. These stylized models are for play. They cannot establish whether a plant or fungus is safe to eat.
 
 ## Sound across the valley
 

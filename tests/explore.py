@@ -1,5 +1,6 @@
 """Walk the full beech circuit using only keyboard and mouse input."""
 from workshop import Visitor, Path, sync_playwright, sys, math
+from playwright.sync_api import TimeoutError
 import av
 
 out=Path('rounds')/sys.argv[1]/'judge_packet'
@@ -12,15 +13,20 @@ with sync_playwright() as p:
   x0=320 if d>0 else 960
   if abs(d)+abs(dy)>2:
    a.mouse.move(x0,341);a.mouse.down();a.mouse.move(x0+d,341+dy,steps=round(3+abs(d)/21));a.mouse.up()
+ def point(id):
+  # Dragging the view leaves the mouse at its edge. The prompt comes when the
+  # mouse is on the mark, or while one is still walking.
+  a.wait_for_function("id=>document.querySelector(`#hints [data-do='go:${id}']`)?.hidden===false",arg=id,timeout=9000)
+  a.mouse.move(*a.evaluate("id=>{const s=document.querySelector(`#hints [data-do='go:${id}']`).style;return [parseFloat(s.left),parseFloat(s.top)]}",id))
+  try:a.wait_for_function('id=>app.telemetry.focus===id',arg=id,timeout=9000)
+  except TimeoutError:raise AssertionError((id,v.tele()['focus'],v.tele()['player']))
  def walk(x,z):
   look(x,z)
   a.keyboard.down('w')
   try:
-   for i in range(92):
-    t=v.tele()['player']
-    if math.hypot(t['x']-x,t['z']-z)<.48:break
-    v.wait(90)
-   else:raise AssertionError((x,z,t))
+   # Checked on every frame, so a busy computer cannot walk past the place.
+   a.wait_for_function('([x,z])=>{const p=app.telemetry.player;return Math.hypot(p.x-x,p.z-z)<.48}',arg=[x,z],timeout=14000)
+  except TimeoutError:raise AssertionError((x,z,v.tele()['player']))
   finally:a.keyboard.up('w')
   v.wait(138)
   print('Reached',x,z,flush=True)
@@ -33,7 +39,7 @@ with sync_playwright() as p:
   assert v.tele()['bearing']=='pick2'
   walk(-.12,18.45);walk(1.4,20);look(-1,25);v.snap('saddle')
   walk(-1,25);look(-2.05,26.7,-.55);v.snap('patch')
-  assert v.tele()['focus']=='pick2',v.tele()['focus']
+  point('pick2')
   v.key('e');v.operate('gather',True,True)
   assert not v.tele()['bearing'] and v.tele()['pantry']['Rose hips']==1
   v.key('l');v.wait(240);v.snap('ledger');v.click('mark:bench')
@@ -41,7 +47,7 @@ with sync_playwright() as p:
    walk(*pt)
    if i%2==0:v.snap('bend'+str(i))
   look(-4,7.43,-.38);v.snap('home')
-  assert v.tele()['focus']=='bench',v.tele()['focus']
+  point('bench')
   v.key('e');v.waitfor('bench')
   assert not v.tele()['bearing']
   v.key('Escape');v.wait(330)

@@ -22,7 +22,7 @@ The first two transitions include every recorded interval above 50 ms. Headless 
 | [Drawknife](knife.json) | Matched contacts on all seven facets of each carved length |
 | [Shelf fungi](fans.json) | Both endpoints of each stem in the generated models at rest |
 
-These tests cover sampled states on the specified paths. A hand can approach an object from other angles. The [four review reports](../reviews/r50/) describe the remaining issues. See [testing](../../README.md#testing) for reproduction commands.
+These tests cover sampled states on the specified paths. A hand can approach an object from other angles. The [four review reports](../reviews/r50/) describe the remaining issues. See [testing](../development.md#testing) for reproduction commands.
 
 ## What changed on the first route
 

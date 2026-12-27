@@ -61,13 +61,13 @@ function steam(){
 
 export function dishArt(form,color,items=[]){
  const key='dish'+(++serial)+'-',names=items.join(' ')
- const darkFruit=/blackberr|bilberr|blueberr|plum|elderberr|currant|violet|sloe|grape/i.test(names)
- const honey=/quince|apricot|pear|apple|medlar|persimmon/i.test(names)
+ const darkFruit=/blackberr|bilberr|blueberr|crowberr|elderberr|currant|violet|sloe|grape/i.test(names)
+ const honey=/apple|plum|buckthorn/i.test(names)
  const blossom=/violet|primrose|elderflower/i.test(names)
  const berryFruit=/berr|currant|hips|cherr|sloe/i.test(names)
- const fungi=/mushroom|porcini|bolet|truff|morel|chanterelle|shanks|dryad/i.test(names)
+ const fungi=/mushroom|milk cap|porcini|bolet|truff|morel|chanterelle|shanks|dryad/i.test(names)
  const fruit=darkFruit?'#62406d':honey?'#e99024':'#cb3737'
- const base=form==='jam'&&honey?(/persimmon/i.test(names)?0xd95423:/quince/i.test(names)?0xd78822:0xbb6734)
+ const base=form==='jam'&&honey?(/buckthorn/i.test(names)?0xe07a1e:/plum/i.test(names)?0xe0a02a:0xbb6734)
    :form==='tea'&&/mint/i.test(names)?0x87a03e:Number.isFinite(color)?color:0xd0772f
  const hue=tint(base,0xf9b541,.06),light=tint(base,0xffedbb,.42),deep=tint(base,0x612218,.47)
  let defs=''
@@ -97,7 +97,7 @@ export function dishArt(form,color,items=[]){
     +line('M29 37Q51 24 87 29',glint,2.3)
  }
  function berries(x,y){
-   if(/apple|pear|quince/i.test(names)&&!berryFruit&&!/persimmon/i.test(names))return leaves(x,y,10,.82)+slices(x,y+3,.89)
+   if(/apple/i.test(names)&&!berryFruit&&!/buckthorn/i.test(names))return leaves(x,y,10,.82)+slices(x,y+3,.89)
    if(/nut/i.test(names))return leaves(x,y,8,.71)+berry(x+5,y,'#a25724',1.28)+berry(x-7,y+4,'#ba6426',1.1)
    if(!honey&&!berryFruit&&!darkFruit)return leaves(x,y,9,.96)
    return leaves(x,y,-12,.85)+berry(x+6,y+1,fruit,1.14)+berry(x-6,y+3,fruit)+berry(x,y+6,darkFruit?'#372949':honey?'#cd6426':wine,.9)

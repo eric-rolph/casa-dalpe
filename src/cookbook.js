@@ -96,7 +96,7 @@ export function recipeDesk({s,open,close,save,go,start,sound,toast,classic}){
  function eat(key){
    const m=taste(s,key)
    if(!m)return
-   s.served=s.day;s.dish=m.name
+   s.served=s.day;s.meals=(s.meals||0)+1;s.dish=m.name
    sound('kitchenTaste',.84,{form:m.form});save()
    close();toast(benefit(m)+'.')
  }
@@ -214,7 +214,7 @@ export function recipeDesk({s,open,close,save,go,start,sound,toast,classic}){
        const pair=resolve([filter]),add=pair.perk==='pick'?'Honey':pair.perk==='beam'?'Toma':'Butter'
        aside='<p class="hand">Try '+filter.toLowerCase()+' with '+add.toLowerCase()+'.</p>'+
         (stored(s,filter)?btn('pair-'+i,'Fill basket','kMain'):'<p class="kSmall">'+source(s,filter).text+'</p>')
-     }else if(book)aside='<p class="hand">'+(group==='pairs'?'Try toma with an apple or butter on rye.':group==='notes'?'Look for notes by the range, the carpenter’s bench and the spring trough. Ask your neighbours, too.':group==='stars'?'Star a dish after you cook it.':'Choose ingredients at the range.')+'</p>'
+     }else if(book)aside='<p class="hand">'+(group==='pairs'?'Try toma with an apple or butter on rye.':group==='notes'?'Look for notes on the camp table, the carpenter’s bench and by the spring trough. Ask your neighbours, too.':group==='stars'?'Star a dish after you cook it.':'Choose ingredients at the range.')+'</p>'
      else if(boosts)aside='<p class="kActive">'+boosts+'</p>'
      else aside='<p class="hand">Pack a dish at the table to take it along.</p>'
      if(!book&&boosts&&choice)body+='<p class="kActive">'+boosts+'</p>'

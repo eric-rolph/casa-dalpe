@@ -15,37 +15,43 @@ with sync_playwright() as p:
         a=v.a
         a.wait_for_function('app.telemetry.work?.ready')
         a.evaluate("""() => {
-            const log = window.releaseLog={inputs:[],drops:[],frames:[]}
+            const log = window.releaseLog={inputs:[],drops:[],frames:[],laid:0}
             let start
             for(const type of ['pointermove','pointerup']){
                 addEventListener(type,()=>{start=performance.now()},true)
                 addEventListener(type,()=>{
                     if(type==='pointerup')log.drops.push(start)
-                    if((app.telemetry.slates?.Aroof?.length||0)>log.inputs.length)
+                    const laid=app.telemetry.slates?.Aroof?.length||0
+                    if(laid>log.laid && (log.laid=laid))
                         log.inputs.push({type,start,after:performance.now()})
                 })
             }
             function watch(){
                 const state=app.telemetry
                 const seats=state.slates?.Aroof?.length||0
-                if(seats>log.frames.length){
+                if(seats>(log.frames.at(-1)?.seats||0)){
                     log.frames.push({seenAt:performance.now(), seats,
                         cue:state.audio.filter(a=>a[0]==='schist').at(-1)})
                 }
-                if(seats<5)requestAnimationFrame(watch)
+                if(log.frames.length<5)requestAnimationFrame(watch)
             }
             requestAnimationFrame(watch)
         }""")
-        for i in range(5):
-            a.wait_for_function('i=>app.telemetry.work?.ready && app.telemetry.work.step===i+1',arg=i)
+        # Some steps set a batten and lay no stone. A row of three lands at once.
+        step=0
+        while a.evaluate('releaseLog.frames.length')<5:
+            step+=1
+            assert step<12,'five landings take fewer than twelve steps'
+            a.wait_for_function('n=>app.telemetry.work?.ready && app.telemetry.work.step===n',arg=step)
             v.wait(395)
-            w=v.tele()['work']
-            v.use(w,True)
-            a.wait_for_function('i=>window.releaseLog.frames.length===i+1',arg=i)
+            v.use(v.tele()['work'],True)
+            a.wait_for_function('n=>app.telemetry.work?.step!==n',arg=step)
+            v.wait(120)
         trace=a.evaluate('releaseLog')
         rows=[]
-        assert len(trace['drops'])==len(trace['frames'])==len(trace['inputs'])==5,trace
-        for action,release,row in zip(trace['inputs'],trace['drops'],trace['frames']):
+        assert len(trace['frames'])==5<=len(trace['inputs']),trace
+        for action,row in zip(trace['inputs'],trace['frames']):
+            release=next(d for d in trace['drops'] if d>=action['start']-1)
             kind,at,state=row['cue']
             assert kind=='schist' and state=='running' and action['start']-1<=at<=action['after']+1,trace
             rows.append(dict(input=action,releaseAtMs=release,scheduledAtMs=at,observedAtMs=row['seenAt'],

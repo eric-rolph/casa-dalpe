@@ -74,11 +74,13 @@ function glass(r,mask){
   aspect=r.camera.aspect
   const old=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
   fog.setSize(Math.max(1,Math.round(192*aspect)),192)
-  r.root.visible=false
+  // Only the window steps aside. One lamp less in the scene, and every
+  // material was compiled anew, which stopped the game for half a minute.
+  const off=r.root.children.filter(o=>o.visible&&!o.isLight);for(const o of off)o.visible=false
   try{
    renderer.setRenderTarget(fog);renderer.render(r.scene,r.camera)
   }finally{
-   renderer.setRenderTarget(old);r.root.visible=true;renderer.shadowMap.needsUpdate=shadow
+   renderer.setRenderTarget(old);for(const o of off)o.visible=true;renderer.shadowMap.needsUpdate=shadow
   }
  })
  r.cleanup(()=>fog.dispose())

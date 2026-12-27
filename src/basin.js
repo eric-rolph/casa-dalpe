@@ -4,6 +4,7 @@ import {readBed} from './terraces.js'
 import {ground} from './landscape.js'
 import {runoff} from './sound.js'
 import {crops,rootCrop,short} from './seedling.js'
+import {burnish} from './patina.js'
 
 export const basinAt=[-11.43,9.22]
 const {sin,cos,PI,sqrt}=Math,tau=2*PI
@@ -149,7 +150,7 @@ function faucet(k,base){
    bar(0xb43519,[0,-.014,0],[0,.014,0],.022)
    bar(brass,[0,.013,0],[0,.025,0],.014,.013,6)
  })
- post.material=enamel.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.34})
+ post.material=enamel.material=burnish(new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.34}),'fitting')
  return {tap,wheel}
 }
 

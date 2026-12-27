@@ -1,4 +1,5 @@
 import {soundMap} from './soundMap.js'
+import {muffle,escaping} from './leaves.js'
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 const range=(a,b)=>a+Math.random()*(b-a)
@@ -112,12 +113,14 @@ export function foley(ac,bus){
    one(choose(split?mat+side:mat,set),v*mul,pan,rate,.57,0,delay,cut,feet)
   }
   const crunch=clamp(.164+.014*speed+.018*depth+.012*Math.sin(foot*2.47),.14,.219)
-  const gain={snow:crunch,leaves:.2,trail:.21,stone:.215,wood:.25,grass:.25,gravel:.26}
-  hit(surface==='leaves'?'grass':surface,gain[surface],wet?4600:surface==='snow'?10800-3600*depth+650*Math.sin(foot):11600)
+  const gain={snow:crunch,leaves:.2,trail:.21,stone:.215,wood:.25,grass:.25,gravel:.26,water:.2}
+  hit(surface==='leaves'?'grass':surface,gain[surface]??.2,surface==='water'?8200:wet?4600:surface==='snow'?10800-3600*depth+650*Math.sin(foot):11600)
   if(surface==='leaves'&&Math.random()>.16)one('leaves',v*(wet?.066:.113),pan*2,range(.79,1.07),range(.17,.39),-1,range(0,.085),wet?3500:8200,feet)
   if(surface==='trail'&&foot%3!==2)hit('gravel',.083,5200,.038)
   if(surface==='wood'&&foot%6===2)one('creak',v*.044,-pan,.86,.44,-1,.066,2950)
-  if(wet&&surface!=='wood'&&surface!=='snow')hit('water',surface==='stone'?.063:.124,7300,.032)
+  // Gravel shifts under the sole on the bed of the brook.
+  if(surface==='water')hit('gravel',.07,3100,.05)
+  else if(wet&&surface!=='wood'&&surface!=='snow')hit('water',surface==='stone'?.063:.124,7300,.032)
   log('walk-'+surface)
   return .075
  }
@@ -232,7 +235,9 @@ export function foley(ac,bus){
   const {camera,zone}=l,m=camera.matrixWorld.elements,{x,z}=camera.position
   const pan=(a,b)=>clamp(((a-x)*m[0]+(b-z)*m[2])/Math.max(1.9,Math.hypot(a-x,b-z)),-.84,.84)
   const canvas=zone==='tent',shelter=canvas?.41:inside?.58+.065*roof:0
-  const cover=1-.812*shelter,blanket=1-.43*sky.snow
+  // Shut the door and shutters and the weather draws back. Throw a window
+  // open and it comes in.
+  const cover=(1-.812*shelter)*muffle(inside&&!canvas&&zone),blanket=1-.43*sky.snow
   const duck=(sipUntil>t?.62:quietUntil>t?.69:1)*(l.working?.84:1)
   const bells=clamp(Math.min(t-herdAt,herdAt+herdLength-t)/1.94)
   const audible=bells&&!sky.night&&!sky.rain&&!sky.flakes&&sky.index!==1
@@ -244,13 +249,13 @@ export function foley(ac,bus){
   const tent=Math.hypot(x-6,z-1)
   const canvasRain=canvas?.103:inside?.009:.053*clamp((5.6-tent)/3.55)
   bed('tent',sky.rain&&l.pitched?canvasRain*duck:0,canvas?0:pan(6,1),inside&&!canvas?2300:9900)
-  let distance=Infinity,side=0
+  let distance=Infinity,side=0,walls=1
   for(const [a,b] of l.fires){
    const d=Math.hypot(x-a,z-b)
-   if(d<distance){side=pan(a,b);distance=d}
+   if(d<distance){side=pan(a,b);distance=d;walls=escaping(a,b,zone)}
   }
   const heat=(extra?.119:.084)*clamp((6.7-Math.min(near,distance))/5.6)**2
-  bed('fire',heat*duck*(inside&&zone!=='A'?.5:1),side,inside?3480:6100,.963+.029*Math.sin(t*.079))
+  bed('fire',heat*duck*(inside&&zone!=='A'?.5:1)*walls,side,(inside?3480:6100)*walls,.963+.029*Math.sin(t*.079))
   const spring=Math.hypot(x+10,z-5)
   bed('spring',l.water?.078*cover*clamp((5.8-spring)/4.7):0,pan(-10,5),inside?2280:9880)
  }

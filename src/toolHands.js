@@ -17,7 +17,7 @@ function join(group,mat,pieces){
 // Repeat thirty complete rows of stockinette, cut on stitch boundaries.
 // One material change after the wrist keeps the embroidered band unique.
 const plainMaps=new WeakMap()
-function stockinette(map){
+export function stockinette(map){
  if(plainMaps.has(map))return plainMaps.get(map)
  const c=document.createElement('canvas')
  c.width=map.image.width;c.height=map.image.height/2

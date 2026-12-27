@@ -7,4 +7,4 @@ Mossy Rock                       https://polyhaven.com/a/mossy_rock
 Aerial Grass Rock by Rob Tuytel  https://polyhaven.com/a/aerial_grass_rock
 License                          https://polyhaven.com/license
 
-Lariceto is an original procedural foliage atlas. Its authoring program is art/grow.cjs.
+Lariceto is an original procedural foliage atlas. Its authoring program is tests/bakeFoliage.py.

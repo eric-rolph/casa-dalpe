@@ -1,3 +1,4 @@
+import {muffle} from './leaves.js'
 // Dry mono sources. See public/assets/valle-recordings.txt for locations and licences.
 const counts={robin:2,blackbird:3,greatTit:2,crickets:2,owl:1,wolf:1,marmot:1,buzzard:1}
 const between=(a,b)=>a+Math.random()*(b-a)
@@ -32,7 +33,8 @@ export function soundscape(ac,bus){
   recent.push({key,at:+t.toFixed(2),id:site.id});if(recent.length>16)recent.shift()
   return buffer.duration
  }
- function tick(sky,inside,roof,{camera,birds,noise,title,working},mute){
+ function tick(sky,inside,roof,{camera,birds,noise,title,working,zone},mute){
+  const open=muffle(inside&&zone!=='tent'&&zone)
   const t=ac.currentTime
   if(t<check)return
   check=t+.075
@@ -76,10 +78,10 @@ export function soundscape(ac,bus){
    }
    const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
    const distance=p.id!=null?1/(1+(d/13)**1.65):v.loop?1/(1+(d/21)**2):.78
-   const volume=v.strength*distance*(inside?.38/(1+.1*roof):1)*(working?.68:1)*(1-.54*noise)*(sky.fog?.74:1)
+   const volume=v.strength*distance*(inside?.38/(1+.1*roof)*open:1)*(working?.68:1)*(1-.54*noise)*(sky.fog?.74:1)
    v.gain.gain.setTargetAtTime(volume,t,.095)
    v.pan.pan.setTargetAtTime((dx*m[0]+dz*m[2])/(span*Math.max(2,d))*(v.loop?.34:.83),t,.095)
-   v.lp.frequency.setTargetAtTime(inside?2350:v.loop?7200:Math.max(3250,9400-d*127),t,.14)
+   v.lp.frequency.setTargetAtTime(inside?2350*open:v.loop?7200:Math.max(3250,9400-d*127),t,.14)
   }
  }
  return {tick,report:()=>({loaded:bank.size,errors,quiet,recent,active:[...live].filter(v=>!v.stopping).map(v=>[v.site.species,+v.gain.gain.value.toFixed(4),+v.pan.pan.value.toFixed(2)])})}

@@ -1,6 +1,7 @@
 import {ground,cabins} from './world.js'
 import {sound} from './sound.js'
-import {path as pathDistance} from './landscape.js'
+import {trodden as pathDistance,snowAt} from './landscape.js'
+import {leaves,ahead,patience,walked,lean} from './leaves.js'
 import {MathUtils,Vector3,Raycaster} from 'three'
 const {clamp}=MathUtils
 export function indoors(x,z){
@@ -20,6 +21,7 @@ export function walker(game){
  const groundRay=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,2)
  function underfoot(x,z,sky){
   if(inside(x,z))return 'wood'
+  if(game.brook?.at(x,z)?.depth>.012&&!(sky.snow>.38&&sky.index===1))return 'water'
   if(sky.snow>.38)return 'snow'
   // Cast once per footfall. The causeway draw range advances as stones are laid.
   paving??=game.scene?.getObjectsByProperty('name','Hand-set schist').find(o=>!o.isInstancedMesh)
@@ -46,16 +48,20 @@ export function walker(game){
  }
  let obstacles=''
  function plan(dest,origin=[x,z]){
+  // Routes treat every door as something that opens.
+  leaves.planning=true
+  try{
   for(const buffer of [.98,.63,.21]){
     clearance=buffer
     const route=search(dest,origin)
     if(route!==null)return route
   }
+  }finally{leaves.planning=false}
   return null
  }
  function search(dest,origin){
   free=caches.get(clearance)
-  const status=game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')
+  const status=game.solids.filter(o=>o[5]).map(o=>Number(o[5].visible)).join('')+game.obstacles.map(o=>o.at?.()||'')
   if(status!==obstacles){for(const f of caches.values())f.fill(0);obstacles=status}
   const [a,b]=origin
   let start=clamp(Math.round((a+30)/unit),1,width-2)+clamp(Math.round((b+9.36)/unit),1,height-2)*width
@@ -70,7 +76,7 @@ export function walker(game){
    let k=q[j++],u=bx(k),w=bz(k)
    const dx=dest.pos.x-u,dz=dest.pos.z-w
    const d=Math.abs(dx)>3.55||Math.abs(dz)>3.55?Infinity:Math.hypot(dx,dz)
-   if(d<=(dest.id==='cargo'?2.13:dest.id==='solar'?2.5:dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof)$/)||!indoors(u,w))){
+   if(d<=(dest.id==='cargo'?2.13:dest.id==='solar'?2.5:dest.id==='snow'?3.55:dest.id==="guest"?2.72:dest.id.match(/^[AB](roof|gutter|beam)$/)?3.25:1.55)&&(!dest.id.match(/^[AB](home|fire|sketch)$/)||indoors(u,w)===dest.id[0])&&(!dest.id.match(/^[AB](entry|beam|wall|gutter|roof|sill)$/)||!indoors(u,w))){
     let r=dest.id==='cargo'?Math.hypot(u-dest.pos.x,w-dest.pos.z-1.78):dest.id==='solar'?Math.hypot(u-8.15,w-6.49):dest.id==='snow'?Math.hypot(u-8.06,w-5.66):dest.id==="guest"?Math.hypot(u-4.34,w-7.94):Math.abs(d-(dest.id.match(/^[AB](roof|gutter|beam)$/)?2.95:1.18))+ (dest.id.match(/^[AB](roof|gutter|beam|entry)$/)&&w<dest.pos.z+.7?6:0)+.05*Math.hypot(u-a,w-b)
     if(r<best){end=k;best=r}
    }
@@ -100,23 +106,50 @@ export function walker(game){
   auto={path,dest,finish,age:0};keys.clear();return true}
  function stop(){keys.clear();joy.x=joy.y=0;vx=vz=0;auto=null}
  function aim(dx,dy){yaw-=dx;pitch=clamp(pitch-dy,-1.34,1.24);auto=null}
- function place(a,b,c,d){stop();x=a;z=b;yaw=c;pitch=d}
+ // Benches, chairs, a log by the fire. Any step stands you up again.
+ const body={x,z}
+ // A door swinging in makes the walker step back. False when there is no room.
+ function shove(dx,dz){
+  if(seat)return false
+  body.x=x;body.z=z
+  if(!blocked(x+dx,z+dz,.239))x+=dx,z+=dz
+  else if(!blocked(x+dx,z,.239))x+=dx
+  else if(!blocked(x,z+dz,.239))z+=dz
+  else return false
+  body.x=x;body.z=z;return true
+ }
+ let seat=null,low=0,eye=1.1
+ function sit(to){stop();seat={...to,back:[x,z]};eye=to.eye??1.12;if(to.yaw!=null){const from=yaw;yaw=from+Math.atan2(Math.sin(to.yaw-from),Math.cos(to.yaw-from))}}
+ function stand(){if(!seat)return;const back=seat.exit||seat.back;seat=null;if(!blocked(...back))[x,z]=back}
+ function place(a,b,c,d){stop();seat=null;low=0;x=a;z=b;yaw=c;pitch=d}
  function approach(a,b,s){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*s}
  function tick(dt,climate,boost){
   const k=c=>keys.has(c)?1:0
   let dx=k('KeyD')-k('KeyA')+joy.x,dy=k('KeyW')-k('KeyS')-joy.y
+  if(seat){
+   if(dx||dy||auto)stand()
+   else{
+    const turn=k('ArrowRight')-k('ArrowLeft')+k('KeyX')-k('KeyZ'),nod=k('ArrowDown')-k('ArrowUp')
+    if(turn||nod)aim(turn*dt*1.59,nod*dt*1.32)
+    const a=1-Math.exp(-dt*7);x+=(seat.x-x)*a;z+=(seat.z-z)*a;low+=(1-low)*a;vx=vz=bob=0
+    return
+   }
+  }else low+=(0-low)*(1-Math.exp(-dt*8))
   let dyaw=k('ArrowRight')-k('ArrowLeft')+k('KeyX')-k('KeyZ'),dpitch=k('ArrowDown')-k('ArrowUp')
   if(dyaw||dpitch||dx||dy)aim(dyaw*dt*1.59,dpitch*dt*1.32)
-  const pace=1+.1*(boost||0)
+  const pace=(1+.1*(boost||0))*(game.haul??1)
   let speed=(k('ShiftLeft')||k('ShiftRight')?4.15:2.16)*pace,mag=Math.max(1,Math.hypot(dx,dy))
   let tx=(Math.cos(yaw)*dx-Math.sin(yaw)*dy)*speed/mag,tz=(-Math.sin(yaw)*dx-Math.cos(yaw)*dy)*speed/mag
   const oldX=x,oldZ=z
+  leaves.body=body;body.x=x;body.z=z
   if(auto){
     vx=vz=0
     const p=auto.path[0]
     if(p){
      const a=p[0]-x,b=p[1]-z,d=Math.hypot(a,b),da=Math.min(2.29*pace*dt/d,1)
-     if(blocked(x+a*da,z+b*da,.239)){auto=null;return}
+     ahead(auto.path,x,z)
+     if(blocked(x+a*da,z+b*da,.239)){if(!patience(dt))auto=null;return}
+     walked()
      x+=a*da;z+=b*da
      const following=auto.path[1], blend=following?.length?clamp(1-d/1.1,0,1)*.84:0
      const turnX=following?following[0]-p[0]:0,turnZ=following?following[1]-p[1]:0,m=Math.hypot(turnX,turnZ)||1
@@ -129,6 +162,7 @@ export function walker(game){
     }
   }else{
    vx+=(tx-vx)*.193;vz+=(tz-vz)*.193
+   lean(tx,tz,dt)
    if(!blocked(x+vx*dt,z))x+=vx*dt;else vx=0
    if(!blocked(x,z+vz*dt))z+=vz*dt;else vz=0
   }
@@ -140,14 +174,14 @@ export function walker(game){
     nextStep=(auto?.98:.91)+.065*Math.sin(foot*1.92)+.021*Math.sin(stride*.67)
     const side=foot%2?.091:-.091
     const surface=underfoot(x+Math.cos(yaw)*side,z-Math.sin(yaw)*side,climate)
-    const depth=surface==='snow'?climate.snow*clamp(.32+pathDistance(x,z)*.64,.32,1):0
+    const depth=surface==='snow'?Math.min(1,climate.snow*.32+snowAt(x,z)*11):0
     if(depth)nextStep-=depth*(.082+.037*Math.sin(foot*2.47))
     const fx=surface==='wood'?'floor':surface==='snow'||surface==='leaves'?surface:'step'
     sound(fx,(foot%2?.64:.56)+.031*Math.sin(foot*1.4),{surface,foot,wet:climate.rain,speed:delta/dt,depth})
   }
  }
  function draw(menu=false,t=0){
-  let h=inside(x,z),y=ground(x,z)+1.635+(!h?0:h==='tent'?.184:.111)-duck
+  let h=inside(x,z),y=ground(x,z)+1.635+(!h?0:h==='tent'?.184:.111)-duck-low*(1.635-eye)
   if(menu){
    let narrow=camera.aspect<1.17
    camera.position.set(narrow?1:-4.69,ground(narrow?1:-4.69,18.52)+1.65,18.52)
@@ -160,5 +194,5 @@ export function walker(game){
   if(Math.abs(camera.fov-fov)>.015){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.updateMatrixWorld()
  }
- return {tick,draw,stop,route,aim,place,keys,joy,plan,get data(){return {x,z,yaw,pitch,vx,vz,location:inside(x,z),route:auto?.dest.id||null}},get routeName(){return auto?.dest.label}}
+ return {tick,draw,stop,route,aim,place,shove,keys,joy,plan,sit,stand,get seat(){return seat},get moving(){return Math.hypot(vx,vz)>.12||!!auto},get data(){return {x,z,yaw,pitch,vx,vz,location:inside(x,z),route:auto?.dest.id||null}},get routeName(){return auto?.dest.label}}
 }

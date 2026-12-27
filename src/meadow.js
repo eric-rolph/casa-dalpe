@@ -13,7 +13,9 @@ const rng=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 
 // Each plant is one indexed mesh. The folds, veins, curved stem, leaves
 // and pollen dome share a material with the other stems in its species.
-function wildflower(k){
+// stage: 0 in bloom, 1 dry seed heads for the winter, 2 in bud.
+function wildflower(k,stage=0){
+ const dry=stage===1,bud=stage===2
  const positions=[],colors=[],indices=[],random=rng(7123+k*347)
  const height=[.421,.505,.338][k],radius=[.069,.081,.063][k]
  const color=new T.Color()
@@ -33,21 +35,21 @@ function wildflower(k){
  const bend=t=>.042*t*t-.023*sin(PI*t)
  surface(6,5,(t,u)=>{
   const r=.006-.0029*t
-  point(bend(t)+r*cos(tau*u),t*(height+.012)-.012,r*sin(tau*u),0x4a5b25,0xa7c35b,t)
+  point(bend(t)+r*cos(tau*u),t*(height+.012)-.012,r*sin(tau*u),dry?0x57402a:0x4a5b25,dry?0x927147:0xa7c35b,t)
  })
  for(let i=0;i<6;i++){
-  const a=i*2.4,l=.144-.011*i,h=.09+.108*i
+  const a=i*2.4,l=(.144-.011*i)*(dry?.62:bud?.86:1),h=.09+.108*i,sag=dry?1.9:0
   surface(5,2,(t,u)=>{
    const w=(2*u-1)*(.002+(.021+.009*(k===2))*sin(PI*t)**(k===2?.62:1))
-   point(bend(h)+l*t*cos(a)-w*sin(a),h*height+l*(.54*sin(t*2.5)+.28*t)-Math.abs(w)*.38,
-    l*t*sin(a)+w*cos(a),0x294726,0x94ba45,t,u===.5?1.05:.64)
+   point(bend(h)+l*t*cos(a)-w*sin(a),h*height+l*(.54*sin(t*2.5)+.28*t-sag*t*t)-Math.abs(w)*(dry?1.5:.38),
+    l*t*sin(a)+w*cos(a),dry?0x4a3420:0x294726,dry?0x8a673a:0x94ba45,t,u===.5?1.05:.64)
   })
  }
- const tilt=[.35,.3,.64][k]
+ const tilt=bud&&k===1?2.5:[.35,.3,.64][k]
  function head(x,y,z,...rgb){
   point(bend(1)+x*cos(tilt)+y*sin(tilt),height+y*cos(tilt)-x*sin(tilt),z,...rgb)
  }
- const count=[14,5,5][k]
+ const count=dry?[7,0,0][k]:bud&&k===1?0:[14,5,5][k]
  for(let i=0;i<count;i++){
   const a=tau*(i+random()*.055)/count
   const size=radius*(.9+random()*.17),lift=random()*.013,shade=.81+.22*random()
@@ -57,25 +59,41 @@ function wildflower(k){
    const w=width*s*(.12+.88*sin(PI*t**1.42)**.47)
    const d=size*(.09+.91*t)*(1-s*s*t*.075)
    const wave=(k===1?.006:.002)*cos(s*8+i)*t*t
+   // Closed rays stand up round the disk, dead ones hang from it.
+   if(bud||dry){
+    const e=bud?.17:.34,far=.013+size*e*(dry?t:sin(t*PI*.62)),up=bud?size*.62*t:-size*.55*t*t
+    head(far*cos(a)-w*(bud?.6:.4)*sin(a),up+.004,far*sin(a)+w*(bud?.6:.4)*cos(a),dry?0x8f7448:0xb9c873,dry?0xb79b6c:0xfffced,t,shade*(1-.21*s*s));return
+   }
    const y=lift*t+.011*sin(t*3)+(.005*s*s+wave)*t+(k===1?.031*t*t:.001)-.005
    const root=[0xfbd890,0x500d26,0xfff0e5][k]
    const edge=k===0?0xfffced:k===1?(i%2?0xff3921:0xff532c):(i<2?0x6b43f4:0xa678ff)
    head(d*cos(a)-w*sin(a),y,d*sin(a)+w*cos(a),root,edge,Math.min(1,t*(k===0?2.1:1.6)),shade*(1-.21*s*s))
   })
  }
- const disk=[.024,.022,.012][k]
- surface(4,14,(t,u)=>{
-  const r=disk*cos(t*1.57)
-  head(r*cos(u*tau),.001+disk*.71*sin(t*1.57),r*sin(u*tau),
-   k===1?0x30162c:0xdc6d04,k===1?0x707135:0xffcf20,t)
- })
- for(let i=0;i<11;i++){
-  const a=i*2.4,r=disk*(k===1?.94:.29+.052*i)
-  surface(1,4,(t,u)=>{
-   const w=.0034*(1-t*.95)
-   head(r*cos(a)+w*cos(u*tau),disk*(k===1?.52:Math.sqrt(1-(r/disk)**2)*.71)+t*.005,
-    r*sin(a)+w*sin(u*tau),k===1?0x1e1328:0xeb8a08,k===1?0x633354:0xffec75,t)
+ // The poppy keeps its pepper pot and the violet its three open valves.
+ // The poppy bud hangs, green and hairy.
+ if(k&&(dry||bud&&k===1)){
+  const pot=k===1&&dry?[[0,.003],[.006,.0062],[.017,.0135],[.028,.0128],[.0335,.0088],[.034,.0145],[.0368,.0125],[.0372,0]]:
+   k===1?[[-.002,.002],[.006,.0095],[.018,.0125],[.03,.0095],[.037,.004],[.039,0]]:[[0,.002],[.004,.004],[.012,.0052],[.02,.0034],[.026,0]]
+  surface(pot.length-1,10,(t,u)=>{
+   const [y,r]=pot[Math.round(t*(pot.length-1))],rib=1+(dry?.09:.05)*cos(u*tau*(k===1?10:3))
+   head(r*rib*cos(u*tau),y,r*rib*sin(u*tau),dry?0x6d5230:0x4d6a2f,dry?0xa88858:0x8aa650,t,.8+.3*(rib-.9)*2)
   })
+ }else{
+  const disk=[.024,.022,.012][k]
+  surface(4,14,(t,u)=>{
+   const r=disk*cos(t*1.57)
+   head(r*cos(u*tau),.001+disk*.71*sin(t*1.57),r*sin(u*tau),
+    k===1?0x30162c:dry?0x3e2a18:0xdc6d04,k===1?0x707135:dry?0x7d5c33:0xffcf20,t)
+  })
+  for(let i=0;i<11;i++){
+   const a=i*2.4,r=disk*(k===1?.94:.29+.052*i)
+   surface(1,4,(t,u)=>{
+    const w=.0034*(1-t*.95)
+    head(r*cos(a)+w*cos(u*tau),disk*(k===1?.52:Math.sqrt(1-(r/disk)**2)*.71)+t*.005,
+     r*sin(a)+w*sin(u*tau),k===1?0x1e1328:dry?0x4b331d:0xeb8a08,k===1?0x633354:dry?0x9a7747:0xffec75,t)
+   })
+  }
  }
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -143,6 +161,14 @@ export function meadow(game,state){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return mesh
  })
+ // The flowers go through the year. In October a poppy is a dry pepper pot up
+ // here. A painter always sees them in bloom.
+ const shapes=new Map(),seasonal=[[0,1,0],[1,1,1],[2,2,0],[0,0,0]];let year=0,painting=false,sunk=0
+ function dress(){
+  const row=painting?seasonal[3]:seasonal[year];sunk=!painting&&year===1?1:0
+  fields.forEach((field,k)=>{const key=k*3+row[k];let g=shapes.get(key);if(!g)shapes.set(key,g=row[k]?wildflower(k,row[k]):field.geometry);if(field.geometry===g)return;field.geometry=g;renderer.shadowMap.needsUpdate=true})
+ }
+ fields.forEach((field,k)=>shapes.set(k*3,field.geometry))
  const dummy=new T.Object3D(),stems=[],births=new WeakMap()
  // Little clumps beyond the loose stones frame the otherwise open patch.
  const border=[[-1.52,-1,0,5662],[1.55,-.99,1,32],[1.4,1.05,2,46856],
@@ -180,10 +206,10 @@ export function meadow(game,state){
     wind=.041*sin(phase)+.023*sin(phase*.39+clock*1.2)
     if(brush)touch=.42*Math.max(0,1-hypot(x-brush.x,z-brush.z)/.42)
    }
-   dummy.position.set(x,0,z)
+   dummy.position.set(x,-.06*sunk,z)
    dummy.rotation.set(wind*.43+(touch?(z-brush.z)*touch*3:0),rot,
     wind-(touch?(x-brush.x)*touch*3:0),'ZXY')
-   dummy.rotateZ(-lean)
+   dummy.rotateZ(-lean*(1+1.6*sunk))
    dummy.scale.setScalar(growth*scale)
    dummy.updateMatrix();fields[k].setMatrixAt(index,dummy.matrix)
   }
@@ -196,6 +222,7 @@ export function meadow(game,state){
  }
  function sync(s,sky){
   night=sky?.night||0
+  if(sky&&sky.index!==year){year=sky.index;dress();if(data)pose()}
   if(data===s.meadow&&data)return
   if(!Array.isArray(s.meadow?.beds)||!Array.isArray(s.meadow?.undo))s.meadow={beds:[],undo:[]}
   data=s.meadow
@@ -208,6 +235,8 @@ export function meadow(game,state){
  function paint(r){
   const {layer}=r
   layer.classList.add('meadow')
+  painting=true;dress();pose()
+  r.cleanup(()=>{painting=false;dress();pose()})
   const tray=document.createElement('div')
   tray.className='seedTray';tray.setAttribute('role','group');tray.setAttribute('aria-label','Wildflower tools')
   tray.innerHTML=varieties.map(([key,name,color],i)=>'<button type="button" data-seed="'+key+'" title="'+name+' · '+(i+1)+'"><i style="--petal:'+color+'"></i>'+name+'</button>').join('')+

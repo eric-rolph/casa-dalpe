@@ -588,6 +588,9 @@ export function guests(scene){
        lean+=.064*focus+.028*savor
      }
    }
+   // Touched on the arm: a look round and a nod for whoever stands there.
+   const hi=scene.userData.greet
+   if(hi&&!visit){const u=T.MathUtils.smoothstep(hi.age,0,.45)-T.MathUtils.smoothstep(hi.age,1.8,2.6);yaw=T.MathUtils.lerp(yaw,hi.yaw,u);pitch=T.MathUtils.lerp(pitch,.12,u)-.2*exp(-(((hi.age-1.05)*5)**2))}
    p.head.position.set(-.39*lean,(index===1?1.304:1.276)+breath*.0033-.32*lean,-.122-lean)
    p.head.rotation.set(pitch,yaw,roll,'YXZ')
    p.sip(visit?.taste?ease(3.07,3.38)-ease(3.77,4.11):0)

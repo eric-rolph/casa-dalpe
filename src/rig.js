@@ -196,7 +196,8 @@ export function rig(settings){
      r.hide(game.props.scaffold)
      r.hide(scene.getObjectByName('Side scaffold '+settings.id[0]))
    },
-   hide(o){if(!o)return;const was=o.visible;o.visible=false;dispose.push(()=>o.visible=was)},
+   // Out of sight, not gone. What stands on it stays where it is.
+   hide(o){if(!o)return;const was=o.visible,off=o.userData.offstage;o.visible=false;o.userData.offstage=off||was;dispose.push(()=>{o.visible=was;o.userData.offstage=off})},
    tween(seconds,move,done){tweens.add({when:elapsed,seconds:Math.max(.001,seconds),move,done})},
    hint(t){
      const box=el('.instruction')

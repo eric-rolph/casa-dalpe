@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {fresh,harvest,seasons} from '../src/life.js'
+import {fresh,harvest,growing,regrow,seasons} from '../src/life.js'
 import {whispers,letters,ledger} from '../src/kitchenLore.js'
 import {crops} from '../src/seedling.js'
 import {comforts,count,cupboard,discover,found,indexOf,keyFor,missing,pages,produce,
@@ -57,7 +57,7 @@ for(const [i,n] of produce.entries()){
 }
 
 assert.equal(discoveries.size,12)
-assert.equal(resolve(['Peppermint','Oregano']).pairing,null)
+assert.equal(resolve(['Horse mint','Oregano']).pairing,null)
 assert.equal(resolve(['Yellow peppers','Oregano']).pairing,'Sun garden')
 // Directions follow the live season and distinguish a picked patch from a missing crop.
 const trail=fresh()
@@ -66,7 +66,7 @@ for(const n of staples){
  assert.deepEqual(source(trail,n),{text:'Camp staple'})
 }
 for(const n of crops.filter(Boolean))assert.deepEqual(source(trail,n),{text:'Grow in the kitchen garden',to:'garden'})
-for(const [season,patches] of harvest.entries())for(const [i,n] of patches.entries()){
+for(const [season,patches] of growing.entries())for(const [i,n] of patches.entries()){
  trail.day=season*8
  const here={text:'Forage · patch '+(i+1),to:'pick'+i}
  assert.deepEqual(source(trail,n),here)
@@ -76,6 +76,20 @@ for(const [season,patches] of harvest.entries())for(const [i,n] of patches.entri
  assert.deepEqual(source(trail,n),here)
  trail.day+=8
  assert.deepEqual(source(trail,n),{text:seasons[season]+' · Beech trail'})
+}
+
+// Everything on the hill grows somewhere, once.
+for(const [season,patches] of growing.entries())assert.deepEqual([...patches].sort(),[...harvest[season]].sort())
+// A save from before the trees kept their species. Nothing in it gets lost.
+{
+ const old=regrow({pantry:{'Wild quince':2,Barberries:1,'Bay leaves':3,Porcini:4},book:{Apricot:true,Porcini:true},plates:{'Quince cheese':2,'Marjoram torta':1},dish:'Pears in wine',ricette:{basket:['Walnuts','Butter','Peppermint'],pages:{0:{name:'x',variations:{'0.1.10':1}}}}})
+ assert.deepEqual(old.pantry,{Barberries:3,'Genepì':3,Porcini:4})
+ assert.deepEqual(old.book,{'Briançon plums':true,Porcini:true})
+ assert.deepEqual(old.plates,{'Barberry jelly':2,'Yarrow torta':1})
+ assert.equal(old.dish,'Milk cap potatoes')
+ assert.deepEqual(old.ricette,{basket:['Stone pine nuts','Butter','Horse mint'],pages:{0:{name:'x',variations:{'0.1.10':1}}}})
+ assert.deepEqual(regrow(structuredClone(old)),old)
+ for(const n of [...Object.keys(old.pantry),...old.ricette.basket,...Object.keys(old.book)])assert(produce.includes(n),n)
 }
 
 // These page numbers and ingredient IDs are written to saves.

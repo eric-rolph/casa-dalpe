@@ -1,9 +1,13 @@
-"""Keep an unfinished harvest across a reload, spring thaw and an entire year."""
+"""Keep an unfinished harvest across a reload, spring thaw and an entire year.
+
+With `hand` at the end the water comes from the real spring wheel."""
 from workshop import Visitor, Path, sync_playwright, sys
+from byhand import borrow, lend
+HAND = sys.argv[-1] == 'hand'
 
 with sync_playwright() as p:
     out = Path('rounds') / sys.argv[1] / 'judge_packet' / 'thaw'
-    v = Visitor(p, out, sys.argv[2])
+    v = Visitor(p, out, sys.argv[2], hands=HAND)
 
     def walk():
         if v.tele()['review']:
@@ -17,9 +21,13 @@ with sync_playwright() as p:
 
     try:
         v.start()
-        v.go('pipe')
-        v.operate('water')
-        walk()
+        if HAND:
+            borrow(v).spring()
+            lend(v)
+        else:
+            v.go('pipe')
+            v.operate('water')
+            walk()
         assert not v.tele()['sky']['rain']
         v.go('garden')
         offset = len(v.report)

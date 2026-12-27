@@ -6,11 +6,9 @@ const paired={
  'Mountain thyme':[.122,.012,.0038,0x466f51,0x779859,0x896053,'oval'],
  'Winter savory':[.235,.026,.0026,0x345b31,0x799644,0x926b49,'oval'],
  'Nettles':[.406,.069,.026,0x2d622d,0x669337,0x7a7645,'nettle'],
- 'Lemon balm':[.282,.052,.023,0x578536,0x98bc4b,0x859b46,'lemon'],
  'Meadow sage':[.392,.052,.018,0x436537,0x73934e,0x737f47,'mint'],
- 'Peppermint':[.293,.059,.016,0x296341,0x5b9351,0x743e58,'mint'],
- 'Oregano':[.248,.033,.013,0x4d753b,0x84a14e,0x8e4c4c,'oval'],
- 'Marjoram':[.196,.023,.009,0x73855a,0xa5b579,0x808455,'oval']
+ 'Horse mint':[.355,.066,.0135,0x5d7d62,0x90a98a,0x8b9474,'mint'],
+ 'Oregano':[.248,.033,.013,0x4d753b,0x84a14e,0x8e4c4c,'oval']
 }
 
 export function sprig(name,slot,base,a,stand,crop,rand,nectar){
@@ -141,37 +139,93 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
    }
    return
  }
- if(name==='Wild fennel'){
-   const p=radial(cut,a,.032,.412*size)
-   crop.rod(cut,p,.0036,0x799751,.0017,7)
-   for(let j=0;j<7;j++){
+ if(name==='Caraway'){
+   // Leaves cut to threads and white umbels on a grooved, branching stem.
+   const p=radial(cut,a,.032,.372*size)
+   crop.rod(cut,p,.0032,0x7d9a55,.0016,7)
+   for(let j=0;j<6;j++){
      const u=a+j*turn, place=j?crop:stand
-     const node=j?lerp(cut,p,j*.115):lerp(root,cut,.88)
-     const blade=radial(node,u,.049,.073)
+     const node=j?lerp(cut,p,j*.125):lerp(root,cut,.88)
+     const blade=radial(node,u,.056-.004*j,.052)
      place.rod(node,blade,.0014,0x779e52,.0004)
      for(let k=0;k<7;k++){
        const branch=lerp(node,blade,.26+k*.12)
        const b=u+(k%2?1:-1)*1.21
-       const side=radial(branch,b,.022,.019)
-       place.rod(branch,side,.00068,0x659154,.00024,4)
+       const side=radial(branch,b,.019-.0016*k,.011)
+       place.rod(branch,side,.00068,0x5f8f4c,.00024,4)
        for(let i=0;i<5;i++){
          const s=lerp(branch,side,.24+i*.19)
-         place.rod(s,radial(s,b+(i%2?1:-1)*.86,.014,.018+rand()*.013),
-           .00058,i%2?0x598254:0x90af4f,.00008,3)
+         place.rod(s,radial(s,b+(i%2?1:-1)*.86,.0085,.006+rand()*.006),
+           .00072,i%2?0x55844a:0x7fa352,.00012,3)
        }
      }
    }
-   for(let i=0;i<10;i++){
-     const u=a+i*turn,d=.056*Math.sqrt((i+1)/10)
-     const hub=radial(p,u,d,.056-d*.37)
-     crop.rod(p,hub,.00082,light,.00048,4)
-     for(let k=0;k<7;k++){
-       const tip=radial(hub,u+k*turn,k?.007:0,k?.008:.011)
-       crop.rod(hub,tip,.00036,0xc2ae37,.00024,3)
-       crop.bulb(tip,.0027,.0023,0xffd338,5,2)
+   for(let h=0;h<3;h++){
+     const top=h?radial(lerp(cut,p,.5+.16*h),a+2.3*h,.048,.082):p
+     if(h)crop.rod(lerp(cut,p,.5+.16*h),top,.0016,0x86a05e,.001,5)
+     const wide=h?.021:.029,rays=h?7:9
+     for(let i=0;i<rays;i++){
+       const u=a+i*turn,d=wide*Math.sqrt((i+.6)/rays),hub=radial(top,u,d,.03-d*.22)
+       crop.rod(top,hub,.0006,light,.0004,3)
+       for(let k=0;k<6;k++){
+         const tip=radial(hub,u+k*turn,k?.0052:0,k?.0035:.005)
+         crop.rod(hub,tip,.0003,0xaab872,.0002,3)
+         crop.bulb(tip,.0025,.0013,k%4?0xfdfaf0:0xf3dfe0,5,2)
+       }
      }
    }
-   nectar.push(radial(p,a,0,.059))
+   nectar.push(radial(p,a,0,.036))
+   return
+ }
+ if(name==='Yarrow'){
+   // Feathers of leaf below, a flat white plate of small daisies on top.
+   const feather=(place,node,u,L)=>{
+     const end=radial(node,u,L,L*.42)
+     place.rod(node,end,.0011,0x7f9a5c,.0004,4)
+     for(let k=0;k<11;k++){
+       const q=lerp(node,end,.14+.08*k),w=.0125*sin(PI*(.16+.075*k))+.002
+       for(const d of [-1,1]){place.rod(q,radial(q,u+d*1.15,w,w*.45),.0009,k>7?0x9db370:0x6c8a53,.0002,3);place.rod(q,radial(q,u+d*.75,w*.75,w*.8),.0008,0x7d995f,.0002,3)}
+     }
+   }
+   for(let j=0;j<6;j++)feather(j<2?stand:crop,j<2?lerp(root,cut,.9):cut,a+j*turn,.078-.005*j)
+   for(let h=0;h<2;h++){
+     const u=a+h*PI,p=radial(cut,u,.018+.014*h,(.262-.055*h)*size)
+     crop.rod(cut,p,.0024,0x8b9a6c,.0016,6)
+     for(let k=0;k<4;k++)feather(crop,lerp(cut,p,.2+.17*k),u+k*turn,.034-.004*k)
+     for(let i=0;i<15;i++){
+       const v=u+i*turn,d=.0315*Math.sqrt(i/15),q=radial(p,v,d,.021-d*.1+.003*rand())
+       crop.rod(radial(p,0,0,-.006),q,.0006,0x94a474,.0005,3)
+       crop.bulb(radial(q,0,0,-.0018),.0029,.0026,0x90a070,6,3)
+       for(let k=0;k<5;k++)crop.bulb(radial(q,v+k*tau/5,.0033,-.0003),.0022,.0007,i%6===3?0xf5dfe4:0xfdfbf3,5,2)
+       crop.bulb(q,.0019,.0012,0xe9dfa8,5,2)
+     }
+     nectar.push(radial(p,0,0,.022))
+   }
+   return
+ }
+ if(name==='Lady’s mantle'){
+   // Round pleated leaves that hold a bead of water, and foam of small
+   // yellow-green stars above them.
+   for(let j=0;j<8;j++){
+     const u=a+turn*j,place=j<2?stand:crop,from=j<2?lerp(root,cut,.86):cut,t=j/7,R=.036-.012*t
+     const hub=radial(from,u,.044-.02*t+.012*rand(),.05+.05*t+.012*rand())
+     place.rod(from,hub,.0015,0x8f9f55,.0011,5)
+     const dark=j>5?0x93b060:j%2?0x6f9455:0x618649
+     for(let k=0;k<9;k++){
+       const v=u+(k-4)*.655
+       place.leaf(hub,v,R*(1-.06*Math.abs(k-4)*.5),R*.37,R*.31,k%2?dark:0x7a9c5b,'nettle',.05)
+     }
+     if(j%2===0)place.bulb(radial(hub,0,0,.0024),.0028,.0024,0xe6f2f2,7,4)
+   }
+   for(let h=0;h<3;h++){
+     const u=a+h*turn+.6,p=stalk(u,.03+.012*h,.142+.022*h,.0014,0x9bab5c)
+     for(let i=0;i<9;i++){
+       const v=u+i*turn,q=radial(p,v,.0195*Math.sqrt(i/9),.012-.0022*i+.008*rand())
+       crop.rod(radial(p,0,0,-.012),q,.0005,0xa9b862,.0004,3)
+       for(let m=0;m<3;m++){const c=radial(q,v+m*2.1,.0042,.001*m);for(let k=0;k<4;k++)crop.rod(c,radial(c,v+m+k*PI/2,.0036,.0011),.0006,(k+m)%3?0xcfd763:0xb9c94e,.0013,3)}
+     }
+     nectar.push(p)
+   }
    return
  }
  if(name==='Sorrel'){
@@ -196,9 +250,8 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
 
  const [h,L,w,dark,pale,stem,margin]=paired[name]
  const thyme=name==='Mountain thyme',savory=name==='Winter savory'
- const sage=name==='Meadow sage',mint=name==='Peppermint'
- const nettle=name==='Nettles', balm=name==='Lemon balm'
- const major=name==='Marjoram'
+ const sage=name==='Meadow sage',mint=name==='Horse mint'
+ const nettle=name==='Nettles'
  function pair(place,node,u,scale,color){
    for(const d of [u,u+PI]){
      const reach=L*scale*(.91+.15*rand())
@@ -222,7 +275,7 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
  if(sage)rosette(5,.074,.021,.042,'mint',dark,pale)
  else pair(stand,lerp(root,cut,.88),a,.79,dark)
  // Short, woody side shoots stay green when a top sprig is cut.
- if(thyme||savory||major||name==='Oregano'){
+ if(thyme||savory||name==='Oregano'){
    const feet=thyme?7:savory?5:3
    for(let i=0;i<feet;i++){
      const d=a+i*turn,heel=radial(cut,d,.034+.048*rand(),.004)
@@ -239,7 +292,7 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
  }
  const count=thyme?2:1
  for(let j=0;j<count;j++){
-   const u=a+j*PI, tip=radial(cut,u,thyme?.047:major?.048:.022+rand()*.023,h*size*(1-j*.23))
+   const u=a+j*PI, tip=radial(cut,u,thyme?.047:.022+rand()*.023,h*size*(1-j*.23))
    crop.rod(cut,tip,thyme?.0015:.0024,stem,.00091,4)
    const nodes=thyme?5:savory?9:sage?2:6
    const end=sage?.46:mint?.79:.93
@@ -254,12 +307,8 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
          .0024,.0031,m%2?0xb1b869:0x869346,5,2)
      }
      if(savory&&k>=nodes-3)crop.bulb(radial(node,b,.002,0),.002,.003,0x89633b,5,3)
-     if(balm&&k>=nodes-4){
-       for(let m=0;m<4;m++)floret(node,b+m*PI/2+.43,.009,0xfff8d7)
-       nectar.push(node)
-     }
    }
-   if(nettle||balm||savory){
+   if(nettle||savory){
      pair(crop,tip,u,.38,pale)
      if(savory)for(const d of [a+1,a-1]){
        const node=lerp(cut,tip,.17), q=radial(node,d,.041,.105)
@@ -267,7 +316,7 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
        for(let k=1;k<=5;k++)pair(crop,lerp(node,q,k/5),d+k*PI/2,.87,dark)
      }
    }else if(thyme||sage||mint){
-     const rings=thyme?2:sage?6:8
+     const rings=thyme?2:sage?6:11
      for(let k=0;k<rings;k++){
        const p=lerp(cut,tip,1-(rings-1-k)*(thyme?.063:sage?.087:.022))
        const n=sage?5:6, r=(sage?.019:thyme?.0067:.0074)*(k===rings-1?.77:1)
@@ -276,16 +325,15 @@ export function sprig(name,slot,base,a,stand,crop,rand,nectar){
      }
      nectar.push(tip)
    }else{
-     // Oregano opens in loose rosy clusters. Marjoram keeps tight green knots.
+     // Oregano opens in loose rosy clusters.
      const junction=lerp(cut,tip,.77)
      for(let k=0;k<5;k++){
-       const b=u+k*turn, p=k?radial(tip,b,major?.017:.031,-.005*k):tip
+       const b=u+k*turn, p=k?radial(tip,b,.031,-.005*k):tip
        if(k)crop.rod(junction,p,.001,stem,.00064)
-       crop.bulb(p,.006,major?.011:.006,major?0x98ac65:0x983c63,7,5)
+       crop.bulb(p,.006,.006,0x983c63,7,5)
        for(let m=0;m<7;m++){
          const q=radial(p,b+m*turn,.003,m*.0019-.005)
-         if(major&&m<4)crop.bulb(q,.0038,.0048,pale,6,3)
-         else floret(q,b+m*turn,.0064,major?0xfff8e9:0xf399c1)
+         floret(q,b+m*turn,.0064,0xf399c1)
        }
      }
      nectar.push(tip)

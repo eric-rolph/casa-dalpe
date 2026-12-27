@@ -1,0 +1,22 @@
+{"desk":{
+ "01-fog-from-the-passage":{"hour":10.5,"go":"passage","doors":{"F.pass.door":0,"S.field.door":0},"wait":2,"flicker":true},
+ "02-fog-door-open-outside":{"hour":10.5,"go":[[-1.75,-3.75,-0.73],[-3.6,0.45,-3.75]],"doors":{"F.pass.door":85},"wait":3},
+ "03-fog-going-in":{"hour":10.5,"go":[[-1.5,-3.75,-0.73],[-6.5,0.3,-4.3]],"doors":{"F.pass.door":85},"wait":2,"strip":{"n":12,"every":0.25,"walk":1.35}},
+ "04-fog-door-from-inside":{"hour":10.5,"go":[[-6.3,-4.6,-0.75],[-3.2,0.2,-3.6]],"doors":{"F.pass.door":85},"wait":5,"flicker":true},
+ "05-door-shut":{"hour":12.5,"go":[[-5.9,-4.4,-0.75],[-3.25,0.0,-3.9]],"doors":{"F.pass.door":0},"wait":6,"flicker":true},
+ "06-door-shut-foot":{"hour":12.5,"go":[[-4.6,-4.6,-0.75],[-3.25,-0.7,-6.4]],"doors":{"F.pass.door":0},"wait":6},
+ "07-loose-board-below":{"hour":12.5,"go":[[2.2,-3.6,-2.35],[2.65,-0.2,-2.6]],"wait":5,"flicker":true},
+ "08-hay-door-inside":{"hour":10.5,"go":[[2.25,-3.6,0],[2.25,1.2,-0.5]],"wait":5},
+ "09-noon-first":{"hour":13.4,"go":"first","wait":2},
+ "10-noon-passage":{"hour":13.4,"go":"passage","wait":2},
+ "11-noon-below":{"hour":13.4,"go":"stone","wait":2},
+ "12-noon-faggio":{"hour":13.4,"go":"faggio","doors":{"F.pass.door":85},"wait":5,"flicker":true},
+ "13-gold-bench":{"hour":15.6,"go":[[4.5,3.4],[1.4,0.7,0.1]],"wait":2},
+ "14-gold-first":{"hour":16.4,"go":"first","wait":2},
+ "15-evening-passage":{"hour":17.2,"go":"passage","wait":2},
+ "16-blue-lit-door":{"hour":17.86,"js":"tour.go('sole');tour.lamp.place()","go":"lit","doors":{"S.field.door":85},"wait":3},
+ "17-blue-brow":{"hour":17.86,"go":"brow","wait":2},
+ "18-night-lit-door":{"hour":19.2,"go":"lit","wait":3},
+ "19-lantern-sole":{"hour":19.2,"go":"sole","lamp":true,"wait":4,"flicker":true},
+ "20-lantern-faggio":{"hour":17.86,"go":"faggio","lamp":true,"doors":{"F.pass.door":0},"wait":4}
+}}

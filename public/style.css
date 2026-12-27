@@ -571,14 +571,15 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 #title .intro{left:8.1%;top:48.6%;text-shadow:0 2px 9px #141d12a8}
 #title .where{font:italic 450 clamp(19px,1.75vw,29px)/1.1 var(--serif);letter-spacing:.007em;margin:0 0 clamp(25px,5vh,74px) 4px;color:#ffedc9;text-shadow:0 1px 2px #100d06,0 0 7px #171708,0 0 17px #271c0f}
 #title h1{font-size:clamp(84px,min(12.5vw,21.5vh),224px)}
-#title #chapter{color:#fff2d4;font:italic 500 clamp(16px,1.48vw,21px)/1 var(--serif);margin:4vh 0 0 6px}
+#title #chapter{color:#fff2d4;font:italic 500 clamp(16px,1.48vw,21px)/1 var(--serif);margin:7.4vh 0 0 6px}
 #title #chapter:empty{display:none}
 #title .opening{display:flex;flex-direction:column;align-items:stretch;gap:0;width:max-content;margin:4.4vh 0 0 6px}
 #title #chapter:empty+.opening{margin-top:8.5vh}
-#title .opening button{position:relative;justify-content:start;color:var(--ivory);font:500 clamp(21px,2vw,31px)/1.1 var(--serif);min-height:clamp(42px,5.7vh,59px);margin:0;letter-spacing:-.014em;text-shadow:0 1px 6px #101b11,0 1px 2px #101b11bb}
-#title .opening button:before{content:"";position:absolute;right:calc(100% + 12px);top:50%;width:22px;height:13px;background:currentColor;clip-path:polygon(0 49%,74% 43%,58% 0,100% 50%,58% 100%,71% 57%);opacity:0;transform:translateX(-6px);transition:.18s}
-#title .opening button:is(:hover,:focus-visible),#title .opening:not(:has(:hover,:focus-visible)) #walk{color:#ffda90}
-#title .opening button:is(:hover,:focus-visible):before,#title .opening:not(:has(:hover,:focus-visible)) #walk:before{opacity:1;transform:none}
+#title .opening :is(button,a){position:relative;justify-content:start;color:var(--ivory);font:500 clamp(21px,2vw,31px)/1.1 var(--serif);min-height:clamp(42px,5.7vh,59px);margin:0;letter-spacing:-.014em;text-shadow:0 1px 6px #101b11,0 1px 2px #101b11bb}
+#title .opening :is(button,a):before{content:"";position:absolute;right:calc(100% + 12px);top:50%;width:22px;height:13px;background:currentColor;clip-path:polygon(0 49%,74% 43%,58% 0,100% 50%,58% 100%,71% 57%);opacity:0;transform:translateX(-6px);transition:.18s}
+#title .opening :is(button,a):is(:hover,:focus-visible),#title .opening:not(:has(:hover,:focus-visible)) #walk{color:#ffda90}
+#title .opening :is(button,a):is(:hover,:focus-visible):before,#title .opening:not(:has(:hover,:focus-visible)) #walk:before{opacity:1;transform:none}
+#title #standing{display:flex;align-items:center;width:fit-content;text-decoration:none}
 #title #guide{font:650 14px Manrope;margin-top:7px}
 #title #guide:before{width:14px}
 #tools{gap:3px;right:max(16px,2.2vw);top:max(14px,3vh)}
@@ -629,7 +630,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  #title .intro{left:10%;top:53%}
  #title h1{font-size:min(29vw,17vh)}
  #title .where{font-size:20px}
- #title .opening button:before{right:calc(100% + 7px);width:18px}
+ #title .opening :is(button,a):before{right:calc(100% + 7px);width:18px}
  #title #chapter:empty+.opening{margin-top:7vh}
  #watch span{display:none}
  #tools{top:12px;right:12px;gap:0}
@@ -644,7 +645,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  #title .where{font-size:16px;margin-bottom:4vh}
  #title h1{font-size:21vh}
  #title #chapter:empty+.opening,#title .opening{margin-top:5.2vh}
- #title .opening button{font-size:19px;min-height:34px}
+ #title .opening :is(button,a){font-size:19px;min-height:34px}
  #title #guide{margin-top:0}
  #worksite>footer{font-size:16px;bottom:12px}
 }
@@ -928,3 +929,22 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  .kDesk .kHead nav button{padding-inline:5px}
  .kDesk .kHead nav button,.kDesk .kBody aside small{font-size:15px}
 }
+/* The key and a small drawing follow whatever the hand is over. */
+#touchsign{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:30px;background:var(--glass);border:1px solid #fbefd235;pointer-events:none;will-change:transform}
+#touchsign[hidden]{display:none}
+#touchsign kbd{height:25px;min-width:25px;padding:0;background:var(--ivory);color:var(--ink);border-radius:50%;margin:0}
+#touchsign svg{width:21px;height:21px;fill:none;stroke:var(--ivory);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(pointer:coarse){#touchsign kbd{display:none}#touchsign{padding:6px 9px}}
+#handkeys{position:absolute;right:calc(6% + 5px);bottom:calc(6% + 96px);display:grid;gap:12px}
+#handkeys[hidden]{display:none}
+#handkeys button{width:52px;height:52px;padding:0;border-radius:50%;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .12s}
+#handkeys button.down{transform:scale(.9)}
+#handkeys svg,#touch button svg{width:26px;height:26px;fill:none;stroke:var(--ivory);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-height:510px){#handkeys{right:calc(6% + 80px);bottom:calc(6% + 22px);grid-auto-flow:column}}
+#firsttouch{position:absolute;left:0;top:0;pointer-events:none;width:0;height:0}
+#firsttouch svg{position:absolute;left:-19px;top:-46px;width:42px;height:42px;filter:drop-shadow(0 2px 5px #0c161480)}
+#firsttouch svg:first-child{animation:reachOpen 2.2s ease-in-out infinite}#firsttouch svg:last-child{animation:reachClose 2.2s ease-in-out infinite}
+@keyframes reachOpen{0%,100%{opacity:0;transform:translateY(-12px)}20%,48%{opacity:1;transform:none}56%{opacity:0}}
+@keyframes reachClose{0%,48%,100%{opacity:0;transform:none}56%{opacity:1}84%{opacity:1;transform:translateY(-15px)}}
+@media(prefers-reduced-motion:reduce){#firsttouch svg{animation:none}#firsttouch svg:last-child{display:none}}
+#hints button{pointer-events:none}

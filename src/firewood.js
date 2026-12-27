@@ -96,10 +96,18 @@ function timber(rand){
  return {wood,steel}
 }
 
+// The woodpile at the camp wears the same colours, so they are drawn once.
+let drawn=null
+export function larch(){
+ if(drawn)return drawn
+ let seed=813;const mat=timber(()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+ return drawn={...mat,seed}
+}
+
 export function firewood({scene,block,spot,ground}){
- let seed=813,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const mat=larch();let seed=mat.seed;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const x=1.72,z=23.45,y=ground(x,z),angle=-2.16,base=.57
- const yard=new T.Group(),mat=timber(rand)
+ const yard=new T.Group()
  yard.name='Beech trail · Splitting block';yard.position.set(x,y,z);yard.rotation.y=angle
  scene.add(yard)
  block(x-.345,z-.345,x+.345,z+.345)

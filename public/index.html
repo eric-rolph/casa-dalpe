@@ -3,7 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#202c25"><title>Casa d’Alpe · Valle Maira</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect fill='%23182924' width='64' height='64' rx='15'/%3E%3Cpath fill='none' stroke='%23ffe3a0' stroke-width='3' d='M6 48L27 14L49 48M31 40L45 23L59 48M13 48H52M20 25L28 31L32 23'/%3E%3C/svg%3E"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/serif.woff2">
-<link rel="stylesheet" href="./style.css"></head>
+<link rel="stylesheet" href="./style.css">
+<link rel="preload" as="script" href="./game.js">
+<link rel="preload" as="image" href="./assets/maira.png" crossorigin>
+<link rel="preload" as="script" href="./physics.js" fetchpriority="low"></head>
 <body>
 <canvas id="view" aria-label="First-person view of the two cabins"></canvas>
 <div id="title" hidden>
@@ -14,6 +17,7 @@
   <div class="opening">
    <button id="walk" data-do="walk">Begin</button>
    <button id="journey" data-do="journey"></button>
+   <a id="standing" href="./journey.html">The old houses</a>
    <button id="guide" data-do="help">Controls</button>
   </div>
  </div>

@@ -245,6 +245,9 @@ function pollinators(k,root,perches){
     a[0]+(c[0]-a[0])*f+flight*.057*sin(phase*5),
     a[1]+(c[1]-a[1])*f+flight*(.105+.021*sin(t*11+i)),
     a[2]+(c[2]-a[2])*f)
+   // A hand among the flowers sends them aside for a moment.
+   ;(b.userData.home??=b.position.clone()).copy(b.position)
+   if(b.userData.away)b.position.add(b.userData.away)
    b.rotation.y=phase+sin(phase)*.57
    b.rotation.x=.21+.11*cos(t*7+i)
    const beat=.31+flight*(.25+.55*sin(68*t))
@@ -269,7 +272,7 @@ export function parterre(k,root,id){
   for(const x of [-.793,.793])bar(0xe2eafa,[x,.399,-.361],[x,.399,.361],.024,.023,8)
  })
  const bees=pollinators(k,root,perches)
- return {tick:bees.tick,update(s,sky){
+ return {tick:bees.tick,swarm:bees.swarm,update(s,sky){
   const winter=sky.index===1||sky.snow>.44
   caps.visible=sky.snow>.44
   foliage.visible=!winter

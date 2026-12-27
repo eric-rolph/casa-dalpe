@@ -1,3 +1,5 @@
+import {air as aloft,shelter} from './haze.js'
+import {barred} from './leaves.js'
 import {restoreTint} from './oldStone.js'
 import {caller as arriving} from './life.js'
 import {conserva} from './conserva.js'
@@ -13,11 +15,14 @@ import {wedges} from './masonry.js'
 import {groundContacts} from './contacts.js'
 import {guests} from './neighbors.js'
 import * as T from 'three'
-import {landscape,ground,trail} from './landscape.js'
+import {landscape,ground,trail,lying} from './landscape.js'
 import {house,weave} from './houses.js'
 import {rackLayout} from './loft.js'
 import {camp} from './camp.js'
 import {climate,kinds,visitor} from './life.js'
+import {daylight} from './hours.js'
+import {vault} from './vault.js'
+import {downpour} from './downpour.js'
 export {ground,trail}
 const clamp=T.MathUtils.clamp,V=T.Vector3,C=T.Color
 export const cabins=[{id:'A',x:-3,z:0,y:0,angle:.79},{id:'B',x:-15,z:-8,y:0,angle:-.22}]
@@ -35,6 +40,8 @@ export function world(canvas,state,{clearTable=false}={}){
  // Index static shapes in two-metre cells once. Keep the actual object
  // references so dismantled scaffolds stop blocking the path immediately.
  const walls=new Map(),trees=new Map(),empty=[]
+ // Things on wheels answer for themselves.
+ const obstacles=[]
  const cell=n=>Math.floor(n*.5)
  function put(bins,rect,x1,z1,x2,z2,pad){
    for(let i=cell(x1-pad);i<=cell(x2+pad);i++)for(let j=cell(z1-pad);j<=cell(z2+pad);j++){
@@ -64,7 +71,9 @@ export function world(canvas,state,{clearTable=false}={}){
     if(h){const c=Math.cos(h.angle),s=Math.sin(h.angle);u=(x-h.x)*c-(z-h.z)*s;w=(x-h.x)*s+(z-h.z)*c}
     if(u<x1-rad||u>x2+rad||w<z1-rad||w>z2+rad)continue
     if((u-clamp(u,x1,x2))**2+(w-clamp(w,z1,z2))**2<rad**2)return true
-   }return false
+   }
+   for(const fn of obstacles)if(fn(x,z,rad))return true
+   return barred(x,z,rad)
  }
  function spot(id,x,y,z,label,verb){spots.push({id,pos:new V(x,y,z),label,verb})}
  const basketCenter=new T.Vector3(0,-999,0)
@@ -147,54 +156,15 @@ export function world(canvas,state,{clearTable=false}={}){
 
  const weathered=exposure(scene,cabins)
  const seated=guests(scene);spot('guest',5.55,1.055,6.67,'A caller','Sit together')
- const dome=new T.Mesh(new T.SphereGeometry(208,64,48),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{art:{value:new T.TextureLoader().load('./assets/maira.png')},night:{value:0},air:{value:0},snow:{value:0},daylight:{value:0}},
-  vertexShader:`varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D art;uniform float night, air,snow,daylight; varying vec3 dir;
-  float hash(vec2 p){return fract(sin(dot(p,vec2(43.492,13.45)))*24491.237);}
-  float folds(float t){
-    float f=fract(t);
-    return mix(hash(vec2(floor(t),.27)),hash(vec2(floor(t)+1.,.27)),smoothstep(.0,1.,f));
-  }
-  void main(){
-    vec3 d=normalize(dir);float yaw=atan(d.x,-d.z);
-    // Carry the painting forward around the back of the dome. Overlap
-    // the two rocky shoulders narrowly, feathering wider in open sky.
-    float turn=mod(yaw/3.141593+.403,2.)+.09;
-    float v=asin(d.y)*1.042+.501;
-    float width=mix(.012,.037,smoothstep(.74,.85,v));
-    float back=smoothstep(.962-width,.962+width,turn)*(1.-smoothstep(2.045-width,2.045+width,turn));
-    float row=clamp(v,.005,.992);
-    vec3 rgb=mix(texture2D(art,vec2(fract(turn),row)).rgb,
-                 texture2D(art,vec2((turn-.91)/1.18,row)).rgb,back);
-    rgb=mix(rgb,vec3(.445,.635,.805),smoothstep(.82,1.06,v));rgb=mix(rgb,vec3(.85,.78,.7),smoothstep(.17,-.16,v));
-    rgb=mix(rgb,rgb*vec3(.89,1.,1.12),daylight*.76);
-    rgb=mix(rgb,vec3(.89,.938,1.),snow*.32*(1.-smoothstep(.3,.8,v)));
-    rgb=mix(rgb,vec3(.938,.868,.766),.251+.167*(1.-smoothstep(.31,.79,v)));rgb=mix(rgb,vec3(.79,.834,.834),air*.69);
-    // Just beyond the pasture, low wooded spurs overlap the far snowfields.
-    // A strip of the painting supplies the trees. Mist lifts in the gullies.
-    float side=yaw-.384;
-    float edge=-.107+.18*abs(side)+.040*folds(9.*yaw)+.008*folds(41.*yaw)+.004*folds(226.*yaw);
-    float crease=folds(yaw*113.)+.38*folds(yaw*321.);
-    float layer=smoothstep(-.006,.004,edge-d.y+.006*crease)*(1.-smoothstep(.49,1.1,abs(side)));
-    vec3 shade=texture2D(art,vec2(.365+.27*side,clamp(.342+d.y*.88,.04,.41))).rgb;
-    vec3 woods=mix(shade*vec3(.54,.57,.58),vec3(.32,.40,.435),.48-.12*crease);
-    float fog=exp(-pow(abs(d.y-edge+.059+.073*folds(yaw*5.))/.061,2.0));
-    woods=mix(woods,vec3(.86,.89,.89),.19+.14*snow+.36*fog+.22*air);
-    rgb=mix(rgb,woods,layer*.21);
-    vec3 dusk=vec3(.042,.098,.20)+rgb*rgb*vec3(.241,.284,.364);
-    float disc=distance(d,normalize(vec3(.42,.446,-1.)));
-    dusk+=vec3(.13,.16,.19)*exp(-disc*14.)+vec3(.97,.92,.79)*(1.-smoothstep(.036,.037,disc));
-    vec2 sp=d.xz/(.4+max(d.y,0.))*274.;
-    dusk+=smoothstep(.996,1.,hash(floor(sp)))*(1.-smoothstep(.05,.28,length(fract(sp)-.5)))*smoothstep(.36,.56,d.y);
-    rgb=mix(rgb,dusk,night);gl_FragColor=vec4(pow(rgb,vec3(2.2)),1.);
-   }`
- }))
- dome.renderOrder=-100;scene.add(dome)
+ const dome=vault(scene),light=daylight(),storm=downpour({scene,cabins,coords})
+ const roofed=i=>!state.farm||state.farm.base[i?'B':'A']>=8
+ cabins.forEach((h,i)=>aloft.casaRooms.value.set([h.x,h.z,Math.cos(h.angle),Math.sin(h.angle)],i*4))
  const water=setupWater(props,scene)
  const radius=256,cv=document.createElement('canvas');cv.width=cv.height=radius;const ctx=cv.getContext('2d')
  const haze=ctx.createRadialGradient(128,128,0,128,128,128);haze.addColorStop(0,'#ffffffff');haze.addColorStop(.34,'#ffffff8c');haze.addColorStop(.7,'#ffffff27');haze.addColorStop(1,'#ffffff00');ctx.fillStyle=haze;ctx.fillRect(0,0,256,256)
  const puff=new T.CanvasTexture(cv),clouds=[]
+ // Light round a lamp has to end nowhere. The mist's falloff left a ring on the dark wood.
+ const shine=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d'),g=q.createRadialGradient(128,128,0,128,128,128);for(let i=0;i<=24;i++){const r=i/24;g.addColorStop(r,'rgba(255,255,255,'+(.96*(1-r*r)**3).toFixed(4)+')')}q.fillStyle=g;q.fillRect(0,0,256,256);return new T.CanvasTexture(c)})()
  function cloud(x,y,z,w,h,type,offset){
   const sprite=new T.Sprite(new T.SpriteMaterial({map:puff,depthWrite:false,transparent:true,fog:false,color:0xffebd6}))
   sprite.position.set(x,y,z);sprite.scale.set(w,h,1);scene.add(sprite);clouds.push({sprite,x,y,z,type,offset})
@@ -202,13 +172,10 @@ export function world(canvas,state,{clearTable=false}={}){
  for(let i=0;i<42;i++){const a=i*2.4;cloud(Math.sin(a)*(35+i%25),.5+Math.cos(i*3)*3,Math.cos(a)*(38+i%19),30+i%22,6+i%6,0,i)}
  for(const [x,y,z] of [[2.32,2.64,2.74],[2.52,1.27,3.1]])for(let i=0;i<10;i++)cloud(x,y,z,.3,.3,x<2.5?1:2,i*.1)
  for(const [x,y,z,w] of [[6,1.23,2.65,2.96],[4.8,.85,1.25,1.1],[6.98,.32,2.67,.93],[5.9,1.045,5.73,.54],[2.72,.55,3.55,.77]]){
-   cloud(x,y,z,w,w,3,0);const m=clouds.at(-1).sprite.material;m.blending=T.AdditiveBlending;m.color.set(0xff9f38)
+   cloud(x,y,z,w,w,3,0);const m=clouds.at(-1).sprite.material;m.map=shine;m.blending=T.AdditiveBlending;m.color.set(0xff9f38)
  }
- const count=1600,particles=new Float32Array(count*3),precip=new T.BufferGeometry();precip.setAttribute('position',new T.BufferAttribute(particles,3))
- const rainMap=document.createElement('canvas');rainMap.width=rainMap.height=32;const pen=rainMap.getContext('2d');pen.fillStyle='#bbd4e5';pen.fillRect(15,0,2,32)
- const streak=new T.CanvasTexture(rainMap),flurry=new T.Points(precip,new T.PointsMaterial({map:puff,size:.065,transparent:true,depthWrite:false}))
- flurry.frustumCulled=false;scene.add(flurry)
- const leaf=new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.049),new T.Vector2(-.024,.011),new T.Vector2(-.014,-.024),new T.Vector2(0,-.048),new T.Vector2(.023,-.015),new T.Vector2(.017,.022)])),new T.MeshStandardMaterial({color:0xffb83d,side:T.DoubleSide}),180);leaf.frustumCulled=false;scene.add(leaf);const lh=new T.Object3D()
+ props.halos=clouds.filter(o=>o.type).map(o=>o.sprite)
+ const leaf=new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.049),new T.Vector2(-.024,.011),new T.Vector2(-.014,-.024),new T.Vector2(0,-.048),new T.Vector2(.023,-.015),new T.Vector2(.017,.022)])),new T.MeshStandardMaterial({color:0xffb83d,side:T.DoubleSide}),180);leaf.frustumCulled=false;leaf.userData.soft=true;scene.add(leaf);const lh=new T.Object3D()
  const candles=[];scene.traverse(o=>{if(o.isPointLight&&o.power<6)candles.push(o)})
  // Keep the number of point lights stable. Changing it while picking
  // up a tool would recompile every lit material in the landscape.
@@ -223,6 +190,27 @@ export function world(canvas,state,{clearTable=false}={}){
    houses[h==='A'?0:1](Object.fromEntries(kinds.map(name=>[name,(k===name?n:state.build[h+name])/8])),snow,night)
    renderer.shadowMap.needsUpdate=true
  }
+ // One light for the hour, the season and the weather. The sun, the vault, the
+ // haze and the painted valley all take it from the same table.
+ const bounds=[];for(let x=-31;x<=11;x+=3)for(let z=-11;z<=36;z+=3){const y=ground(x,z);bounds.push(new V(x,y,z));if(z<14&&x>-22)bounds.push(new V(x,y+7,z))}
+ const across=new V(),upward=new V(),spare=new V()
+ function illuminate(){
+  const L=light.read(sky);dome.userData.set(L,sky)
+  const out=(to,c)=>to.setRGB(c.r**2.2,c.g**2.2,c.b**2.2)
+  out(scene.fog.color,L.haze);scene.fog.density=L.density
+  const m=aloft.airMist.value,g=aloft.airSun.value,q=aloft.airHalo.value
+  m[0]=-1;m[1]=1/6;m[2]=L.bank
+  g[0]=L.to.x;g[1]=L.to.y;g[2]=L.to.z;g[3]=L.glow*(1-L.cover)
+  q[0]=L.halo.r**2.2;q[1]=L.halo.g**2.2;q[2]=L.halo.b**2.2
+  out(sun.color,L.sun);sun.intensity=L.power
+  out(skyFill.color,L.sky);out(skyFill.groundColor,L.ground);skyFill.intensity=L.open
+  sun.position.copy(sun.target.position).addScaledVector(L.to,72)
+  // The shadow picture is laid close around the walked ground as this sun sees it.
+  across.set(0,1,0).cross(L.to).normalize();upward.crossVectors(L.to,across)
+  let x0=99,x1=-99,y0=99,y1=-99
+  for(const p of bounds){spare.copy(p).sub(sun.target.position);const u=spare.dot(across),v=spare.dot(upward);x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}
+  const eye=sun.shadow.camera;eye.left=x0-.5;eye.right=x1+.5;eye.bottom=y0-.5;eye.top=y1+.5;eye.updateProjectionMatrix()
+ }
  function apply(){
   sky=climate(state);let next=JSON.stringify([sky,state.farm,state.build,state.runoff,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
   if(prev==next)return
@@ -234,15 +222,7 @@ export function world(canvas,state,{clearTable=false}={}){
     contacts(farm)
   }
   prev=next;arrangeHerbs(state);partial.forEach(fn=>fn());weathered(sky,state.patch?.prepared||!!state.lastBasket);night=sky.night;season=sky.season;snow=sky.snow;air=sky.rain?.89:sky.fog?.83:sky.flakes?.67:.02
-  for(const [k,v] of Object.entries({air,snow,night,daylight:sky.daylight}))dome.material.uniforms[k].value=v
-  let noon=sky.daylight
-  scene.fog.color.set(0xffe8ce).lerp(new C(0xc1d3de),air).lerp(new C(0x51617e),night)
-  scene.fog.density=.008+air*(sky.fog?.037:.014)
-  sun.position.set(5+noon*7,26+noon*13,34).lerp(sun.target.position,-.6);sun.color.set(0xffe3be).lerp(new C(0xffeed2),noon).lerp(new C(0xb1caff),night)
-  sun.intensity=(3.55-noon*.34-night*2.54)*(1-air*.86)
-  skyFill.color.set(0xfff6ed).lerp(new C(0xb6cbec),.49+air*.38).lerp(new C(0x8db4ec),night)
-  skyFill.groundColor.set(0xb1a2a0).lerp(new C(0x854e3b),night)
-  skyFill.intensity=1.42+air*.43-night*.81
+  illuminate()
   houses.forEach((fn,i)=>fn(Object.fromEntries(kinds.map(k=>[k,state.build[cabins[i].id+k]/8])),snow,night))
   for(const {id} of cabins){
     stonework(id,state.build[id+'wall'])
@@ -266,12 +246,17 @@ export function world(canvas,state,{clearTable=false}={}){
     float dist=z(st),occ=0.;
     if(dist<34.){
      float ra=clamp(.12/dist,.002,.039);
+     // Two neighbours take turns on the spiral and share what they find, and
+     // its far end counts for nothing. Seven steps alone drew the outline of a
+     // ball seven times on the snow around it.
+     float odd=mod(floor(gl_FragCoord.x),2.),spin=odd*.5;
      for(int i=0;i<7;i++){
-       float ang=float(i)*2.4;
-       vec2 off=vec2(cos(ang)*pixel.x/pixel.y,sin(ang))*ra*(.23+float(i)*.18);
+       float ang=(float(i)+spin)*2.4,far=(float(i)+spin)/7.;
+       vec2 off=vec2(cos(ang)*pixel.x/pixel.y,sin(ang))*ra*(.1+1.35*far);
        float a=dist-z(st+off), b=dist-z(st-off);
-       occ+=max(0.,smoothstep(.004,.094,a)*exp(-abs(a)*1.92)+smoothstep(.004,.094,b)*exp(-abs(b)*1.92)-smoothstep(.001,.13,abs(a-b))*.62);
+       occ+=1.5*(1.-far*far)*max(0.,smoothstep(.004,.094,a)*exp(-abs(a)*1.92)+smoothstep(.004,.094,b)*exp(-abs(b)*1.92)-smoothstep(.001,.13,abs(a-b))*.62);
      }
+     occ-=(odd-.5)*dFdx(occ);
     }
     c*=clamp(1.-occ*.099,.46,1.);
     vec3 glow=vec3(0.);
@@ -294,39 +279,79 @@ export function world(canvas,state,{clearTable=false}={}){
  const gray=new T.MeshStandardMaterial({color:0xaaaaaa,side:T.DoubleSide})
  function setClayMode(active){scene.traverse(o=>{if(o.isPointLight||o.material?.userData?.contact)o.visible=!active});scene.fog=new T.FogExp2(0xffdfb8,active?0:.016);
    clay=active;wild.clay?.(active);scene.overrideMaterial=active?gray:null;dome.visible=!active;scene.background=active?new C(0xaaaeb0):null
-   if(active){sun.color.set(0xffffff);skyFill.color.set(0xffffff);skyFill.groundColor.set(0xbebebe)}
+   if(active){sun.color.set(0xffffff);skyFill.color.set(0xffffff);skyFill.groundColor.set(0xbebebe);aloft.airMist.value[2]=0}
    else{prev='';apply()}renderer.shadowMap.needsUpdate=true
  }
  function resize(scale=1){target.samples=scale<.9?0:4;
   const w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,1.55,2050/w)*scale
   renderer.setPixelRatio(r);renderer.setSize(w,h,false);target.setSize(Math.floor(w*r),Math.floor(h*r));finish.uniforms.pixel.value.set(1/(w*r),1/(h*r));camera.aspect=w/h;camera.updateProjectionMatrix()
  }
+ // Hand every shader to the driver at once, before the first frame needs one.
+ // Asked for one by one while drawing, they wait in line behind each other. What
+ // nobody can see yet follows in small portions behind the first picture.
+ const unseen=[],pending=[]
+ function handOver(things,finish=false){
+  const known=new Set(renderer.info.programs)
+  renderer.setRenderTarget(target);renderer.compile({traverse:f=>things.forEach(f),traverseVisible(){}},camera,scene);renderer.setRenderTarget(null)
+  if(finish)renderer.compile(finalScene,ortho)
+  for(const p of renderer.info.programs)if(!known.has(p))pending.push(p)
+  renderer.getContext().flush()
+ }
+ // Every question waits for the driver, so only the first unfinished one is asked.
+ const compiled=(list=pending)=>{while(list.length&&list[0].isReady())list.shift();return !list.length}
+ function onStage(but=[]){const seen=new Set(),look=o=>{if(!o.visible||but.includes(o))return;seen.add(o);o.children.forEach(look)};look(scene);return seen}
+ function warm(){
+  const seen=onStage();handOver(seen);unseen.length=0;scene.traverse(o=>{if(o.material&&!seen.has(o))unseen.push(o)})
+  const end=performance.now()+25000
+  return new Promise(done=>{const look=()=>compiled()||performance.now()>end?done():setTimeout(look,40);look()})
+ }
+ // The rooms still get their finishes while the things in them are being made.
+ const ahead=()=>handOver(onStage(cabins.map(h=>scene.getObjectByName('Baita '+h.id))),true)
+ // The title stands before everything is made. What came since then has no
+ // finish yet and stays out of the picture. It is handed over piece by piece.
+ const early=new Set(),given=new Set(),first=[]
+ function begin(){
+  const n=early.size?pending.length:0
+  if(!early.size)scene.traverse(o=>early.add(o))
+  next(early);first.push(...pending.slice(n))
+ }
+ function next(only){
+  const news=[]
+  scene.traverseVisible(o=>{
+   if(!o.material||given.has(o)||only&&!only.has(o))return
+   given.add(o);news.push(o)
+  })
+  if(news.length)handOver(news)
+ }
+ function glimpse(absent){
+  // For what is still to be made no snow has fallen yet.
+  const out=absent.filter(o=>o.visible),deep=lying.value;for(const o of out)o.visible=false
+  scene.traverse(o=>{if(o.visible&&o.material&&!early.has(o)){o.visible=false;out.push(o)}})
+  renderer.shadowMap.needsUpdate=true;render(0);for(const o of out)o.visible=true
+  lying.value=deep
+  renderer.shadowMap.needsUpdate=true
+ }
+ let turn=0
+ const there=o=>{while(o.parent)o=o.parent;return o===scene}
+ function follow(){if(unseen.length&&!(turn=(turn+1)%6)&&compiled())handOver(unseen.splice(0,24).filter(there))}
  function render(t,foreground){
   places.tick(t);sink.tick(t);shelf.tick(t);cat.tick(t);water(state,t)
   const f=state.farm
   const caller=props.tableInUse||f?.heat<2?-1:props.sharing??(arriving(state)>=0?arriving(state)%3:state.sharedDay===state.day?state.sharedWith:-1)
   props.visitorAtTable=seated(caller,t)
-  wild(season,snow,t,sky.rain);horizon?.(sky,t,clay);dome.position.copy(camera.position)
+  wild(season,snow,t,sky.rain);horizon?.(sky,t,clay,light);shelter(cabins,roofed,camera.position);dome.position.copy(camera.position);dome.userData.tick(t)
   for(const {sprite:s,x,y,z,type,offset:i} of clouds){
    s.visible=!clay&&(!f||!type||(type<3||x<3?f.heat>=2:x===5.9?f.cargo>=3:f.camp>=3))
-   if(!type){s.position.set(x+Math.sin(t*.031+i)*8,y+Math.sin(t*.12+i)*.4,z);s.material.opacity=(.184+air*.2)*(1-night*.71);s.material.color.copy(scene.fog.color)}
+   if(!type){s.position.set(x+Math.sin(t*.031+i)*8,y+Math.sin(t*.12+i)*.4,z);s.material.opacity=(.184+air*.2)*(1-night*.71)*Math.max(0,Math.min(1,(y-ground(x,z)+2)/5));s.material.color.copy(scene.fog.color)}
    else if(type<3){
     let a=(i+t*(type==1?.17:.41))%1,r=(type==1?.29:.12)*(1+3*a)
     s.material.opacity=.29*(1-a);s.scale.set(r,r*1.33,1);s.position.set(x+(Math.sin(t*.4+a)+1.2)*a*a*(type==1?.88:.14),y+a*(type==1?2:.73),z+.12*a)
    }else{s.material.opacity=.29+night*.2+Math.sin(t*6+x)*.021}
+   // Lamps are carried about and the range can be damped down.
+   s.userData.tend?.(s,t)
   }
-  flurry.visible=!clay&&(sky.flakes||sky.rain);leaf.visible=!clay&&sky.index===0&&Math.hypot(camera.position.x-6,camera.position.z-1)>2.54&&cabins.every(h=>Math.hypot(camera.position.x-h.x,camera.position.z-h.z)>4.83)
-  const {x,y,z}=camera.position
-  if(flurry.visible){
-    const inside=((!f||f.camp>=2)&&Math.hypot(x-6,z-1)<2.31)||cabins.some(h=>{if(f&&f.base[h.id]<8)return false;let u=x-h.x,w=z-h.z;return Math.abs(u*Math.cos(h.angle)-w*Math.sin(h.angle))<4&&Math.abs(w*Math.cos(h.angle)+u*Math.sin(h.angle))<2.8})
-    flurry.visible=!inside
-    flurry.material.map=sky.flakes?puff:streak;flurry.material.size=sky.flakes?.093:.127;flurry.material.opacity=sky.flakes?.98:.49
-    for(let i=0;i<count;i++){
-     particles[3*i]=((i*53.569+t*.32-x+800)%20)-10+x
-     particles[3*i+1]=((i*11.88+y+t*(sky.flakes?1:7))%12)*-1+8+y
-     particles[3*i+2]=((i*17.58-z+800)%20)-10+z
-    }precip.attributes.position.needsUpdate=true
-  }
+  storm.tick(t,sky,camera,light,f,innerHeight);if(clay)storm.mesh.visible=false
+  leaf.visible=!clay&&sky.index===0&&Math.hypot(camera.position.x-6,camera.position.z-1)>2.54&&cabins.every(h=>Math.hypot(camera.position.x-h.x,camera.position.z-h.z)>4.83)
   if(leaf.visible)for(let i=0;i<180;i++){
     lh.position.set((i*13.22+t*.49)%40-24+Math.sin(t+i),11-((i*.83+t*.39)%12),(i*3.51)%35-9+Math.cos(t+i))
     // Wind carries the colours past the worksite without hiding the tool.
@@ -340,8 +365,8 @@ export function world(canvas,state,{clearTable=false}={}){
   }
   renderer.info.reset();renderer.setRenderTarget(target);renderer.render(scene,camera)
   foreground?.(renderer,camera,sun,skyFill,clay?gray:null)
-  renderer.setRenderTarget(null);renderer.render(finalScene,ortho)
+  renderer.setRenderTarget(null);renderer.render(finalScene,ortho);follow()
  }
  apply();resize()
- return {state,places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,render,setClayMode,renderer,solids}
+ return {state,dress:weathered.dress,obstacles,places,washstand:sink,conserva:shelf,micio:cat,block,weather:()=>sky,workLights,basketCenter,crowded,props,preview,woodlot,scene,spots,blocked,hang,apply,resize,camera,ahead,begin,next,glimpse,sight:()=>compiled(first),warm,render,setClayMode,renderer,solids}
 }

@@ -9,6 +9,7 @@ through the first wall, beam and roof jobs to the indoor stove and spice shelf.
 from pathlib import Path
 import sys
 from workshop import Visitor, sync_playwright
+from byhand import borrow, lend
 
 
 def play(v, options):
@@ -158,14 +159,13 @@ def play(v, options):
     checkpoint()
     tasks('fell', 1)
     logs = v.tele()['logs']
-    v.go('kindling', mode='split')
+    # The bundle is split with the real axe and laid on the rack by hand.
+    day = borrow(v)
+    v.go('kindling', mode='walk')
+    day.arrive('splitting axe')
     v.snap('axe')
-    for _ in range(3):
-        a.wait_for_selector('#split-wood[data-ready="true"]')
-        a.mouse.move(640, 257)
-        a.mouse.down()
-        a.mouse.move(640, 492, steps=16)
-        a.mouse.up()
+    day.firewood()
+    lend(v)
     record('split')
     assert v.tele()['logs'] == logs + 3 and farm()['rounds'] == 0
     tasks('heat', 1)

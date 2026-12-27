@@ -4,7 +4,7 @@ const railZ=-1.82,railY=2.112,knotY=1.997
 const herbs=[
  {name:'mountain thyme',x:1.405,leaf:0x829749,flower:0xe69bb5,thread:0xf0b94f,width:.009,length:.044},
  {name:'meadow sage',x:1.907,leaf:0x739c78,flower:0xb59df3,thread:0xff7953,width:.021,length:.091},
- {name:'wild fennel',x:2.409,leaf:0x9ba34f,flower:0xffc945,thread:0x78ccbf,width:.004,length:.071}
+ {name:'caraway',x:2.409,leaf:0x9ba34f,flower:0xf3ecd6,thread:0x78ccbf,width:.004,length:.071}
 ]
 const tau=2*Math.PI
 const winding=t=>[.023*Math.sin(t*tau*2),.012-.022*t,.023*Math.cos(t*tau*2)]

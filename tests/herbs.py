@@ -38,7 +38,7 @@ def run(p, index):
         v.snap('choose')
         perform(w,-1)
         w=step(w['step'])
-        assert 'wild fennel' in w['hint'] and v.tele()['herbs']==[2],w
+        assert 'caraway' in w['hint'] and v.tele()['herbs']==[2],w
         frames=a.evaluate('window.performanceFrames')
         dt=sorted(b-a for a,b in zip(frames,frames[1:]))
         (out/'frames.json').write_text(json.dumps(frames))
@@ -49,7 +49,7 @@ def run(p, index):
         v.go('bench',mode='bench')
         v.click('job:Bhome')
         w=step()
-        assert 'wild fennel' in w['hint'] and v.tele()['herbs']==[2]
+        assert 'caraway' in w['hint'] and v.tele()['herbs']==[2]
         v.snap('after-reload')
         perform(w)
         w=step(w['step'])

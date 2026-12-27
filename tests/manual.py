@@ -1,10 +1,12 @@
 from check import *
-import json,statistics
+import json,os,statistics,sys
 from pathlib import Path
-out=Path('rounds/test/judge_packet')
+label=sys.argv[1] if len(sys.argv)>1 else 'test'
+base=sys.argv[2] if len(sys.argv)>2 else os.environ.get('CASA_URL','http://127.0.0.1:51632')
+out=Path('rounds')/label/'judge_packet'
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:
- b,a=openpage(p,'http://127.0.0.1:51632',size=(980,602))
+ b,a=openpage(p,base,size=(980,602))
  a.wait_for_function('app?.ready')
  a.wait_for_timeout(695);a.click('#walk')
  tele=lambda:a.evaluate('app.telemetry')

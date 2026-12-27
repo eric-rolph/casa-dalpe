@@ -4,7 +4,7 @@ import {shaftHand} from './toolHands.js'
 // Three tarred strands per turn with fine fibres following the lay.
 // One seamless repeat covers a 72 mm pitch, irrespective of line length.
 let lay
-function hempLay(){
+export function hempLay(){
  if(lay)return lay
  const n=256,texels=new Uint8Array(n*n*4)
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){

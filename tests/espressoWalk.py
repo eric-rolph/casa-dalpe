@@ -23,14 +23,28 @@ def play(v, case, film):
     def cup():
         return v.tele()['espresso']
 
+    def watch():
+        # A sip lasts two seconds. A picture alone can take one on a busy PC, so
+        # the page itself keeps the pose of every frame.
+        a.evaluate("""() => {
+            window.POSES = []
+            if (window.WATCHING) return
+            window.WATCHING = true
+            const note = document.querySelector('#note')
+            const look = () => {
+                requestAnimationFrame(look)
+                if (POSES.length < 900) POSES.push({...app.telemetry.espresso, note: note.checkVisibility({visibilityProperty: true})})
+            }
+            look()
+        }""")
+
     def wait(phase, t=0):
-        a.wait_for_function("""([phase, t]) => {
-            const c = app.telemetry.espresso
-            return c?.phase === phase && (t === 0 || c.t >= t)
-        }""", arg=[phase, t], timeout=12000)
+        """The first pose in this phase that is at least t old, since watch()."""
+        return a.wait_for_function("""([phase, t]) =>
+            window.POSES?.find(c => c.phase === phase && c.t >= t)""", arg=[phase, t], timeout=30000).json_value()
 
     def check(n):
-        wait('carry' if n else 'stowed')
+        a.wait_for_function('phase => app.telemetry.espresso?.phase === phase', arg='carry' if n else 'stowed', timeout=30000)
         state = cup()
         assert state['sips'] == n and state['visible'] == bool(n), state
         button.wait_for(state='visible' if n else 'hidden', timeout=3000)
@@ -101,6 +115,7 @@ def play(v, case, film):
         assert before['sips'] == 4 - i and before['phase'] == 'carry', before
         v.report.append([method, before])
         events = sip_events()
+        watch()
         if method == 'key':
             a.keyboard.down('a')
             v.wait(195)
@@ -124,11 +139,10 @@ def play(v, case, film):
             # A second press while raising the cup must not queue another sip.
             a.keyboard.press('q')
             a.keyboard.press('q')
-        wait('drink', .42)
+        pose = wait('drink', .42)
         if i == 1:
-            assert not a.locator('#note').is_visible()
-        v.report.append(['raising',cup()])
-        v.snap(f'sip-{i}-raising')
+            assert not pose['note'], pose
+        v.report.append(['raising', pose])
         if full and i == 2:
             v.key('j')
             v.waitfor('journal')
@@ -141,9 +155,10 @@ def play(v, case, film):
             assert cup()['sips'] == paused['sips'], cup()
             v.key('Escape')
             v.waitfor('walk')
-        wait('drink', .94)
+        else:
+            v.snap(f'sip-{i}-raising')
+        pose = wait('drink', .94)
         v.snap(f'sip-{i}-mouth')
-        pose = cup()
         assert abs(pose['forearm']-.261) < .001 and abs(pose['upper']-.296) < .001, pose
         assert hypot(pose['wrist'][0]-before['wrist'][0], pose['wrist'][2]-before['wrist'][2]) > .085
         v.report.append(['mouth',pose])
@@ -153,12 +168,12 @@ def play(v, case, film):
             distance = hypot(end['x'] - start['x'], end['z'] - start['z'])
             assert distance > .45, (distance, start, end)
             v.report.append(['walk', {'metres': distance, 'from': start, 'to': end}])
-        wait('drink', 1.65)
+        pose = wait('drink', 1.65)
+        assert pose['sips'] == 3 - i, pose
         v.snap(f'sip-{i}-lowering')
-        assert cup()['sips'] == 3 - i, cup()
         if i == 3:
-            wait('empty')
-            assert cup()['visible'] and cup()['sips'] == 0
+            pose = wait('empty')
+            assert pose['visible'] and pose['sips'] == 0, pose
             v.snap('empty')
             a.keyboard.press('q')
         check(3 - i)

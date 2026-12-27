@@ -1,15 +1,20 @@
 import * as T from 'three'
-import {pastureAt as ground} from './landscape.js'
+import {pastureAt as ground,ground as bank,treeFeet,pathSide} from './landscape.js'
+import {standing,timber} from './alberi.js'
 import {organ,radial,lerp} from './flora.js'
 import {fruitTree,berry,woody,mast} from './fruiting.js'
 import {sprig} from './herbs.js'
 import {fungus} from './fungi.js'
-import {harvest} from './life.js'
+import {growing} from './life.js'
 
 const {PI,cos,sin}=Math
-const wildHerbs=new Set(['Mountain thyme','Winter savory','Dandelion','Wild garlic','Violets','Nettles','Fiddleheads','Chives','Lemon balm','Sorrel','Primrose','Meadow sage','Peppermint','Oregano','Wild fennel','Marjoram','Elderflower','Bay leaves'])
+const wildHerbs=new Set(['Mountain thyme','Winter savory','Dandelion','Wild garlic','Violets','Nettles','Fiddleheads','Chives','Lady’s mantle','Sorrel','Primrose','Meadow sage','Horse mint','Oregano','Caraway','Yarrow','Elderflower','Genepì'])
 const onWood=new Set(['Oyster mushrooms','Dryad’s saddle','Velvet shanks'])
-const cat=name=>/mushroom|chanterelle|porcin|bolet|morel|shanks|truffle|dryad/i.test(name)?0:fruitTree(name)?1:wildHerbs.has(name)?2:berry(name)?3:4
+// These two spots have a dead stump all year, whatever grows on it or beside it.
+const stumps=new Set([3,6])
+// Fruit that hangs on the tree of its spot.
+const treeborne=name=>fruitTree(name)||/^Elder|Sloes|Rowan|Hawthorn|Cherries/.test(name)
+const cat=name=>/mushroom|milk cap|chanterelle|porcin|bolet|morel|shanks|truffle|dryad/i.test(name)?0:fruitTree(name)?1:wildHerbs.has(name)?2:berry(name)?3:4
 const surface=(x,z)=>[x,ground(x,z),z]
 const vector=p=>new T.Vector3(...p)
 function grain(speckled=false){
@@ -77,28 +82,32 @@ function stump(o,p,rand){
    o.rod(mid,radial(p,a,.14,.48),.0021,0x35271c,.0039)
  }
 }
-// At the winter shelter the bay is tied in bundles and the porcini are
-// dried slices threaded onto flax. Neither sprouts through frozen soil.
-function rack(o,p){
+// In winter the genepì is tied in bundles and the porcini are dried slices
+// threaded onto flax. Neither sprouts through frozen soil.
+function rack(o,p,across){
  const board=0x835032,flax=0xd7b879
  for(const s of [-1,1]){
-   const x=p[0]+s*.38
-   o.rod([x,p[1]-.27,p[2]],[x,p[1]+.52,p[2]],.023,board,.018,9)
+   const post=radial(p,across,s*.38,0)
+   o.rod(radial(post,0,0,-.27),radial(post,0,0,.52),.023,board,.018,9)
    for(let j=0;j<2;j++)for(let i=0;i<4;i++){
-     const v=[x,p[1]+.45-.183*j-.009*i,p[2]]
+     const v=radial(post,0,0,.45-.183*j-.009*i)
      o.rod(v,radial(v,0,0,.009),.022,flax,.022,8)
    }
  }
  for(let j=0;j<2;j++){
    const top=radial(p,0,0,.431-.183*j)
-   o.rod(radial(top,0,-.38,0),radial(top,0,.38,0),.0024,flax,.0024)
+   o.rod(radial(top,across,-.38,0),radial(top,across,.38,0),.0024,flax,.0024)
  }
 }
 export function wildPatch(scene,index,x,z){
  const patch=new T.Group(),growth=new T.Group(),yielding=new T.Group()
  scene.add(patch);patch.add(growth,yielding)
  const p=surface(x,z)
- const api={growth,yielding,nectar:[],parts:[],name:'',kind:0,sync}
+ // Everything here turns to whoever comes along the path.
+ const [fx,fz]=treeFeet[index],face=pathSide[index],across=face-PI/2
+ // Fruit within reach grows on the bough that hangs over the spot.
+ const bough=standing[index]&&new T.CatmullRomCurve3(timber(index,[fx,fz],[x,z],bank).bough.map(vector))
+ const api={face,foot:standing[index]?[fx,fz]:null,growth,yielding,nectar:[],parts:[],name:'',kind:0,sync}
  let flowers=[]
  function plant(name,season){
    dispose(growth);dispose(yielding)
@@ -108,46 +117,15 @@ export function wildPatch(scene,index,x,z){
    patch.name='On the trail · '+name
    const kind=cat(name)
    api.name=name;api.kind=kind
-   const shelf=onWood.has(name),stored=name==='Dried porcini'||name==='Bay leaves'
-   const fork=radial(p,3.6,.37,0)
-   fork[1]=ground(fork[0],fork[2])-.064
+   const shelf=onWood.has(name),stored=name==='Dried porcini'||name==='Genepì',hangs=treeborne(name)
    const habitat=organ(rand)
-   if(shelf)stump(habitat,p,rand)
-   if(stored)rack(habitat,p)
-   const hedge=fruitTree(name)||name.startsWith('Elder')||/Sloes|Rowan|Hawthorn|Cherries/.test(name)
-   if(hedge){
-       const joint=radial(fork,.56,.093,.29)
-       const tree=fruitTree(name)||name==='Rowan berries'||name==='Cherries'
-       if(!tree)habitat.rod(fork,joint,.051,0x503629,.034,9)
-       habitat.rod(joint,radial(joint,3.29,.16,.38),.024,0x70503c,.008,8)
-       fork.splice(0,3,...joint)
-       if(tree){
-         // A low branch on a spreading tree beside the path.
-         const foot=surface(x-.27,z-.68),crotch=radial(foot,4.3,.15,.83)
-         foot[1]-=.12
-         habitat.rod(foot,crotch,.097,0x554136,.071,13)
-         habitat.rod(joint,lerp(foot,crotch,.65),.035,0x614537,.048,9)
-         for(let k=0;k<5;k++){
-           const angle=2.4*k+.5
-           const limb=radial(crotch,angle,.28+.071*k,.61+.13*(k%3))
-           habitat.rod(crotch,limb,.048,0x5c4435,.019,10)
-           for(let n=0;n<6;n++){
-             const heel=lerp(crotch,limb,.48+n*.098),dir=angle+n*2.4
-             const twig=radial(heel,dir,.25+.16*rand(),.18+rand()*.42)
-             habitat.rod(heel,twig,.012,0x674c3c,.002,6)
-             if(season!==1)for(let u=0;u<12;u++){
-               const a=u*2.4
-               const root=lerp(heel,twig,.28+.065*u)
-               const tone=season===0?[0x986123,0xad7625,0x938135]:[0x578125,0x859638,0x466928]
-               habitat.leaf(root,a,.093,.039,rand()*.091-.034,tone[u%3],name==='Wild quince'?'oval':'cherry')
-             }
-           }
-         }
-       }
-   }
+   if(stumps.has(index)){let n=8191+index;stump(habitat,p,()=>(n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)}
+   if(stored)rack(habitat,p,across)
    // Mottled litter, low moss cushions and a few grass tussocks give
    // fallen fruit and forest fungi an uneven bed of their own.
-   const spots=Array.from({length:6},(_,j)=>radial(p,2.4*j+index*.932,.126+.039*j,0))
+   // Beside a stump the caps stand in a half ring on the side of the path.
+   const seat=j=>stumps.has(index)?[face+(j-2.5)*.43,.245+.052*(j*2%3)]:[2.4*j+index*.932,.126+.039*j]
+   const spots=Array.from({length:6},(_,j)=>radial(p,...seat(j),0))
    for(let i=0;i<39;i++){
      const a=i*2.4,d=.091+rand()*.388,b=surface(x+d*cos(a),z+d*sin(a))
      if(spots.some(q=>Math.hypot(q[0]-b[0],q[2]-b[2])<.095))continue
@@ -166,21 +144,24 @@ export function wildPatch(scene,index,x,z){
    }
    build(growth,habitat)
    for(let j=0;j<(shelf?4:6);j++){
-     const a=2.4*j+index*.932,d=.126+.039*j
+     const [a,d]=shelf?[2.4*j+index*.932,.126+.039*j]:seat(j)
      let b=surface(x+cos(a)*d,z+sin(a)*d)
      b[1]+=.003
-     const stand=organ(rand),crop=organ(rand)
+     const stand=organ(rand),crop=organ(rand),fork=hangs&&bough.getPointAt(1-.075*j).toArray()
      let picked
      if(stored){
-       b=radial(p,0,((j%3)-1)*.207,.431-(j%2)*.183)
+       b=radial(p,across,((j%3)-1)*.207,.431-(j%2)*.183)
        stand.rod(b,radial(b,0,0,-.069),.002,0xd9b976,.002)
-       if(name==='Bay leaves'){
-         for(let k=-1;k<=1;k++){
-           const base=radial(b,0,.008*k,-.038)
-           const end=radial(base,0,.043*k,-.118,.024)
-           crop.rod(base,end,.0024,0x564a30,.0017)
-           for(const sign of [-1,1])crop.leaf(lerp(base,end,.22),k+sign*1.23,.048,.018,-.091,k===0?0x718051:0x566340,'bay')
+       if(name==='Genepì'){
+         // Silver wormwood of the moraines, hung head down. Each stem has a
+         // tuft of cut leaves at the foot and small yellow heads along it.
+         for(let k=0;k<13;k++){
+           const base=radial(b,across,.0014*(k-6),-.036),end=radial(base,across+.5*sin(k*2.4),.0047*(k-6),-.112-.03*rand(),.017*sin(k*2.4))
+           crop.rod(base,end,.0012,0xa9b098,.0009,4)
+           for(let u=0;u<5;u++){const q=lerp(base,end,.03+.075*u),v=k*1.3+u*2.4;crop.rod(q,radial(q,v,.017,-.009),.0011,u%2?0xc6cebb:0xaab5a2,.0005,3)}
+           for(let u=0;u<6;u++){const q=radial(lerp(base,end,.42+.112*u),u*2.4+k,.0036,-.001);crop.bulb(q,.0025,.0028,0xb4bba4,6,4);crop.bulb(radial(q,u*2.4+k,.0009,-.0021),.0017,.0012,0xd9ba4a,5,2)}
          }
+         for(let k=0;k<4;k++)crop.rod(radial(b,0,0,-.036-.0028*k),radial(b,0,0,-.0385-.0028*k),.0105,0xc8a56a,.0105,8)
        }
      }
      if(kind===0){
@@ -189,11 +170,11 @@ export function wildPatch(scene,index,x,z){
        let facing=a
        if(shelf){
          const shank=name==='Velvet shanks'
-         facing=PI/2+(shank?[-.71,-.41,.4,.7]:[-1.12,.8,-.48,1.14])[j]
+         facing=face+(shank?[-.71,-.41,.4,.7]:[-1.12,.8,-.48,1.14])[j]
          b=radial(p,facing,shank?.146:.127,shank?.119+.145*(j>>1)+.035*(j%2):.121+.082*j)
          if(shank)geo.rotateX(.58)
        }
-       if(stored){geo.rotateX(1.3);b[1]-=.105}
+       if(stored){geo.rotateX(1.3);geo.rotateY(PI/2-face);b[1]-=.105}
        else geo.rotateY(PI/2-facing)
        if(name==='Summer truffle')b[1]-=.034
        geo.translate(...b)
@@ -207,19 +188,22 @@ export function wildPatch(scene,index,x,z){
      const fixed=build(growth,stand)
      picked.geometry.computeBoundingBox()
      const grip=picked.geometry.boundingBox.getCenter(new T.Vector3())
-     api.parts.push({fixed,picked,base:vector(kind===3&&hedge?fork:b),grip})
+     api.parts.push({fixed,picked,base:vector(kind===3&&hangs?fork:b),grip})
    }
    flowers=flowers.map(vector)
  }
  function sync(s,sky){
-   const name=harvest[sky.index][index]
+   const name=growing[sky.index][index]
    if(name!==api.name)plant(name,sky.index)
-   yielding.visible=s.harvest[index]!==s.day
+   // What a hand has left hanging is still there until tomorrow.
+   yielding.visible=s.harvest[index]!==s.day||api.begun===s.day
    api.nectar=yielding.visible?flowers:[]
  }
  return api
 }
 export function shoots(r,patch){
+ // Whatever the hand has already taken hangs there again for the task.
+ patch.whole?.()
  r.hide(patch.yielding)
  return patch.parts.map(({fixed,picked,base,grip},id)=>{
    const g=r.group(grip),shoot=patch.kind===3?r.group(base):null

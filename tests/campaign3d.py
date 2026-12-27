@@ -1,4 +1,5 @@
 from workshop import *
+from byhand import borrow,lend
 with sync_playwright() as p:
  v=Visitor(p,'rounds/'+sys.argv[1]+'/judge_packet/campaign',sys.argv[2] if len(sys.argv)>2 else None,(1088,644))
  try:
@@ -28,10 +29,11 @@ with sync_playwright() as p:
   assert sum(v.tele()['repairs'].values())==80
   assert v.tele()['covers']=={'A':'madder','B':'bracken'}
   v.snap('completed')
-  for kind in ['solar','barrow','pipe','fire']:
-   v.go(kind)
-   v.operate(kind,True)
-   if v.tele()['review']:v.key('Escape')
+  # Around the camp the journal leads to the thing. The rest is handwork.
+  day=borrow(v)
+  for kind,thing,work in [('solar','solar glass',day.sun),('barrow','wheelbarrow',day.gravel),('pipe','spring wheel',day.spring),('fire','range mouth',day.stoke)]:
+   v.go(kind,mode='walk');day.arrive(thing);work();v.snap(kind)
+  lend(v)
   for h in 'BA':
    v.key('j');v.click('journal:1');v.click('night:'+h);v.wait(1350)
    assert v.tele()['player']['location']==h,v.tele()['player']

@@ -7,23 +7,23 @@ const barley=0xf1c66a,cream=0xffe6ac,bark=0x774321,green=0x64852c
 const berryColors={
  'Rose hips':0xd33e17,Blackberries:0x40204e,Sloes:0x4d5075,Elderberries:0x432147,Lingonberries:0xbf1635,
  Juniper:0x556981,'Hawthorn berries':0xb62927,'Rowan berries':0xd84412,'Wild strawberry':0xec283b,
- Bilberries:0x353e85,Raspberries:0xdd2250,Redcurrants:0xe22331,Cherries:0x9e1232
+ Bilberries:0x353e85,Raspberries:0xdd2250,Redcurrants:0xe22331,Cherries:0x9e1232,
+ Barberries:0xcf2a1c,Crowberries:0x24202c,Gooseberries:0xa9b658,'Sea buckthorn':0xf08a1c
 }
 const herbs={
- 'Mountain thyme':0x678a3a,'Winter savory':0x416626,'Bay leaves':0x687f39,'Wild garlic':0x478429,Nettles:0x396d25,
- 'Lemon balm':0x95b841,Sorrel:0x608736,'Meadow sage':0x6b8760,Sage:0x90a675,Peppermint:0x408e48,
- Oregano:0x829538,'Wild fennel':0x7b9a2d,Marjoram:0x88954a,Chives:0x439b36,Fiddleheads:0x67a133,
+ 'Mountain thyme':0x678a3a,'Winter savory':0x416626,Genepì:0xa9b29c,'Wild garlic':0x478429,Nettles:0x396d25,
+ 'Lady’s mantle':0x7d9f55,Sorrel:0x608736,'Meadow sage':0x6b8760,Sage:0x90a675,'Horse mint':0x6b8f68,
+ Oregano:0x829538,Caraway:0x6f9448,Yarrow:0x7f9a60,Chives:0x439b36,Fiddleheads:0x67a133,
  'Red chicory':0xa72a53,'Winter leeks':0x80a14e,'Florence fennel':0x93b83e
 }
 const fungus={
  Porcini:0x965127,'Dried porcini':0x885530,Chanterelles:0xf6a429,'Hedgehog mushrooms':0xeeb169,
  'Oyster mushrooms':0xc2a88a,'Velvet shanks':0xb44e1b,Morels:0x986638,'Spring mushroom':0xe1c6a4,
- 'Dryad’s saddle':0x9c6031,'Summer truffle':0x472d26,'Golden chanterelles':0xed8817,Boletes:0xbc5226
+ 'Dryad’s saddle':0x9c6031,'Summer truffle':0x472d26,'Saffron milk caps':0xd97a35,'Golden chanterelles':0xed8817,Boletes:0xbc5226
 }
 const flowers={Dandelion:0xffc21c,Violets:0x884cd0,Elderflower:0xfff9d7,Primrose:0xffea70}
 const skins={
- 'Wild quince':0xf0c43b,'Russet apple':0xab4222,'Wild pear':0xbacc41,Medlar:0xb76533,'Crab apple':0xdc2526,
- Persimmon:0xed6c17,'Wild plums':0x72346b,Apricot:0xff9333,Apple:0xdc2c1f,Lemon:0xf7d136,
+ 'Wild apple':0xbd9a3f,'Frosted apple':0xa0662f,'Briançon plums':0xf0b92f,Apple:0xdc2c1f,Lemon:0xf7d136,
  'Ribbed tomatoes':0xe9381b,'Golden carrots':0xf38119,'Striped beets':0xb12956,'Purple turnips':0xa04d93,
  'Breakfast radishes':0xdc173e,Aubergines:0x46204f,'Yellow peppers':0xffba12,'Striped courgettes':0x63932a,
  'Fluted pumpkins':0xed6415,Potato:0xb67737,Onion:0xd9903a
@@ -108,7 +108,7 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
    }
  }
  function skinFruit(c){
-   const pumpkin=test(/pumpkin/),tomato=test(/tomato|Persimmon/),pear=test(/pear|quince/),plum=test(/plum|Apricot/)
+   const pumpkin=test(/pumpkin/),tomato=test(/tomato/),plum=test(/plum/)
    const bulb=test(/beet|turnip|radish|Onion/),potato=test(/Potato/),lemon=test(/Lemon/)
    const long=test(/carrot|courgette|Aubergine/),carrot=test(/carrot/),radish=test(/radish/),turnip=test(/turnip/)
    const pepper=test(/pepper/),stripe=test(/courgette/),beet=test(/beet/)
@@ -138,13 +138,13 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
      }
      return
    }
-   const height=long?.57:pear?.49:potato||pumpkin||tomato?.345:pepper?.445:.42
+   const height=long?.57:potato||pumpkin||tomato?.345:pepper?.445:.42
    const width=long?carrot?.133:.224:potato?.512:.438
    const angle=long?-1.19:lemon?-.92:0
    const f=long?height*.97:height*.83
    const tip=[-sin(angle)*f,cos(angle)*f,0]
    oval(c,0,0,0,width,height,potato?.323:width*.97,{
-     n:32,m:18,dent:long||lemon||potato?0:.23,taper:carrot?.68:pear||test(/Aubergine/)?-.39:bulb?-.12:tomato?0:.09,
+     n:32,m:18,dent:long||lemon||potato?0:.23,taper:carrot?.68:test(/Aubergine/)?-.39:bulb?-.12:tomato?0:.09,
      angle,flutes:pumpkin?10:tomato?7:pepper?4:stripe?9:bulb?12:0,
      rough:potato?.126:.047,ripple:pepper?.134:pumpkin?.108:bulb?.025:.052,
      shade:(a,h,q)=>{
@@ -197,7 +197,7 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
    if(!cut&&!raspberry&&!strawberry)blade(green,0,cherry?.57:.202,0,.31,.322,.093,.052,1)
  }
  function mushroom(c){
-   const morel=test(/Morels/),fan=test(/Oyster|Dryad/),gold=test(/hanterell/),truffle=test(/truffle/)
+   const morel=test(/Morels/),fan=test(/Oyster|Dryad/),gold=test(/hanterell/),truffle=test(/truffle/),milk=test(/milk cap/)
    const speckled=fan||test(/Hedgehog|Dried/)
    if(truffle){
      oval(c,0,0,0,.44,.315,.395,{n:22,m:14,rough:.175,flutes:6})
@@ -227,7 +227,8 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
      const w=fan?.32:.43,d=fan?.29:.417
      oval(gold?0xffd45a:0xf1d199,0,height,0,w,.123,d,{n:32,m:12,flutes:16,ripple:.024})
      oval(c,0,height+.061,0,w*1.03,gold?.114:fan?.129:.219,d*1.03,
-       {n:32,m:15,flutes:gold?7:fan?5:0,rough:.064,ripple:gold?.114:.057,dent:gold?.88:0,taper:gold?.19:-.18})
+       {n:32,m:15,flutes:gold?7:fan?5:0,rough:.064,ripple:gold?.114:.057,dent:gold?.88:milk?.62:0,taper:gold?.19:-.18,
+        shade:milk?(a,h)=>h>.1&&sin(24*Math.acos(min(1,h)))>.25?0xb9602a:c:undefined})
      for(let i=0;i<24;i++){
        const a=tau*i/24
        thread(gold?0xe58b23:0xbd8c51,[[.091*cos(a),.331,.091*sin(a)],[.22*cos(a),.312,.21*sin(a)],[w*.928*cos(a),.374,d*.928*sin(a)]],.006,5)
@@ -275,7 +276,7 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
      }
      return
    }
-   const small=test(/thyme|savory|fennel|Oregano|Marjoram/),long=test(/garlic|Bay|Sage|sage/)
+   const small=test(/thyme|savory|fennel|Oregano|Genepì|Caraway|Yarrow/),long=test(/garlic|Sage|sage/)
    const branches=cut?1:small?3:2
    for(let k=0;k<branches;k++){
      const a=(k-(branches-1)/2)*.52,dx=cos(a),dz=sin(a)
@@ -308,16 +309,21 @@ export function morsel(r,itemName,parent,diameterMeters,cut=false){
    }
  }
  function nuts(){
-   const walnut=test(/Walnut/),chestnut=test(/Chestnut/)
+   const pine=test(/pine/),chestnut=test(/Chestnut/)
+   // Seeds of the stone pine, thick shelled, without a wing.
+   if(pine){
+     for(let k=0;k<(cut?7:12);k++){
+       const a=k*2.4,d=.125*sqrt(k)*(cut?1.15:1),y=.1+(cut?0:max(0,.17-.05*k))
+       oval(cut?0xf6e6bd:k%3?0x8a5a34:0x6c4226,d*cos(a),y,d*sin(a),.112,.08,.15,{n:12,m:8,taper:.12,angle:.4*sin(k*3),rough:cut?.03:.05})
+     }
+     return
+   }
    const n=cut?2:3
    for(let k=0;k<n;k++){
      const a=tau*k/n+.439,x=.239*cos(a),z=.239*sin(a)
      if(cut){
        oval(0xc78338,x,.06,z,.226,.088,.184,{taper:.23,rough:.102})
-       oval(cream,x,.109,z,.197,.052,.147,{rough:.088,flutes:walnut?5:0})
-     }else if(walnut){
-       oval(0xb3793d,x,.19,z,.211,.221,.197,{n:20,m:10,rough:.162,flutes:9})
-       ring(0x805223,x,.19,z,.212,.016)
+       oval(cream,x,.109,z,.197,.052,.147,{rough:.088})
      }else{
        oval(chestnut?0x843916:0xa95921,x,.17,z,.212,.227,.196,{taper:-.294,n:20,m:12,flutes:12,ripple:.01})
        oval(0xe4b76c,x,.035,z,.199,.081,.178,{n:18,m:7})
