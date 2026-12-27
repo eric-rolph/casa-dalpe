@@ -319,3 +319,44 @@ assert.ok(flame.done)
 assert.equal(loops().length,6)
 gas.stop()
 console.log('Gas OK. One hiss and roar source released on shutoff.')
+
+// The arrival kit can be unpacked one piece at a time. Test on the
+// same graph as the recordings, including the journey's mute control.
+{
+ const {kitStep,kitSound,closeGrip}=await import('../src/knock.js')
+ const {audioEvents}=await import('../src/sound.js')
+ const crate={id:'coffee crate',carried:true,material:'wood',size:.44},hands=new Map()
+ hands.held=crate
+ const on=thing=>({peg:{seat:{host:{thing}}}}),board=on(crate),ring=on(crate)
+ const step=()=>kitStep(hands,1,1.94,0)
+ const count=()=>ac.all.length
+ const empty=count()
+ step()
+ assert.equal(count(),empty)
+ hands.set('coffee cup 1',on(board))
+ hands.set('moka jug',on(on(ring)))
+ crate.fetch={}
+ step()
+ crate.fetch=null
+ kitStep(hands,1,.04,0)
+ assert.equal(count(),empty)
+ step()
+ assert.ok(count()>empty)
+ assert.equal(audioEvents().at(-1)[0],'kit:full')
+ board.peg=null
+ step()
+ assert.equal(audioEvents().at(-1)[0],'kit:pot')
+ board.peg=on(crate).peg;ring.peg=null
+ kitSound(crate,hands,.8)
+ assert.equal(audioEvents().at(-1)[0],'kit:cup')
+ audioStart(true)
+ const silent=count()
+ step()
+ assert.equal(count(),silent)
+ audioStart(false)
+ const calls=[]
+ for(const t of [crate,{sort:'keepsake',material:'iron',size:.12}])closeGrip(t,hands,0,key=>calls.push(key))
+ assert.deepEqual(calls,['strain','cloth'])
+ ac.advance(ac.currentTime+1)
+ console.log('Arrival OK. Closed grip, nested seats, empty crate, quiet steps and mute.')
+}

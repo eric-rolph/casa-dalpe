@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bodies,groups,loadPhysics} from './bodies.js'
-import {knock,scrape} from '../knock.js'
+import {knock,scrape,closeGrip,kitSound} from '../knock.js'
 import {placing} from './placing.js'
 import {drifts} from './drifts.js'
 import {ground} from '../site.js'
@@ -1362,7 +1362,7 @@ export function reach({game,state:s,save,sound,walk,site=null}){
    // next step the load follows them out of the seat or off its nail.
    const age=t.fetch.age;t.fetch.age+=dt
    if((fitted.has(t)?age:t.fetch.age)<t.fetch.time){t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true);t.body.setLinvel(STILL,true);t.body.setAngvel(STILL,true);return}
-   t.fetch=null;knock(t.material,'cloth',.22,t.size,pan(t.root.position))
+   t.fetch=null;closeGrip(t,things,pan(t.root.position),sound)
    // In a closed grip the hand supplies every transform. These shapes
    // already have collision group NONE. Don't keep the whole yard awake
    // to integrate a weightless, non-colliding body. Leave force-driven
@@ -1436,6 +1436,7 @@ export function reach({game,state:s,save,sound,walk,site=null}){
   if(o.bed)phys.seat(t)
   if(o.peg&&!o.peg.on){hang(t,o.peg);t.svx=(Math.random()-.5)*.9;t.svz=(Math.random()-.5)*.9;t.sx=.03;phys.awake.delete(t);o.peg.hung?.(t)}
   knock(t.material,o.surface||'wood',.2,t.size,pan(t.root.position),near(t.root.position))
+  if(t.id==='coffee crate')kitSound(t,things,near(t.root.position)*(o.surface==='turf'?.35:.82),pan(t.root.position))
   emit('place',t,o.on,o.surface);t.placed?.(o.on,o.surface);store(t)
  }
  function axisTick(t,dt,breeze){

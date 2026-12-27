@@ -4,6 +4,7 @@ import {roomOf} from '../plans.js'
 import {pictures,place as spot} from '../places.js'
 import {ground,standing} from '../site.js'
 import {surfaces,PERSON} from '../surfaces.js'
+import {kitStep} from '../knock.js'
 import {snowAt} from './landscape.js'
 
 // The one who walks here: feet on the highest surface they reach, a round body
@@ -222,7 +223,9 @@ export function make(game,plan){
   const o=foot%2?.09:-.09,x=data.x+cos(data.yaw)*o+sin(way)*.14,z=data.z-sin(data.yaw)*o+cos(way)*.14
   ways.stand(x,data.y,z,PERSON.up,near);const at=near.surface==='wall'||abs(near.y-data.y)>.3?on:near
   const deep=at.surface==='turf'?snowAt(x,z):0,surface=ways.sole(at,x,z,game.journey?.now.month,deep),hard=min(.3,fell*.6);fell=0
-  game.sound(surface==='wood'?'floor':surface==='snow'||surface==='leaves'?surface:'step',(foot%2?.64:.56)+.031*sin(foot*1.4)+hard,{surface,foot,wet:!!game.weather?.()?.rain,speed:hypot(data.vx,data.vz),depth:min(1,deep*11)})
+  const speed=hypot(data.vx,data.vz)
+  kitStep(game.hands,foot,speed,hard)
+  game.sound(surface==='wood'?'floor':surface==='snow'||surface==='leaves'?surface:'step',(foot%2?.64:.56)+.031*sin(foot*1.4)+hard,{surface,foot,wet:!!game.weather?.()?.rain,speed,depth:min(1,deep*11)})
  }
 
  // ── Sitting, lying, getting up ───────────────────────────────────────
