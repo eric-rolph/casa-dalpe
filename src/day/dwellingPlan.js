@@ -1,4 +1,4 @@
-import {apply,found,largest,may,roomOf,slotOf,wallOf} from '../plans.js'
+import {apply,found,STEPS,largest,may,roomOf,slotOf,wallOf} from '../plans.js'
 import {ground,wallHead} from '../site.js'
 import {courses,rowDeeds,highRoof,roofJoints} from './highRoof.js'
 export {courses,rowDeeds}
@@ -21,7 +21,9 @@ export const stoop={kind:'porch',floor:[.2,0,4.4,2.2],column:[3.95,2,.29],pier:[
 const quiet={'S.hill':[.65,-4.6,2.7,-2.6],'S.view':[.65,-8.35,3.85,-5.65],'F.up':[-7.15,-6.55,-4.35,-2.85]}
 const beds={
  'S.view':[[.68,-8.25,1.68,-6.32],'S.field.eye'],
- 'S.low':[[1.67,-8.27,3.64,-7.32],'S.valley.low'],
+ // Along the cross wall beside the stove. The rack and the block have the
+ // wall towards the valley.
+ 'S.low':[[.66,-6.64,2.63,-5.70],'S.valley.low'],
  'S.hill':[[2.84,-3.07,3.73,-1.14],'S.hill.hay'],
  'F.up':[[-7.06,-5.33,-6.16,-3.40],'F.valley.eye'],
  'F.down':[[-6.93,-6.56,-5.11,-5.66],'F.valley.low']}
@@ -166,7 +168,9 @@ function opening(plan,p,m,side){
   if(stable){
    // The lower door accepts either the full timber or a smaller pair
    // of jambs. On the uphill side take one more course below both doors.
-   size=side>0?[W,mm(min(H,f.sill+h-largest(slot).lo))]:home==='sole'?[w,mm(h+.1)]:[mm((w+W)/2),mm(H-.05)]
+   // Never so low that nobody gets out again.
+   const most=mm(min(H,f.sill+h-Math.max(largest(slot).lo,STEPS[slot]??-Infinity)))
+   size=side>0?[W,most]:home==='sole'?[w,mm(min(h+.1,most))]:[mm((w+W)/2),mm(min(H-.05,most))]
   }else size=hay?[w,1.2]:[mm(W-.02),mm(H-.02)]
   const sill=mm(f.sill+h-size[1])
   if(!shut&&same(o.size,size)&&o.sill===sill)return null

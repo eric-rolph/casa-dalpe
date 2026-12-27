@@ -259,6 +259,9 @@ export function make(game,plan){
  // Water and coffee mix, and so does their warmth.
  function mixIn(c,ml,warm,strong){if(ml<=0)return;const n=c.ml+ml;c.warm=(c.warm*c.ml+warm*ml)/n;c.strong=(c.strong*c.ml+strong*ml)/n;c.ml=n;c.mark=max(c.mark,strong>.3?n:0)}
  const tinLevel=()=>lerp(.012,TIN.full,O.left/BREW.tin)
+ // An empty tin is filled from the shelf, and a new one comes up with the car.
+ const stocked=()=>O.left>3||(game.daily?.count?.('coffee')||0)>0
+ const stock=()=>{if(O.left<=3&&game.daily?.take?.('coffee')){O.left=BREW.tin;save(box)}}
 
  // ── Fire ─────────────────────────────────────────────────────────────
  // The wheel stands where the flame is. Without a match it only hisses.
@@ -279,9 +282,9 @@ export function make(game,plan){
   keep:()=>({n:[c.ml,c.warm,c.strong,c.mark,c.drunk].map(x=>+x.toFixed(3))}),restore(k){const v=k?.n;[c.ml,c.warm,c.strong,c.mark,c.drunk]=v||[0,0,1,0,0];if(c.drunk>=50)cheer=true}
  })
  Object.assign(base,{
-  accepts(h){if(busy())return null;if(h===fires)return onRing.on===base&&!F.lit&&!packed()?'light':null;if(onto())return null;if(h===jerry)return P.water<BREW.pot-2&&K.ml>1?'fill':null;if(h===scoop)return P.used?'scoop':P.coffee<.99&&(S.load||O.left>3&&reach(box))?'scoop':null;return null},
+  accepts(h){if(busy())return null;if(h===fires)return onRing.on===base&&!F.lit&&!packed()?'light':null;if(onto())return null;if(h===jerry)return P.water<BREW.pot-2&&K.ml>1?'fill':null;if(h===scoop)return P.used?'scoop':P.coffee<.99&&(S.load||stocked()&&reach(box))?'scoop':null;return null},
   tap(){if(!packed()||onRing.on!==base)return false;hands.take(ring);return true},
-  accept(h){if(h===fires)return begin('strike',h,ring);if(h===jerry){spot();return begin('fill',h,base,BREW.pot-P.water)}if(P.used)return begin('dig',h,base);begin('scoop',h);if(S.load)act.n=1;return true},
+  accept(h){if(h===fires)return begin('strike',h,ring);if(h===jerry){spot();return begin('fill',h,base,BREW.pot-P.water)}if(P.used)return begin('dig',h,base);if(!S.load)stock();begin('scoop',h);if(S.load)act.n=1;return true},
   keep:()=>({n:[P.water,P.coffee,P.used?1:0,P.heat,P.over,P.spit].map(x=>+x.toFixed(3))}),restore(k){const v=k?.n||[0,0,0,0,0,0];P.water=v[0];P.coffee=v[1];P.used=!!v[2];P.heat=v[3];P.over=v[4];P.spit=v[5]}
  })
  // In the hand the open pot is knocked out, when there is something in it that
@@ -307,7 +310,7 @@ export function make(game,plan){
  // From the hand to a thing, along the arm.
  const reach=t=>t.shown&&!t.held&&t.root.position.distanceTo(camera.position)<2.4
  Object.assign(box,{
-  accepts:h=>busy()||h!==scoop?null:!S.load&&O.left>3&&!P.used&&P.coffee<.99?'scoop':null,accept:()=>begin('fetch',scoop),
+  accepts:h=>busy()||h!==scoop?null:!S.load&&stocked()&&!P.used&&P.coffee<.99?'scoop':null,accept:()=>{stock();return begin('fetch',scoop)},
   keep:()=>({n:[+O.left.toFixed(1),S.load]}),restore(k){O.left=k?.n?.[0]??BREW.tin;S.load=k?.n?.[1]??0}
  })
  scoop.taken=()=>{O.want=1};scoop.placed=()=>{if(scoop.peg||S.load&&!scoop.peg){if(scoop.peg&&S.load)O.left=min(BREW.tin,O.left+BREW.tin/60);else if(S.load){const p=spoonRoot.position;for(let i=0;i<10;i++)bits.throw(p.x+rand(-.01,.01),p.y+.006,p.z+rand(-.01,.01),rand(-.05,.05),.1,rand(-.05,.05),.16,.08,.035,rand(.0008,.0018),2,p.y+.001)}S.load=0}}
@@ -551,6 +554,7 @@ export function make(game,plan){
  for(const t of kit)if(t!==board){const own=t.prefers;t.prefers=hit=>{const to=hit?.thing;if(act.kind&&act.t===t&&to&&to!==t&&to!==board&&kit.includes(to)){again=to;return true}return own?own(hit):false}}
  function ghosts(){for(const t of kit){const g=inHand(t);if(g===!!t.ghost)continue;t.ghost=t.riding=g;if(g)for(const c of t.colliders||[])c.setCollisionGroups(GONE);else if(t.peg?.seat)t.muted=null}}
  const unasked=journey?.wait?.('gold.cup',()=>cheer);if(typeof unasked==='function')undo.push(unasked)
+ const brought=game.daily?.on?.('returned',()=>{O.left=BREW.tin;save(box)});if(typeof brought==='function')undo.push(brought)
  return {
   tick(dt){
    time+=dt;frames++;if(frames===5)for(const m of mesh)m.frustumCulled=true

@@ -9,6 +9,6 @@ assert.match(part,/for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s+pointL
 assert.match(C.slice(b),/unroll_loop_start/)
 // The short form has no place for a lamp with a shadow map.
 const src=new URL('../src/',import.meta.url)
-for(const f of readdirSync(src))for(const m of readFileSync(new URL(f,src),'utf8').matchAll(/(\w+)=new T\.PointLight\(/g))
+for(const f of readdirSync(src,{recursive:true}).filter(f=>f.endsWith('.js')))for(const m of readFileSync(new URL(f,src),'utf8').matchAll(/(\w+)=new T\.PointLight\(/g))
  assert(!new RegExp('\\b'+m[1]+'\\.castShadow=true').test(readFileSync(new URL(f,src),'utf8')),f+': '+m[1])
 console.log('PASS lamps in one loop')

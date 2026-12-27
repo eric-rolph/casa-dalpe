@@ -71,8 +71,11 @@ export function firing(c,p,m,side){
   // The light sheet stove has a single plate. The double range needs
   // two more hands of room and a load-bearing stone base.
   if(!r.level)at=[u-.85,z,u,z+.65]
+  // The stack of the small cabin stands in its corner, so there they grow
+  // away from the wall, and stop short of the stair.
+  else if(home==='faggio')at=[u-.9,z,u-.05,z+.65]
   else if(stack.state!=='pipe'||side<0)at=[x+.05,z,x+.9,z+.65]
- }else if(kind==='hearth')at=[x+.05,z,x+1.15,z+.85]
+ }else if(kind==='hearth')at=home==='faggio'?[u-1.03,z,u-.05,z+.85]:[x+.05,z,x+1.15,z+.85]
  else if(kind==='oven')at=[u-1,z,u,z+1]
  at=at.map(near)
  if(touches(r.gap,at)||c.fill&&!r.level)return null

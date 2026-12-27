@@ -205,6 +205,12 @@ export function world(canvas,{box,weather}={}){
    const hide=scene.children.filter(o=>o.visible&&o.name==='Held arm')
    const prop=game.hands.held?.root
    if(prop?.visible)hide.push(prop)
+   // What stands in the held thing, or on what stands in it, is no part of the view.
+   const held=game.hands.held
+   if(held){
+    for(const t of game.hands.things)for(let h=t.peg?.seat?.host?.thing;h;h=h.peg?.seat?.host?.thing)if(h===held){if(t.root.visible)hide.push(t.root);break}
+    for(const c of held.cargo||[])if(c.o.root.visible&&!hide.includes(c.o.root))hide.push(c.o.root)
+   }
    const before=renderer.getRenderTarget()
    let read
    try{

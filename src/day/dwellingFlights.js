@@ -24,8 +24,8 @@ export function fixedPlace(room,[a,b,p,q]){
  // stall, the little stove below and the first bed remain in their lanes.
  return ({
   'S.hill':[p-.50,-2.81,p-.06,-1.76],'S.view':[a+.08,b+.35,a+.50,b+1.58],
-  'S.low':[p-.48,b+.17,p-.08,b+1.38],'S.deep':[a+.12,q-.56,a+1.34,q-.08],
-  'F.up':[-5.91,-6.46,-4.96,-5.97],'F.down':[-5.88,-6.52,-4.66,-6.07]})[room]
+  'S.low':[p-.48,b+.53,p-.08,b+1.74],'S.deep':[a+.12,q-.56,a+1.34,q-.08],
+  'F.up':[-5.91,-6.46,-4.96,-5.97],'F.down':[-5.95,-6.52,-4.96,-6.07]})[room]
 }
 
 // Test retained things in the plan too. A stove imported from an earlier

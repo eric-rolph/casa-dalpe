@@ -1,5 +1,5 @@
 import {found} from './foundState.js'
-import {apply,clean,faults,may,roomOf,spot,trim} from './plans.js'
+import {apply,clean,faults,may,roomOf,spot,stepOut,trim} from './plans.js'
 import {follow,limits,lost,standing} from './site.js'
 
 // What is kept: an ordered list of deeds, where every thing lies, how the day
@@ -116,7 +116,7 @@ export function openStore({box=shelf(),key=KEY}={}){
  function read(raw){
   let t;try{t=JSON.parse(raw,(k,v)=>k==='__proto__'||k==='prototype'||k==='constructor'?undefined:v)}catch{return null}
   if(t?.v!==1||!Array.isArray(t.deeds)||!t.things||typeof t.things!=='object')return null
-  const deeds=t.deeds.map(clean).filter(d=>d&&!lacks.has(may(found,d))),things={}
+  const deeds=t.deeds.map(clean).filter(d=>d&&!lacks.has(may(found,d))).map(stepOut),things={}
   for(const [id,o] of Object.entries(t.things)){const one=name(id)&&thingOf(o);if(one)things[id]=one}
   const w=t.walk,walk=w&&[w.x,w.y,w.z].every(Number.isFinite)?{x:w.x,y:w.y,z:w.z,yaw:Number.isFinite(w.yaw)?w.yaw:0,pitch:Number.isFinite(w.pitch)?w.pitch:0}:null
   return {deeds,things,days:t.days&&typeof t.days==='object'?t.days:null,walk,books:t.books}

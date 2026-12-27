@@ -73,7 +73,8 @@ try{
  for(const home of ['sole','faggio']){
   const key='way.'+home,j=w.find(key)
   assert(w.issue('beam'));assert(w.tryOn(j,'beam'))
-  for(let n=0;n<16&&w.s.work[key];n++)assert(w.stroke(j))
+  // The beam goes up in two slings, one after the other.
+  for(let n=0;n<16&&w.s.work[key];n++){const e=w.s.work[key].ends;assert(w.stroke(j,e&&e[0]>e[1]?1:0))}
   parts.refresh(store.plan);person.refresh(store.plan)
   const cabin=store.plan[home],l=cabin.levels[0],[a,b,c,d]=l.at,x=(a+c)/2
   assert.equal(l.kind,'stair')

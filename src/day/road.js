@@ -80,7 +80,7 @@ export function make(game){
   }))
  }
  const gifts=meetings(game,mat,state)
- let travelling=0
+ let travelling=0,sprung=true
  function drive(){
   if(travelling||walk.seat||hands.held)return
   travelling=.8;walk.stop();knock('tin','iron',.34,.15,0,1)
@@ -95,7 +95,11 @@ export function make(game){
   // One turn of the ignition to come back in a different season. A short
   // pull springs home. A full turn is a deliberate act.
   const ignition=take(hands.hinge('ignition',clock,{material:'iron',mass:.15,min:0,max:1.57,start:0,friction:3,spring:5,rest:0,sign:'turn',wheel:.069,
-   changed:(v,restoring)=>{if(!restoring&&v>1.5&&!travelling)drive()}
+   // Held round, it is still the same turn. It has to spring back first.
+   changed:(v,restoring)=>{
+    if(v<.4)sprung=true
+    if(!restoring&&sprung&&v>1.5&&!travelling){sprung=false;drive()}
+   }
   }))
   ignition.act=()=>{ignition.goal=1.57}
  }
@@ -126,6 +130,8 @@ export function make(game){
      const result=journey.drive()
      state.visits++
      daily.emit('returned',{day:result.day});daily.save()
+     // The calendar and the books are written in one go, as after a night.
+     store.days=journey.keep();store.walk=walk.data;store.write()
     }
    }
    const away=hypot(walk.data.x-x,walk.data.z-z)>32

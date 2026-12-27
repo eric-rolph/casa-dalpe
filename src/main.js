@@ -837,7 +837,10 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>{walk.keys.delete(e.code);if(['KeyE','Space','Enter'].includes(e.code))hands.unuse();if(e.code==='KeyG')hands.unwind(true,e.timeStamp)})
 addEventListener('blur',walk.stop)
-addEventListener('pagehide',()=>{if(ready&&!isTitle){hands.settle();save()}})
+// A telephone may end a page in the background without another word.
+const leave=()=>{if(ready&&!isTitle){hands.settle();save()}}
+addEventListener('pagehide',leave)
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leave()})
 const resize=()=>{game.resize(scale);if(titled&&!ready)picture()}
 addEventListener('resize',resize)
 let drag=null

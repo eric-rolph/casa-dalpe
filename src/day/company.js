@@ -243,7 +243,8 @@ export function make(game,plan,load=figure){
   tick,
   refresh(deed,next){
    if(gone)return
-   plan=next||game.store.plan;dirty=true;survey();feet.refresh()
+   const before=plan
+   plan=next||game.store.plan;life.rehome(before);dirty=true;survey();feet.refresh()
   },
   dispose(){
    if(gone)return

@@ -109,10 +109,11 @@ with sync_playwright() as p:
         J('()=>b.face(b.mid(b.cup))'); time.sleep(.3); shot('thumb start'); q = J("()=>b.at('try cup')"); touch('touchStart', q); time.sleep(.06); touch('touchEnd'); time.sleep(.8); need(state('try cup')['held'], 'a tap of the thumb does not take the cup'); shot('thumb cup in the hand')
         J('()=>b.face(b.grass(.7,-.9))'); time.sleep(.2); q = J('()=>b.on(b.grass(.7,-.9))'); touch('touchStart', q); time.sleep(.5)
         for i in range(8): touch('touchMove', [q[0] + 6 * i, q[1] - 3 * i]); time.sleep(.03)
-        # A second finger turns it, and not the head. A point that is new in a
+        # A second finger turns it, and not the head. It comes down in the upper part
+        # of the picture: below that a thumb walks. A point that is new in a
         # move is pressed, one that is missing is lifted.
-        t = J("()=>[b.cup.yaw||0,app.game.walk.data.yaw]"); p1 = [q[0] + 42, q[1] - 21]; touch('touchMove', p1, [90, 700])
-        for i in range(1, 9): touch('touchMove', p1, [90 + 20 * i, 700]); time.sleep(.03)
+        t = J("()=>[b.cup.yaw||0,app.game.walk.data.yaw]"); p1 = [q[0] + 42, q[1] - 21]; touch('touchMove', p1, [90, 300])
+        for i in range(1, 9): touch('touchMove', p1, [90 + 20 * i, 300]); time.sleep(.03)
         touch('touchMove', p1); time.sleep(.3); u = J("()=>[b.cup.yaw||0,app.game.walk.data.yaw]"); r['turned by the second finger, and the head'] = [u[0] - t[0], u[1] - t[1]]
         need(abs(u[0] - t[0]) > .5 and abs(u[1] - t[1]) < .01 and state('try cup')['held'], f'the second finger does not turn it: {t} {u}')
         shot('thumb holds it out'); time.sleep(.2); touch('touchEnd'); time.sleep(1); s = state('try cup'); need(not s['held'] and s['state'] == 'lying', f'the cup is not put down by the thumb: {s}'); shot('thumb cup on the grass'); r['frames'] = J(FRAMES, 90); need(not bad, f'the console says {bad[:4]}'); b.close()

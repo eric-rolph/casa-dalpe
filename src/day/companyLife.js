@@ -564,6 +564,20 @@ export function makeLife(daily,journey,plan,changed){
   b.settled=t.day;b.answer=people[id].home.piece
   return update('pin')
  }
+ // Until there is a bed of one's own, the ways are counted from the small
+ // cabin. With the first bed in the other one they are counted anew, and the
+ // crate stays at the house where somebody put it down.
+ function rehome(before){
+  const own=plan().site?.home
+  if(!own||!before||before.site?.home)return
+  let changed=false
+  for(const b of [s.pair,s.parked]){
+   if(!['one','two'].includes(b?.way)||people[b.id].home.apart)continue
+   const way=requested(before,b.way)===own?'one':'two'
+   if(way!==b.way){b.way=way;changed=true}
+  }
+  if(changed)daily.save()
+ }
  function move(way){
   const b=s.pair
   if(!b?.crate||!['one','two','valley'].includes(way)||b.way===way)return false
@@ -675,6 +689,6 @@ export function makeLife(daily,journey,plan,changed){
  }
  return {s,visit,current,ready,beside,pair,resident,joinedHome,residence,destination,wake,reached,notice,
   invite,fold,diner,afterDish,welcome,focus,offer,share,nextMeal,sit,sheet,cup,field,nextField,goodbye,decline,evening,
-  remember,hang,willing,hand,stay,nailReady,nail,settle,move,tools,part,snapshot}
+  remember,hang,willing,hand,stay,nailReady,nail,settle,rehome,move,tools,part,snapshot}
 }
 export {nameOf}

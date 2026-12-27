@@ -28,7 +28,7 @@ export function positions(plan){
 const seed={
  bedded:false,starter:true,split:false,loaded:false,fire:0,soot:0,
  source:false,tap:false,line:false,flow:false,bowl:'',washed:0,
- bucket:0,hot:false,ice:false,rainDay:0,brushed:0,
+ bucket:0,hot:false,ice:false,rainDay:0,brushed:0,laid:0,
  panel:false,steep:false,wired:false,switch:'auto'
 }
 const litNow=now=>now.at??({morning:0,gold:1,evening:2,blue:3,night:4}[now.light]||0)
@@ -114,6 +114,8 @@ export function work(game,plan,at,tools){
  if(installed()&&!s.bedded){s.bedded=true;keep()}
  if(!runs()&&s.flow){s.flow=false;keep()}
  off.push(j.wait('snow.stove',homeWarm),j.wait('snow.wood',()=>wood()>0),
+  // Before the second winter it takes wood that was laid in this autumn.
+  j.wait('autumn.wood',()=>s.laid===now().year),
   j.wait('spring.water',()=>runs()||s.source&&plan.site.water.ends.some(e=>e.kind!=='old-tap'&&e.runs)),j.hear((event,data)=>{if(event==='night')night(data)}))
 
  function rack(held){
@@ -124,8 +126,9 @@ export function work(game,plan,at,tools){
    s.starter=false;d.give('wood',3);voice('rack','tie',.5)
   }else if(s.split){
    s.split=false;d.give('wood',3)
-  }else if(wood()&&takeBundle(1,'rack'))d.take('wood')
+  }else if(wood()&&takeBundle(1,'rack')){d.take('wood');return change('rack','wood',.18)}
   else return false
+  if(now().season==='autumn')s.laid=now().year
   return change('rack','wood',.18)
  }
  function block(){

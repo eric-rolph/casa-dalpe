@@ -207,21 +207,26 @@ function chimney(c,home,group,shape){
  function cut(put){
   for(const {box:[x0,z0,x1,z1,y0,y1],metal,back} of spans){
    if(metal){
+    put.skin(SKIN.iron,[0,1,0],[.31,.62])
     put.pole([x,y0,z],[x,y1,z],.08,TONE.iron)
     for(let h=y0+.28;h+.02<y1;h+=.87)put.pole([x,h,z],[x,h+.018,z],.087,TONE.iron)
    }else{
     const n=Math.ceil((y1-y0)/.177),step=(y1-y0)/n
     for(let i=0;i<n;i++){
      const extra=back?0:.004*(i%3),lo=y0+i*step
+     // Each course is its own piece of schist.
+     put.skin(SKIN.edge,[0,1,0],[(.37*i)%1,(.23+.61*i)%1],SKIN.face)
      put.box(x0-extra,lo,z0-extra,x1+extra,lo+step,z1+extra,TONE.schist*(.92+.05*(i%4)))
     }
    }
   }
   if(!tube){
+   put.skin(SKIN.edge,[0,1,0],[.44,.71],SKIN.face)
    put.box(a-.04,top-.066,b-.045,u+.04,top,v+.044,TONE.schist)
    for(const xx of [a+.035,u-.115])for(const zz of [b+.035,v-.115])put.box(xx,top,zz,xx+.08,top+.158,zz+.08,TONE.schist*.85)
    put.box(a-.062,top+.158,b-.058,u+.063,top+.199,v+.066,TONE.schist)
   }else if(!(sole&&c.fires.some(t=>t.room==='low'))){
+   put.skin(SKIN.iron,[0,1,0],[.12,.4])
    for(const xx of [x-.069,x+.061])put.pole([xx,top,z],[xx,top+.132,z],.008,TONE.iron)
    put.pole([x,top+.121,z],[x,top+.138,z],.137,TONE.iron)
   }

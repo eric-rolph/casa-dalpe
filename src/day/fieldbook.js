@@ -162,7 +162,13 @@ export function fieldbook(screen,canvas){
   by('undo').disabled=!lines.length
  }
  function spot(e){
-  if(pen!==e.pointerId||!stroke||stroke.length>=2048)return
+  if(pen!==e.pointerId||!stroke)return
+  // A long line goes on in the next one.
+  if(stroke.length>=2048){
+   const last=stroke.slice(-2)
+   if(!locker.draw(stroke)){tell('warn','No more space on this page');pen=stroke=null;drawPage();return}
+   stroke=last
+  }
   const r=pad.getBoundingClientRect(),k=(v,m)=>Math.min(m,Math.max(0,Math.round(v*m)))
   const x=k((e.clientX-r.left)/r.width,pad.width),y=k((e.clientY-r.top)/r.height,pad.height)
   if(stroke.length&&Math.hypot(x-stroke.at(-2),y-stroke.at(-1))<3)return
@@ -243,7 +249,7 @@ export function fieldbook(screen,canvas){
   if(e.target?.closest?.('button,a,input')&&(k==='Enter'||k==='Space'))return true
   return false
  }
- let lastPane
+ let lastPane,unsaved=null
  function fit(page){
   const style=document.body.style
   press('share',!!page)
@@ -263,6 +269,9 @@ export function fieldbook(screen,canvas){
   if(screen.hostPane!==lastPane){lastPane=screen.hostPane;fit(lastPane)}
   if(firstFrame){firstFrame=false;edge.hidden=false}
   if(notice>0){notice-=dt;if(notice<=0)signal.hidden=true}
+  // Said once, and again only after it has worked in between.
+  const lost=screen.store?.trouble||null
+  if(lost!==unsaved){unsaved=lost;if(lost){tell('warn','This browser does not keep the journey. It will be gone when the page is closed');notice=9}}
   if(!walk.seat?.lying)writing=false
   else if(journey.now.light==='night')writing=true
   sleep.hidden=writing||!walk.seat?.lying||!!hands.held
