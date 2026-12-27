@@ -61,7 +61,9 @@ export function setup(r){
   const geo=new T.BufferGeometry(),s=start[key]+first
   for(const [name,attr] of Object.entries(o.geometry.attributes)){
    const k=attr.itemSize
-   geo.setAttribute(name,new T.BufferAttribute(attr.array.slice(s*k,(s+n)*k),k))
+   // Things lifted out to be handled are still whole in this copy.
+   const from=name==='position'&&o.geometry.userData.whole||attr.array
+   geo.setAttribute(name,new T.BufferAttribute(from.slice(s*k,(s+n)*k),k))
   }
   const m=r.mesh(geo,o.material,[0,0,0],parent)
   m.userData.borrowed=true
@@ -128,10 +130,10 @@ export function setup(r){
  }
  // A drag picks the model up at the actual grip. Its resting transform is
  // identity, so the final frame matches the static cabin down to the last peg.
- function fit(model,hint,delta,grip,sound='wood',lift=.055,after){
+ function fit(model,hint,delta,grip,sound='wood',lift=.055,after,settleView=0){
   const target=pt(grip),shift=pt(delta)
   model.visible=false
-  step({hint,mode:'place',from:offset(target,shift),to:target,
+  step({hint,mode:'place',settleView,from:offset(target,shift),to:target,
    move(p,delta){model.position.copy(shift).multiplyScalar(1-p);model.position.y+=lift*wave(p);if(delta)model.position.add(delta)},
    done(pass){r.sound(sound,.82);if(after)after(pass);else pass()}
   },()=>{model.visible=true})
@@ -710,7 +712,7 @@ function beam(w){
   'wood',.02,pass=>{
    far.visible=true;r.tween(.27,t=>{far.position.y=(ease(t)-1)*.29})
    putAway(r,braceGrip,pass,.39)
-  })
+  },.24)
  strike(w,[joint.x+side*.05,joint.y,joint.z],[side,0,0],'Tap the heel of the brace home','wood',null,1.12,null,{side,z,x,target})
  const propGrip=r.group([0,-.381,0],screw)
  propGrip.visible=false
@@ -737,7 +739,7 @@ function beam(w){
        r.tween(.82,t=>lean(.209+.77*ease(t)),pass)
      }
    })
-   step({from:[x,2.9,z*1.23],to:[x+.56*side,2.72,z*1.23],hint:'Lower the prop and draw it out',fx:'wood',
+   step({settleView:.25,from:[x,2.9,z*1.23],to:[x+.56*side,2.72,z*1.23],hint:'Lower the prop and draw it out',fx:'wood',
      move(p){demand=p;if(!r.afterPose)draw(p)},
      done(pass){if(!r.afterPose)pass();else{demand=1;leave=pass}}
    },()=>propGrip.visible=true,()=>post.visible=false)

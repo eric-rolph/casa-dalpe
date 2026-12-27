@@ -1,10 +1,22 @@
-"""Install a real gutter section, fill the barrel in rain and draw a jug."""
+"""Install a real gutter section, fill the barrel in rain and draw a jug.
+
+With `hand` at the end the water is drawn at the real tap, into the pail."""
 from workshop import Visitor, Path, sync_playwright, sys
+from byhand import borrow, lend
+HAND=sys.argv[-1]=='hand'
 
 with sync_playwright() as p:
- v=Visitor(p,Path('rounds')/sys.argv[1]/'judge_packet'/'cistern',sys.argv[2])
+ v=Visitor(p,Path('rounds')/sys.argv[1]/'judge_packet'/'cistern',sys.argv[2],hands=HAND)
  a=v.a
  def draw():
+  if HAND:
+   # A pail is a jug, though it only takes a fifth of what the scene poured
+   # away. What is really left is still there after a reload.
+   day=borrow(v);full=day.left();day.jug();t=v.tele();one=day.left();assert t['drawn']==t['water']==t['day'] and t['rainJar']==2 and .1<full-one<.7,(full,one)
+   lend(v);reload();assert v.tele()['drawn']==t['day'];day=borrow(v);assert abs(day.left()-one)<.02,(one,day.left())
+   said=[l for l in day.js('app.state.log') if 'rainwater' in l[2]];assert len(said)==1,said
+   # The same tap goes on until a whole jug is gone. The diary has its line already.
+   day.jug('app.state.rainJar<2');assert len([l for l in day.js('app.state.log') if 'rainwater' in l[2]])==1;v.snap('running');return lend(v)
   v.go('draw')
   a.wait_for_function('app.telemetry.work?.ready');v.wait(340);v.snap('tap')
   v.use(v.tele()['work'])
@@ -32,5 +44,5 @@ with sync_playwright() as p:
   v.wait(360);v.snap('book')
   assert a.locator('.seedBook h3').count()==4
   assert not v.errors and not v.tele()['errors']
-  print('PASS repair, rain, no double fill, draw, reload, seed notebook')
+  print('PASS repair, rain, no double fill, draw, reload, seed notebook','by hand' if HAND else '')
  finally:v.end()

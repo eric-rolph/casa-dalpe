@@ -402,14 +402,14 @@ function makeBed(k,root,id='garden'){
     for(const [key,o] of saved)o.visible=key===id
    }
  }
- const api={plants,pots,snow,soil,cover,basket,tick:edges.tick,
+ const api={plants,pots,snow,soil,cover,basket,bees:edges.swarm,tick:edges.tick,
   display(page){
    pots.forEach((pot,i)=>{pot.shoot=pot.show(families[page][i])})
   },
   update(s,sky){
    const p=patch(s),row=rowOf(p)
    const partial=p.picked>0&&p.picked<3
-   const saved=partial?row:s.lastBasket,show=partial||saved?.length===3&&!p.prepared
+   const saved=partial?row:s.lastBasket,show=partial?row.some((id,i)=>taken(p,i)&&!p.spent?.includes(id)):saved?.length===3&&!p.prepared
    pack(saved,!!show,partial?p:null,partial?p.spent:s.usedBasket)
    edges.update(s,sky)
    cover.frame.visible=!!p.covered

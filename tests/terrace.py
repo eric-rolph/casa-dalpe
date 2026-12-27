@@ -1,14 +1,17 @@
 """Hand-driven garden tests. All decisions use the visible controls or telemetry."""
 from workshop import Visitor, Path, sync_playwright, sys
 import av
+from byhand import borrow, lend
 
 build, url, case = sys.argv[1:4]
 film = '--film' in sys.argv
+# `barrel hand` draws the last jug at the real tap.
+hand = sys.argv[-1] == 'hand'
 out = Path('rounds') / build / 'judge_packet' / 'terrace'
 rows = [[0, 1, 2], [4, 5, 6], [7, 8, 9], [10, 11, 12]]
 names = ['Ribbed tomatoes', 'Golden carrots', 'Red chicory', None, 'Striped beets', 'Purple turnips', 'Breakfast radishes', 'Aubergines', 'Yellow peppers', 'Striped courgettes', 'Fluted pumpkins', 'Florence fennel', 'Winter leeks']
 with sync_playwright() as pw:
- v=Visitor(pw,out/case,url)
+ v=Visitor(pw,out/case,url,hands=hand or case!='barrel')
  a=v.a
  def w():return v.tele()['work']
  def watch(target):
@@ -54,7 +57,11 @@ with sync_playwright() as pw:
   v.start()
   if film:v.wait(1260)
   winter=case=='winter'
-  if case=='barrel':
+  if case=='barrel' and hand:
+   borrow(v).jug('!app.state.rainJar');lend(v);snap('full')
+   assert v.tele()['rainJar']==0 and v.tele()['drawn']==v.tele()['day']
+   reload();assert v.tele()['rainJar']==0 and v.tele()['drawn']==v.tele()['day']
+  elif case=='barrel':
    v.go('draw');ready();snap('barrel')
    v.use(w(),True);ready();snap('jug')
    v.use(w(),True);a.wait_for_selector('button.nextWalk');v.wait(560);snap('full')
@@ -148,5 +155,5 @@ with sync_playwright() as pw:
   assert v.tele()['bowls']==1 and v.tele()['bowlsDay']==v.tele()['day']
   assert not v.errors and not v.tele()['errors'],v.errors
   if film:v.wait(1250);av.stop(a,out/(case+'.webm'))
-  print('PASS',case,plan,v.tele()['supper'],flush=True)
+  print('PASS',case,'by hand' if hand else '',plan,v.tele()['supper'],flush=True)
  finally:v.end()

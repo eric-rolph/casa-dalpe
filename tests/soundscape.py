@@ -1,11 +1,17 @@
 """Listen at the game's master output. Replay material changes and three axe strikes.
 
 python tests/soundscape.py local http://127.0.0.1:51632/ [--record]
+python tests/soundscape.py local "http://127.0.0.1:51632/?review" hand
+
+With `hand` the load of gravel is wheeled and three rounds are split by hand.
 """
 import base64
 import sys
 from pathlib import Path
 from workshop import Visitor, sync_playwright
+from byhand import borrow, lend
+
+HAND = sys.argv[-1] == 'hand'
 
 # Observe the level after the compressor, room return and master mute.
 METER = """() => {
@@ -39,37 +45,51 @@ def test(v):
     assert a.evaluate('outputPeak()') < .00001
     v.key('m')
     a.wait_for_function('outputPeak()>.0005')
-    v.go('barrow')
-    v.operate('gravel', slow=True)
-    if v.tele()['review']:
-        v.key('Escape')
-    v.waitfor('walk')
-    v.go('kindling', mode='split')
-    for _ in range(3):
-        a.wait_for_selector('#split-wood[data-ready="true"]')
-        a.mouse.move(640, 257)
-        a.mouse.down()
-        a.mouse.move(640, 492, steps=16)
-        a.mouse.up()
-        v.wait(750)
-    v.waitfor('walk')
+    if HAND:
+        for thing, work in (('barrow', 'gravel'), ('kindling', 'split')):
+            v.go(thing, mode='walk')
+            day = borrow(v)
+            assert day.until('!app.walk.data.route', 60), day.eye()
+            if work == 'gravel':
+                day.gravel()
+            else:
+                day.split(1, 2, 3)
+                day.lose()
+            lend(v)
+    else:
+        v.go('barrow')
+        v.operate('gravel', slow=True)
+        if v.tele()['review']:
+            v.key('Escape')
+        v.waitfor('walk')
+        v.go('kindling', mode='split')
+        for _ in range(3):
+            a.wait_for_selector('#split-wood[data-ready="true"]')
+            a.mouse.move(640, 257)
+            a.mouse.down()
+            a.mouse.move(640, 492, steps=16)
+            a.mouse.up()
+            v.wait(750)
+        v.waitfor('walk')
     v.wait(1500)
     t = v.tele()
     mix = t['mix']
     c = mix['counts']
     print(c)
-    assert all(c.get(k) == 1 for k in ('split', 'split2', 'axe'))
-    assert c.get('gravel') and any(k.startswith('grit') for k in c)
+    # A round may ask for a second blow. The long scrape of the hoe belongs to
+    # the old scene: by hand the load falls out of the tray at once.
+    assert all(c.get(k, 0) >= 1 if HAND else c.get(k) == 1 for k in ('split', 'split2', 'axe'))
+    assert (HAND or c.get('gravel')) and any(k.startswith('grit') for k in c)
     assert sum(k.startswith('walk-') for k in c) >= 2
     assert mix['running'] <= len(mix['beds']) + 1, mix
     assert not (t['errors'] or v.errors or mix['errors'] or t['fauna']['calls']['errors'])
-    print('PASS decoded banks, master mute, footsteps, gravel, axe and release')
+    print('PASS decoded banks, master mute, footsteps, gravel, axe and release', 'by hand' if HAND else '')
 
 
 if __name__ == '__main__':
     with sync_playwright() as p:
         out = Path('rounds') / sys.argv[1] / 'judge_packet' / 'soundscape'
-        visitor = Visitor(p, out, sys.argv[2])
+        visitor = Visitor(p, out, sys.argv[2], hands=HAND)
         try:
             if '--record' in sys.argv:
                 import av

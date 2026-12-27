@@ -54,8 +54,9 @@ def section(v, route, completed):
     v.waitfor('work')
     total = v.tele()['work']['total']
     for step in range(1, total + 1):
+        # The view eases back after the mallet and the chisel. Read the grips at rest.
         v.a.wait_for_function(
-            'n => app.telemetry.work?.ready && app.telemetry.work.step === n', arg=step)
+            'n => { const w = app.telemetry.work; return w?.ready && w.settled && w.step === n }', arg=step)
         if step == 1:
             v.wait(480)
         w = v.tele()['work']

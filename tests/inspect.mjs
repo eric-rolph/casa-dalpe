@@ -12,9 +12,9 @@ await build({
  plugins:[{name:'inspection-camera',setup(ctx){
   ctx.onLoad({filter:/[\\/]rig\.js$/},async({path})=>{
    const file=await readFile(path,'utf8')
-   const old='frameCamera(elapsed);locate()'
+   const old='lens?.(dt);locate()'
    if(!file.includes(old))throw Error('Work camera changed')
-   const contents=file.replace(old,`frameCamera(elapsed);locate()
+   const contents=file.replace(old,`lens?.(dt);locate()
     if(step&&window.inspection){
      const {degrees,radius,high}=window.inspection
      const blade=root.getObjectByName('Hollow drawknife')

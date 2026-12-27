@@ -8,7 +8,7 @@ out.mkdir(exist_ok=True,parents=True)
 url=sys.argv[2] if len(sys.argv)>2 else (Path('rounds')/r/'Casa-dAlpe.html').resolve().as_uri()
 def run(p,est):
  b,a=openpage(p,url,(1280,720),est)
- a.set_default_timeout(16000)
+ a.set_default_timeout(90000)
  errors=[];counts={}
  a.on('pageerror',lambda e:errors.append(str(e)))
  def snap(tag):

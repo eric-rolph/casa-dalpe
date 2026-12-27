@@ -1,4 +1,5 @@
 // Dry-stacked beola, larch joinery and hand-cut lose. Units are metres.
+import {leaves} from './leaves.js'
 import * as T from 'three'
 import {ironFinish,dressBar} from './toolMetal.js'
 import {workshopSpout} from './spout.js'
@@ -6,6 +7,8 @@ import {fillWindowBox} from './windowSoil.js'
 import {dressGarden,paintGarden} from './new-texture.js'
 import {bakeDryingRack} from './loft.js'
 import {furnish,windowDress} from './interiors.js'
+import {thinWalls,thinVertex,thinHead,thinSunlight,thinColour,thinNormal,thinWet,thinSnow} from './thin.js'
+import {windowBox,bed,wall as alpine,moss,chanceOf} from './alpina.js'
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
 const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]
 const mul=(a,k)=>a.map(v=>v*k)
@@ -177,8 +180,9 @@ function material(name){
 class Batch {
  constructor(){this.p=[];this.c=[];this.uv=[];this.steps=[];this.rounded=[]}
  tri(a,b,c,color,ua,va,ub,vb,uc,vc){
-  this.p.push(...a,...b,...c)
-  this.c.push(...color,...color,...color)
+  const [r,g,l]=color
+  this.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2])
+  this.c.push(r,g,l,r,g,l,r,g,l)
   this.uv.push(ua,va,ub,vb,uc,vc)
  }
  face(a,b,c,d,col,u,v,w,h){
@@ -813,7 +817,8 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  F=identity
  for(let i=0;i<5;i++){
   const [px,,pz]=plus([-.811,0,2.34],doorAxis,-.29*(i+.5))
-  block(px-.166,pz-.128,px+.166,pz+.122)
+  // The moving leaf has its own line. These keep planned routes off its rest.
+  block(px-.166,pz-.128,px+.166,pz+.122,{get visible(){return leaves.planning&&inside.visible}})
  }
  for(let h of [.399,2.035]){
   pole([-.811,h-.086,2.336],[-.811,h+.086,2.336],.062,coal,'iron')
@@ -1307,7 +1312,9 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
    buf.tri(d,c,center,gold,h,k,f,g,-29/512,405/512)
   }
  }
+ const boxes=[]
  for(let side of [-1,1]){
+  const planted=batch('botany'),from=planted.p.length/3
   const greens=[0x567a36,0x779849,0x37592f,0x749152,0x4e763b,0x8c9c49]
   const flowers=A?[0xe74b34,0xff9672,0xffe4bb,0xe25035,0xf5aa3d]:[0xedbd58,0xfff5dc,0xb4ace5,0x9994d3,0xffefd2]
   for(let j=0;j<34;j++){
@@ -1353,6 +1360,11 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
     blade(a,dir,norm(cross(Z,dir)),Z,r(.022,.038),pick(greens),false,true)
    }
   }
+  // Heather, fir twigs, primroses and pelargoniums take turns in the place of
+  // the plants above. Whichever is shorter ends in grains of dust below the soil.
+  const kinds=[0,1,2,3].map(k=>windowBox(k,side,A).toNonIndexed().attributes),least=planted.p.length/3-from,most=Math.max(least,...kinds.map(a=>a.position.count))
+  for(let i=least;i<most;i+=3)planted.tri([2.38*side,1.1,3.24],[2.38*side+4e-5,1.1,3.24],[2.38*side,1.1,3.24004],[0,0,0],0,0,0,0,0,0)
+  boxes.push({from,most,kinds})
  }
  phase()
 
@@ -1361,6 +1373,32 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  furnish({A,phase,box,pole,bar,blade,batch,tint,clothGrid})
 
 
+ // What grows on the ruins has a chance of its own. skip() spends the draws of
+ // the plants that stood here before, so every later stone keeps its place.
+ const skip=n=>{while(n--)rand()},luck=chanceOf(A?71:93),tufts=[]
+ function plant(b,type='botany'){
+  const {position:p,color:c,normal:n,uv}=b.geometry().toNonIndexed().attributes,buf=batch(type),offset=buf.p.length
+  for(let i=0;i<p.array.length;i++){buf.p.push(p.array[i]);buf.c.push(c.array[i])}
+  for(let i=0;i<p.count*2;i++)buf.uv.push(uv?uv.array[i]:0)
+  buf.rounded.push([offset,n.array])
+  return [track+'/'+type,offset/9,p.count/3]
+ }
+ const grow=paint=>{const b=bed();paint(b);return plant(b)}
+ // A mat of moss on a stone and, on most, one plant that roots in it.
+ const kinds=['houseleek','stonecrop','fescue','thyme','saxifrage'],away=(a,b)=>minus(F(...a),F(...b))
+ let sown=A?0:2
+ function crown(x,top,z,w){
+  const front=z+.26,back=z-.26,box=[F(x-w/2,top-.2,back),F(x+w/2,top,front)],mat=bed(),shoots=bed()
+  moss(mat,shoots,(u,h,v)=>F(x+u,top+h,v),w,front,back,luck)
+  const range=[plant(mat,'schist'),plant(shoots)]
+  if(luck()<.8){
+   const kind=kinds[sown++%5],side=luck()<.6,hang=kind==='thyme',u=luck(-.3,.3)*w,v=hang?front-.03:side?front-luck(.05,.12):luck(back+.12,front-.12)
+   range.push(grow(b=>alpine[kind](b,F(x+u,top+.012,v),hang?away([0,1,.25],[0,0,0]):Y,luck(1,1.4)*{houseleek:1.7,stonecrop:1.8,fescue:1.1,thyme:1.45,saxifrage:1.8}[kind],luck)))
+  }
+  tufts.push({box,range})
+ }
+ // Spleenwort sits in the joints of the face, out of the sun.
+ const joint=(x,y,z)=>grow(b=>alpine.spleenwort(b,F(x,y,z-.006),away([0,.75,1],[0,0,0]),luck(1.1,1.6),luck))
  // Mark the actual walls on the ground. Later masonry reuses the corner bonds
  // and bed joints above, so every stone survives the handover to pointing.
  F=identity
@@ -1371,18 +1409,13 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   for(let xx=-edge+.18;xx<edge;){
    const w=r(.26,.61),cx=xx+w*.5
    if(face||Math.abs(cx)>1.03){
-    const crown=.34+.22*Math.cos(cx*2+face+Number(A))+.15*Math.sin(cx*4)
-    for(let row=0;row<Math.max(.025,crown)*4.7;row++){
+    const crest=.34+.22*Math.cos(cx*2+face+Number(A))+.15*Math.sin(cx*4)
+    for(let row=0;row<Math.max(.025,crest)*4.7;row++){
      const h=.155+.042*Math.sin(cx*3+row)
-     stone(cx+.033*row,row*.161+.046,r(-.321,-.125),w-.018,h,.52,tint(rock(),row?.74:.55))
-     if(row+1>=crown*4.7){
-      stone(cx+.019,row*.161+.052+h*.5,-.14,w*.91,.043,.42,pick([0x78813f,0x8b8446,0x536139]))
-      const at=F(cx,row*.161+.092+h*.5,-.032)
-      for(let j=0;j<8;j++){
-       const a=j*.785
-       blade(at,[.11*Math.sin(a),r(.09,.3),.14*Math.cos(a)],[Math.cos(a),0,-Math.sin(a)],Y,.028,pick([0x899044,0x9b9d42,0x647336,0xb17d3e]))
-      }
-     }
+     const deep=r(-.321,-.125),x=cx+.033*row,y=row*.161+.046
+     stone(x,y,deep,w-.018,h,.52,tint(rock(),row?.74:.55))
+     if(row&&luck()<.2)joint(x+w*luck(-.42,.42),y-h/2,deep+.26)
+     if(row+1>=crest*4.7){skip(43);dressed++;crown(x,y+h/2,deep,w-.018)}
     }
     if(rand()<.72)stone(cx,.032,r(.27,.75),w*.68,.153,.309,tint(rock(),.8))
    }
@@ -1436,8 +1469,10 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
    for(let j=0;j<count;j++){
     const cx=flank*(3.69-.46*j-.18*(row%2))
     const h=.187
-    stone(cx,.096+h*row,r(-.245,-.185),r(.417,.49),h-.01,.53,tint(rock(),r(.75,1.23)))
-    if(j===count-1||row===5)stone(cx,.191+h*row,-.19,.376,.042,.48,pick([0x6b7833,0x8b8947,0x999048]))
+    const deep=r(-.245,-.185),w=r(.417,.49)
+    stone(cx,.096+h*row,deep,w,h-.01,.53,tint(rock(),r(.75,1.23)))
+    if(row&&luck()<.16)joint(cx+w*luck(-.45,.45),.096+h*row-h/2,deep+.265)
+    if(j===count-1||row===5){skip(27);dressed++;crown(cx,.185+h*row,deep,w)}
    }
   }
   for(let i=0;i<42;i++){
@@ -1467,19 +1502,8 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
    const x=r(-3.45,3.45),z=r(-2.29,2.227)
    if(Math.abs(x)<1.03&&z>-.4)continue
    const at=[x,.011,z],size=r(.131,.343)
-   for(let k=0;k<7;k++){
-    const a=k*.898+z,reach=size*r(.38,1.1)
-    blade(at,[Math.sin(a)*reach,r(.137,.371),Math.cos(a)*reach],[Math.cos(a),0,-Math.sin(a)],Y,
-     size*.16,pick([0x8c9444,0x707c37,0x647137,0x9e9c41,0xb27a32]),false,k%3===1)
-   }
-   if(j%3===0){
-    const tip=plus(at,[.057,.152+size,-.019])
-    pole(at,tip,.01,0x7c8540,'botany',4)
-    for(let k=0;k<6;k++){
-     const a=k*2.4
-     blade(plus(tip,Y,k*.015),[.041*Math.sin(a),.049,.041*Math.cos(a)],[Math.cos(a),0,-Math.sin(a)],Y,.016,0xbb6134)
-    }
-   }
+   skip(j%3?21:23)
+   grow(b=>alpine.sorrel(b,at,Y,.75+size*2.1,luck,j%3===0))
   }
  }
  // The workshop inherits an iron leg vise, a rack of long chisels, and a
@@ -1552,12 +1576,14 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
  const aoMap=new T.DataTexture(shadowPixels,sw,sh,T.RedFormat)
  aoMap.minFilter=aoMap.magFilter=T.LinearFilter
  aoMap.needsUpdate=true
- const snow={value:0},stocked={value:0}
+ const snow={value:0},stocked={value:0},roofless={value:0},skin=root.userData.skin={value:1},relief={value:null},casaTop={value:4.254+.197*(7+extra)+.02}
+ // The stove door and the desk lantern move these two pools of light.
+ const hearth=root.userData.hearth={value:1},reading=root.userData.reading={value:new T.Vector4(2.16,1.28,-1.78,1)}
  const allMats={}
  const tracks=[],assembly=[]
  function snowcoat(mat){
    // Local coordinates avoid snow under the eaves and on indoor objects.
-   const baseShader=mat.onBeforeCompile
+   const baseShader=mat.onBeforeCompile;mat.userData.casaRoom=true
    mat.onBeforeCompile=shader=>{
     baseShader.call(mat,shader)
     shader.uniforms.casaSnow=snow
@@ -1566,11 +1592,14 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      shader.uniforms.troughFilm=mat.userData.casaSurface.runoff
     }
     shader.uniforms.casaOcclusion={value:aoMap}
+    shader.uniforms.casaSkin=skin;shader.uniforms.casaRelief=relief;shader.uniforms.casaTop=casaTop
     shader.uniforms.shelfFeet={value:shelfFeet}
     shader.uniforms.shelfStocked=stocked
-    shader.vertexShader='varying vec3 vCasaP; varying vec3 vCasaN;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-     '#include <begin_vertex>\nvCasaP=position;vCasaN=normal;')
-    shader.fragmentShader='uniform vec3 shelfFeet[5]; uniform float shelfStocked; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow,casaRain; uniform vec3 troughFilm; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.uniforms.casaBare=roofless
+    shader.uniforms.hearthLevel=hearth;shader.uniforms.readingLamp=reading
+    shader.vertexShader='varying vec3 vCasaP; varying vec3 vCasaN;uniform float casaSkin,casaTop;\n#ifdef CASA_STONE\nvarying float vThin,vBack;\n#endif\n'+shader.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\nvCasaN=normal;'+thinVertex)
+    shader.fragmentShader=thinHead+'uniform vec3 shelfFeet[5]; uniform float shelfStocked,hearthLevel; uniform vec4 readingLamp; varying vec3 vCasaP; varying vec3 vCasaN; uniform float casaSnow,casaRain,casaBare; uniform vec3 troughFilm; uniform sampler2D casaOcclusion;\n'+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>'+thinSunlight).replace('#include <color_fragment>', `
      #if defined(CASA_STONE) || defined(CASA_LARCH)
      vec2 facade=abs(vCasaP.xz)-vec2(4.,2.8);
      float outside=smoothstep(-.115,-.025,max(facade.x,facade.y));
@@ -1580,7 +1609,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      float grainCasa=sampledDiffuseColor.g;
      float sheet=0.,relief=0.,crosscut=0.;
      #ifdef CASA_STONE
-       sheet=step(3.,vMapUv.x);
+       sheet=step(3.,vMapUv.x)*(1.-vThin)*step(-.5,vBack);
        // Recover neutral stone from the baked lichen tint under cover.
        float lichen=smoothstep(.011,.088,sampledDiffuseColor.g-sampledDiffuseColor.r);
        float colony=mix(.99*outside*(1.-smoothstep(.71,2.12,vCasaP.y)),.45,sheet);
@@ -1608,6 +1637,17 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
          vec3 sage=vec3(.76,.81,.372)*(.55+.41*grit+.17*grainCasa);
          diffuseColor.rgb=mix(diffuseColor.rgb,sage,moss);
          diffuseColor.rgb*=(1.+.39*relief)*(.9+.23*grit-.19*sheltered);
+       }else{
+         ${thinColour}
+         // Rain throws soil at the lowest courses, damp climbs a little
+         // further, and moss keeps to the ledges that stay wet.
+         float ragged=.11*sin(vCasaP.x*2.9+vCasaP.z*2.3)+.05*sin(vCasaP.x*10.7+vCasaP.z*13.1)+.2*(grit-.42);
+         float splash=outside*(1.-smoothstep(.06,.56,vCasaP.y+ragged));
+         float dampCasa=outside*(1.-smoothstep(.0,.30,vCasaP.y+.6*ragged));
+         float cushion=outside*(1.-smoothstep(.22,1.05,vCasaP.y+1.9*ragged))*smoothstep(.12,.62,vCasaN.y*.75+.55*grainCasa+ragged);
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.315,.19)*(.45+.9*grit)*(.6+.8*mineral),.58*splash);
+         diffuseColor.rgb*=1.-.36*dampCasa;
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.47,.13)*(.35+.95*grit),.62*cushion);
        }
      #else
        if(vMapUv.x<0.){
@@ -1641,6 +1681,7 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      #endif
      float lip=smoothstep(3.48,3.56,abs(vCasaP.z))*(1.-smoothstep(3.33,3.43,vCasaP.y));
      float film=casaRain*max(reach,lip)*(.46+.54*smoothstep(.13,.78,grainCasa));
+     ${thinWet}
      #endif
      #include <color_fragment>
      #ifdef CASA_LARCH
@@ -1676,16 +1717,26 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      }
      float ridge = vCasaP.y + abs(vCasaP.z)*.687;
      float exposed = max(smoothstep(5.69,5.82,ridge),max(smoothstep(4.10,4.32,abs(vCasaP.x)),smoothstep(3.12,3.45,abs(vCasaP.z))));
+     // Old walls without a roof are snowed on all along their tops.
+     exposed=max(exposed,casaBare);
      float settle = smoothstep(.18,.74,vCasaN.y)*exposed;
      float drift=sin(vCasaP.x*3.8+sin(4.7*vCasaP.z))*.14+sin(7.2*vCasaP.z+vCasaP.x*.8)*.116;
-     float depth = smoothstep(.07,1.06,casaSnow*(.9+drift)+diffuseColor.r*.31-.16);
+     // The first flakes stay on cold slates before they stay on grass. They
+     // catch in the joints and on the rough faces and close from there. The
+     // slates look out longest where the wind draws across them.
+     float lying=.46+1.25*drift+.95*(diffuseColor.r-.30)+.1*sin(vCasaP.x*23.+7.*sin(vCasaP.z*9.));
+     float depth = max(.26*smoothstep(.01,.3,casaSnow),smoothstep(-.12,.13,casaSnow*1.42-lying))*smoothstep(.07,.2,casaSnow);
      settle=mix(settle,exposed*smoothstep(-.28,.8,vCasaN.y+drift),.51);
+     // A deep fall also closes the joints and hides the lower edges of the slates.
+     settle=mix(settle,smoothstep(-.75,.0,vCasaN.y),.85*smoothstep(.5,1.,casaSnow)*step(5.69,ridge)*step(ridge,6.2)*step(abs(vCasaP.x),4.34));
+     ${thinSnow}
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.835,.895,.953)*(0.92+0.15*diffuseColor.r),settle*depth);
     `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
      #if defined(CASA_STONE) || defined(CASA_LARCH)
        #ifdef CASA_STONE
          normal=normalize(mix(normal,nonPerturbedNormal,.43*sheet)+tbn[1]*relief*.19);
          roughnessFactor=mix(.974,.568+grainCasa*.15+.11*lichen,sheet);
+         ${thinNormal}
        #else
          normal=normalize(mix(normal,nonPerturbedNormal,.89*crosscut));
          roughnessFactor=.89-.16*grainCasa+.09*crosscut;
@@ -1719,8 +1770,11 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
      vec2 margin=abs(vCasaP.xz)-vec2(3.61,2.43);
      float room=(1.-smoothstep(.0,.20,max(margin.x,margin.y)))*(1.-smoothstep(2.57,3.46,vCasaP.y));
      float stoveBounce=1.-smoothstep(.28,3.47,length(vCasaP-vec3(-2.81,.87,-1.19)));
-     float readingGlow=1.-smoothstep(.10,2.87,length(vCasaP-vec3(2.16,1.28,-1.78)));
-     totalEmissiveRadiance+=room*diffuseColor.rgb*(vec3(.35,.127,.041)*stoveBounce+vec3(.29,.159,.063)*readingGlow);
+     float readingGlow=1.-smoothstep(.10,2.87,length(vCasaP-readingLamp.xyz));
+     // Years of smoke on the stones above the stove.
+     float smoked=room*(1.-smoothstep(.12,1.05,length((vCasaP-vec3(-2.88,2.02,-2.45))*vec3(.9,.5,1.5))+.13*sin(vCasaP.x*9.+vCasaP.y*5.)));
+     diffuseColor.rgb*=1.-.5*smoked*step(-2.52,vCasaP.z)*step(vCasaP.z,-1.95);
+     totalEmissiveRadiance+=room*diffuseColor.rgb*(vec3(.35,.127,.041)*stoveBounce*hearthLevel+vec3(.29,.159,.063)*readingGlow*readingLamp.w);
      #if defined(USE_MAP) && defined(CASA_PLAIN)
      if(vMapUv.y<.25 && vCasaP.y>1.604 && vCasaP.y<1.91 &&
         vCasaP.z< -2.045 && vCasaP.z> -2.33 && vCasaP.x>.99 && vCasaP.x<2.77){
@@ -1750,19 +1804,47 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
   if(track==='roof')mesh.userData.courses=b.steps
   if(track&&!temporary)tracks.push([track,b.steps,mesh.geometry])
  }
+ const thin=thinWalls(root,{id,material:allMats.schist,flue:[hx,hz,.36,4.05,casaTop.value-.02]})
+ root.userData.thin=thin;relief.value=thin.relief
  // Keep both bounce volumes within the walls. The glass and door
  // openings carry their own outward glow at dusk.
  const fire=new T.PointLight(0xff7a32,1.65,1.42,1.74)
  fire.position.set(hx+.325,.826,-1.005);root.add(fire)
  const lamp=new T.PointLight(0xffb456,1.5,1.31,1.73)
  lamp.position.set(2.191,1.285,-1.448);root.add(lamp)
+ // arrivalStones.js lifts a crown stone together with what grows on it.
+ root.userData.tufts=tufts.map(({box:[a,b],range})=>({box:new T.Box3().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]),range:range.map(([key,first,n])=>[assembly.find(([,m])=>m.name==='Site '+id+key)[1],first,n])}))
+ // Which planting stands in the window boxes. Colours, folds and texture
+ // coordinates change with it, so the bed stays one draw.
+ const planting=assembly.find(([k,m])=>k==='home'&&m.name.endsWith('/botany'))[1]
+ for(const bed of boxes){
+  const {position,color,normal,uv}=planting.geometry.attributes,cut=a=>a.array.slice(bed.from*a.itemSize,(bed.from+bed.most)*a.itemSize)
+  bed.kinds=bed.kinds.map(a=>{
+   const p=cut(position),c=new Float32Array(p.length),n=new Float32Array(p.length),u=new Float32Array(bed.most*2)
+   for(let i=0,o=Math.sign(p[0]);i<p.length;i+=3){p[i]=2.38*o+(i%9===3?4e-5:0);p[i+1]=1.1;p[i+2]=3.24+(i%9===6?4e-5:0)}
+   p.set(a.position.array);c.set(a.color.array);n.set(a.normal.array);for(let i=0;i<u.length;i+=2){u[i]=1;u[i+1]=.5}
+   return [p,c,n,u]
+  })
+ }
+ let bloom=-1
+ function season(k){
+  if(k===bloom)return
+  bloom=k
+  const {position,color,normal,uv}=planting.geometry.attributes,whole=planting.geometry.userData.whole
+  for(const {from,kinds} of boxes){
+   [position,color,normal,uv].forEach((a,i)=>{a.array.set(kinds[k][i],from*a.itemSize);a.addUpdateRange(from*a.itemSize,kinds[k][i].length);a.needsUpdate=true})
+   whole?.set(kinds[k][0],from*3)
+  }
+ }
  const rainClip=id==='B'?workshopSpout(root,state):null
  let present=0
  function update(progression={},snowAmount=0,night=0){
    present=Math.round((progression.home||0)*8)
+   if(state?.day!=null)season(Math.floor((state.day%32)/8+.5)%4)
    stocked.value=present>=4?1:0
    snow.value=Math.max(0,Math.min(1,snowAmount))
-   const stage=level(),built=stage===8,hot=built&&stoveHere()
+   const stage=level(),built=stage===8;roofless.value=stage<2?1:0
+   const hot=built&&stoveHere()
    for(const [key,obj] of assembly){
     if(key.startsWith('base'))obj.visible=stage>=+key.at(-1)
     else if(key==='siteRuins'||key==='siteRemains')obj.visible=stage<2
@@ -1776,14 +1858,15 @@ export function house({scene,x,y,z,angle,id,block:collider,state}){
     else if(key==='shop')obj.visible=built&&!!state?.farm
     else obj.visible=built
    }
-   rainClip?.(built,progression.gutter)
+   rainClip?.(built,progression.gutter);thin.show(stage,hot)
    scaffold.visible=built&&!['beam','roof','wall','gutter','home'].every(k=>progression[k]>=1)
    for(const [name,cuts,geo] of tracks){
     const reached=Math.round(8*Math.max(0,Math.min(1,progression[name==='creels'?'beam':name]||0)))
     geo.setDrawRange(0,cuts[reached]??geo.attributes.position.count)
    }
-   allMats.glass.emissive.set(0xe99542).multiplyScalar(.041+night*1.091)
-   fire.intensity=hot?3.45+night*1.38:0;lamp.intensity=built?2.62+night*1.65:0
+   // What burns in the room behind it lights the pane. See roomlight.js.
+   allMats.glass.emissive.set(0xe99542).multiplyScalar(.012)
+   fire.intensity=fire.userData.full=hot?3.45+night*1.38:0;lamp.intensity=lamp.userData.full=built?2.62+night*1.65:0
  }
  update()
  return update

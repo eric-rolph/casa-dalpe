@@ -10,6 +10,8 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,channel='msedge',args=['--use-angle=d3d11','--enable-gpu'])
     page=browser.new_page(viewport={'width':844,'height':390},has_touch=True,is_mobile=True)
     errors=[]
+    # A clean profile opens on the ruins. The roof belongs to the established camp.
+    page.add_init_script("if(!localStorage.getItem('casa-dalpe.visit'))localStorage.setItem('casa-dalpe.visit','casa-dalpe.1')")
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     def tap(action):

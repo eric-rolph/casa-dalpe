@@ -14,17 +14,26 @@ def profile(p,side):
   return slates()
  try:
   v.start();roof()
-  full=v.tele()['work']['total']
   assert not slates()
+  # The first visit brings in the batten by itself after one course. Ask for
+  # hand work to count every stone, plus the last tap, then take the batten.
+  v.key('b');v.key('b')
+  full=v.tele()['work']['total']
+  assert full==int(v.a.locator('#worksite small').inner_text().split('/')[1].split()[0])+1
   v.key('b')
-  rows=[]
+  rows=[];turned=[]
   for i in range(2):
    w=v.tele()['work'];before=slates()
+   if w['mode']=='turn':
+    # One uneven load per section is squared up first. No stone is set by it.
+    assert 'parallel to the eaves' in w['hint'] and place(w,{})==before
+    turned.append(i);w=v.tele()['work']
    grip=next(g for g in w['choices'] if side in g['label'])
    after=place(w,grip);row=after[len(before):]
    assert after[:len(before)]==before and len(row) in (2,3) and len(set(after))==len(after)
    assert row==sorted(row,reverse=side=='right'),row
    rows.append(row);v.snap('course-'+str(i+1))
+  assert turned==[1],turned
   v.key('b');w=v.tele()['work']
   assert slates()==after and w['total']==full-len(after)
   saved=place(w,w['choices'][-1])

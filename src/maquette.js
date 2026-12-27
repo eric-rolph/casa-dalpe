@@ -58,13 +58,15 @@ export function maquette(r){
   for(const o of source.children){
     if(!o.isMesh||!o.name.startsWith(id)||!o.name.includes('/'))continue
     const key=o.name.slice(1).split('/')[0],levels=o.userData.sections
-    const g=levels?o.geometry.clone():o.geometry
+    const whole=o.geometry.userData.whole,g=levels||whole?o.geometry.clone():o.geometry
+    // The model keeps the furniture that can now be picked up in the rooms.
+    if(whole)g.setAttribute('position',new T.BufferAttribute(whole.slice(),3))
     const mesh=new T.Mesh(g,o.material)
     mesh.userData.borrowed=true;mesh.castShadow=o.castShadow;mesh.receiveShadow=true
     mesh.name='Model '+o.name
     mini.add(mesh)
+    if(levels||whole)r.cleanup(()=>g.dispose())
     if(levels){
-      r.cleanup(()=>g.dispose())
       tracks.push({g,key:key==='creels'?'beam':key,levels})
     }
   }

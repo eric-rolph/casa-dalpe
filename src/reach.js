@@ -1,0 +1,1065 @@
+import * as T from 'three'
+import {bodies,groups,loadPhysics} from './bodies.js'
+import {knock,scrape} from './knock.js'
+import {placing} from './placing.js'
+import {drifts} from './drifts.js'
+import {ground} from './world.js'
+import {within as reaches} from './pour.js'
+
+// Everything within an arm's length can be handled. A press takes hold, a
+// drag moves the thing itself, and letting go leaves it to its own weight.
+// Doors keep swinging, cups land where they were put, and all of it stays
+// that way after the page is closed.
+const {clamp,lerp}=T.MathUtils,V=(...a)=>new T.Vector3(...a)
+const REACH=2.75,UP=V(0,1,0)
+const round=n=>Math.round(n*1000)/1000
+// Rough weight per cubic metre, grip and bounce.
+export const materials={
+ wood:[620,.62,.18],stone:[2500,.8,.06],slate:[2600,.74,.07],iron:[3200,.5,.12],tin:[900,.45,.22],brass:[3000,.48,.16],
+ ceramic:[1500,.55,.1],glass:[1500,.4,.14],cloth:[240,.95,0],paper:[260,.7,.02],wicker:[180,.7,.2],bread:[330,.8,.04],
+ fruit:[800,.6,.16],bark:[420,.8,.14],wool:[160,.95,.05],snow:[420,.9,0],wax:[900,.6,.05],bone:[1200,.5,.2]
+}
+
+// For a while the range gave way under its pots whenever a task drew its own.
+// They sank into the iron or fell through it, mostly on their heads, and that
+// was remembered. No hand can put a thing into the iron, so that goes back up.
+// Two of the seven in there or on their heads below say what happened. Then the
+// ones that rolled out on their side or came to stand right at the legs go back
+// as well. What else lies under or beside the range was put there. One look per
+// save.
+const RANGE=['espresso cup','saucer','pot lid','stockpot','moka','moka top','trivet'],IRON=[2.18,2.62,3.28,3.36]
+export function mend(s){
+ if(s.mended)return
+ s.mended=1
+ if(s.farm&&s.farm.heat<2)return
+ const at=s.things||{},free=id=>at[id]?.length>6&&!at[id][8],tilted=a=>1-2*(a[3]*a[3]+a[5]*a[5])<.9
+ const beside=a=>Math.hypot(Math.max(IRON[0]-a[0],a[0]-IRON[2],0),Math.max(IRON[1]-a[2],a[2]-IRON[3],0))
+ const inside=a=>a[1]<.88&&!beside(a),sunk=a=>a[1]>.3&&inside(a)
+ const fell=RANGE.filter(id=>free(id)&&inside(at[id])&&(sunk(at[id])||tilted(at[id]))).length>1
+ // The coffee pot comes along with the trivet that sank from under it.
+ const low=RANGE.filter(id=>free(id)&&sunk(at[id])).map(id=>at[id]),above=a=>low.some(b=>a[1]>b[1]&&Math.hypot(a[0]-b[0],a[2]-b[2])<.05)
+ for(const id of Object.keys(at)){
+  const a=at[id];if(!free(id))continue
+  if(sunk(a)||above(a)||fell&&RANGE.includes(id)&&(inside(a)||(tilted(a)?a[1]<.4&&beside(a)<.9:a[1]<.12&&beside(a)<.35)))delete at[id]
+ }
+}
+export function reach({game,state:s,save,sound,walk}){
+ mend(s)
+ const {scene,camera}=game,things=new Map(),all=[]
+ let phys=null,loading=false,hover=null,grip=null,held=null,active=false,elapsed=0,dirty=false,saveIn=0
+ let pointer={x:0,y:0,fresh:0,inside:false,type:'mouse'},lastShadow=0,shadowWanted=false,shadowEvery=2,frame=0
+ const eye=V(),dir=V(),view=new T.Vector2(),tmp=V(),tmp2=V(),q=new T.Quaternion(),q2=new T.Quaternion(),m=new T.Matrix4()
+ const rest=placing({cast:(...a)=>phys.cast(...a),eye})
+ const snow=drifts(all),listeners={knock:[],place:[],use:[]}
+ const emit=(name,...a)=>{for(const fn of listeners[name])fn(...a)}
+ const memory=()=>{if(!s.things)book=s.things={};return s.things}
+ let book=null
+ const present=t=>t.gone==null&&(!t.root?.userData.present||t.root.userData.present())&&(!t.when||t.when(s))
+
+ // ── Registering ──────────────────────────────────────────────────────
+ function add(t){
+  if(things.has(t.id))throw new Error('Two things are called '+t.id)
+  t.root.userData.touch=t.id
+  t.material??='wood';t.reach??=REACH
+  t.root.updateMatrixWorld(true)
+  things.set(t.id,t);all.push(t)
+  t.shown=true
+  if(phys)embody(t)
+  recall(t,true)
+  if(phys&&t.drift?.raw)snow.settle(game.weather().snow)
+  return t
+ }
+ // One degree of freedom: doors, lids, drawers, bolts, cranks. pose(value)
+ // draws it. drag(value,point) gives the world direction of travel.
+ function axis(id,o){
+  const t={kind:'axis',id,min:0,max:1,start:0,mass:1,friction:1.2,spring:0,rest:null,bounce:.13,v:0,...o}
+  t.value=t.start;t.home=t.start
+  t.pose(t.value)
+  return add(t)
+ }
+ // root must have its origin on the hinge. axis is in the parent's space.
+ function hinge(id,root,{axis:ax=UP,...o}={}){
+  const zero=root.quaternion.clone(),line=V().copy(ax).normalize()
+  // The turn happens in the parent's frame so a carved door keeps its rest pose.
+  const pose=a=>{root.quaternion.copy(zero).premultiply(q.setFromAxisAngle(line,a));root.updateMatrixWorld(true)}
+  const drag=(_,p)=>{
+   const world=line.clone().transformDirection(root.parent.matrixWorld)
+   return world.cross(tmp.copy(p).sub(root.getWorldPosition(V())))
+  }
+  return axis(id,{root,pose,drag,turning:true,min:0,max:1.7,...o})
+ }
+ function slide(id,root,{along=V(0,0,1),...o}={}){
+  const zero=root.position.clone(),line=V().copy(along).normalize()
+  const pose=a=>{root.position.copy(zero).addScaledVector(line,a);root.updateMatrixWorld(true)}
+  return axis(id,{root,pose,drag:()=>line.clone().transformDirection(root.parent.matrixWorld),max:.3,...o})
+ }
+ // Free turning: wheels, cranks, a stool seat.
+ const spin=(id,root,o={})=>hinge(id,root,{min:-Infinity,max:Infinity,friction:.35,...o,spins:true})
+ // Hung things. Two angles about a hook, given in world space.
+ function swing(id,root,{hook,length=.4,damp=.55,limit=1.1,wind=.4,...o}={}){
+  const at=hook?hook.clone():root.getWorldPosition(V())
+  // Keep the hook as the origin while the rest of the object hangs from it.
+  const pivot=new T.Group();pivot.name=root.name;pivot.position.copy(at);scene.add(pivot);pivot.updateMatrixWorld(true)
+  const was=root.userData.present;pivot.attach(root);pivot.userData.present=was
+  const t={kind:'swing',id,root:pivot,x:0,z:0,vx:0,vz:0,length,damp,limit,wind,...o}
+  t.pose=()=>{pivot.quaternion.setFromEuler(new T.Euler(t.z,0,-t.x));pivot.updateMatrixWorld(true)}
+  return add(t)
+ }
+ // A tap with an outcome: valves, strings, latches, a cat's chin.
+ const press=(id,root,o)=>add({kind:'press',id,root,down:0,...o})
+ // Anything that can be picked up.
+ function loose(id,root,o={}){
+  root.updateMatrixWorld(true)
+  if(root.parent!==scene)scene.attach(root)
+  const t={kind:'loose',id,root,...o}
+  t.home={p:root.position.clone(),q:root.quaternion.clone()}
+  // Bounds in the object's own frame, for setting it down on its base.
+  const inv=root.matrixWorld.clone().invert(),b=new T.Box3()
+  root.traverse(k=>{
+   if(!k.isMesh||k.userData.trim)return
+   const p=k.geometry.attributes.position;m.multiplyMatrices(inv,k.matrixWorld)
+   const step=Math.max(1,Math.floor(p.count/2400))
+   for(let i=0;i<p.count;i+=step)b.expandByPoint(tmp.fromBufferAttribute(p,i).applyMatrix4(m))
+  })
+  t.box=o.box||b
+  const size=t.box.getSize(V())
+  t.size=Math.max(size.x,size.y,size.z)
+  t.mass??=clamp(size.x*size.y*size.z*.45*(materials[t.material||'wood']?.[0]||600),.03,60)
+  return add(t)
+ }
+ // Snowballs, crusts and pulled grass. Never saved, and the oldest goes first.
+ const briefs=[]
+ function spawn(root,o={}){
+  const t=loose('brief '+(spawn.n=(spawn.n||0)+1),root,{...o,brief:true})
+  briefs.push(t);t.born=elapsed
+  while(briefs.length>30){const old=briefs.find(b=>b!==held&&b!==grip?.thing);if(!old)break;remove(old.id)}
+  return t
+ }
+ // Eaten, burnt or melted. It comes back some mornings later.
+ function vanish(t){
+  if(t.brief)return remove(t.id)
+  if(t.held){release(t);if(held===t)held=null}
+  if(grip?.thing===t)grip=null
+  unhang(t);t.gone=s.day;t.shown=false;t.root.visible=false
+  if(t.body){t.body.setEnabled(false);phys.awake.delete(t)}
+  memory()[t.id]=[s.day];dirty=true;saveIn=.8;shadow()
+ }
+ // Hooks, nails, branch stubs and rail ends. Anything with a hang point stays
+ // where it is hung and sways there.
+ const pegs=[]
+ const peg=(id,at,o={})=>{const q={id,at,on:null,yaw:0,r:.15,...o};pegs.push(q);return q}
+ function hang(t,q){t.peg=q;q.on=t;t.sx=t.sz=t.svx=t.svz=0;t.root.position.copy(t.home.p);drape(t);if(t.body)t.body.setBodyType(phys.R.RigidBodyType.KinematicPositionBased,true)}
+ function unhang(t){if(!t.peg)return;t.peg.on=null;t.peg=null;if(t.body)t.body.setBodyType(phys.R.RigidBodyType.Dynamic,true)}
+ function drape(t){
+  q.setFromAxisAngle(UP,t.peg.yaw+(t.face||0));if(t.hangTurn)q.multiply(t.hangTurn)
+  q.premultiply(q2.setFromEuler(new T.Euler(t.sz,0,-t.sx)))
+  t.root.quaternion.copy(q);t.root.position.copy(t.peg.at).sub(tmp.copy(t.hang).applyQuaternion(q));t.root.updateMatrixWorld(true)
+  if(t.body){t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true);phys.touch()}
+ }
+ function sway(t,dt,breeze){
+  const len=t.hangLength??Math.max(.12,t.size*.55),w2=9.81/len,k=(t.sail??.25)/Math.max(.3,t.mass)
+  const e=Math.abs(t.sx)+Math.abs(t.sz)+(Math.abs(t.svx)+Math.abs(t.svz))*.2
+  if(e<.001&&breeze.power*k<.02)return
+  const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n
+  for(let i=0;i<n;i++){t.svx+=(-w2*Math.sin(t.sx)-.9*t.svx+breeze.x*k*6)*h;t.svz+=(-w2*Math.sin(t.sz)-.9*t.svz+breeze.z*k*6)*h;t.sx=clamp(t.sx+t.svx*h,-.9,.9);t.sz=clamp(t.sz+t.svz*h,-.9,.9)}
+  drape(t);if(e>.1&&t.root.position.distanceToSquared(camera.position)<64)shadow()
+ }
+ function remove(id){
+  const t=things.get(id);if(!t)return
+  unload(t);if(t.aboard?.cargo)t.aboard.cargo=t.aboard.cargo.filter(c=>c.o!==t)
+  if(held===t)held=null
+  if(hover?.thing===t)hover=null
+  if(grip?.thing===t)grip=null
+  if(t.peg)t.peg.on=null
+  if(briefs.includes(t))briefs.splice(briefs.indexOf(t),1)
+  phys?.detach(t);t.root.removeFromParent();if(t.brief)t.root.traverse(o=>o.geometry?.dispose());things.delete(id);all.splice(all.indexOf(t),1)
+  if(s.things)delete s.things[id]
+  shadow()
+ }
+
+ // ── Bodies ───────────────────────────────────────────────────────────
+ function shape(R,t){
+  if(t.shape instanceof Function)return t.shape(R,t)
+  const b=t.box||new T.Box3().setFromObject(t.root),c=b.getCenter(V()),z=b.getSize(V())
+  const put=d=>d.setTranslation(c.x,c.y,c.z)
+  if(t.shape==='ball')return [put(R.ColliderDesc.ball(Math.max(z.x,z.y,z.z)/2))]
+  if(t.shape==='box')return [put(R.ColliderDesc.cuboid(Math.max(.004,z.x/2),Math.max(.004,z.y/2),Math.max(.004,z.z/2)))]
+  if(t.shape==='can')return [put(R.ColliderDesc.cylinder(Math.max(.004,z.y/2),Math.max(z.x,z.z)/2))]
+  if(t.shape==='tub')t.well={x:c.x,z:c.z,low:b.min.y+(t.wall||.014),top:b.min.y+z.y*(t.brim??1),r:Math.max(z.x,z.z)/2-(t.wall||.014)*1.5}
+  if(t.shape==='tub')return tub(R,Math.max(z.x,z.z)/2,z.y,t.wall||.014).map(d=>{const p=d.translation;return d.setTranslation(p.x+c.x,p.y+c.y,p.z+c.z)})
+  return hollow(R,t,b,c,z)||hulls(R,t.root)
+ }
+ // Bowls, pans and baskets that nobody described: when the middle lies well
+ // below a round rim, build a floor and ten staves, so that an apple can rest inside.
+ function hollow(R,t,b,c,z){
+  const r=Math.max(z.x,z.z)/2
+  if(t.shape||r<.055||z.y<r*.22||Math.min(z.x,z.z)<r*1.84)return null
+  const inv=t.root.matrixWorld.clone().invert(),rim=[0,0,0,0,0,0];let bed=-1,n=0
+  t.root.traverse(k=>{
+   if(!k.isMesh||k.isInstancedMesh||k.userData.trim)return
+   const p=k.geometry.attributes.position;m.multiplyMatrices(inv,k.matrixWorld)
+   for(let i=0;i<p.count;i++){
+    tmp.fromBufferAttribute(p,i).applyMatrix4(m);const d=Math.hypot(tmp.x-c.x,tmp.z-c.z),y=(tmp.y-b.min.y)/z.y
+    if(d<r*.4){bed=Math.max(bed,y);n++}
+    const l=Math.min(5,Math.floor(y*6));rim[l]=Math.max(rim[l],d)
+   }
+  })
+  if(!n||bed>.5||rim[5]<r*.7)return null
+  const wall=Math.max(.008,r*.07),low=Math.max(rim[0],r*.3),y0=b.min.y,y1=b.max.y,floor=y0+Math.max(.006,bed*z.y)
+  t.well={x:c.x,z:c.z,low:floor,top:y1,r:r-wall*1.5}
+  const list=[R.ColliderDesc.cylinder((floor-y0)/2,low).setTranslation(c.x,(floor+y0)/2,c.z)]
+  for(let i=0;i<10;i++){
+   const pts=[]
+   for(const a of [i-.52,i+.52])for(const [q,y] of [[low,y0],[low-wall,y0],[r,y1],[r-wall,y1]])pts.push(c.x+Math.sin(a*Math.PI/5)*q,y,c.z+Math.cos(a*Math.PI/5)*q)
+   const d=R.ColliderDesc.convexHull(new Float32Array(pts));if(d)list.push(d)
+  }
+  return list
+ }
+ // A pail or basket needs a hollow to drop things into.
+ function tub(R,r,h,wall){
+  const list=[R.ColliderDesc.cylinder(wall/2,r*.94).setTranslation(0,-h/2+wall/2,0)]
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5
+   list.push(R.ColliderDesc.cuboid(r*.34,h/2,wall/2).setTranslation(Math.sin(a)*(r-wall/2),0,Math.cos(a)*(r-wall/2)).setRotation(q.setFromAxisAngle(UP,a)))
+  }
+  return list
+ }
+ function hulls(R,root){
+  const pts=[],inv=m.copy(root.matrixWorld).invert().clone()
+  root.traverse(k=>{
+   if(!k.isMesh||k.userData.trim)return
+   const p=k.geometry.attributes.position,local=new T.Matrix4().multiplyMatrices(inv,k.matrixWorld),step=Math.max(1,Math.floor(p.count/900))
+   for(let i=0;i<p.count;i+=step){tmp.fromBufferAttribute(p,i).applyMatrix4(local);pts.push(tmp.x,tmp.y,tmp.z)}
+  })
+  const hull=R.ColliderDesc.convexHull(new Float32Array(pts))
+  if(hull)return [hull]
+  const b=new T.Box3().setFromArray(pts),c=b.getCenter(V()),z=b.getSize(V())
+  return [R.ColliderDesc.cuboid(Math.max(.003,z.x/2),Math.max(.003,z.y/2),Math.max(.003,z.z/2)).setTranslation(c.x,c.y,c.z)]
+ }
+ const LOOSE=groups(['loose'],['ground','loose','moving','foot','held']),MOVING=groups(['moving'],['loose','held']),HELD=groups(['held'],['ground','loose','moving']),NONE=groups(['held'],[])
+ function embody(t){
+  const {R,world}=phys
+  t.root.updateMatrixWorld(true)
+  const p=t.root.getWorldPosition(V()),r=t.root.getWorldQuaternion(new T.Quaternion())
+  const isLoose=t.kind==='loose',[density,friction,bounce]=materials[t.material]||materials.wood
+  // Whatever already hangs is carried by its peg from the first step.
+  const desc=(isLoose&&!t.peg?R.RigidBodyDesc.dynamic():R.RigidBodyDesc.kinematicPositionBased()).setTranslation(p.x,p.y,p.z).setRotation(r)
+  if(isLoose)desc.setLinearDamping(.12).setAngularDamping(t.shape==='ball'?.9:t.shape==='can'||t.shape==='tub'?2.6:1.3).setCcdEnabled(true).setSleeping(true).setEnabled(false)
+  const body=world.createRigidBody(desc),descs=shape(R,t)
+  for(const d of descs){
+   d.setFriction(t.friction??friction).setRestitution(bounce).setCollisionGroups(isLoose?LOOSE:MOVING)
+   if(isLoose){
+    d.setMass(t.mass/descs.length).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(t.mass*26)
+   }
+  }
+  phys.attach(t,body,descs)
+  if(!isLoose&&t.shown===false)body.setEnabled(false)
+  if(isLoose)phys.loose.add(t)
+  const own=t.settled;t.settled=()=>{store(t);shadow();own?.()}
+ }
+ // Download alongside the textures. Bodies need the finished scene, but
+ // fetching and compiling the module can start as soon as the page opens.
+ const physics=Promise.resolve(loadPhysics()).then(R=>({R}),error=>({error}))
+ async function wake(){
+  if(loading)return;loading=true
+  try{
+   const {R,error}=await physics
+   if(!R)throw error||new Error('physics.js did not initialise')
+   phys=snow.phys=bodies(R,game);phys.survey();phys.hold(!!task)
+   for(const t of all)embody(t)
+   foot=phys.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-50,0))
+   phys.world.createCollider(R.ColliderDesc.capsule(.16,.17).setFriction(.3).setCollisionGroups(groups(['foot'],['loose'])),foot)
+  }catch(e){console.warn('Handling is unavailable',e);phys=null;lame=true}
+ }
+ let foot=null,lame=false
+ const drowsy=[],came=[]
+
+ // ── Remembering ──────────────────────────────────────────────────────
+ function store(t,parked){
+  if(t.brief||t.gone!=null)return
+  const at=memory()
+  if(t.kind==='loose'){
+   const {p,q:r}=snow.bare(t,parked)
+   at[t.id]=[...p.toArray(),...r.toArray()].map(round)
+  }else if(t.kind==='axis')at[t.id]=[round(t.spins?t.value%(2*Math.PI):t.value)]
+  const extra=t.keep?.()
+  if(extra!==undefined)(at[t.id]??=[0])[t.kind==='loose'?7:1]=extra
+  if(t.peg){at[t.id][7]??=0;at[t.id][8]=t.peg.id}
+  dirty=true;saveIn=.8
+ }
+ // Closing the page mid-roll keeps things where they were seen last. What
+ // water or ice bears stays up there, it is not falling.
+ const settle=()=>{for(const t of phys?.awake||[])if(!t.carried&&!t.travel)t.held||t.mid||Math.abs(t.body.linvel().y)>.05&&!(elapsed-t.borne<.3)?lodge(t):store(t);for(const t of all)if(t.travel||t===held)lodge(t);for(const t of all)t.parked=false;dirty=false}
+ // Something still in the hand is found again on the ground at your feet.
+ function lodge(t){
+  if(t.brief||!phys)return
+  const along=(p,r)=>{for(const c of t.riders||[]){new T.Matrix4().compose(p,r,ONE).multiply(new T.Matrix4().compose(c.p,c.q,ONE)).decompose(tmp,q,tmp2);park(c.t,tmp,q)}}
+  if(t.travel){along(t.travel.to,t.travel.r);park(t,t.travel.to,t.travel.r);if(t.travel.peg)memory()[t.id][8]=t.travel.peg.id;return}
+  camera.getWorldPosition(eye);const at=clearStart(t),hit=phys.cast(at.clone().setY(Math.min(at.y+.2,eye.y)),V(0,-1,0),3,{skip:t}),spot=hit&&rest.spot(t,hit,walk.data.yaw+(t.face??t.turned??0))
+  if(!spot){along(t.root.position,t.root.quaternion);return store(t)}
+  park(t,spot.p,spot.r);along(spot.p,spot.r)
+  for(const c of t.cargo||[]){new T.Matrix4().compose(spot.p,spot.r,ONE).multiply(c.m).decompose(tmp,q,tmp2);park(c.o,tmp,q)}
+ }
+ // Remember a thing where it will be, not where it is.
+ function park(t,at,turned){const {position:p,quaternion:r}=t.root,a=p.clone(),b=r.clone();p.copy(at);r.copy(turned);if(!t.brief)store(t,t.parked=true);p.copy(a);r.copy(b)}
+ function recall(t,quiet){
+  let kept=s.things?.[t.id]
+  if(t.kind==='loose'){
+   if(kept?.length===1){
+    if(s.day-kept[0]<(t.returns??1)){t.gone=kept[0];t.shown=false;t.root.visible=false;return}
+    delete s.things[t.id];kept=null
+   }
+   if(t.gone!=null)t.gone=null,t.shown=null,t.fresh?.()
+   unhang(t)
+   if(kept){t.root.position.fromArray(kept);t.root.quaternion.fromArray(kept,3).normalize()}
+   else{t.root.position.copy(t.home.p);t.root.quaternion.copy(t.home.q)}
+   snow.read(t,kept)
+   t.root.updateMatrixWorld(true)
+   if(t.body){t.body.setTranslation(t.root.position,false);t.body.setRotation(t.root.quaternion,false);t.body.setLinvel({x:0,y:0,z:0},false);t.body.setAngvel({x:0,y:0,z:0},false);phys.seat(t)}
+   t.was=null
+   const q=kept?pegs.find(q=>q.id===kept[8]):!kept&&t.startPeg
+   if(q&&!q.on&&t.hang)hang(t,q)
+  }else if(t.kind==='axis'){t.value=kept?kept[0]:t.home;t.v=0;t.pose(t.value);t.changed?.(t.value,true)}
+  t.restore?.(kept?.[t.kind==='loose'?7:1])
+  if(!quiet)shadow()
+ }
+ // Called after the game applies a new day, a finished repair or a reset.
+ // Before the first round nothing is seen that does not belong to this day.
+ const absent=()=>all.filter(t=>!present(t)).map(t=>t.root)
+ function hush(){for(const o of absent())o.visible=false}
+ function sync(){
+  if(book!==s.things){book=s.things;for(const t of all)recall(t,true)}
+  for(const t of all)if(t.gone!=null)recall(t,true)
+  for(const t of all){
+   const here=present(t)
+   // The garden puts its pots out by itself, even where there is no garden yet.
+   if(!here)t.root.visible=false
+   if(here===t.shown)continue
+   t.shown=here;t.root.visible=here&&!t.aside
+   if(!here&&held===t){unuse();release(t);delete memory()[t.id];dirty=true;recall(t,true)}
+   if(t.kind==='loose'&&t.body&&!here){t.body.setEnabled(false);phys.awake.delete(t)}
+   // A lid that is not there must not stop a hand or a stone.
+   if(t.kind!=='loose'&&t.body){t.body.setEnabled(here);phys.touch()}
+  }
+  // The snow of the day lies under everything, and only then is the ground
+  // filed that it all stands on.
+  if(snow.settle(game.weather().snow)){phys?.flood();for(const t of all)if(t.kind==='cloth')t.stir?.()}
+  phys?.survey()
+  phys?.stale()
+  shadow()
+ }
+
+ // ── Aiming ───────────────────────────────────────────────────────────
+ function sight(x,y,out=dir){
+  view.set(x/innerWidth*2-1,1-y/innerHeight*2)
+  camera.getWorldPosition(eye)
+  return out.set(view.x,view.y,.5).unproject(camera).sub(eye).normalize()
+ }
+ function screen(p){tmp2.copy(p).project(camera);return [(tmp2.x+1)*innerWidth/2,(1-tmp2.y)*innerHeight/2,tmp2.z<1]}
+ const marks={over:null}
+ function look(){
+  if(!phys)return null
+  // Turning the head from the keyboard aims with the middle of the view.
+  for(const k of walk.keys)if(/^Arrow|^Key[ZX]$/.test(k)){pointer.keyed=elapsed;break}
+  const centre=pointer.centre=!pointer.inside||pointer.keyed>pointer.fresh||elapsed-pointer.fresh>2.4&&walk.moving
+  // The small mark of a task lies in front of what is behind it.
+  if(!held&&!grip&&marks.over?.(centre?innerWidth/2:pointer.x,centre?innerHeight/2:pointer.y,centre))return null
+  sight(centre?innerWidth/2:pointer.x,centre?innerHeight/2:pointer.y)
+  const straight=phys.cast(eye,dir,REACH+.8,{skip:held})
+  let hit=straight
+  // Forgive a near miss on something small, but never through a wall.
+  if(!hit?.thing||hit.thing.kind==='axis'&&hit.thing.big){
+   let best=null,score=pointer.type==='touch'?.085:.05
+   for(const t of all){
+    if(!t.shown||t===held||t.aboard||t.riding||t.kind!=='loose'&&!t.small)continue
+    const c=(t.kind==='loose'?t.root.position:t.root.getWorldPosition(tmp)).clone()
+    if(t.box)c.add(t.box.getCenter(tmp2).applyQuaternion(t.root.quaternion))
+    const along=c.clone().sub(eye).dot(dir)
+    if(along<.15||along>REACH||hit&&along>hit.distance+.12)continue
+    const off=c.distanceTo(tmp2.copy(eye).addScaledVector(dir,along))-Math.min(.12,(t.size||.1)*.4)
+    if(off<score){score=off;best={thing:t,distance:along,point:c,normal:UP.clone(),surface:t.material}}
+   }
+   if(best)hit=best
+  }
+  if(hit?.thing&&(hit.distance>hit.thing.reach||!hit.thing.shown||hit.thing.when&&!hit.thing.when(s)))hit={...hit,thing:null}
+  if(hit)hit.centre=centre
+  if(hit)hit.straight=straight
+  return hit
+ }
+
+ // ── Taking hold ──────────────────────────────────────────────────────
+ function take(t){
+  if(held)setDown()
+  // The hand has it now, the pointer no longer drags it.
+  if(grip?.thing===t)grip=null
+  unhang(t)
+  held=t;t.held=true;t.carried=true;t.yaw=0;t.lag=null;t.travel=null;t.mid=false
+  load(t)
+  t.body.setEnabled(true);t.body.setGravityScale(0,true);t.body.setLinvel(STILL,false);t.body.setAngvel(STILL,false)
+  for(const c of t.colliders)c.setCollisionGroups(NONE)
+  phys.awake.add(t)
+  t.root.traverse(o=>{if(o.isMesh){o.userData.cast??=o.castShadow;o.castShadow=false}})
+  // It stays where it is until the hand has closed on it.
+  t.fetch={age:0,time:limbs?.reachTime(t)??0};limbs?.taking(t,riding)
+  t.taken?.();shadow()
+ }
+ const STILL={x:0,y:0,z:0}
+ let limbs=null,riding=false
+ function release(t,v,w){
+  t.held=false;t.carried=false
+  t.body.setGravityScale(1,true)
+  for(const c of t.colliders)c.setCollisionGroups(LOOSE)
+  if(v)t.body.setLinvel(v,true)
+  if(w)t.body.setAngvel(w,true)
+  t.root.traverse(o=>{if(o.isMesh&&o.userData.cast!==undefined)o.castShadow=o.userData.cast})
+  phys.awake.add(t);t.freed?.()
+  unload(t,v)
+  if(held===t)held=null
+ }
+ // Apples in a bowl and kindling in a basket come along when it is lifted.
+ const ONE=V(1,1,1),NOTHING=[],extent=new T.Box3(),rel=new T.Matrix4()
+ function load(t){
+  const w=t.well;t.cargo=null
+  if(!w)return
+  t.root.updateMatrixWorld(true);m.copy(t.root.matrixWorld).invert()
+  const above=[]
+  for(const o of phys.loose){
+   if(o===t||!o.shown||o.held||o.peg||o.travel||o.aboard||o.mass>t.mass*3+1||o.root.position.distanceToSquared(t.root.position)>1.2)continue
+   o.box.getCenter(tmp).applyMatrix4(o.root.matrixWorld).applyMatrix4(m)
+   if(Math.hypot(tmp.x-w.x,tmp.z-w.z)>w.r*1.05||tmp.y<w.low-.02||tmp.y>w.top+(w.top-w.low)*.9+o.size*.6)continue
+   const b=extent.copy(o.box).applyMatrix4(rel.multiplyMatrices(m,o.root.matrixWorld));above.push({o,low:b.min.y,top:b.max.y,m:rel.clone()})
+  }
+  // In it, on its rim, or piled on something that is. A basin on a shelf over
+  // the jug has nothing to do with the jug.
+  above.sort((a,b)=>a.low-b.low);let reach=w.top
+  for(const c of above){
+   if(c.low>reach+.015)break
+   reach=Math.max(reach,c.top);c.o.aboard=t;c.o.body.setEnabled(false);phys.awake.delete(c.o);(t.cargo??=[]).push({o:c.o,m:c.m})
+  }
+ }
+ function bear(t){
+  if(!t.cargo)return
+  // Tipped up, everything falls out.
+  if(tmp.copy(UP).applyQuaternion(t.root.quaternion).y<.45)return unload(t,STILL)
+  for(const {o,m:rel} of t.cargo){m.multiplyMatrices(t.root.matrixWorld,rel).decompose(o.root.position,o.root.quaternion,tmp);o.root.updateMatrixWorld(true)}
+ }
+ function unload(t,v=STILL){
+  for(const {o} of t.cargo||[]){
+   o.aboard=null;if(!o.body)continue
+   o.body.setEnabled(true);o.body.setTranslation(o.root.position,true);o.body.setRotation(o.root.quaternion,true);o.body.setLinvel(v,true);o.body.setAngvel(STILL,true)
+   o.was=null;phys.awake.add(o)
+  }
+  t.cargo=null
+ }
+ // Where it does not fit, the nearest free place around the pointer does:
+ // first on the same board, then on whatever stands a little higher or lower.
+ // Only what the eye can see counts, so nothing goes behind a door.
+ const around=[.07,.13,.2,.28,.36].flatMap((r,j)=>[...Array(8)].map((_,i)=>[Math.sin((i+j%2/2)*Math.PI/4)*r,Math.cos((i+j%2/2)*Math.PI/4)*r])),DOWN=V(0,-1,0),spy=V(),line=V()
+ // at remembers how far it got, so a frame spends two milliseconds on it.
+ function beside(t,hit,at={k:0,n:0},ms=1e3){
+  const start=performance.now(),yaw=Math.atan2(eye.x-hit.point.x,eye.z-hit.point.z)+(t.yaw||0)+(t.face??t.turned??0),{x,y,z}=hit.point
+  for(;at.k<around.length*2&&at.n<14;){
+   if(performance.now()-start>ms)return null
+   const [a,b]=around[at.k>>1],up=at.k++&1?.42:.05,h=phys.cast(spy.set(x+a,y+up,z+b),DOWN,up+.3,{skip:t})
+   if(!h||h.distance<.004||h.normal.y<.8||h.thing?.alive)continue
+   const d=line.copy(h.point).setY(h.point.y+.03).sub(eye).length(),seen=phys.cast(eye,line.divideScalar(d),d,{skip:t})
+   if(d>REACH||seen&&seen.distance<d-.05)continue
+   const s=rest.spot(t,h,yaw)
+   if(s&&!s.crowd&&!s.on?.alive&&s.point.distanceTo(hit.point)<.5)return s
+   at.n++
+  }
+  return null
+ }
+ // Find the spot under the pointer and stand the object on its base there.
+ function landing(t,hit){
+  if(t.hang){
+   let best=null,far=.2
+   for(const g of pegs){
+    if(g.on||g.when&&!g.when(s)||g.takes&&!g.takes(t))continue
+    const along=clamp(tmp.copy(g.at).sub(eye).dot(dir),.2,REACH),ray=g.at.distanceTo(tmp.copy(eye).addScaledVector(dir,along)),d=hit?Math.min(g.at.distanceTo(hit.point),ray):ray
+    if(d<Math.max(far,g.r)&&(!hit||along<=hit.distance+.3)){far=d;best=g}
+   }
+   if(best){
+    const r=new T.Quaternion().setFromAxisAngle(UP,best.yaw+(t.face||0));if(t.hangTurn)r.multiply(t.hangTurn)
+    return {p:best.at.clone().sub(t.hang.clone().applyQuaternion(r)),r,surface:best.material||'wood',peg:best}
+   }
+  }
+  if(!hit||hit.distance>REACH||hit.thing?.alive)return null
+  if(hit.normal.y<.34){
+   // The front of a table or shelf stands for the board just above it.
+   const lip=phys.cast(tmp.copy(hit.point).addScaledVector(hit.normal,-.035).setY(hit.point.y+.2),V(0,-1,0),.21,{skip:t})
+   if(lip&&lip.normal.y>.6&&lip.distance>.01&&lip.thing?.kind!=='axis')hit=lip
+  }
+  const flat=hit.normal.y
+  if(flat<.34&&!t.lean)return null
+  const yaw=Math.atan2(eye.x-hit.point.x,eye.z-hit.point.z)+(t.yaw||0)+(t.face??t.turned??0)
+  const r=new T.Quaternion().setFromAxisAngle(UP,yaw)
+  if(t.upright)r.multiply(t.upright)
+  if(t.lean&&flat<.34){
+   // Prop it on the wall with its foot a little way out.
+   const n=hit.normal.clone().setY(0).normalize(),foot=phys.cast(hit.point.clone().addScaledVector(n,.24).setY(hit.point.y+.05),V(0,-1,0),2.6,{skip:t})
+   if(!foot)return null
+   r.setFromAxisAngle(UP,Math.atan2(n.x,n.z)).multiply(q2.setFromAxisAngle(V(1,0,0),-.17))
+   return {p:foot.point.clone().sub(low(t,r)).addScaledVector(UP,.006),r,surface:foot.surface,on:foot.thing}
+  }
+  const at=hit.thing?.well&&rest.into(t,hit,r)||rest.spot(t,hit,yaw)
+  return at&&(at.on?.alive||at.crowd>.04)?null:at
+ }
+ // The preview keeps its last answer while the pointer and the feet are still.
+ let shown=null
+ function preview(){
+  const t=held,hit=hover
+  if(!t||t.fetch||t.travel||t.pouring||grip?.mode==='hand'&&performance.now()-grip.start>270||walk.data.vx**2+walk.data.vz**2>.04||hit?.thing?.accepts?.(t,hit)){shown=null;return null}
+  if(shown?.t===t&&shown.hit===!!hit&&(!hit||shown.at.distanceToSquared(hit.point)<4e-6)&&shown.yaw===t.yaw&&shown.turned===t.turned){
+   // The look around waits until the pointer rests.
+   if((!shown.spot||shown.spot.crowd)&&hit&&hit.distance<=REACH&&!bump&&elapsed-pointer.fresh>.07)shown.spot=beside(t,hit,shown.seek,2)||shown.spot
+   return shown.spot
+  }
+  shown={t,seek:{k:0,n:0},hit:!!hit,at:hit?hit.point.clone():V(),yaw:t.yaw,turned:t.turned,spot:landing(t,hit)}
+  return shown.spot
+ }
+ // Lowest corner below the origin once turned.
+ function low(t,r){
+  let y=Infinity;const b=t.box
+  for(let i=0;i<8;i++){tmp.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyQuaternion(r);y=Math.min(y,tmp.y)}
+  const c=b.getCenter(V()).applyQuaternion(r)
+  return V(c.x,y,c.z)
+ }
+ function setDown(hit=false,sure=false){
+  const t=held;if(!t)return false
+  const near=hit&&hit.distance<=REACH;let spot=hit!==false&&landing(t,hit)
+  if(near&&(!spot||spot.crowd))spot=beside(t,hit)||spot
+  // Too low, too narrow or too full, and nothing free beside it.
+  // The key and the button that only put down let go of it at a wall.
+  if(!spot&&near&&!(sure&&hit.normal.y<=.6&&!hit.thing?.alive)){touchOn(t,hit);return false}
+  unuse();t.fetch=null
+  if(spot){
+   held=null;t.carried=false;limbs?.placing(t)
+   t.travel={from:t.root.position.clone(),q:t.root.quaternion.clone(),to:spot.p,r:spot.r,surface:spot.surface,on:spot.on,peg:spot.peg,bed:spot.bed,age:0,time:clamp(t.root.position.distanceTo(spot.p)*.24,.16,.34)}
+   return true
+  }
+  // Nothing in reach. Let it go in front, softly.
+  const start=clearStart(t);t.root.position.copy(start);t.body.setTranslation(start,true)
+  sight(innerWidth/2,innerHeight/2);limbs?.thrown(t,dir)
+  release(t,{x:dir.x*1.1,y:.5,z:dir.z*1.1})
+  return true
+ }
+ // Brought to the place that will not have it, it touches there and comes
+ // back to the side. Nobody has to guess whether the click was heard.
+ let bump=null
+ function touchOn(t,hit){
+  if(bump?.t===t||t.fetch)return
+  const c=t.box.getCenter(V()).applyQuaternion(t.root.quaternion).add(t.root.position),z=t.box.getSize(V()),small=Math.min(z.x,z.y,z.z)/2
+  const way=V().copy(hit.point).addScaledVector(hit.normal,Math.abs(hit.normal.y)>.6?z.y/2:Math.min(z.x,z.z)/2).sub(eye),arm=c.distanceTo(eye)
+  // Never closer to the face than it is carried.
+  if(way.length()<arm)way.setLength(arm)
+  way.add(eye).sub(c);const far=way.length();way.divideScalar(far||1)
+  const free=hit.thing?.alive?far*.45:Math.min(far,phys.sweep(c,way,far,clamp(small,.02,.14),t)??far)
+  bump={t,to:t.root.position.clone().addScaledVector(way,free),age:0,time:clamp(.13+free*.13,.16,.36),at:hit.point.clone(),surface:hit.surface,alive:hit.thing?.alive}
+ }
+ function touching(t,dt){
+  const b=bump;if(b.t!==t){bump=null;return}
+  b.age+=dt;const u=b.age/b.time
+  if(u>=1&&!b.done){b.done=true;if(!b.alive)knock(t.material,b.surface,.42,t.size,pan(b.at),near(b.at));if(t.vessel)t.vessel.wave=Math.max(t.vessel.wave||0,.6)}
+  const k=u<1?u*u*(2.2-1.2*u):1-T.MathUtils.smoothstep(b.age-b.time,.05,.42)
+  t.root.position.lerp(b.to,k);t.root.updateMatrixWorld(true)
+  if(b.age>b.time+.42)bump=null
+ }
+ function toss(strength){
+  const t=held;if(!t)return
+  unuse();t.fetch=null
+  const free=pointer.inside&&!pointer.centre
+  sight(free?pointer.x:innerWidth/2,free?pointer.y:innerHeight/2)
+  const speed=lerp(2.2,10.5,strength)*Math.min(1,1.6/Math.sqrt(t.mass+.7))
+  // Aim from the hand at what the pointer is on, not beside it, and never
+  // start on the far side of a wall.
+  const seen=phys.cast(eye,dir,14,{skip:t}),far=seen?seen.distance:14,from=clearStart(t)
+  const line=V().copy(eye).addScaledVector(dir,Math.max(1.2,far)).sub(from),d=line.length();line.normalize()
+  // Lob it a little. Slower throws need more height to get there.
+  const drop=Math.min(2.4,9.81*d/(2*speed)*(strength<.35?.55:.8))
+  t.body.setTranslation(from,true);t.root.position.copy(from)
+  limbs?.thrown(t,line)
+  release(t,{x:line.x*speed+walk.data.vx*.6,y:line.y*speed+Math.max(.5,drop),z:line.z*speed+walk.data.vz*.6},{x:dir.z*-5*strength,y:(Math.random()-.5)*4,z:dir.x*5*strength})
+  t.thrown?.(strength)
+  sound('linen',.3+.4*strength)
+ }
+ // A point near the hand with nothing between it and the shoulder.
+ function clearStart(t){
+  const c=t.box.getCenter(V()).applyQuaternion(t.root.quaternion),to=t.root.position.clone().add(c)
+  camera.getWorldPosition(eye);const from=eye.clone();from.y-=.12
+  const line=to.clone().sub(from),d=line.length();line.divideScalar(d||1)
+  const r=Math.min(.16,Math.max(.02,t.size*.42)),hit=phys.sweep(from,line,d,r,t)
+  return (hit!=null&&hit<d?from.addScaledVector(line,Math.max(0,hit-.02)):to).sub(c)
+ }
+ // E uses what is in the hand on what is under it. With an empty hand it
+ // tries the second nature of the thing itself: light it, ring it, sit on it.
+ const word=(v,...a)=>typeof v==='function'?v(...a):v
+ // Nothing is promised to a thing that the lip cannot be brought over.
+ const short=(t,hit)=>t.vessel&&hit?.thing&&!reaches(camera.position,hit,t.vessel)
+ function claims(near){
+  if(!phys)return null
+  const t=hover?.thing
+  if(held){
+   if(t?.accepts){const sign=t.accepts(held,hover);if(sign)return sign}
+   const sign=held.vessel&&held.vessel.level>.02&&!held.sign?'pour':held.use?word(held.sign,held,hover)||null:null
+   return sign==='pour'&&short(held,hover)?null:sign
+  }
+  if(!t||!t.act&&t.kind!=='press')return null
+  // A marked task keeps the key while nobody is pointing at anything.
+  if(near&&pointer.centre)return null
+  return word(t.sign,t,hover)||(t.kind==='press'?'turn':null)
+ }
+ function use(target=hover){
+  const t=target?.thing
+  if(held){
+   const mine=held
+   if(t?.accepts?.(mine,target)&&t.accept?.(mine,target,'use')!==false){emit('use',mine,t);return true}
+   if(short(mine,target)&&(!mine.sign||word(mine.sign,mine,target)==='pour'))return false
+   if(mine.vessel&&mine.vessel.level>.02&&!mine.use){mine.pouring=true;return true}
+   if(!mine.use)return false
+   mine.use(target,s);emit('use',mine,t);return true
+  }
+  if(!t)return false
+  if(t.act){t.act(target,s);emit('use',null,t);return true}
+  return t.kind==='press'?tap(target):false
+ }
+ const unuse=()=>{if(held){held.pouring=false;held.unuse?.()}}
+ // G picks up and lets go, for anyone playing from the keyboard.
+ const grab=()=>held?setDown(look(),true):!!(hover?.thing&&tap(hover))
+ // A key or a button held down draws the arm back. A short press puts down.
+ // Both take the time of the event: a slow frame must not make it a throw.
+ function wind(at=performance.now()){
+  if(!active||grip)return false
+  if(!held)return grab()
+  grip={mode:'hand',id:'key',start:at};return true
+ }
+ function unwind(put=true,at=performance.now()){
+  if(grip?.id!=='key')return
+  const time=at-grip.start;grip=null
+  if(!held||put===null)return
+  if(time<270){if(put)setDown(look(),true)}else toss(clamp((time-270)/900,.05,1))
+ }
+ // Looking away from the window lowers the arm. Nothing is thrown.
+ addEventListener('blur',()=>{unwind(null);unuse()})
+ function tap(hit){
+  const t=hit?.thing;if(!t)return false
+  if(t.kind!=='loose')limbs?.lay(t,hit)
+  if(t.tap){const r=t.tap(hit,s);if(r!==false)return true}
+  if(t.kind==='loose'){if(t.body&&!t.fixed){take(t);return true}return false}
+  if(t.kind==='axis'){
+   if(t.spins){t.v+=t.push??3.2;stir(t);return true}
+   // One push carries a door all the way across.
+   const mid=(t.min+t.max)/2
+   t.goal=t.value>mid?t.min:t.max
+   if(t.stops){const now=t.stops.findIndex(v=>Math.abs(v-t.value)<.02*(t.max-t.min)+1e-3);t.goal=t.stops[(now+1)%t.stops.length]}
+   t.latched=false;sound2(t,'start',.6);stir(t);return true
+  }
+  if(t.kind==='swing'){
+   const push=tmp.copy(dir).setY(0).normalize()
+   t.vx+=push.x*(t.push??1.7);t.vz+=push.z*(t.push??1.7);sound2(t,'tap',.7);return true
+  }
+  if(t.kind==='press'){t.down=1;t.act?.(hit,s);return true}
+  return false
+ }
+ function sound2(t,when,vol){
+  const fn=t.sounds?.[when]
+  if(fn===null)return
+  const at=t.root.getWorldPosition(V())
+  if(typeof fn==='function')fn(vol,pan(at),t)
+  else if(fn)sound(fn,vol*near(at),{pan:pan(at)})
+  else if(when==='stop'||when==='tap')knock(t.material,t.against||t.material,vol,t.size||.5,pan(at),near(at))
+ }
+ function pan(p){tmp2.copy(p).project(camera);return clamp((tmp2.x||0)*(tmp2.z<1?.7:-.7),-.8,.8)}
+ const near=p=>1/(1+Math.max(0,camera.position.distanceTo(p)-1.2)**1.35*.32)
+ const stir=t=>{phys?.movers.add(t);t.moving=true}
+
+ const other=e=>grip&&grip.id!=='key'&&grip.id!==e.pointerId
+ function down(e){
+  // A second finger must not take over from the first.
+  if(!active||!phys||e.button||other(e))return false
+  pointer.type=e.pointerType;at(e)
+  const hit=look()
+  if(held){
+   // Press with something in hand: quick to set down, held to throw.
+  // Moving the pointer looks around as usual.
+   grip={mode:'hand',id:e.pointerId,start:e.timeStamp||performance.now(),x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:0,hit}
+   return true
+  }
+  if(!hit?.thing)return false
+  const t=hit.thing
+  grip={mode:t.kind,thing:t,id:e.pointerId,start:e.timeStamp||performance.now(),x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:0,hit,far:hit.distance,point:hit.point.clone(),local:t.root.worldToLocal(hit.point.clone()),face:hit.normal.clone().applyQuaternion(t.root.getWorldQuaternion(new T.Quaternion()).invert())}
+  if(t.kind==='axis'){t.goal=null;grip.from=t.value;grip.want=t.value}
+  t.grabbed?.(hit)
+  return true
+ }
+ function at(e){pointer.x=e.clientX;pointer.y=e.clientY;pointer.fresh=elapsed;pointer.inside=true;pointer.type=e.pointerType||pointer.type}
+ function move(e){
+  if(other(e))return false
+  at(e)
+  if(!grip||grip.id!==e.pointerId)return false
+  const dx=e.clientX-grip.lx,dy=e.clientY-grip.ly
+  grip.moved+=Math.abs(e.clientX-(grip.lx??grip.x))+Math.abs(e.clientY-(grip.ly??grip.y))
+  grip.lx=e.clientX;grip.ly=e.clientY
+  const t=grip.thing
+  if(grip.mode==='hand'){if(grip.moved<14)return true;grip=null;return 'look'}
+  if(grip.moved<5&&!grip.dragging)return true
+  if(!grip.dragging){
+   grip.dragging=true
+   if(t.kind==='loose'&&t.fixed!==true){unhang(t);lift(t)}
+  }
+  if(t.kind==='axis'&&t.wheel){
+   // Follow the pointer round the hub. A straight pull works as well.
+   const hub=screen(t.root.getWorldPosition(V())),px=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.4,grip.far))
+   const ox=grip.lx-hub[0],oy=grip.ly-hub[1],far=Math.hypot(ox,oy)
+   if(!grip.pull){
+    const a=screen(grip.point),b=screen(grip.point.clone().addScaledVector(t.drag(t.value,grip.point).clone(),.02))
+    const x=(b[0]-a[0])/.02,y=(b[1]-a[1])/.02
+    grip.pull=[x,y,x*x+y*y]
+   }
+   if(far>6&&far<t.wheel*px*1.7)grip.want+=(ox*dy-oy*dx)/(far*far)*(t.facing?.()??1)
+   else if(grip.pull[2]>1)grip.want+=(dx*grip.pull[0]+dy*grip.pull[1])/grip.pull[2]
+   grip.want=clamp(grip.want,t.min-.02,t.max+.02);stir(t)
+  }else if(t.kind==='axis'){
+   const p=t.root.localToWorld(tmp.copy(grip.local)).clone(),d=t.drag(t.value,p).clone()
+   const a=screen(p),b=screen(p.clone().addScaledVector(d,.02))
+   let jx=(b[0]-a[0])/.02,jy=(b[1]-a[1])/.02
+   // Pushing the mouse away also pushes the door away.
+   const px=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.4,grip.far))
+   jy-=d.dot(camera.getWorldDirection(tmp2))*px*.62
+   const g=jx*jx+jy*jy
+   if(g>1)grip.want=clamp(grip.want+(dx*jx+dy*jy)/g,t.min-.02,t.max+.02)
+   if(t.latched&&Math.abs(grip.want-t.value)>(t.latchPull??.05)){t.latched=false;sound2(t,'unlatch',.7)}
+   stir(t)
+  }else if(t.kind==='swing'){
+   const px=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(.4,grip.far)),right=tmp.setFromMatrixColumn(camera.matrixWorld,0),fwd=camera.getWorldDirection(tmp2)
+   const mx=dx/px/t.length,my=-dy/px/t.length
+   t.x=clamp(t.x+right.x*mx+fwd.x*my*.7,-t.limit,t.limit);t.z=clamp(t.z+right.z*mx+fwd.z*my*.7,-t.limit,t.limit)
+   t.vx=t.vz=0
+  }else if(t.kind==='press')t.rub?.(dx,dy,grip,s)
+  t.dragged?.(dx,dy,grip)
+  return true
+ }
+ function lift(t){
+  t.held=true;t.body.setEnabled(true);t.body.setGravityScale(0,true)
+  for(const c of t.colliders)c.setCollisionGroups(HELD)
+  phys.awake.add(t)
+  grip.turn=t.root.quaternion.clone();grip.head=walk.data.yaw
+  // Keep the picked point under the pointer rather than snapping to centre.
+  grip.offset=t.root.position.clone().sub(grip.point)
+  t.root.traverse(o=>{if(o.isMesh){o.userData.cast??=o.castShadow}})
+  t.taken?.()
+ }
+ function up(e,cancel=false){
+  if(!grip||grip.id!==e.pointerId)return false
+  // The time of the event itself: a slow frame must not turn a tap into a throw.
+  const g=grip,t=g.thing,time=(e.timeStamp||performance.now())-g.start;grip=null
+  if(e.pointerType==='touch')pointer.inside=false
+  if(g.mode==='hand'){
+   if(cancel||!held)return true
+   at(e)
+   if(time<270){
+    const hit=look(),mine=held
+    if(hit?.thing?.accepts?.(mine,hit)&&hit.thing.accept?.(mine,hit)!==false)return emit('use',mine,hit.thing),true
+    // Tapping the thing in the hand itself uses it.
+    const [hx,hy]=screen(held.root.position)
+    if((held.use||held.vessel?.level>.02)&&Math.hypot(hx-e.clientX,hy-e.clientY)<70){use(hit);const mine=held;if(mine?.pouring)setTimeout(()=>mine.pouring=false,900);else mine?.unuse?.();return true}
+    setDown(hit)
+   }else toss(clamp((time-270)/900,.05,1))
+   return true
+  }
+  if(!g.dragging){if(!cancel&&(time<700||t.kind==='loose'))tap(g.hit);else if(t.kind==='loose')t.held=false;return true}
+  if(t.kind==='loose'&&t.held){
+   const v=t.body.linvel(),k=Math.min(1,7/(Math.hypot(v.x,v.y,v.z)||1))
+   release(t,{x:v.x*k,y:v.y*k,z:v.z*k})
+  }
+  if(t.kind==='axis')t.dropped?.(t.value)
+  return true
+ }
+ function wheel(e){
+  if(!active)return false
+  const n=Math.sign(e.deltaY)*Math.min(1,Math.abs(e.deltaY)/90+.25)
+  if(grip?.dragging&&grip.turn&&grip.thing.kind==='loose'){
+   if(e.shiftKey)grip.turn.premultiply(q.setFromAxisAngle(tmp.setFromMatrixColumn(camera.matrixWorld,0),n*.3))
+   else if(e.altKey||e.ctrlKey)grip.far=clamp(grip.far-n*.14,.5,REACH)
+   else grip.turn.premultiply(q.setFromAxisAngle(UP,n*.3))
+   return true
+  }
+  if(held){held.yaw=(held.yaw||0)+n*.3;return true}
+  return false
+ }
+
+ // ── Every frame ──────────────────────────────────────────────────────
+ function shadow(){shadowWanted=true}
+ function forces(h){
+  const g=grip
+  for(const t of phys.awake){
+   if(t.travel||!t.body||t.peg||t.settling||t.mid)continue
+   if(g?.dragging&&g.thing===t&&g.offset){
+    sight(pointer.x,pointer.y)
+    g.far=Math.min(g.far,REACH)
+    const goal=tmp.copy(eye).addScaledVector(dir,g.far-(limbs?.bow.length()||0)).add(g.offset),p=t.body.translation()
+    // A sack of lime follows more slowly than a teaspoon.
+    const pull=clamp(17/(1+t.mass*.24),2.6,17),v=t.body.linvel()
+    const vx=clamp((goal.x-p.x)*pull,-7,7),vy=clamp((goal.y-p.y)*pull,-7,7),vz=clamp((goal.z-p.z)*pull,-7,7),k=.42
+    t.body.setLinvel({x:lerp(v.x,vx,k),y:lerp(v.y,vy,k),z:lerp(v.z,vz,k)},true)
+    turn(t,q.copy(g.turn).premultiply(q2.setFromAxisAngle(UP,walk.data.yaw-g.head)),9)
+   }
+   t.force?.(h,t.body)
+   // Turf, dents and handles bring a slow roll to an end.
+   if(!t.held){
+    const v=t.body.linvel(),slow=v.x*v.x+v.y*v.y+v.z*v.z
+    if(slow<.12&&Math.abs(v.y)<.05){const w=t.body.angvel(),k=t.shape==='ball'?.965:.9;t.body.setAngvel({x:w.x*k,y:w.y*k,z:w.z*k},false);t.body.setLinvel({x:v.x*(k+.03),y:v.y,z:v.z*(k+.03)},false)}
+   }
+  }
+ }
+ function turn(t,goal,rate){
+  const r=t.body.rotation();q2.set(r.x,r.y,r.z,r.w).invert().premultiply(goal)
+  if(q2.w<0)q2.set(-q2.x,-q2.y,-q2.z,-q2.w)
+  const a=2*Math.acos(clamp(q2.w,-1,1)),k=Math.sin(a/2)
+  if(k<1e-4)return t.body.setAngvel({x:0,y:0,z:0},true)
+  const w=Math.min(14,a*rate)/k
+  t.body.setAngvel({x:q2.x*w,y:q2.y*w,z:q2.z*w},true)
+ }
+ function hit(a,b,impulse){
+  for(const [t,other] of [[a,b],[b,a]]){
+   if(!t||t.kind!=='loose'||t.held&&!grip)continue
+   const speed=impulse/t.mass
+   if(speed<.34||elapsed-(t.heard||0)<.075)continue
+   t.heard=elapsed
+   const at=t.root.position,under=other?other.material:phys.cast(at,V(0,-1,0),t.size+.3,{skip:t})?.surface||'turf'
+   const vol=clamp((speed-.25)*.24,.03,1)
+   knock(t.material,under,vol,t.size,pan(at),near(at))
+   t.knocked?.(speed,under,other);other?.knocked?.(speed,t.material,t)
+   din=Math.max(din,vol*(t.mass>1?1:.6)*near(at))
+   emit('knock',{thing:t,other,speed,under,at:at.clone()})
+   if(other)break
+  }
+ }
+ // Closest approach of a small ball swept from the shoulder, or null.
+ const sweep=(from,to,far,radius,skip)=>phys.sweep(from,to,far,radius,skip)
+ function carry(t,dt,busy){
+  if(t.fetch){
+   if((t.fetch.age+=dt)<t.fetch.time){t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true);t.body.setLinvel(STILL,true);t.body.setAngvel(STILL,true);return}
+   t.fetch=null;knock(t.material,'cloth',.22,t.size,pan(t.root.position))
+  }
+  if(limbs){
+   const cock=grip?.mode==='hand'?clamp((performance.now()-grip.start-230)/900,0,1):0
+   limbs.carry(t,dt,{busy,cock,hover,sweep})
+   // The last bite leaves nothing to hold.
+   if(held!==t||!t.body)return
+   if(bump)touching(t,dt)
+   t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true);t.body.setLinvel(STILL,true);t.body.setAngvel(STILL,true)
+   bear(t)
+   return
+  }
+  // Ride low at the side of the view and trail a little behind each turn.
+  const left=busy?-1:1,g=t.hold||[.25,-.215,-.52],far=Math.max(0,t.size-.24)*.55
+  const cock=grip?.mode==='hand'?clamp((performance.now()-grip.start-230)/900,0,1):0
+  const goal=tmp.set(g[0]*left*(1-.45*(t.tip||0)),g[1]-far*.35+.1*(t.tip||0)+.06*cock,g[2]-far-.09*(t.tip||0)+.2*cock).applyMatrix4(camera.matrixWorld)
+  t.tip=lerp(t.tip||0,t.pouring?1:0,1-Math.exp(-dt*(t.pouring?3.2:9)))
+  const tilt=(t.tilt||0)+t.tip*(t.pourTilt??1.5)
+  t.lag??=t.root.position.clone()
+  t.lag.lerp(goal,1-Math.exp(-dt*(16/(1+t.mass*.09))))
+  if(t.lag.distanceTo(goal)>.34)t.lag.sub(goal).setLength(.34).add(goal)
+  t.root.position.copy(t.lag)
+  q.setFromAxisAngle(UP,walk.data.yaw+(t.face||0)+(t.yaw||0))
+  if(t.gripTurn)q.multiply(t.gripTurn)
+  if(tilt)q.premultiply(q2.setFromAxisAngle(tmp2.setFromMatrixColumn(camera.matrixWorld,0),-tilt))
+  if(t.pouring)t.root.position.y+=.05*dt
+  t.root.quaternion.slerp(q,1-Math.exp(-dt*13))
+  t.root.updateMatrixWorld(true)
+  t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true)
+  t.body.setLinvel({x:0,y:0,z:0},true);t.body.setAngvel({x:0,y:0,z:0},true)
+ }
+ function travel(t,dt){
+  const o=t.travel;o.age=Math.min(1,o.age+dt/o.time)
+  const u=o.age*o.age*(3-2*o.age)
+  t.root.position.lerpVectors(o.from,o.to,u);t.root.position.y+=Math.sin(Math.PI*u)*.035
+  t.root.quaternion.slerpQuaternions(o.q,o.r,Math.min(1,u*1.3));t.root.updateMatrixWorld(true);bear(t)
+  t.body.setTranslation(t.root.position,true);t.body.setRotation(t.root.quaternion,true)
+  if(o.age<1)return
+  t.travel=null;release(t,STILL,STILL);t.was=null
+  if(o.bed)phys.seat(t)
+  if(o.peg&&!o.peg.on){hang(t,o.peg);t.svx=(Math.random()-.5)*.9;t.svz=(Math.random()-.5)*.9;t.sx=.03;phys.awake.delete(t);o.peg.hung?.(t)}
+  knock(t.material,o.surface||'wood',.2,t.size,pan(t.root.position),near(t.root.position))
+  emit('place',t,o.on,o.surface);t.placed?.(o.on,o.surface);store(t)
+ }
+ function axisTick(t,dt,breeze){
+  const g=grip?.dragging&&grip.thing===t
+  if(!g&&t.goal==null&&!t.moving&&!(t.wind&&breeze.power>.1&&!t.latched))return
+  const span=Number.isFinite(t.max-t.min)?t.max-t.min:1
+  let a=0,n=Math.max(1,Math.ceil(dt/.008)),h=dt/n,started=Math.abs(t.v)
+  const before=t.value
+  for(let i=0;i<n;i++){
+   if(g)a=(grip.want-t.value)*190/t.mass-t.v*23/Math.sqrt(t.mass)
+   else if(t.goal!=null){
+    a=(t.goal-t.value)*34/t.mass-t.v*9.4/Math.sqrt(t.mass)
+    if(Math.abs(t.goal-t.value)<.006*span&&Math.abs(t.v)<.04*span){
+     t.value=t.goal;t.v=0;t.goal=null
+     if(t.latchAt!=null&&!t.latched&&Math.abs(t.value-t.latchAt)<1e-6){t.latched=true;sound2(t,'latch',.6)}
+    }
+   }else{
+    a=-Math.sign(t.v)*Math.min(t.friction,Math.abs(t.v)/h)-t.v*(t.drag2??.55)
+    if(t.spring)a+=((t.rest??t.home)-t.value)*t.spring
+    if(t.wind&&!t.latched)a+=t.wind*(t.gust?t.gust(breeze,t):breeze.x+breeze.z)
+   }
+   t.v+=a*h;t.value+=t.v*h
+   if(t.value<t.min||t.value>t.max){
+    // Its own weight alone, for one step, is lying still.
+    const edge=t.value<t.min?t.min:t.max,speed=Math.abs(t.v),pull=t.wind&&t.gust?t.wind*t.gust(breeze,t):0,lies=!g&&t.goal==null&&pull*t.v>0&&speed<=Math.abs(pull)*h*1.5
+    t.value=edge;t.v*=lies?0:-t.bounce
+    if(!lies&&speed>.12*span)sound2(t,'stop',clamp(speed*.34/Math.max(.4,span),.08,1)),t.stopped?.(edge,speed)
+    if(t.latchAt!=null&&Math.abs(edge-t.latchAt)<1e-6&&!g){t.latched=true;t.v=0;sound2(t,'latch',.6)}
+   }
+  }
+  t.pose(t.value);t.changed?.(t.value,false,t.v)
+  const moved=Math.abs(t.value-before)
+  // Hinges speak while they turn, faster and higher with speed.
+  if(moved>1e-5&&t.creak!==null){
+   t.travelled=(t.travelled||0)+moved
+   if(t.travelled>(t.creakEvery??.16)*span){t.travelled=0;const at=t.root.getWorldPosition(V());scrape(t.creak||t.material,clamp(Math.abs(t.v)/span*.4,.05,.6),t.size||.8,pan(at),near(at))}
+  }
+  if(t.body){t.root.getWorldPosition(tmp);t.root.getWorldQuaternion(q);t.body.setNextKinematicTranslation(tmp);t.body.setNextKinematicRotation(q)}
+  if(moved>(t.soft||1e-5))shadow()
+  if(!g&&t.goal==null&&Math.abs(t.v)<.004*span&&!(t.spring&&Math.abs((t.rest??t.home)-t.value)>.01*span)){t.moving=false;phys?.movers.delete(t);if(started>=0&&t.last!==t.value){t.last=t.value;store(t);t.rested?.(t.value)}}
+  else stir(t)
+ }
+ function swingTick(t,dt,breeze){
+  if(grip?.dragging&&grip.thing===t){t.pose();shadow();return}
+  const w2=9.81/t.length,pushX=breeze.x*t.wind,pushZ=breeze.z*t.wind
+  const e=Math.abs(t.x)+Math.abs(t.z)+(Math.abs(t.vx)+Math.abs(t.vz))*.2
+  if(e<.0012&&breeze.power<.05)return
+  const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n
+  for(let i=0;i<n;i++){
+   const pvx=t.vx
+   t.vx+=(-w2*Math.sin(t.x)-t.damp*t.vx+pushX)*h;t.vz+=(-w2*Math.sin(t.z)-t.damp*t.vz+pushZ)*h
+   t.x=clamp(t.x+t.vx*h,-t.limit,t.limit);t.z=clamp(t.z+t.vz*h,-t.limit,t.limit)
+   if(pvx*t.vx<0||Math.abs(t.vx)<.02){const size=Math.hypot(t.x,t.z);if(size>(t.strikeAt??.2)&&elapsed-(t.struck||0)>.18){t.struck=elapsed;t.strike?.(size,t)}}
+  }
+  t.pose();t.swayed?.(Math.hypot(t.x,t.z))
+  if(e>.12)shadow()
+ }
+ const still={x:0,z:0,power:0},puff={x:0,z:0,power:0}
+ let din=0
+ // A bowl that trembles on its table casts the same shadow as before. Only what
+ // has left the place where its shadow was last drawn asks for a new one.
+ const stirs=o=>{const a=o.cast??={p:V(),q:new T.Quaternion()},r=o.root;if(a.p.distanceToSquared(r.position)<1.6e-5&&Math.abs(a.q.dot(r.quaternion))>.99994)return false;a.p.copy(r.position);a.q.copy(r.quaternion);return true}
+ let elements=null
+ // A task lays out its own tools. Whatever was left lying on that spot is set
+ // aside until the work is done. work(task)=>false hides a thing's own double.
+ let task=null
+ function aside(next){
+  if(next===task)return
+  task=next;phys?.hold(!!next)
+  for(const o of all){
+   const near=next?.pos&&!next.leave&&o.kind==='loose'&&o.root.position.distanceTo(next.pos)<1.35&&(o.peg?false:o.root.position.distanceTo(o.home.p)>.06)
+   const hide=!!next&&(o.work?o.work(next)===false:near)
+   if(hide!==!!o.aside){o.aside=hide;o.root.visible=hide?false:o.shown}
+  }
+  shadow()
+ }
+ // Gloves on a long board come and go with the board. The board reaches over
+ // more squares, and without it they fall through its place.
+ const long=[]
+ function waits(o){const r=o.span||.2;for(const n of long)if(n.span>r&&n.root.position.distanceTo(o.root.position)<r+n.span)return true;return false}
+ function tick(dt,t,on,{busy=false,hide=false,work=null}={}){
+  aside(work)
+  elapsed=t;frame++;active=on&&!!phys;din*=Math.exp(-dt*1.1)
+  if(!loading)wake()
+  if(!phys){limbs?.frame(dt,{hide:true});return}
+  const {x,z}=walk.data
+  if(!on&&grip){if(grip.thing?.held&&grip.thing!==held)release(grip.thing);grip=null}
+  if(held){held.root.visible=!hide;for(const c of held.cargo||NOTHING)c.o.root.visible=!hide}
+  phys.near(x,z,on?3:9)
+  // Bodies join the simulation once there is ground beneath them.
+  if(frame%7===0){long.length=0;for(const o of phys.loose)if(!o.aboard){o.based=o.shown&&phys.holds(o);if(o.shown&&!o.based&&o.span>.3&&!o.held&&!o.travel&&!o.peg&&!o.mid)long.push(o)}}
+  if(frame%7===0)for(const o of phys.loose){
+   if(o.aboard)continue
+   const here=o.based&&(phys.awake.has(o)||!waits(o))
+   if(!o.held&&!o.travel&&!o.mid)if(here!==o.body.isEnabled()){
+    o.body.setEnabled(here);phys.touch()
+    if(!here){if(phys.awake.delete(o))store(o)}
+    else if(o.brief){o.body.wakeUp();phys.awake.add(o);o.was=null}
+    else{phys.seat(o,o.nudge);o.nudge=false;came.push(o)}
+   }else if(here&&o.nudge){o.nudge=false;phys.seat(o,true)}
+   o.far=o.root.position.distanceTo(camera.position)
+   if(o.size<.34&&!o.held)o.root.visible=o.shown&&!o.aside&&o.far<30
+  }
+  // A basin can be there before the stand that carries it. Asleep in the air
+  // it would fall straight through, so the two find their feet together.
+  if(came.length){
+   for(const o of phys.loose)if(!came.includes(o)&&o.body.isEnabled()&&!o.held&&!o.travel&&!o.peg&&!o.aboard&&!o.settling&&came.some(n=>o.root.position.distanceTo(n.root.position)<(o.span||.2)+(n.span||.2)))phys.seat(o)
+   came.length=0
+  }
+  const speed=Math.hypot(walk.data.vx,walk.data.vz)
+  // Travelling from the journal is not a stride. A foot swept across the yard
+  // in one step would kick everything on the way.
+  const step={x,y:camera.position.y-1.635+.36,z},stood=foot.translation()
+  limbs?.lean(dt,on&&!busy)
+  if(Math.hypot(stood.x-x,stood.z-z)>1)foot.setTranslation(step,false)
+  foot.setNextKinematicTranslation(step)
+  if(on)hover=look();else hover=null
+  limbs?.feel(dt);riding=!!busy
+  if(held&&!held.travel)carry(held,dt,riding)
+  for(const o of all)if(o.travel)travel(o,dt)
+  // Thrown past the ground filed so far, a thing waits in the air for it and
+  // then flies on.
+  for(const o of phys.awake){
+   if(o.held||o.travel||o.peg||o.carried||o.settling)continue
+   const here=phys.holds(o)
+   if(o.mid){if(here){o.mid=false;o.body.setEnabled(true);o.body.wakeUp();o.was=null;phys.touch()}}
+   else if(!here&&o.body.isEnabled()){o.mid=true;o.body.setEnabled(false)}
+  }
+  const blend=phys.tick(dt,{onStep:forces,onHit:hit})
+  for(const o of phys.awake){
+   if(o.travel||o.carried||o.peg||o.mid||o.settling)continue
+   const p=o.body.translation(),r=o.body.rotation()
+   if(o.was){o.root.position.lerpVectors(o.was.p,tmp.copy(p),blend);o.root.quaternion.slerpQuaternions(o.was.q,q.copy(r),blend)}
+   else{o.root.position.copy(p);o.root.quaternion.copy(r)}
+   o.root.updateMatrixWorld(true)
+   // Off the edge of the meadow. Someone will bring it back up.
+   if(p.y<ground(p.x,p.z)-2.4){o.body.setTranslation(tmp.set(p.x,ground(p.x,p.z)+.12,p.z),true);o.body.setLinvel(STILL,true);o.was=null;continue}
+   if(p.y<-14||p.x>16||p.z<-16||p.x<-38||p.z>42){o.lost?.();delete memory()[o.id];recall(o);snow.settle(game.weather().snow);continue}
+   if(o.body.isSleeping())o.lull=0
+   else if(stirs(o)){o.lull=0;shadow()}
+   // Piled bowls can tremble on for seconds, and that is dear. Let them rest.
+   else if((o.lull=(o.lull||0)+dt)>.8&&!o.swim)drowsy.push(o)
+  }
+  if(drowsy.length){phys.doze(drowsy);drowsy.length=0}
+  for(const o of all){
+   if(!o.shown)continue
+   if(o.kind==='axis')axisTick(o,dt,o.wind&&elements?elements.wind(o.root.position,puff):still)
+   else if(o.kind==='swing'&&(o.root.position.distanceTo(camera.position)<24))swingTick(o,dt,o.wind&&elements?elements.wind(o.root.position,puff):still)
+   else if(o.kind==='press'&&o.down){o.down=Math.max(0,o.down-dt*5);o.pose?.(o.down)}
+   else if(o.peg)sway(o,dt,elements?elements.wind(o.root.position,puff):still)
+   o.tick?.(dt,t,s)
+  }
+  elements?.tick(dt,t,on)
+  limbs?.frame(dt,{hide,busy:riding,on})
+  // Let the sun follow moving things. Redraw its map less often on a slow
+  // computer, and always once more when everything has come to rest.
+  if(shadowWanted&&frame-lastShadow>=shadowEvery){
+   shadowEvery=dt>.03?9:dt>.019?5:2
+   shadowWanted=false;lastShadow=frame;game.renderer.shadowMap.needsUpdate=true
+  }
+  if(dirty&&(saveIn-=dt)<0){dirty=false;save()}
+ }
+ const describe=t=>{
+  const p=t.root.getWorldPosition(V());if(t.box)p.add(t.box.getCenter(V()).applyQuaternion(t.root.quaternion))
+  const [u,v,front]=screen(p)
+  return {id:t.id,kind:t.kind,material:t.material,shown:t.shown,value:t.value===undefined?undefined:round(t.value),latched:!!t.latched,sway:t.x===undefined?undefined:round(Math.hypot(t.x,t.z)),at:p.toArray().map(round),u:Math.round(u),v:Math.round(v),front,mass:t.mass&&round(t.mass),awake:!!phys?.awake.has(t),lit:t.lit,fill:t.fill,peg:t.peg?.id,gone:t.gone,extra:t.report?.()}
+ }
+ return {
+  hinge,slide,spin,swing,press,loose,axis,remove,spawn,vanish,peg,pegs,hang,unhang,get din(){return din},add:add,get:id=>things.get(id),things:all,
+  sync,absent,hush,wake,settle,tick,down,move,up,wheel,use,unuse,grab,wind,unwind,claims,tap,setDown,take,toss,release,pointer,store,shadow,knock,scrape,pan,near,cast:(...a)=>phys?.cast(...a),
+  on:(name,fn)=>listeners[name].push(fn),
+  leave(){pointer.inside=false},aim:look,look,marks,get preview(){return active?preview():null},taste:(...a)=>limbs?limbs.taste(...a):a[1]?.done?.(),
+  // Somebody wrote its place from a list, as it would be without snow.
+  belongs:snow.belongs,unsnowed:t=>snow.read(t,true),bare:snow.bare,
+  set limbs(l){limbs=l},get limbs(){return limbs},
+  set elements(e){elements=e},get elements(){return elements},
+  get held(){return held},get hover(){return hover},get grip(){return grip},get ready(){return !!phys},get lame(){return lame},get active(){return active},get physics(){return phys},
+  sit:(...a)=>walk.sit(...a),get time(){return elapsed},state:s,game,walk,scene,camera,
+  report(full){return {ready:!!phys,hover:hover?.thing?.id||null,surface:hover?.surface||null,held:held?.id||null,grip:grip?.thing?.id||null,count:all.filter(t=>t.shown).length,total:all.length,awake:phys?.awake.size||0,cells:phys?[...phys.cells.values()].filter(c=>c.ready).length:0,things:full?all.map(describe):undefined}}
+ }
+}

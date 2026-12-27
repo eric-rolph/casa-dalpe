@@ -5,7 +5,7 @@ import {panelState,passTime,drift,capacity} from './leafFall.js'
 const {sin,cos,PI,min,max}=Math
 const autumn=[0xa1451c,0xdb7921,0xad5621,0xd99d29,0xc25519,0xeeba42]
 const green=[0x87a537,0xacf050,0xc5ad39,0x98ad42,0xe3ba36,0x759438]
-const tilt=day=>-.689+cos((day-8)*PI/16)*.25
+export const tilt=day=>-.689+cos((day-8)*PI/16)*.25
 
 // The walk, the brush and the tilt mechanism share one piece of glass.
 // Only the brush is put away on exit. No world geometry enters rig disposal.
@@ -164,6 +164,20 @@ export function solarGlass(game,s,save,sound){
      prompt();draw()
    }
  }
+ // A hand on the glass only moves the leaves it touches.
+ function brush(x,y,r){
+   let hits=0
+   for(let i=fall.leaves.length-1;i>=0;i--){
+     const l=fall.leaves[i]
+     if(Math.hypot(l.x-x,l.y-y)>r||l===arrival?.leaf)continue
+     fall.leaves.splice(i,1);land(l);hits++
+   }
+   if(hits){
+     dirty=true;if(!dirtyGlass()){fall.progress=0;delete fall.edge}
+     sound('leaves',min(.48,.16+.055*hits),{pan:x*.6});prompt();draw()
+   }
+   return hits
+ }
  function commit(){
    if(!dirty)return
    dirty=false;save()
@@ -174,7 +188,7 @@ export function solarGlass(game,s,save,sound){
      edge:fall.edge,tilt:panel.rotation.x}
  }
  sync()
- return {tick,sync,report,sweep,commit,dirtyGlass}
+ return {tick,sync,report,sweep,brush,refresh:draw,commit,dirtyGlass}
 }
 
 export function solar(r){

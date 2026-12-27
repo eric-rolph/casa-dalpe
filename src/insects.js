@@ -213,9 +213,9 @@ export function insects(game,s){
    const angle=escape?Math.atan2(a.p.z-player.z,a.p.x-player.x)+a.random()*2-1:a.random()*tau
    const r=moth?.17+a.random()*.41:escape?1.64:a.area==='arrival'?1.35+a.random()*.95:.3+a.random()*.97
    const origin=escape?a.p:h
-   const x=origin.x+cos(angle)*r,z=origin.z+sin(angle)*r*.72
-   if(blocked(x,z,.12)||hypot(x-player.x,z-player.z)<.78)continue
-   a.to.set(x,moth?1.14+a.random()*.42:ground(x,z)+(a.area==='arrival'?1.23:.59)+a.random()*.51,z)
+   const x=origin.x+cos(angle)*r,z=origin.z+sin(angle)*r*.72,lamp=moth&&game.lures?.light
+   if(!lamp&&blocked(x,z,.12)||hypot(x-player.x,z-player.z)<(lamp?.3:.78))continue
+   a.to.set(x,lamp?lamp.y-.12+a.random()*.44:moth?1.14+a.random()*.42:ground(x,z)+(a.area==='arrival'?1.23:.59)+a.random()*.51,z)
    return true
   }
   return false
@@ -236,6 +236,8 @@ export function insects(game,s){
     !sky.night&&(!sky.fog||bee)&&!(sky.index===0&&s.hour===2&&a.area==='meadow'&&bee&&!s.meadow?.beds?.length))
    if(!enabled||a.patch&&!a.patch.nectar?.length){a.active=false;continue}
    if(a.patch)a.home.copy(a.patch.nectar[0])
+   // The moth goes to whatever lantern burns out of doors.
+   if(moth){a.base??=a.home.clone();const lamp=game.lures?.light;a.home.set(lamp?lamp.x:a.base.x,0,lamp?lamp.z:a.base.z)}
    if(distance(a.home,camera.position)>(bee?7:13)){a.active=false;continue}
    if(!a.active){
     if(a.area==='arrival')a.p.set(-3.97,ground(-3.97,15.7)+1.59,15.7)
@@ -249,7 +251,12 @@ export function insects(game,s){
    }
    const d=distance(a.p,player)
    a.flee-=dt
-   if(a.flee<=0&&d<(bee?.52:.74)+noise*2.3){
+   // A flower held out quite still is as good as one that grows.
+   const offered=!moth&&!bee&&game.lures?.bloom
+   if(offered&&!a.held&&a.flee<=0&&distance(a.p,offered)<6.5&&a.random()<dt*.6){a.held=true;a.from.copy(a.p);a.sip=false;a.elapsed=0;a.landing=true;a.to.copy(offered);a.duration=.8+a.from.distanceTo(a.to)/1.15;a.arc=.24}
+   if(a.held&&!offered){a.held=false;a.flee=1.2;depart(a,player,true)}
+   if(a.held)a.to.copy(offered)
+   else if(a.flee<=0&&d<(bee?.52:.74)+noise*2.3){
     a.flee=1.65;depart(a,player,true)
    }else if(a.landing){
     if(!bloom(a,a.to))depart(a,player)
@@ -259,7 +266,7 @@ export function insects(game,s){
    a.elapsed+=dt
    if(a.sip){
     a.p.copy(a.to)
-    if(a.elapsed>a.duration)depart(a,player)
+    if(a.elapsed>a.duration+(a.held?9:0)){a.held=false;a.flee=6;depart(a,player)}
    }else{
     const f=Math.min(1,a.elapsed/a.duration),arc=sin(f*PI)
     const heading=Math.atan2(a.from.x-a.to.x,a.from.z-a.to.z)-a.yaw
@@ -269,18 +276,18 @@ export function insects(game,s){
     a.p.x+=arc*(bee?.04:.12)*sin(5*t+a.phase)
     a.p.y=Math.max(a.p.y,ground(a.p.x,a.p.z)+.044)
     if(f>=1){
-     if(a.landing){a.sip=true;a.elapsed=0;a.duration=1.6+3.7*a.random()}
+     if(a.landing||a.held){a.sip=true;a.elapsed=0;a.duration=1.6+3.7*a.random()}
      else depart(a,player)
     }
    }
-   if(blocked(a.p.x,a.p.z,.064)){a.active=false;continue}
-   a.visible=a.active&&distance(a.p,player)>.27&&a.p.distanceToSquared(camera.position)>.15
+   if(!a.held&&blocked(a.p.x,a.p.z,.064)){a.active=false;continue}
+   a.visible=a.active&&(a.held||distance(a.p,player)>.27&&a.p.distanceToSquared(camera.position)>.15)
   }
   draw(t)
  }
  function report(){
   return agents.filter(a=>a.visible).map(a=>({
-   species:names[a.k],area:a.area,state:a.sip?'sipping':a.flee>0?'fleeing':a.landing?'approaching':'flying',
+   species:names[a.k],area:a.area,held:!!a.held,state:a.sip?'sipping':a.flee>0?'fleeing':a.landing?'approaching':'flying',
    x:a.p.x,y:a.p.y,z:a.p.z
   }))
  }

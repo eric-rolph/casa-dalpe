@@ -58,12 +58,13 @@ function model(){
  rim.position.set(-.62,.52,-.72)
  scene.add(key,bounce,fill,rim)
  const grip=new T.Group()
- const {cup,blue,liner}=espressoCup((color,opts)=>new T.MeshStandardMaterial({color,...opts}),true)
- const drink=crema(cup)
+ const {cup,body,blue,liner}=espressoCup((color,opts)=>new T.MeshStandardMaterial({color,...opts}),true)
+ const drink=crema(body)
  const remaining={value:1}
  porcelain(blue,liner,remaining)
  scene.add(grip);grip.add(cup)
- cup.scale.setScalar(.74);cup.position.y=-.052
+ // The handle lies where the forefinger goes through it.
+ cup.position.set(.0193,-.0275-.0008,0)
  const arm=rightArm(scene,grip)
  const center=V(),projected=V(),sunDir=V(),inverse=new T.Quaternion()
  const audit=()=>{
@@ -99,12 +100,12 @@ function model(){
      eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
      eye.userData.ready=true
    }
-   const reach=.393+.038*narrow
-   const X=lerp(Math.min(.124,.062*aspect),-.004,lift)
-   const Y=lerp(-.081-.033*narrow,-.091-.022*narrow,lift)
+   const reach=.350+.036*narrow
+   const X=lerp(Math.min(.124,.062*aspect),-.0235,lift)
+   const Y=lerp(-.081-.033*narrow,-.083-.022*narrow,lift)
    center.set(X+.017*sin(lift*PI)+sway+.042*away,
        Y+.032*sin(PI*lift)+step-.248*away,
-       -lerp(reach,.153+.001*narrow,lift)-.029*sin(lift*PI)-.015*away)
+       -lerp(reach,.136+.001*narrow,lift)-.029*sin(lift*PI)-.015*away)
    grip.position.copy(center)
    const pitch=lerp(.36+.268*(1-amount),.16,lift)
    grip.rotation.set(angle+pitch+.036*away,-.23+.203*lift+.33*sway,-.026+.027*lift+.055*sin(PI*lift)+.032*wind,'YXZ')

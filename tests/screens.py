@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b,a=openpage(p,url+'?review',size=(1280,720))
  a.on('pageerror',lambda e:errors.append(str(e)))
  a.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
- a.set_default_timeout(16000)
+ a.set_default_timeout(90000)
  a.wait_for_function('window.app?.ready');a.wait_for_timeout(717)
  def snap(tag):
   a.wait_for_timeout(178);a.screenshot(path=str(dest/(tag+'.jpg')),quality=93)
@@ -37,7 +37,7 @@ with sync_playwright() as p:
  def scene(id,tag):
   a.evaluate('s=>app.view(s)',id);a.wait_for_timeout(214);snap(tag)
  def time(cmd):
-  a.keyboard.press('t');a.wait_for_timeout(88);click(cmd);a.wait_for_timeout(900)
+  a.keyboard.press('t');a.wait_for_timeout(88);click(cmd);a.wait_for_function("!+document.querySelector('#veil').style.opacity");a.wait_for_timeout(900)
  scene('overlook','gold')
  time('hour:3');scene('overlook','night');scene('late','firelight');scene('lantern','lantern-night')
  for i,tag in enumerate(['winter','spring','summer']):

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#8b8f8e"><title>Casa d’Alpe</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#8b8f8e}
+#view{opacity:0;transition:opacity 1.1s ease-out;display:block;width:100vw;height:100dvh;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:default}
+/* The linen book lives under a thumb. All lettering belongs to screen readers. */
+body{color:#eae2c9;color-scheme:dark}
+button,a,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button,a{border:0;background:none;border-radius:4px;padding:0;display:inline-grid;place-items:center;min-width:46px;min-height:46px;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,#pad:focus-visible{outline:2px solid #ad5437;outline-offset:1px}
+button svg,a svg,#needle svg,#signal svg{width:24px;height:24px;display:block}
+[hidden]{display:none!important}
+button:disabled,a:disabled{opacity:.3;cursor:default}
+#edge{position:fixed;right:max(env(safe-area-inset-right),16px);bottom:max(env(safe-area-inset-bottom),15px);display:flex;align-items:center;gap:6px}
+#edge button{border-radius:50%;color:#fff8e8;background:#151c1e44;box-shadow:inset 0 0 0 1px #fff9e32c;filter:drop-shadow(0 1px 2px #100e09aa);backdrop-filter:blur(4px)}
+#edge button:focus-visible,#edge button:hover{outline:2px solid #fff3d7;opacity:1}
+#edge #openBook{opacity:.67}
+#edge #openBook:focus-visible,#edge #openBook:hover{opacity:1}
+#needle{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);filter:drop-shadow(0 1px 3px #1f1914);color:#fff8df}
+#signal{color:#fff9eb;pointer-events:none;position:fixed;bottom:6%;left:50%;translate:-50% 0;filter:drop-shadow(0 2px 3px #261a13)}
+.paired #edge{bottom:calc(100dvh - var(--host-h) + max(env(safe-area-inset-bottom),15px));right:calc(100vw - var(--host-w) + max(env(safe-area-inset-right),16px))}
+.paired #needle,.paired #signal{left:calc(var(--host-w)/2)}
+.paired #signal{bottom:calc(100dvh - var(--host-h)*.94)}
+.paired:before,.paired:after{content:"";position:fixed;pointer-events:none}
+.paired:before{background:#2e281ed6;top:var(--host-h);left:0;width:100%;height:1px;z-index:1}
+.paired.beside:before{top:0;left:var(--host-w);width:1px;height:100%}
+.paired:after{left:50%;top:calc((100dvh + var(--host-h))/2);width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #2a231ea1;background:#fff9e8bd}
+.paired.beside:after{left:calc((100vw + var(--host-w))/2);top:50%}
+#leaflet{color-scheme:light;--ink:#33382e;--thread:#9b492d;--faded:#766b55;--page:#eee3c7;
+ background:linear-gradient(103deg,#556157,#3a4c46);border:0;color:var(--ink);padding:9px 11px 12px;
+ border-radius:9px;overflow:visible;width:min(830px,92vw,149dvh);max-width:96vw;max-height:94dvh;box-sizing:border-box;
+ box-shadow:0 16px 68px #160d0888,inset 0 1px 2px #ede19e8f,0 3px #202d24;font:16px Georgia,serif}
+#leaflet:before{content:"";position:absolute;inset:4px;border:1px dashed #c7c59b80;border-radius:6px;pointer-events:none}
+#leaflet::backdrop{background:#12191170;backdrop-filter:blur(4px)}
+#leaflet main{position:relative;overflow:auto;max-height:calc(94dvh - 22px);display:grid;grid-template-columns:1fr 1fr;
+ background:linear-gradient(91deg,#ad977730,transparent 7%,transparent 44%,#9d876d1f 48%,#8a75564d 49.7%,#fff5d669 50%,#6a584e32 50.4%,transparent 56%,transparent 96%,#a9966733),repeating-linear-gradient(4deg,#59482706 0 1px,transparent 1px 3px),var(--page);
+ box-shadow:0 1px 0 #bbab87,0 3px 0 #f5ecd6,0 5px #baaa88; border-radius:5px 7px 4px 6px}
+#leaflet main:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #51473235}
+#leaflet section{box-sizing:border-box;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:9px clamp(10px,2.4vw,26px) 14px;gap:10px}
+#leaflet header,#leaflet nav{display:flex;align-items:center;justify-content:space-between;gap:1px;width:100%}
+#leaflet nav{justify-content:center;gap:8px}
+#leaflet button:not(:disabled):is(:hover,:focus-visible),#leaflet a[href]:hover{background:#79543513}
+#leaflet button[aria-pressed=true]{color:var(--thread);box-shadow:inset 0 -2px var(--thread)}
+#leaflet hr{border:0;flex:1;background:#8a6d412f;height:1px}
+#leaflet .end{margin-left:auto}
+#leaflet #sketch{position:relative;width:95%;max-height:45dvh;background:none;aspect-ratio:200/148}
+#leaflet #sketch svg{width:100%;height:100%;max-height:44dvh}
+#leaflet #sketch:focus-visible{outline-offset:-2px}
+#leaflet #sketch:hover svg{color:#622f23}
+#leaflet #left header{color:var(--faded)}
+#leaflet #sketchDial{width:32px;height:32px;display:grid;place-items:center;color:var(--thread);border:1px solid #ae947367;border-radius:50%;position:relative}
+#sketchDial svg{width:27px;height:27px}
+#leaflet #dots{display:flex;gap:6px;align-items:center}
+#dots i{width:5px;height:5px;border-radius:65% 39%;background:#88775868}
+#dots i.on{width:7px;height:7px;background:var(--thread)}
+#leaflet #album{width:100%;position:relative;box-sizing:border-box}
+#leaflet #print{margin:0;width:100%;aspect-ratio:3/2;background:#342a1a0b;box-shadow:0 1px 5px #27231766,0 0 0 5px #f7f1df;position:relative;overflow:hidden;transform:rotate(-1deg)}
+#print img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#282b28}
+#print .etch{width:45%;height:48%;color:#7e694989;position:absolute;top:27%;left:27%}
+#before{clip-path:inset(0 var(--wipe,50%) 0 0)}
+#range{width:100%;height:42px;accent-color:var(--thread);margin:0;cursor:ew-resize}
+#pad{max-width:100%;width:100%;height:auto;aspect-ratio:4/3;background:repeating-linear-gradient(transparent 0 23px,#6a775321 23px 24px);box-shadow:inset 0 0 0 1px #63573a38;touch-action:none;cursor:crosshair}
+#leaflet #flip,#leaflet #shutOther,#leaflet #returnLeaf{display:none}
+@media(max-width:685px) and (orientation:portrait),(max-width:539px){
+ #leaflet{width:min(415px,92vw);padding:8px 10px 11px}
+ #leaflet main{display:block;background:linear-gradient(90deg,#bca78355,#fffcf100 13%),var(--page)}
+ #leaflet main:before{display:none}
+ #leaflet section{padding:10px 15px 15px}
+ #leaflet:not(.verso) #right,#leaflet.verso #left{display:none}
+ #leaflet #flip,#leaflet #shutOther,#leaflet #returnLeaf{display:grid}
+}
+@media(max-height:520px){
+ #leaflet{width:min(94vw,155dvh)}
+ #leaflet section{gap:3px;padding:3px 8px 5px}
+ #leaflet #sketch,#pad,#leaflet #print{max-height:43dvh}
+ #leaflet nav{gap:1px}
+}
+@media(prefers-reduced-motion:reduce){#view{transition:none}}
+
+.still #view{transition:none}
+#needle svg{width:34px;height:34px}
+#needle{pointer-events:auto}
+#needle:focus-visible{outline-color:#fff8df}
+.etch svg{width:100%;height:100%}
+</style></head>
+<body><canvas id="view" tabindex="0" aria-label="Casa d’Alpe. Walk with the arrows. E to use, G to lift, H for sketches and directions, P to take a photograph. Press 2 to join. The second player walks with I J K L, aims with arrows and uses Enter or slash."></canvas><script src="./journey.js"></script></body></html>

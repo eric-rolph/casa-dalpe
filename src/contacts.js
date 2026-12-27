@@ -98,7 +98,8 @@ export function groundContacts(scene){
  ground.traverse(o=>{
   if(!o.isMesh||!['Piedmont pasture','Meadow · Canopy','Hand-set schist','Brook gravel'].includes(o.name)||visited.has(o.material))return
   visited.add(o.material)
-  const fn=o.material.onBeforeCompile
+  const fn=o.material.onBeforeCompile,key=o.material.customProgramCacheKey()
+  o.material.customProgramCacheKey=()=>key+'-contact'
   o.material.onBeforeCompile=function(s,r){
     fn.call(this,s,r);s.uniforms.contactMap={value:map}
     s.vertexShader='varying vec2 contactUv;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>

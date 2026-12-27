@@ -19,6 +19,7 @@ Each round used four independent AI reviewers. They saw game captures, recorded 
 | r138 | 7.4 | 6.7 | 5.9 | 6.9 | 5.9 |
 | r139 | 1.0 | 6.7 | 6.4 | 5.8 | 1.0 |
 | r140 | 7.7 | 6.6 | 6.5 | 6.5 | 6.5 |
+| r141, before its fixes | 5.5 | 5.0 | 4.5 | 5.5 | 4.5 |
 
 ## How to see the changes
 
@@ -48,13 +49,27 @@ Each round used four independent AI reviewers. They saw game captures, recorded 
 
 **r140** fixed the missing origin passed to the terrain sampler. The fresh-start replay of r139 had stopped at the first clearing, so that build was rejected. The complete first clearing, basket, camp and firewood sequence was replayed on r140. The four pad meshes are now checked against all seven outer stave faces, in addition to the separate blade test inside the channel.
 
+**r141** made the place something to handle. Several hundred things can be picked up, turned, stood on each other, thrown, filled, lit or eaten, and they stay where they were left. Doors, drawers, lids and taps follow the hand. The four reviewers judged a build from the middle of this work and marked it lower than r140, mostly for hands that floated beside what they held, things sinking into snow, flat far trees and stone that looked cast.
+
+Their list was worked through afterwards. Hands now close on the handle that is there, and the elbow bends. A pail is poured with both hands. Snow lifts what lies on it and grass gives way under it. Trees, ferns and flowers were modelled again for the western Alps. One table of light covers every hour, season and weather. The walls are thin slabs of schist with lime in the joints. Bark, crust, iron and linen were redrawn. The marks above stand for the build before these repairs. The finished one has not been judged yet.
+
 ## Blind comparison
 
-A separate AI reviewer compared 30 pairs of still frames, labeled East and West in random order. West was r140 and East was r130. The reviewer preferred r140 overall for the two-handed drawknife, weighted tamper, threaded jack, saw blade and distinct water outlets. The village, trail, stove corner and shared cups were close. In the new version the fist hides most of the pincers, the sleeve blocks some of the moka pot and the forearm crosses a roof placement guide. The comparison covered still images only.
+For r141 separate AI reviewers compared 101 pairs of still pictures of r140 and the unrepaired r141, in random order and without names. They preferred the new build in 98 pairs, found 3 equal and never chose the old one. Many of these pictures show things that r140 did not have at all, so this says little about how good they are. It covered still pictures only.
 
 ## Verification
 
-The [four review files](reviews/r140) can be checked with `python tests/panel.py docs/reviews/r140 --candidate Casa-dAlpe.html` after an offline build. The command returns 1 while the reviewers have open issues.
+### r141
+
+This version is commit `@@COMMIT@@`. The standalone game has SHA-256 `@@SHA@@`. Its start time on the test machine was @@START@@.
+
+* 126 replays passed in Edge with hardware acceleration. They include the whole campaign through all 80 repairs, the first arrival, the four seasons, co-op at one table, the standalone file and simulated touch. The last repair changed one source file. The replays that it can affect were run again afterwards.
+* A physical phone, two tabs open at once in a real browser and a listener's judgement of the sounds were not covered.
+* The [four review files](reviews/r141) belong to a build from before the repairs, so their scores do not apply to this one. No reviewer has scored the finished build.
+
+### r140
+
+The [four review files](reviews/r140) belong to commit `4a48b2f`. Check out that commit, run `npm run build` and `node offline.mjs`, then `python tests/panel.py docs/reviews/r140 --candidate Casa-dAlpe.html`. The command returns 1 while the reviewers have open issues, and 2 for any other build.
 
 The reviewed standalone game has SHA-256 `31cb66960d36ea711d6c16e970f03311027e13c30d21d47c8c65893b4b3ef07e`.
 
@@ -69,15 +84,15 @@ The handoff replay also checks whether the incoming chisel jumps to a new positi
 
 ### Gameplay and sound
 
-* Add a visible pinch or supporting grip during the stop and spout drags, then grip the moka handle, seat the upper chamber and give it a short tightening turn before the stove cut. Preserve direct control and the view of the socket.
+* In the marked jobs, add a visible pinch or supporting grip during the stop and spout drags, then grip the moka handle, seat the upper chamber and give it a short tightening turn before the stove cut. Preserve direct control and the view of the socket. The pot on the range already works this way when it is picked up.
 * Tie wood friction to blade speed and contact. Sustain a light rasp while cutting, soften it on the return, vary the next bite and stop immediately on release.
 * Give the second cottage a different furnishing decision. Let the player reuse the first bed design or fit a foldaway bunk under the eaves with hinges, latch and a test fold. Keep the blanket choice.
 
 ### Environment
 
-* Start at the berry patch. Blend fine soil, grit and moss into the tread edge, curl and partially bury the larger fallen leaves, then build shallow snow lips, depressions and contact shade around stems, roots and rocks in winter.
-* Move the low fork beside the lingonberry route clear of eye level. Break the even row behind the tent with varied crown widths and grouped trees, and connect the distant forest with exposed rock bands that follow the slope.
-* Split a few long courses into uneven local fieldstones, tuck small packing stones into wide joints, chip selected slate edges and collect weathering at sills and the foot of each wall. Keep the freshly repaired portions cleaner.
+* Start at the berry patch. Blend fine soil, grit and moss into the tread edge, then curl and partially bury the larger fallen leaves.
+* Move the low fork beside the lingonberry route clear of eye level, and connect the distant forest with exposed rock bands that follow the slope.
+* Keep the freshly repaired portions of each wall cleaner than the old ones.
 
 ### Assets and motion
 
@@ -87,6 +102,6 @@ The handoff replay also checks whether the incoming chisel jumps to a new positi
 
 ### Materials
 
-* Finish the founding camp close-ups first. Carry the subtle pillow weave onto the mattress with edge seams and pressure folds. Give the lantern glass a soft curved reflection, the vent a soot gradient and the wax a shallow melted lip.
+* Finish the founding camp close-ups first. Carry the subtle pillow weave onto the mattress with edge seams and pressure folds.
 * Break the regular color cycle on the platform. Vary grain offsets, knot spacing and ring centers per plank at consistent scale, with slight darkening around nail heads and along joints.
 * Give the enamel cup base separate circular texture coordinates and vary the wear around its foot. In the gutter, keep grain visible through the water and break up the grey strip with a narrow wet edge and reflected sky.

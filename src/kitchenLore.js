@@ -3,7 +3,7 @@ import {pages,found,unpack,staples} from './ricette.js'
 // A nudge towards a method or pairing. The cook can turn the page over
 // for the full family note, or collect it from somebody in the valley.
 export const whispers=[
- 'Look for the scrap pinned beside the range.',
+ 'Look for the scrap under a stone on the camp table.',
  'The hens and the hives supply the rest of this crêpe.',
  'Slice the bulb paper thin. Start the risotto with a pat from the churn.',
  'Rub a grey-green leaf between your fingers. Sweeten the tea from the hive.',

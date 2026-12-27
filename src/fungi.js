@@ -105,6 +105,7 @@ export function fungus(name, slot=0){
  const porcini=name==='Porcini', bolete=name==='Boletes', velvet=name==='Velvet shanks'
  const dryad=name==='Dryad’s saddle'||name==="Dryad's saddle"
  const oyster=name==='Oyster mushrooms', shelf=dryad||oyster
+ const milk=name==='Saffron milk caps'
  const gold=name==='Golden chanterelles', trumpet=name==='Chanterelles'
  const tooth=name==='Hedgehog mushrooms', fluted=gold||trumpet
  const shift=shelf?0:lean
@@ -237,6 +238,15 @@ export function fungus(name, slot=0){
    [r*.63,69,vein,'fold'],[r*.8,74,vein,'fold'],[r*.95,76,vein,'fold'],
    [r,78,gold?0xffca55:0xeeb457],[r*.96,81,skin],[r*.8,81,skin],[r*.58,78,skin],
    [r*.35,73,skin],[r*.15,66,skin],[0,gold?64:54,gold?0xb9600d:0x44240b]],r,88)
+ }else if(milk){
+  // Lactarius deliciosus and its cousin under larch. A shallow funnel with an
+  // inrolled rim, carrot orange in darker rings, green where it was bruised.
+  // https://www.first-nature.com/fungi/lactarius-deliciosus.php
+  stem(47,12,lean,0xc9743a,0xe59a58,1,'flecks')
+  cap([[0,44,0xe08a3f],[11,38,0xe08a3f],[17,41,0xe48b3c,'gill'],[26,45,0xe07f33,'gill'],
+   [36,48,0xdb792f,'gill'],[44,49,0xe08a40,'gill'],[48,48,0xd98a4c],[51,51,0xe0a066],
+   [50,56,0xd27430],[45,58.5,0xda8745],[40,57.5,0xc66c33],[34,55.5,0xd8813f],[28,53,0xc16b34],
+   [21,50,0xcf7a3c],[14,47,0xa67d48],[7,44.6,0xba6e36],[0,44,0x9a5f31]],51,64)
  }else if(tooth){
   // https://www.first-nature.com/fungi/hydnum-repandum.php
   stem(66,13,lean,buff,ivory)

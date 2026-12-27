@@ -1,11 +1,15 @@
 """Check the same leaves on foot, under the brush and across reloads.
 
 py -3.13 -u casa-dalpe/tests/solarGlass.py r88 http://127.0.0.1:51632/?review
+
+With `hand` at the end the flat of a hand wipes the glass, and the real
+crank and pin set the panel.
 """
 from pathlib import Path
 import sys
 
 from workshop import Visitor, sync_playwright
+from byhand import borrow, lend
 
 
 def play(v):
@@ -142,10 +146,77 @@ def play(v):
           [len(ids) for ids in (first, remaining, fallen, overnight)], flush=True)
 
 
+def by_hand(v):
+    a = v.a
+    seen = [-1]
+
+    def leaves(expected=None):
+        """The leaves on the glass. By hand it takes minutes, and in autumn one
+        or two more come down meanwhile. They always have the next number."""
+        glass = v.tele()['solar']
+        ids = set(glass['ids'])
+        assert len(ids) == glass['count'] == glass['visible'], glass
+        new = {k for k in ids if k > max(seen)}
+        if expected is not None:
+            assert ids - new == expected, (expected, ids)
+        seen.extend(new)
+        return ids
+
+    def work(name, *args):
+        day = borrow(v)
+        getattr(day, name)(*args)
+        lend(v)
+
+    def reload(expected, charged):
+        a.reload()
+        a.wait_for_function('window.app?.ready')
+        leaves(expected)
+        assert v.tele()['solar']['charged'] == charged, v.tele()['solar']
+        v.start()
+
+    def advance(cmd):
+        v.key('t')
+        v.click(cmd)
+        v.wait(1350)
+        v.waitfor('walk')
+
+    v.start()
+    first = leaves()
+    work('wipe', .45)
+    v.snap('hand-half')
+    half = leaves()
+    assert set() < half & first < first, (half, first)
+    reload(half, False)
+    work('wipe')
+    reload(set(), False)
+    work('sun')
+    v.snap('hand-aligned')
+    reload(set(), True)
+    advance('hour:3')
+    a.wait_for_function('app.telemetry.lamp>.75', timeout=20000)
+    fallen = leaves()
+    assert fallen and fallen.isdisjoint(first) and v.tele()['solar']['charged']
+    advance('hour:2')
+    advance('hour:3')
+    leaves(fallen)
+    work('wipe')
+    leaves(set())
+    assert v.tele()['solar']['charged']
+    reload(set(), True)
+    a.wait_for_function('app.telemetry.lamp>.75', timeout=20000)
+    v.snap('hand-moonrise')
+    advance('day:1')
+    overnight = leaves()
+    assert overnight and overnight.isdisjoint(first | fallen) and not v.tele()['solar']['charged']
+    assert not v.errors and not v.tele()['errors'], (v.errors, v.tele()['errors'])
+    print('PASS by hand: half wiped, persistence, alignment, moonrise, overnight',
+          [len(ids) for ids in (first, half, fallen, overnight)], flush=True)
+
+
 if __name__ == '__main__':
     with sync_playwright() as p:
-        v = Visitor(p, Path('rounds') / sys.argv[1] / 'judge_packet' / 'solar', sys.argv[2])
+        v = Visitor(p, Path('rounds') / sys.argv[1] / 'judge_packet' / 'solar', sys.argv[2], hands=sys.argv[-1] == 'hand')
         try:
-            play(v)
+            (by_hand if sys.argv[-1] == 'hand' else play)(v)
         finally:
             v.end()

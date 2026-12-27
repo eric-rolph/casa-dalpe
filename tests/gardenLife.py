@@ -1,5 +1,6 @@
 """Real mouse tests for the neighboring terrace, washstand, camp cat and sketchbook."""
 from workshop import Visitor, Path, sync_playwright, sys
+from byhand import borrow, lend
 from math import sin
 import av
 build,url,case=sys.argv[1:4]
@@ -31,27 +32,18 @@ with sync_playwright() as p:
  def sleep():
   v.key('t');v.click('day:1');v.wait(1350)
  def pet():
-  ready();v.snap('fur');s=work();x,y=s['from']['x'],s['from']['y'];u,w=s['to']['x'],s['to']['y']
-  v.report.append(['cat',s])
-  m=a.mouse
-  m.move(x,y);m.down()
-  for j in range(6):
-   m.move(*( (x,y) if j%2 else (u,w)),steps=26 if film else 13)
-   v.wait(115)
-   if not j:v.snap('scratch')
-  m.up();v.wait(610);v.snap('purr')
-  assert work()['purring'] and v.tele()['pets']==1
-  a.click('button.returnWalk');v.waitfor('walk')
+  # He lies where his rug lies, and is stroked right there.
+  day=borrow(v);day.arrive('Micio');v.snap('fur');day.pet();v.snap('purr');lend(v)
+  assert v.tele()['pets']==1
  try:
   if film:av.start(a)
   v.start()
   if case=='cat':
-   v.go('cat');pet()
+   v.go('cat',mode='walk');pet()
    if not film:
-    v.go('cat');ready()
-    a.keyboard.down('Space')
-    a.wait_for_function('app.telemetry.pets===2')
-    a.keyboard.up('Space');leave();reload();assert v.tele()['pets']==2
+    reload();v.go('cat',mode='walk');day=borrow(v);day.arrive('Micio');day.reach('Micio')
+    for _ in range(4):v.key('Space');day.wait(1.8)
+    lend(v);assert v.tele()['pets']==2;reload();assert v.tele()['pets']==2
   elif case=='basin':
    run('basin');assert v.tele()['washed']==1 and v.tele()['basinFitted']
    leave()
@@ -91,7 +83,7 @@ with sync_playwright() as p:
    goNext('conserve');v.operate('spread',True,film)
    assert v.tele()['jars']==[7] and v.tele()['pantry']['Aubergines']==0
    leave()
-   v.go('cat');pet()
+   v.go('cat',mode='walk');pet()
   elif case in ('jar','picnic','phone'):
    if case=='phone':a.set_viewport_size(dict(width=390,height=844))
    run('basin')
@@ -127,7 +119,7 @@ with sync_playwright() as p:
     assert t['sharedJars']==1 and not t['jars'] and not t['loaves']
     assert t['story']['topping']=='Carrot and cumin spread'
    if case=='phone':
-    v.go('cat');pet()
+    v.go('cat',mode='walk');pet()
   elif case=='survey':
    v.key('o');v.waitfor('survey');v.wait(600);v.snap('overview')
    a.locator('button[data-site="sunbed"]').click();v.wait(930);v.snap('sun')
@@ -143,8 +135,7 @@ with sync_playwright() as p:
    v.key('j');v.click('survey');v.waitfor('survey');v.wait(980);v.snap('vertical')
    a.locator('[aria-label="Previous station"]').click()
    v.wait(810);v.snap('rain')
-   a.locator('#terraceView .visit').click();v.waitfor('work');ready()
-   assert work()['id']=='draw'
+   a.locator('#terraceView .visit').click();v.waitfor('walk');borrow(v).arrive('rain butt wheel');lend(v)
    v.snap('visit')
   elif case=='pause':
    v.go('sunbed');ready()

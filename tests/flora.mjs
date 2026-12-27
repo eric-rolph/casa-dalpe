@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {wildPatch} from '../src/woodland.js'
-import {fresh,climate,harvest} from '../src/life.js'
+import {fresh,climate,growing} from '../src/life.js'
 import {gatheringSites} from '../src/landscape.js'
 const scene=new T.Scene(),s=fresh()
 const patches=gatheringSites.map(([x,z],i)=>wildPatch(scene,i,x,z))
@@ -11,7 +11,7 @@ for(let season=0;season<4;season++){
  const sky=climate(s)
  for(const [i,patch] of patches.entries()){
   patch.sync(s,sky)
-  assert.equal(patch.name,harvest[season][i])
+  assert.equal(patch.name,growing[season][i])
   assert(patch.parts.length===6||patch.parts.length===4)
   for(const o of patch.parts){
    assert(o.picked.geometry.index.count>0)

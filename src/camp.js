@@ -1,4 +1,5 @@
 import {firstCamp} from './firstCamp.js'
+import {workshop,weathercoat} from './craft.js'
 import {leafGeometry} from './notebook.js'
 import {doorFold,doorLeg,sideCloth,legRadius,yoke,canopy} from './doorway.js'
 import {climate} from './life.js'
@@ -7,10 +8,12 @@ import {moka} from './moka.js'
 import {espressoCup} from './kitchen.js'
 import {gatheringSites} from './landscape.js'
 import {wildPatch} from './woodland.js'
-import {cookware} from './patina.js'
+import {cookware,burnish} from './patina.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {cordwood} from './cordwood.js'
+import {larch} from './firewood.js'
 const v=(...a)=>new T.Vector3(...a),pi=Math.PI,tau=2*pi
 export function camp({scene,block,ground,trail,spot,props}){
  let seed=137,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -108,7 +111,7 @@ export function camp({scene,block,ground,trail,spot,props}){
    }
  })
  const woods=[0xb38658,0xa97b4f,0xc69865,0x845437,0xdeae73,0x73553b].map(c=>standard(c,{map:grain,bumpMap:grain,bumpScale:.012})),oak=woods[0],dark=woods[3],wood=()=>woods[Math.floor(rand()*5)]
- const iron=standard(0x343531,{metalness:.48}), pewter=standard(0xa7aaa2,{metalness:.36,roughness:.38}),brass=standard(0xc48d43,{metalness:.24}),rope=standard(0xcbb18b), paper=standard(0xffeec7),slate=[0xccc4b8,0xbabcd1,0xbeb5aa,0xe1d6c9,0xc1beb6].map(x=>standard(x,{map:texture('schist'),normalMap:texture('schist-n'),normalScale:new T.Vector2(.83,.83),roughness:.78})),wax=standard(0xffd28b,{emissive:0xff9e23,emissiveIntensity:2}),enamel=standard(0x42605c),red=standard(0x9d4526),black=standard(0x181714)
+ const iron=burnish(standard(0x343531,{metalness:.36}),'iron'),pewter=burnish(standard(0xa7aaa2,{metalness:.36,roughness:.4}),'steel'),brass=burnish(standard(0xc48d43,{metalness:.24,roughness:.42}),'brass'),rope=standard(0xcbb18b), paper=standard(0xffeec7),slate=[0xccc4b8,0xb9b8b2,0xbeb5aa,0xe1d6c9,0xc1beb6].map(x=>standard(x,{map:texture('schist'),normalMap:texture('schist-n'),normalScale:new T.Vector2(.83,.83),roughness:.78})),wax=standard(0xffd28b,{emissive:0xff9e23,emissiveIntensity:2}),enamel=standard(0x42605c),red=standard(0x9d4526),black=standard(0x181714)
  let group=new T.Group();scene.add(group)
  function mesh(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0){
    const obj=new T.Mesh(g,m);obj.position.set(x,y,z);obj.rotation.set(rx,ry,rz);obj.castShadow=obj.receiveShadow=!m.transparent;group.add(obj);return obj
@@ -182,7 +185,10 @@ export function camp({scene,block,ground,trail,spot,props}){
      const brightness=patina*(.68+.34*Math.max(0,n.getY(i)))*(1+.082*side+.12*end)
      const corner=Math.abs(n.getX(i)*n.getZ(i))+Math.abs(n.getY(i)*n.getZ(i))
      const wear=corner*.29*(1+.53*Math.sin(variation+end*8))
-     c.push(brightness+wear,brightness+wear*1.15,brightness+wear*1.23)
+     // Rain and sun turn larch silver from above, each board in its own time.
+     // Under the edge and between the boards it stays brown.
+     const grey=(.24+.76*Math.max(0,n.getY(i))**2)*(.58+.17*Math.sin(variation*2.1+x)+.13*Math.sin(end*6.3+variation*1.7+side)),{r,g:gr,b}=m.color,l=.3*r+.5*gr+.2*b+.03
+     c.push(...[[wear,1.24,r],[wear*1.15,1.12,gr],[wear*1.23,.96,b]].map(([w,k,own])=>(brightness+w)*(1+grey*(l*k/own-1))))
      const lean=Math.cos(variation*3.3+1)*side*.014+Math.sin(variation)*p.getY(i)*.037
      p.setX(i,p.getX(i)+lean)
      if(!top)p.setZ(i,p.getZ(i)+Math.sin(variation*1.54+end*1.24)*.007)
@@ -208,7 +214,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  const wick=new T.MeshBasicMaterial({color:0xffbd40})
  const lampWick=standard(0x181714)
  const lampCandle=standard(0xebcc95,{emissive:0xffae29,emissiveIntensity:.16})
- const burnished=standard(0xba7b37,{roughness:.31,metalness:.36})
+ const burnished=burnish(standard(0xb8743c,{roughness:.33,metalness:.36}),'steel')
  const stoveBlack=standard(0x343b3b,{roughness:.3,metalness:.27})
  const glint=new T.MeshBasicMaterial({color:0xffefc6,opacity:.53,transparent:true,depthWrite:false})
  const lantern=(x,y,z)=>{
@@ -544,25 +550,20 @@ export function camp({scene,block,ground,trail,spot,props}){
  solid(4.23,.95,5.06,1.55)
  spot('rest',6.28,1.1,3.27,'Canvas shelter','Rest by candlelight')
  spot('snow',7.67,1.86,2.32,'Tent roof','Brush the canvas')
- function stacked(x,z,len,n){
-   for(let row=0;row<n;row++)for(let i=0;i<n-row;i++){
-    let dx=x+(i-(n-row-1)/2)*.205,h=.107+row*.178,front=z+len/2+rand()*.139
-    const broad=.099+.008*Math.sin(i*7.43+row*2.1)
-    pole(woods[(i+row)%2?5:3],[dx,h,z-len/2],[dx,h,front],broad,broad+.002,10+i%4);
-    for(let band=0;band<3;band++){
-      const o=band*2.4+row
-      pole(woods[5],[dx+.102*Math.cos(o),h+.102*Math.sin(o),front],[dx+.104*Math.cos(o+.05),h+.104*Math.sin(o+.05),front-len*.85],.004,.006,4)
-    }
-    const center=dx+.005*Math.cos(row+i*3.2)
-    const disc=pole(woods[1+Math.floor(rand()*3)],[center,h,front],[center,h,front+.009],broad*(.73+rand()*.136),broad*.88,9+(i*5+row)%7)
-    disc.scale.x=.97+.076*Math.sin(2.7*row+i*2)
-    const a=rand()*tau,crack=(angle,f,l)=>pole(pitchShadow,[center+f*Math.cos(angle),h+f*Math.sin(angle),front+.0094],[center+l*Math.cos(angle+.08),h+l*Math.sin(angle+.08),front+.0094],.0025,.00066,4)
-    crack(a,broad*.78,broad*(.27+.19*Math.cos(a*2)))
-    if((row+i)%3)crack(a+1.8,broad*.74,broad*.49)
-   }solid(x-n*.101,z-len/2,x+n*.101,z+len/2)
+ // The split logs stand between stakes and off the ground on two bearers. In
+ // front of them lie the rounds that nobody has got to yet.
+ {
+  const x=2.49,z=-1.63,wide=1.66,deep=1.5,high=1.13,logs=cordwood()
+  for(const dz of [-.52,.52])pole(woods[5],[x-wide/2-.09,.05,z+dz],[x+wide/2+.07,.052,z+dz+.03],.043,.037,9)
+  for(const [dx,dz,lean] of [[-1,-.56,.05],[-1,.5,.07],[1,-.5,.06],[1,.57,.04]])pole(woods[dz>0?3:5],[x+dx*(wide/2+.045),-.12,z+dz],[x+dx*(wide/2+.045+lean),1.27+lean,z+dz+.02],.034,.027,9)
+  logs.stack({x,z,width:wide,depth:deep,height:high,rows:3});logs.heap({x:2.91,z:-.18,len:.98,n:6})
+  mesh(logs.done(),larch().wood)
+  solid(x-wide/2-.05,z-deep/2,x+wide/2+.05,z+deep/2);solid(2.91-.606,-.67,2.91+.606,.31)
+  // The heap was drawn from the same stream as the yard behind it.
+  for(let i=0;i<228;i++)rand()
  }
  shade(2.9,-.76,3,4)
- stacked(2.49,-1.63,1.52,8);stacked(2.91,-.18,.98,6);spot('fire',2.8,.79,.28,'Larch woodpile','Lay a fire')
+ spot('fire',2.8,.79,.28,'Larch woodpile','Lay a fire')
  // Cast-iron camp range, moka pot, enamel pot and mugs.
  const cast=cookware(standard,'iron'),hob=cookware(standard,'hob')
  const glaze=cookware(standard,'enamel'),lid=cookware(standard,'lid')
@@ -712,7 +713,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  shade(5,6,4.6,2.6);shade(5,6.92,3.3,.98);shade(5,5.1,3.3,.98)
  table(5,6,2.46,.98,.883)
  for(let s of [-1,1]){
-  box(wood(),5,.432,6+s*.927,2.46,.092,.371)
+  board(wood(),5,.432,6+s*.927,2.46,.092,.371,s*2+7,true)
   for(let a of [-1,1])box(dark,5+a*.94,.21,6+s*.927,.134,.42,.266)
   solid(3.86,5.87+s*.927,6.14,6.13+s*.927)
  }
@@ -816,29 +817,74 @@ export function camp({scene,block,ground,trail,spot,props}){
  solid(-1.45,-.43,1.45,.43,bench,horses)
  shade(-7.36,6.68,4,2.54);shade(-8.37,6.88,3,2.4)
  spot('bench',-4.47,1.194,8.28,'Carpenter’s bench','Choose a project')
+ // Harness leather, a hand's thickness of slate high: over the top, down both
+ // sides under the bearers, drawn tight through an iron buckle in front.
+ const strapping=burnish(standard(0xffffff,{vertexColors:true,metalness:.05,roughness:.62}),'strap');strapping.name='strap'
+ function strapped(x,z,top,seed,[back,front]){
+  const W=.021,hide=new T.Color(0x553826),rub=new T.Color(0x8a6346),edge=new T.Color(0x2b1710),steel=new T.Color(0x9a9c99),c=new T.Color()
+  const paint=(g,col)=>{const n=g.attributes.position.count,o=new Float32Array(3*n);for(let i=0;i<n;i++){const q=typeof col==='function'?col(i):col;o.set([q.r,q.g,q.b],3*i)}g.setAttribute('color',new T.BufferAttribute(o,3));return mesh(g,strapping)}
+  // Across the strap: burnished edges, a rubbed crown between them.
+  const across=[[-1,0,0],[-1,.7,0],[-.86,1,.55],[-.5,1.12,.2],[0,1.15,0],[.5,1.12,.2],[.86,1,.55],[1,.7,0],[1,0,0],[0,-.05,0]]
+  const lay=(path,w,thick)=>{
+   const line=new T.CurvePath();for(let i=1;i<path.length-1;i++){const a=path[i-1],b=path[i],e=path[i+1],k=Math.min(.03,.45*Math.min(a.distanceTo(b),b.distanceTo(e))),p=b.clone().lerp(a,k/a.distanceTo(b)),q=b.clone().lerp(e,k/b.distanceTo(e));line.add(new T.LineCurve3(i>1?line.end:a,p));line.add(new T.QuadraticBezierCurve3(p,b,q));line.end=q}
+   line.add(new T.LineCurve3(line.end||path[0],path.at(-1)));delete line.end
+   const N=Math.round(line.getLength()/.016),pos=[],col=[],idx=[],M=across.length
+   for(let i=0;i<=N;i++){
+    const u=i/N,p=line.getPointAt(u),t=line.getTangentAt(u),n=v(0,t.z,-t.y),sway=.0035*Math.sin(u*9+seed)+.0016*Math.sin(u*31+seed*3),bow=.0016*Math.sin(u*23+seed*2)
+    for(const [a,h,r] of across){pos.push(x+a*w+sway,p.y+n.y*(h*thick+bow),p.z+n.z*(h*thick+bow));c.copy(h?hide:edge).lerp(rub,r*(.45+.4*Math.sin(u*17+seed)));if(h===.7)c.lerp(edge,.6);col.push(c.clone())}
+    if(i)for(let k=0;k<M;k++){const a=(i-1)*M+k,b=(i-1)*M+(k+1)%M;idx.push(a,a+M,b,b,a+M,b+M)}
+   }
+   for(const e of [0,N])for(let k=1;k<M-1;k++)e?idx.push(e*M,e*M+k+1,e*M+k):idx.push(0,k,k+1)
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return paint(g,i=>col[i])
+  }
+  // It lies against the slates and runs out over the ends of the bearers.
+  const f=Math.max(front+.003,z+.4),b=Math.min(back-.003,z-.4),y=top*.62,foot=z+.4295
+  lay([v(0,.083,z-.4295),v(0,.168,z-.4295),v(0,.215,b),v(0,top,b),v(0,top,f),v(0,.215,f),v(0,.168,Math.max(f,foot)),v(0,.083,foot)],W,.0045)
+  // The end comes back out over the buckle and hangs a little open.
+  lay([v(0,y+.016,f+.0085),v(0,y-.03,f+.0075),v(0,y-.085,f+.009),v(0,y-.15,f+.021+.006*Math.sin(seed))],W*.95,.004)
+  lay([v(0,y-.052,f+.0125),v(0,y-.07,f+.0128)],W*1.22,.0032)
+  // One bent bar and its tongue.
+  const w=.0305,h=.025,z0=f+.0115,ring=new T.CatmullRomCurve3([v(-w,-h,0),v(-w,0,.0012),v(-w,h,0),v(0,h*1.04,0),v(w,h,0),v(w,0,.0012),v(w,-h,0),v(0,-h*1.04,0)],true,'catmullrom',.18)
+  const put=g=>{g.applyMatrix4(new T.Matrix4().makeTranslation(x,y+.012,z0));paint(g,steel)}
+  put(new T.TubeGeometry(ring,40,.0036,8,true));put(new T.TubeGeometry(new T.CatmullRomCurve3([v(0,h,.002),v(.0006,h*.4,.0052),v(0,-h*.5,.0052),v(-.0005,-h*1.14,.0036)]),12,.0027,7,false))
+  for(let i=0;i<4;i++)paint(new T.CylinderGeometry(.0026,.0026,.0012,10).rotateX(pi/2).applyMatrix4(new T.Matrix4().makeTranslation(x,y-.034-.026*i,f+.0128+.0022*Math.max(0,i-1)**1.4)),edge)
+ }
+ const slabs=slate[0].clone();slabs.color.set(0xffffff);slabs.vertexColors=true
+ let chip=7;const split=()=>((chip=Math.imul(chip,1664525)+1013904223>>>0)/4294967296)
  for(let [x,z] of [[-7.16,6.63],[-8.31,7.06],[-8.12,6.02]]){
+   const reach=[[z,z],[z,z]],corner=v()
    for(let i=0;i<4;i++) box(wood(),x,.092,z+(i-1.5)*.219,1.05,.159,.192)
    for(let i=0,h=.177;i<(x<-7.5?13:19);i++){
-    const pts=[]
-    for(let j=0;j<12;j++){
-      const a=(j+.55)*pi/6,dx=Math.cos(a),dz=Math.sin(a)
-      pts.push(new T.Vector2(Math.sign(dx)*Math.abs(dx)**.52*(.422+rand()*.087),Math.sign(dz)*Math.abs(dz)**.56*(.327+rand()*.079)))
+    // Split by hand along the grain: nearly square, long edges broken in small
+    // bites, a corner gone here and there, and air between one and the next.
+    const ends=[],last=i===(x<-7.5?12:18);for(let j=0;j<24;j++)ends.push(rand())
+    const thick=.023+rand()*.013,tone=slate[Math.floor(rand()*5)].color,a=.405+.064*ends[0],b=.322+.052*ends[1],pts=[]
+    const round=[[a,-b],[a,b],[-a,b],[-a,-b]].map(([p,q],j)=>new T.Vector2(p+.03*(ends[4+j]-.5),q+.026*(ends[8+j]-.5)))
+    for(let j=0;j<4;j++){
+     const from=round[j],to=round[(j+1)%4],n=j%2?9:7,len=from.distanceTo(to),cut=.014+.09*ends[12+j]**3,cut2=.014+.09*ends[12+(j+1)%4]**3
+     const out=new T.Vector2(to.y-from.y,from.x-to.x).divideScalar(len);let bite=0
+     for(let k=0;k<n;k++){bite=.2*bite+.02*(split()-.5);const u=(cut+(len-cut-cut2)*(k+(k&&k<n-1?.7*(split()-.5):0))/(n-1))/len;pts.push(from.clone().lerp(to,u).addScaledVector(out,k&&k<n-1?bite:0))}
     }
-    const thick=.023+rand()*.013
-    const obj=mesh(new T.ExtrudeGeometry(new T.Shape(pts),{depth:thick,bevelSize:.007,bevelThickness:.005,bevelSegments:1}),slate[Math.floor(rand()*5)],x+rand()*.047,h,z+rand()*.058,-pi/2,0,.12*rand()-.06)
-     const {uv,position,normal}=obj.geometry.attributes
+    const deep=last?thick:thick-.0055,g=new T.ExtrudeGeometry(new T.Shape(pts),{depth:deep,bevelSize:.005,bevelThickness:.0045,bevelSegments:1})
+    const obj=mesh(g,slabs,x+rand()*.047,h,z+rand()*.058,-pi/2,0,.12*rand()-.06),{uv,position,normal}=g.attributes,tint=new Float32Array(3*uv.count),age=.86+.2*split()
      for(let k=0;k<uv.count;k++){
-       const u=position.getX(k),v=position.getY(k),h=position.getZ(k)
-       const chip=.009*Math.sin(24*u+7*i+v*11)*Math.cos(v*39-i*.62)
-       position.setZ(k,h+chip*.33)
-       if(Math.abs(normal.getZ(k))>.6)uv.setXY(k,u*.75+i*.374,v*.75+i*.593)
-       else uv.setXY(k,(u+v)*.86+i*.714,h*2.71+.113*i)
+       const u=position.getX(k),v=position.getY(k),h=position.getZ(k),flat=Math.abs(normal.getZ(k))>.9,low=h<deep*.5
+       if(flat)uv.setXY(k,u*.75+i*.374,v*.75+i*.593)
+       // The grain lies in the slab, so on the broken edge it runs along it.
+       else uv.setXY(k,(u-v)*.52+i*.714,h*7+.113*i)
+       // Little light comes in between two of them, none far under the edge.
+       const q=age*(flat?low||!last?.3:1:low?h<0?.2:.44:h>deep?.98:.8)
+       tint.set([tone.r*q,tone.g*q,tone.b*q],3*k)
+       position.setZ(k,h+.0022*Math.sin(9*u+7*i+v*5)*Math.cos(v*11-i*.62))
      }
-     obj.geometry.computeVertexNormals()
+     g.setAttribute('color',new T.BufferAttribute(tint,3));g.computeVertexNormals()
     h+=thick+.009
-    if(i===(x<-7.5?12:18))for(let ds of [-.26,.26]){
-      pole(dark,[x+ds,h+.009,z-.414],[x+ds,h+.009,z+.446],.013)
-      for(let edge of [-.414,.446])pole(dark,[x+ds,h+.009,z+edge],[x+ds,.083,z+edge],.012)
+    obj.updateMatrix()
+    for(let k=0;k<position.count;k++){corner.fromBufferAttribute(position,k).applyMatrix4(obj.matrix);for(const e of [0,1])if(Math.abs(corner.x-x-(e?.26:-.26))<.08){reach[e][0]=Math.min(reach[e][0],corner.z);reach[e][1]=Math.max(reach[e][1],corner.z)}}
+    if(last){
+     for(let e of [0,1])strapped(x+(e?.26:-.26),z,h+.002,(e?1.82:-1.82)+x,reach[e])
+     // The painted grain has a stream of its own. Leave it where it always was.
+     for(let k=0;k<24;k++)noise()
     }
    }
    solid(x-.5,z-.38,x+.53,z+.42)
@@ -850,24 +896,36 @@ export function camp({scene,block,ground,trail,spot,props}){
  function barrowMap(metal){
    let n=metal?421:92
    const noise=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
-   const c=document.createElement('canvas');c.width=512;c.height=metal?192:256
-   const q=c.getContext('2d')
-   q.fillStyle=metal?'#a09f94':'#e3dbce';q.fillRect(0,0,c.width,c.height)
-   for(let i=0;i<6500;i++){
-     const x=noise()*512,y=noise()*c.height,r=.4+noise()**6*(metal?8:15)
+   const c=document.createElement('canvas');c.width=metal?1024:512;c.height=metal?384:256
+   const q=c.getContext('2d'),W=c.width,H=c.height
+   q.fillStyle=metal?'#a9aca9':'#e3dbce';q.fillRect(0,0,W,H)
+   if(!metal)for(let i=0;i<6500;i++){
+     const x=noise()*512,y=noise()*c.height,r=.4+noise()**6*15
      q.fillStyle=noise()<.5?'#fff9d938':'#38291b29'
      q.beginPath();q.ellipse(x,y,r,r*(.15+noise()*.67),noise()*.54-.39,0,tau);q.fill()
-   }
-   if(metal)for(let i=0;i<470;i++){
-     const x=noise()*512,y=noise()*192,d=noise()**3*21,w=1+noise()**3*19
-     const u=i%3?x:(i%2?d:512-d),t=i%3?(i%2?d:192-d):y
-     q.fillStyle='#77402399';q.fillRect(u,t,w,1+noise()*3)
-     q.fillStyle=i%4?'#4e3828b0':'#fef5dfe8';q.fillRect(u+1,t+.7,w*.69,1.4)
+   }else{
+     // One side of the tray fills the picture, so its edges are the edges of the
+     // sheet. Shovels and stones drag along it, water sits in the folds.
+     const cloud=(x,y,r,col)=>{const g=q.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');q.fillStyle=g;q.fillRect(x-r,y-r,2*r,2*r)}
+     for(let i=0;i<46;i++)cloud(noise()*W,noise()*H,50+noise()*150,i%2?'#c9ccc822':'#7c807d26')
+     for(let i=0;i<230;i++){
+       const x=noise()*W,y=H*(.12+.8*noise()),l=30+noise()**2*420,b=(noise()-.5)*14
+       q.strokeStyle=i%4?'#dfe2dd4a':'#6b6f6c44';q.lineWidth=.6+noise()**4*2.2;q.beginPath();q.moveTo(x-l/2,y);q.quadraticCurveTo(x,y+b,x+l/2,y+(noise()-.5)*9);q.stroke()
+     }
+     const rust=(x,y,rx,ry,k)=>{for(let i=0;i<9;i++){const a=noise()*tau,d=noise()**.6;q.fillStyle=['#8a4f2a','#6d3a1f','#a3673a'][i%3]+Math.round(k*(70+80*noise())).toString(16).padStart(2,'0');q.beginPath();q.ellipse(x+Math.cos(a)*d*rx,y+Math.sin(a)*d*ry,rx*(.12+.38*noise()),ry*(.12+.38*noise()),noise(),0,tau);q.fill()}}
+     const drip=(x,y,l,w,k)=>{const g=q.createLinearGradient(0,y,0,y+l);g.addColorStop(0,'#84492a'+Math.round(k*190).toString(16).padStart(2,'0'));g.addColorStop(.5,'#8e5a38'+Math.round(k*90).toString(16).padStart(2,'0'));g.addColorStop(1,'#8e5a3800');q.fillStyle=g;q.beginPath();q.moveTo(x-w,y);q.quadraticCurveTo(x-w*.4,y+l*.5,x-w*.15,y+l);q.lineTo(x+w*.15,y+l);q.quadraticCurveTo(x+w*.5,y+l*.5,x+w,y);q.fill()}
+     // Folds at the foot and the ends, then the cut edge under the rim.
+     for(let i=0;i<150;i++){const x=noise()*W,k=.35+.65*noise();rust(x,H-noise()**2*17,5+noise()*22,2+noise()*6,k)}
+     for(let i=0;i<70;i++){const e=noise()<.5;rust(e?noise()**2*13:W-noise()**2*13,noise()*H,3+noise()*5,5+noise()*22,.3+.6*noise())}
+     for(let i=0;i<44;i++){const x=noise()*W;rust(x,noise()**2*9,4+noise()*20,1.5+noise()*3,.35+.5*noise());if(i%3===0)drip(x,2,24+noise()**2*150,1.5+noise()*3,.3+.5*noise())}
+     // Below each strap and its two rivets.
+     for(const u of [.2026,.7974])for(const e of [-1,1]){const x=W*u+e*23;for(let i=0;i<16;i++)rust(x+e*noise()*4,H*(.06+.9*noise()),2+noise()*3,4+noise()*10,.35+.55*noise());for(const h of [.2,.83])drip(x+e*2,H*h,36+noise()*70,3+noise()*2.4,.75)}
+     for(let i=0;i<5;i++)rust(noise()*W,H*(.2+.6*noise()),3+noise()*7,2+noise()*4,.5)
    }
    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
  }
  const zinc=barrowMap(true),schist=barrowMap(false)
- const tin=standard(0xffffff,{map:zinc,metalness:.32,roughness:.61,bumpMap:zinc,bumpScale:.003})
+ const tin=burnish(standard(0xffffff,{map:zinc,metalness:.32,roughness:.48}),'sheet'),wheelRed=burnish(standard(0x9d4526,{metalness:.05,roughness:.4}),'paint')
  const tones=[0x958d80,0x858886,0xb8a897,0x767e80,0xbeb5a5].map(c=>new T.Color(c))
  // Moving stones are rebuilt without vertex colours. Supply the same mineral tint for those meshes.
  class Schist extends T.MeshStandardMaterial {
@@ -882,9 +940,9 @@ export function camp({scene,block,ground,trail,spot,props}){
    m.defaultAttributeValues={color:['r','g','b'].map(k=>tones[i][k]/color[k])}
    return m
  })
- mesh(new T.TorusGeometry(.184,.049,12,40),black,bx,.233,4.79,0,pi/2);pole(red,[bx-.053,.233,4.79],[bx+.053,.233,4.79],.162,.162,32)
+ mesh(new T.TorusGeometry(.184,.049,12,40),black,bx,.233,4.79,0,pi/2);pole(wheelRed,[bx-.053,.233,4.79],[bx+.053,.233,4.79],.162,.162,32)
  for(let s of [-1,1]){
-   mesh(new T.TorusGeometry(.145,.008,6,32),red,bx+s*.052,.233,4.79,0,pi/2)
+   mesh(new T.TorusGeometry(.145,.008,6,32),wheelRed,bx+s*.052,.233,4.79,0,pi/2)
    pole(iron,[bx+.052*s,.233,4.79],[bx+.113*s,.233,4.79],.037,.049,16)
    pole(pewter,[bx+.11*s,.233,4.79],[bx+.127*s,.233,4.79],.024,.026,6)
    pole(dark,[bx+s*.086,.22,4.79],[bx+s*.34,.738,6.469],.036)
@@ -892,7 +950,8 @@ export function camp({scene,block,ground,trail,spot,props}){
    box(iron,bx+s*.242,.011,5.74,.068,.022,.114)
    pole(iron,[bx+s*.239,.078,5.725],[bx+s*.175,.415,5.427],.012)
    box(tin,bx+s*.323,.694,5.32,.038,.37,1.086,0,0,-s*.338)
-   box(tin,bx,.7,5.32+s*.493,.69,.385,.042,s*.44)
+   // The end sheets narrow downwards with the slope of the sides.
+   {const q=box(tin,bx,.7,5.32+s*.493,.69,.385,.042,s*.44).geometry.attributes.position;for(let k=0;k<q.count;k++)q.setX(k,q.getX(k)*(.324+.318*q.getY(k))/.345)}
    for(const z of [4.997,5.643]){
      box(iron,bx+s*.344,.69,z,.013,.339,.045,0,0,-s*.338,.004)
      for(const h of [-.123,.112]){
@@ -922,8 +981,8 @@ export function camp({scene,block,ground,trail,spot,props}){
    stoneChip(i,r,bx+x,.639+t*.132+mound*.095,5.32+z,rand(),rand()*tau)
  }
  for(let sg of [-1,1]){
-   pole(pewter,[bx-.391,.864,5.32+sg*.561],[bx+.391,.864,5.32+sg*.561],.018)
-   pole(pewter,[bx+sg*.381,.864,4.766],[bx+sg*.381,.864,5.874],.018)
+   pole(tin,[bx-.391,.864,5.32+sg*.561],[bx+.391,.864,5.32+sg*.561],.018,.018,14)
+   pole(tin,[bx+sg*.381,.864,4.766],[bx+sg*.381,.864,5.874],.018,.018,14)
    for(let i=0;i<8;i++){
      const z=4.829+i*.133+.034*Math.cos(i*14+sg)
      pole(i%3?tin:iron,[bx+sg*.381,.864,z],[bx+sg*.381,.864,z+.018+.022*Math.sin(i)**2],.019,.019,10)
@@ -1059,6 +1118,31 @@ export function camp({scene,block,ground,trail,spot,props}){
  for(let x of plankX)for(let z of [3.081,4.032])block(x-.082,z-.082,x+.082,z+.082,hc,scaffold)
  block(-3.86,4.004,-1.588,4.21,hc,scaffold);block(-2.913,4.12,-2.356,4.864,hc,scaffold)
 
+ // One casting from the post to the spout: a bolted flange, the swollen body of
+ // the valve, a socket over the pipe and a swept bend that ends in a beaded lip.
+ function springTap(){
+  const skin=burnish(standard(0xc48d43,{metalness:.24,roughness:.4,vertexColors:true}),'brass'),y=1.21,end=5,bend=.092
+  // Grooves are dark, whatever stands proud is rubbed bright.
+  const add=(g,shade,x=0,h=0,z=0,rx=0,ry=0,rz=0)=>{const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){const k=typeof shade==='function'?shade(i,g):shade;c[3*i]=k;c[3*i+1]=k*(k<1?.96:1);c[3*i+2]=k*(k<1?.9:1)}g.setAttribute('color',new T.BufferAttribute(c,3));return mesh(g,skin,-10+x,h,z,rx,ry,rz)}
+  // A profile turned about the pipe: distance from the post, radius, shade.
+  const round=(rows,N=36)=>new T.LatheGeometry(rows.map(p=>new T.Vector2(p[1],p[0])),N),tint=rows=>i=>rows[i%rows.length][2]
+  const body=[[-.045,.0,.4],[-.045,.074,.4],[0,.079,.75],[.008,.082,1.1],[.016,.079,1],[.019,.056,.45],[.026,.049,.6],[.045,.047,.9],[.056,.05,.6],[.062,.0585,1.12],[.07,.0585,1.1],[.075,.056,.62],[.09,.063,.95],[.112,.068,1.02],[.126,.069,1.02],[.142,.068,1],[.164,.062,.95],[.178,.055,.6],[.184,.0585,1.12],[.192,.0585,1.1],[.198,.05,.5],[.206,.0465,.7],[.24,.046,.95],[.262,.0465,.85]]
+  add(round(body),tint(body),0,y,4.592,pi/2)
+  for(let i=0;i<4;i++){const a=(i+.5)*pi/2;add(new T.CylinderGeometry(.0105,.0115,.012,6),1.05,.066*Math.cos(a),y+.066*Math.sin(a),4.612,pi/2,0,i)}
+  // The bend is one sweep. A socket with a bead sits over each of its joints.
+  const line=new T.CurvePath();line.add(new T.LineCurve3(v(0,y,4.85),v(0,y,end-bend)))
+  const arc=new T.CubicBezierCurve3(v(0,y,end-bend),v(0,y,end-bend*.4477),v(0,y-bend*.5523,end),v(0,y-bend,end));line.add(arc);line.add(new T.LineCurve3(v(0,y-bend,end),v(0,1.094,end)))
+  const sweep=new T.TubeGeometry(new T.CatmullRomCurve3([v(0,y,4.85),v(0,y,4.88),...Array.from({length:15},(_,i)=>arc.getPoint(i/14)),v(0,1.106,end),v(0,1.092,end)],false,'centripetal'),40,.0475,26,false)
+  add(sweep,(i,g)=>{const z=g.attributes.position.getZ(i),h=g.attributes.position.getY(i);return .94+.16*Math.max(0,(z-4.93)/.12)-(h<y-.02&&z<4.96?.22:0)})
+  const socket=[[0,.047,.45],[.001,.0545,.62],[.004,.0575,1.12],[.012,.0575,1.12],[.0155,.054,.7],[.03,.0525,.95],[.036,.0485,.6]]
+  add(round(socket),tint(socket),0,y,4.868,pi/2);add(round(socket),tint(socket),0,1.1205,end,pi)
+  // The mouth: a thick turned lip with a dark throat.
+  const lip=[[0,.036,.16],[0,.044,.9],[-.004,.05,1.15],[.003,.0565,1.2],[.011,.0575,1.1],[.016,.053,.6],[.03,.049,.85]]
+  add(round(lip),tint(lip),0,1.081,end);add(new T.CylinderGeometry(.037,.034,.006,24),.1,0,1.0865,end)
+  // Bonnet, packing nut and spindle under the wheel.
+  const stem=[[0,.05,.5],[.012,.05,.95],[.022,.044,1.05],[.026,.036,.55],[.044,.034,.9],[.05,.0385,.6],[.052,.0385,1],[.056,.03,.5],[.066,.016,.5],[.067,.0125,1.2],[.118,.0125,1.25]]
+  add(round(stem,28),tint(stem),0,1.258,4.716);add(new T.CylinderGeometry(.041,.041,.02,6),1.08,0,1.296,4.716,0,.4)
+ }
  // spring trough
  shade(-10,5,3.5,1.6)
  let aqua=standard(0x70b9bb,{metalness:.08,roughness:.24})
@@ -1080,8 +1164,7 @@ export function camp({scene,block,ground,trail,spot,props}){
  }
  paintSeed=savedFinish
  for(let i of [-1,1])box(wood(),-10,.525,5+.34*i,1.698,.11,.082)
- cyl(woods[5],-10, .75,4.48,.11,1.52);pole(brass,[-10,1.21,4.39],[-10,1.21,5],.052);cyl(brass,-10,1.16,5,.051,.154)
- cyl(brass,-10,1.268,4.716,.032,.167)
+ cyl(woods[5],-10, .75,4.48,.11,1.52);springTap()
  const trough=batch()
  for(let j=0;j<4;j++)pole(red,[-10,1.344,4.716],[-10+Math.sin(j*pi/2)*.134,1.344,4.716+Math.cos(j*pi/2)*.134],.013)
  mesh(new T.TorusGeometry(.133,.02,8,22),red,-10,1.344,4.716,pi/2)
@@ -1119,7 +1202,53 @@ export function camp({scene,block,ground,trail,spot,props}){
     }
   }
  }
- const snowCap=batch()
+ const snowCap=batch(),capLie={value:1},clothLie={value:0}
+ // How thick the fall lies at a point of the tent. The way round and the way
+ // down the slope: fields that begin to slide draw out downhill. The cloth
+ // sags between its ropes, there most stays.
+ const dusting=`varying vec3 capAt;
+  float capHash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
+  float capNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(capHash(i),capHash(i+vec2(1.,0.)),f.x),mix(capHash(i+vec2(0.,1.)),capHash(i+vec2(1.,1.)),f.x),f.y);}
+  float capRim(float lies){
+   float a=atan(capAt.x-6.,capAt.z-1.),down=(3.75-capAt.y)*1.37;
+   float lie=.6*capNoise(vec2(a*4.6,down*1.15+3.))+.3*capNoise(vec2(a*12.7+down*.6,down*2.9))+.2*capNoise(vec2(a*(9.+17.*down),down*13.));
+   return lies*1.2-lie-.16+.15*abs(sin(8.*a))+.05*smoothstep(2.4,3.2,down);
+  }
+  `
+ // The first of it is only a white breath on the canvas itself.
+ linen.customProgramCacheKey=()=>'dusted linen'
+ linen.onBeforeCompile=q=>{
+  q.uniforms.clothLie=clothLie
+  q.vertexShader='varying vec3 capAt,capUp;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   capAt=(modelMatrix*vec4(position,1.)).xyz;capUp=mat3(modelMatrix)*objectNormal;`)
+  q.fragmentShader='varying vec3 capUp;uniform float clothLie;'+dusting+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   if(clothLie>.01&&capAt.y>1.15&&distance(capAt.xz,vec2(6.,1.))<3.2){
+    // Only the outside of what slopes to the sky.
+    vec3 up=normalize(capUp);up*=sign(up.y+1e-5);
+    float flat1=smoothstep(.2,.46,up.y)*smoothstep(1.15,1.3,capAt.y)*step(0.,dot(up,cameraPosition-capAt));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.93,1.),flat1*smoothstep(-.1,.14,capRim(clothLie)-.5*(1.-flat1)));
+   }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   // The lantern on its hook shines through the canvas: brightest where the cloth
+   // is near and square to it, dim behind the bed and the chests, with the shadow
+   // of the pole between. The two small ones only reach their own corner.
+   {vec3 cn=normalize(capUp),a=vec3(5.8,1.36,2.)-capAt,b=vec3(4.8,.88,1.26)-capAt,c=vec3(6.59,.36,2.66)-capAt;
+    float da=dot(a,a),lit=2.94*(.2+.8*abs(dot(cn,a))/sqrt(da))/(da+.35);
+    vec2 ray=-a.xz,pole=vec2(6.,1.)-vec2(5.8,2.);float along=clamp(dot(pole,ray)/dot(ray,ray),0.,1.);
+    lit*=.5+.5*smoothstep(.03,.1,distance(pole,ray*along));
+    lit*=mix(.3,1.,smoothstep(.42,.98,capAt.y+.1*sin(capAt.x*3.1+capAt.z*2.3)));
+    lit+=.3*(.35/(dot(b,b)+.12)+.26/(dot(c,c)+.12));
+    totalEmissiveRadiance*=min(1.45*lit,1.9);}`)
+ }
+ // Where it lies deeper it has a body of its own.
+ snowMat.customProgramCacheKey=()=>'tent cap'
+ snowMat.onBeforeCompile=q=>{
+  q.uniforms.capLie=capLie
+  q.vertexShader='varying vec3 capAt;uniform float capLie;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   capAt=position;vec2 out1=normalize(position.xz-vec2(6.,1.)+1e-4);
+   transformed-=vec3(out1.x*.73,.686,out1.y*.73)*(1.-capLie)*.062;`)
+  q.fragmentShader='uniform float capLie;'+dusting+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   if(capLie<.98&&(capLie<.72||capRim(capLie)<.19))discard;`)
+ }
  // The same framed array, hand crank and keeper are visible from the path.
  box(pewter,0,0,0,2.12,1.39,.075)
  const traces=painted(256,q=>{
@@ -1198,7 +1327,8 @@ export function camp({scene,block,ground,trail,spot,props}){
  const houseShade=batch()
  shade(-15,-8,13.5,10)
  const shopShade=batch()
- const arrivals=firstCamp({standard,painted,shadow,cotton,mesh,batch,board,box,pole,solid,woods,dark,iron,brass,rope})
+ const arrivals=firstCamp({standard,cotton,mesh,batch,box,pole,solid,woods,dark,brass,rope})
+ props.shop=workshop({grain,cotton,timber,standard,painted});weathercoat(props.shop,scene)
  const stages=[
     [f=>f.camp>=1,[deck]],
     [f=>f.camp>=2,[canvas,...tieDowns]],
@@ -1210,28 +1340,35 @@ export function camp({scene,block,ground,trail,spot,props}){
     [f=>f.base.B>=6,[shopShade]]
  ]
  Object.assign(props,{stream,scaffold,panel,snowCap,cart,patches,bucket,valve,door,stoveBody})
+ // What the hands need from the camp: its lamps, cloth and batches.
+ props.campKit={lamps:lights.map(a=>a[0]),led,linen,valance,flue,range,tray,pot,espresso,tableSet,notebook,tableTools,serving,tart,tea,timberPile,horses,deck,bedding,scaffold,snowCap,cotton,grain,shadow}
 
  return (s,night,snow)=>{
    espresso.level.visible=false
    const f=s.farm,furnished=!f||f.camp>=3,outfitted=!f||f.cargo>=3
    arrivals(f)
    for(const [built,parts] of stages)for(const part of parts)part.visible=!f||built(f)
-   if(props.spring)props.spring.pail.parent.visible=outfitted
+   if(props.spring)props.spring.base.visible=outfitted
    scaffold.visible=(!f||f.base.A>=8)&&['wall','beam','gutter','home','roof'].some(k=>s.build['A'+k]<8)
    const baked=/bread|cake|biscuit|tart|castagna|toast|crepe|focaccia|crostata|torta|loaf|taralli/i.test(s.dish||'')&&!/soup/i.test(s.dish)
    const infusion=/tea|cordial|infusion|syrup/i.test(s.dish||'')
    tea.visible=outfitted&&s.served===s.day&&infusion
    tart.visible=outfitted&&s.served===s.day&&baked
    serving.visible=outfitted&&s.served===s.day&&!infusion&&!baked
-   bucket.visible=false;aggregate.visible=(!f||f.cargo>=2)&&(s.gravel||0)>0
+   // The stones themselves lie on the mixing boards now. See touchBarrow.js.
+   bucket.visible=false;aggregate.visible=false
    for(const m of cart.children)if(gravel.includes(m.material))m.visible=!aggregate.visible
-   linen.emissiveIntensity=furnished?.042+night*.124:0
+   linen.emissiveIntensity=furnished?.042+night*.15:0
    valance.emissiveIntensity=furnished?.047:0
    const charged=outfitted&&s.aligned===s.day
-   lights.forEach(([l,p])=>l.intensity=(l.position.z>5?outfitted:furnished)?p*(1+night*1.66+(charged?1:0)):0)
+   lights.forEach(([l,p],i)=>l.userData.base=l.intensity=(i>2?outfitted:furnished)?p*(1+night*1.66+(charged?1:0)):0)
    reading.intensity=charged?.875*night:0
    led.emissiveIntensity=charged?.39+2.7*night:0
-   snowCap.visible=canvas.visible&&snow>.36&&s.cleared!==s.day
+   // The moon lies softly on the dewy glass, it is no second lamp.
+   cell.roughness=.26+.4*night
+   // A thin fall leaves the canvas showing along the seams, a deep one closes it.
+   capLie.value=T.MathUtils.smoothstep(snow,.02,.64);snowCap.visible=canvas.visible&&snow>.08&&s.cleared!==s.day
+   clothLie.value=snowCap.visible?capLie.value:0
    const patchSky=climate(s)
    for(const patch of patches)patch.sync(s,patchSky)
  }

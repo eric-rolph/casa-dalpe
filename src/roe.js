@@ -181,13 +181,14 @@ function pose(d,t,sky){
  d.fur.color.setRGB(1-.28*(sky.snow||0),1-.08*(sky.snow||0),1)
  // Set the neck angle from the forage height at the nose. The head
  // counter-rotates to keep the muzzle facing downhill through the bend.
- const dip=1.13+.055*sin(6*t),snout=head.scale.x
+ // At the salt block the muzzle comes level and stays at the height of the stone.
+ const salt=d.salt||0,dip=lerp(1.13,.62,salt)+(.055+.05*salt)*sin(6*t),snout=head.scale.x
  const base=height+.009*cos(pitch)-.301*sin(pitch)
  const nose=snout*(.224*sin(dip)+.016*cos(dip)+.034)
  let bend=2.43
  for(let k=0;k<4;k++){
   const reach=.461*sin(bend)+snout*(.224*cos(dip)-.016*sin(dip))
-  const forage=floor(.055*reach*sin(t*1.25),.301*cos(pitch)+reach)+.019
+  const forage=lerp(floor(.055*reach*sin(t*1.25),.301*cos(pitch)+reach)+.019,((d.saltY??y)-y)/size,salt)
   bend=lerp(bend,Math.acos(clamp((forage+nose-base)/.461,-.975,.86)),.66)
  }
  const lift=lerp(.62-.31*watch+.06*sin(t*1.31)+run*.24,bend+.012*sin(6*t),graze)
@@ -237,18 +238,49 @@ function range(x,z){
 // When chased, arc along the forest edge instead of reversing in a
 // tight corner. Commit to the same direction until the danger passes.
 const arc=(x,z)=>atan2((z-14.27)/2.76,(x+10.85)/7.45)
+// At dusk they come up out of the wood to the salt behind the north fence.
+// Startled there, they are over the edge in three bounds and gone for a while.
+const ledge=(x,z,deep)=>min(x+9.3,1.6-x,-10.02-z,z+(deep?18.4:12.7))
 export function roe(game,s){
  const herd=[false,true].map((young,i)=>{
   const x=young?-8.46:-6.54,z=young?11.58:11.37
   return {...animal(game.scene,young),x,z,home:x,target:x,level:z,
    yaw:young?1.71:1.41,look:young?0:-.86,speed:0,step:0,phase:0,
    graze:i,watch:1-i,wait:young?9:12,flight:0,decide:0,leg:0,heading:1.41,
-   mode:young?'graze':'watch',flights:0,direction:-1}
+   mode:young?'graze':'watch',flights:0,direction:-1,salt:0}
  })
+ let north=false,hour=null
+ const walled=(x,z,r)=>north?hypot(x-game.lick.home.x,z-game.lick.home.z)<r+.02:game.blocked(x,z,r)
+ const room=(d,x,z)=>north?ledge(x,z,d.flight>0||d.z<-12.5):range(x,z)
+ // Where one stands to reach the stone: the doe on one side, the fawn on the other.
+ const beside=d=>{const q=game.lick.ok()&&game.lick.at;return q&&ledge(q.x,q.z)>.05?[q.x+(d.young?-.68:1.13),q.z-(d.young?.3:.22),q]:null}
+ // The hour only changes behind the veil, so nobody sees them move over.
+ function settle(player){
+  north=s.hour===2&&!!game.lick?.here()
+  for(const d of herd){
+   const young=d.young;d.speed=d.flight=d.step=d.salt=0;d.decide=0;d.lick=null
+   if(north){
+    const p=beside(d),shy=hypot(player.x-game.lick.home.x,player.z-game.lick.home.z)<8;d.leg=1
+    if(shy){d.x=young?-3.6:-5.2;d.z=young?-16.6:-17.2;d.wait=young?15:11}
+    else if(p&&!young){[d.x,d.z,d.lick]=p;d.wait=26}
+    else{d.x=-4.9;d.z=-10.9;d.wait=13}
+    d.yaw=d.heading=young?-1.3:-1.45
+   }else{d.x=young?-8.46:-6.54;d.z=young?11.58:11.37;d.yaw=young?1.71:1.41;d.heading=1.41;d.wait=young?9:12}
+   d.target=d.x;d.level=d.z
+  }
+ }
  function update(d,friend,dt,t,sky,player,noise){
   const dx=player.x-d.x,dz=player.z-d.z,distance=hypot(dx,dz)
-  const danger=distance<3.9+noise*2.6
-  const near=distance<7.7+noise*2.3
+  // Somebody who keeps still is half forgotten. A thud in the leaves is not.
+  const calm=min(1,(game.still||0)/7),scare=game.startled?.(d.x,d.z)||0,heard=game.heardAt
+  const danger=distance<3.9-1.4*calm+noise*2.6||scare>.66
+  const near=distance<7.7-3.5*calm+noise*2.3||scare>.14
+  const treat=d.flight||near?null:game.lures?.fruit?.find(o=>(o.by==null||o.by===d)&&room(d,o.x,o.z)>.05&&hypot(o.x-player.x,o.z-player.z)>4&&hypot(o.x-d.x,o.z-d.z)<13)
+  if(d.treat&&d.treat!==treat)d.treat.by=null
+  d.treat=treat;if(treat){
+   treat.by=d;const ux=treat.x-d.x,uz=treat.z-d.z,far=hypot(ux,uz)||1,reach=.74*d.size
+   d.target=treat.x-ux/far*reach;d.level=treat.z-uz/far*reach;d.wait=4
+  }
   const ease=(from,to,k)=>lerp(from,to,1-exp(-k*dt))
   d.flight=max(0,d.flight-dt)
   if(danger||friend.flight>1.28&&hypot(friend.x-d.x,friend.z-d.z)<4.4&&distance<7){
@@ -260,6 +292,7 @@ export function roe(game,s){
    d.wait=4.6
    d.target=d.home
    d.level=11.61
+   if(north){if(d.z>-14)d.flight=max(d.flight,1.6);d.wait=d.young?31:24;d.target=d.x;d.level=-17.6;d.leg=1;d.lick=null}
   }
   const flee=d.flight>0
   if(!flee&&!near&&(d.wait-=dt)<=0){
@@ -268,7 +301,14 @@ export function roe(game,s){
    d.target=d.home+mx
    d.level=mz+(d.young?.48:0)
    d.wait=12+2.5*cos(t)
+   if(north){
+    const p=d.leg%2?null:beside(d);d.lick=p?.[2]||null
+    if(p){[d.target,d.level]=p;d.wait=24+5*cos(t)}
+    else{d.target=[-2.6,-4.9,-.9,-3.8][(d.leg>>1)%4]+(d.young?1.5:0);d.level=d.young?-10.75:-11.1}
+   }
   }
+  // Somebody took the stone away while they were at it.
+  if(d.lick&&!(game.lick.ok()&&hypot(d.lick.x-d.target,d.lick.z-d.level)<1.4))d.lick=null
   const goal=hypot(d.target-d.x,d.level-d.z)
   const walking=!flee&&!near&&goal>.24
   if((flee||walking)&&(d.decide-=dt)<=0){
@@ -276,14 +316,14 @@ export function roe(game,s){
    let best=-Infinity
    const ahead=arc(d.x,d.z)+d.direction*.54
    const tx=-10.85+7.45*cos(ahead),tz=min(14.27+2.76*sin(ahead),17.1-1.93*smoothstep(-tx,12,14.8))
-   const wish=flee?atan2(tx-d.x,tz-d.z):atan2(d.target-d.x,d.level-d.z)
+   const wish=flee&&north?atan2(d.direction*2.2,-4):flee?atan2(tx-d.x,tz-d.z):atan2(d.target-d.x,d.level-d.z)
    for(let i=0;i<32;i++){
     const a=wish+i*tau/32
     let score=cos(a-wish)*(flee?3.4:2)+.34*cos(a-d.yaw)
     for(const length of [.48,1,1.85]){
      const x=d.x+sin(a)*length,z=d.z+cos(a)*length
-     const margin=range(x,z),gap=hypot(x-friend.x,z-friend.z)
-     if(margin<0||gap<1.19||game.blocked(x,z,.4)){score-=5/length;break}
+     const margin=room(d,x,z),gap=hypot(x-friend.x,z-friend.z)
+     if(margin<0||gap<1.19||walled(x,z,.4)){score-=5/length;break}
      score+=.14*min(margin,1)-max(0,1.55-gap)*1.8
      if(flee)score-=max(0,2.6-hypot(x-player.x,z-player.z))
      if(!flee&&length>=goal)break
@@ -292,28 +332,33 @@ export function roe(game,s){
    }
   }
   const settle=sin(d.yaw)>0?1.45:-1.45
-  const turn=walking||flee?angle(d.heading-d.yaw):near||abs(cos(d.yaw))<.19?0:angle(settle-d.yaw)
+  const bait=treat||d.lick,feast=bait&&!walking&&!flee&&!near,taste=feast?angle(atan2(bait.x-d.x,bait.z-d.z)-d.yaw):0
+  const turn=feast?taste:walking||flee?angle(d.heading-d.yaw):near||abs(cos(d.yaw))<.19?0:angle(settle-d.yaw)
   const limit=dt*(flee?12:2.1)
   d.yaw=angle(d.yaw+clamp(turn,-limit,limit))
   const speed=flee?(6.4+1.9*(1-smoothstep(distance,1,4)))*smoothstep(d.flight,0,.52):walking?min(.63,goal*1.42):0
   d.speed=ease(d.speed,speed*max(0,cos(turn)),flee?10:6)
   const X=d.x+dt*d.speed*sin(d.yaw),Z=d.z+dt*d.speed*cos(d.yaw)
-  if(range(X,Z)>0&&!game.blocked(X,Z,.39)&&hypot(X-friend.x,Z-friend.z)>1.05){
+  if((room(d,X,Z)>0||north&&room(d,X,Z)>room(d,d.x,d.z))&&!walled(X,Z,.39)&&hypot(X-friend.x,Z-friend.z)>1.05){
    d.x=X;d.z=Z
   }else{d.speed=0;d.decide=0}
   d.step=ease(d.step,min(1,d.speed*2.8+abs(turn)*.7),12)
   d.phase+=tau*dt*(.4*d.step+.74*min(1,d.speed)+.253*d.speed)
-  const listen=near||abs(turn)>.15||sin(.57*t+(d.young?2.64:.46))>0
+  if(treat&&feast&&abs(taste)<.2&&d.graze>.8&&(d.chew=(d.chew||0)+dt)>1.35){d.chew=0;treat.eat?.()}
+  const listen=near||abs(turn)>.15||!(treat&&feast)&&sin(.57*t+(d.young?2.64:.46))>(feast?.55:0)
   d.mode=flee?'bound':walking?'amble':listen?'watch':'graze'
+  if(d.lick)d.saltY=d.lick.y+.075
+  d.salt=ease(d.salt,feast&&!treat?1:0,2.4)
   d.watch=ease(d.watch,d.mode==='watch'?1:0,4)
   d.graze=ease(d.graze,d.mode==='graze'?1:0,listen||flee?5:1.8)
-  const bearing=clamp(angle(atan2(dx,dz)-d.yaw),-1.3,1.3)
+  const bearing=clamp(angle((scare>.14&&heard?atan2(heard.x-d.x,heard.z-d.z):atan2(dx,dz))-d.yaw),-1.3,1.3)
   d.look=ease(d.look,d.mode==='watch'?bearing:.11*sin(1.25*t)+.12*turn,3.4)
   pose(d,t,sky)
  }
  herd.forEach(d=>pose(d,0,{}))
  return {
   tick(dt,t,sky,player,noise=0){
+   if(hour!==s.day*4+s.hour){hour=s.day*4+s.hour;if(north||s.hour===2&&game.lick?.here())settle(player)}
    for(let i=0;i<2;i++)update(herd[i],herd[1-i],min(dt,.06),t+i*2.87,sky,player,noise)
   },
   report:()=>herd.map(({young,x,z,yaw,mode,speed,flights})=>({kind:young?'fawn':'doe',x,z,yaw,mode,speed,flights}))

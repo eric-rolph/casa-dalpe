@@ -3,14 +3,12 @@
 export function exposure(scene, cabins) {
   const shelter=({x,z,angle})=>'enclosure(p,vec2('+x.toFixed(3)+','+z.toFixed(3)+'),'+angle.toFixed(4)+')'
   const wet={value:0},frost={value:0},sheltered={value:0},seen=new Set()
-  scene.traverse(object=>{
-    if(!object.isMesh)return
-    const m=object.material
+  const dress=m=>{
     if(!m?.isMeshStandardMaterial||m.userData.tilled||m.transparent||m.emissive?.getHex()||m.metalness>.36||seen.has(m))return
     seen.add(m)
     if(m.userData.casaSurface){m.userData.casaSurface.wet=wet;return}
-    const prior=m.onBeforeCompile,program=m.customProgramCacheKey()
-    m.customProgramCacheKey=()=>program+'-weather3'
+    const prior=m.onBeforeCompile,program=m.customProgramCacheKey(),thin=!!m.userData.leaf
+    m.customProgramCacheKey=()=>program+'-weather3'+(thin?'-leaf':'')
     m.onBeforeCompile=function(shader,renderer){
       prior.call(this,shader,renderer)
       Object.assign(shader.uniforms,{yardWet:wet,yardFrost:frost,bedCover:sheltered})
@@ -45,13 +43,50 @@ export function exposure(scene, cabins) {
           roughnessFactor=mix(roughnessFactor,.225,damp);
           diffuseColor.rgb*=1.-.41*damp;
           float bank=(1.-dry)*smoothstep(.045,.72,yardFrost)*upper*smoothstep(.21,.47,grain*.59+.45*yardFrost);
+          ${thin?'// A leaf bows and sheds most of it. What stays is a cap in the middle.\n          bank*=smoothstep(.17,.42,.5-length(vMapUv-.5)+.5*(grain-.52))*.9;':''}
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.736,.826,.945)*(.79+grain*.18),bank);
           roughnessFactor=mix(roughnessFactor,.94,bank);
         }
        `)
     }
-  })
-  return (sky,covered)=>{sheltered.value=covered?1:0;wet.value=sky.rain?1:0;frost.value=sky.snow}
+  }
+  scene.traverse(object=>{if(object.isMesh)dress(object.material)})
+  const set=(sky,covered)=>{sheltered.value=covered?1:0;wet.value=sky.rain?1:0;frost.value=sky.snow}
+  // Things built later share the same rain and frost.
+  set.dress=dress
+  return set
+}
+
+// Field stones and flags have a plain matt surface. In the rain a film of water
+// darkens them and gives back the sky, most of all at a flat angle.
+export function wetStone(materials,rain){
+  for(const m of materials){
+    const dry=m.onBeforeCompile
+    m.onBeforeCompile=function(shader,renderer){
+      dry.call(this,shader,renderer)
+      shader.uniforms.stoneRain=rain
+      shader.fragmentShader='uniform float stoneRain;\n'+shader.fragmentShader.replace('#include <lights_lambert_fragment>',`
+        float stoneFilm=0.;vec3 stoneUp=vec3(0.,1.,0.),stoneRoll=vec3(0.);
+        if(stoneRain>.01){
+          stoneUp=inverseTransformDirection(normal,viewMatrix);
+          vec3 at=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+          float pools=.5+.27*sin(at.x*9.1+2.*sin(at.z*7.3))+.23*sin(at.z*13.7+1.6*sin(at.x*11.9));
+          stoneRoll=.05*vec3(sin(at.x*31.+2.*sin(at.z*23.)),0.,sin(at.z*37.+2.*sin(at.x*19.)));
+          stoneFilm=stoneRain*smoothstep(-.35,.5,stoneUp.y);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.23,.25,.29),stoneFilm*(.6+.4*pools));
+          stoneFilm*=.22+.78*smoothstep(.38,.62,pools);
+        }
+        #include <lights_lambert_fragment>`).replace('#include <opaque_fragment>',`
+        #ifdef USE_FOG
+        if(stoneFilm>.01){
+          vec3 eye=inverseTransformDirection(normalize(vViewPosition),viewMatrix),face=normalize(mix(stoneUp,vec3(0.,1.,0.),.5)+stoneRoll),ray=reflect(-eye,face);
+          float flat1=pow(1.-clamp(dot(face,eye),0.,1.),4.);
+          outgoingLight+=fogColor*(.05+1.9*flat1)*stoneFilm*smoothstep(-.1,.45,ray.y);
+        }
+        #endif
+        #include <opaque_fragment>`)
+    }
+  }
 }
 
 // Worksite props are created after the yard traversal. Only their rain-time

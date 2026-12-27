@@ -140,7 +140,7 @@ export function wedges(scene){
  const stone=new T.MeshStandardMaterial({color:0x9f9b94,...schistSurface(scene,"A")})
  const chips=[]
  const map=aggregate()
- const lime=new T.MeshStandardMaterial({color:0xe2d8bf,map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness:.76})
+ const lime=new T.MeshStandardMaterial({color:0x504c44,map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness:.86})
  for(const id of ['A','B']){
   const house=scene.getObjectByName('Baita '+id)
   seams.forEach(([face,x,y,reach],level)=>{
@@ -151,7 +151,7 @@ export function wedges(scene){
    const at=jointProfile(level,house)
    const joint=new T.Mesh(jointGeometry(at,reach,level%2?-1:1,job,true).flat,lime)
    joint.name='Finished lime '+id+(level+1)
-   joint.receiveShadow=true
+   joint.receiveShadow=true;joint.position.z=-.024 // behind the faces, never level with them
    root.add(joint)
    if(job===1||job===2){
      const chip=new T.Mesh(schistChock(reach,at),stone)
@@ -229,7 +229,7 @@ function jointGeometry(at,reach,dir,job,finished=false){
 export function pointing(r,parent,at,reach,dir,job){
  const {flat,raised,count,stride}=jointGeometry(at,reach,dir,job)
  const map=aggregate()
- for(const [geometry,color,roughness] of [[raised,0xd3c6aa,.55],[flat,0xe2d8bf,.76]]){
+ for(const [geometry,color,roughness] of [[raised,0x8f8572,.55],[flat,0x9c927e,.76]]){
    geometry.setDrawRange(0,0)
    const material=r.mat(color,{map,bumpMap:map,bumpScale:.0019,vertexColors:true,roughness})
    r.mesh(geometry,material,[0,0,0],parent)

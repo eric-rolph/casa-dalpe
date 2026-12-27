@@ -59,7 +59,7 @@ export function picnic(game,s){
  let board
  return ()=>{
    const {props,scene}=game
-   const show=!!s.loaves&&!props.tableInUse&&props.sharing==null
+   const show=!props.breadBoard&&!!s.loaves&&!props.tableInUse&&props.sharing==null
    if(show&&!board){
     board=new T.Group()
     board.name='Bread for the table'

@@ -1,22 +1,38 @@
 import fs from 'node:fs'
 import {build} from 'esbuild'
-const game='dist',together=process.argv.includes('--together')
-const assets = game+'/assets/'
-const get=p=>fs.readFileSync(game+'/'+p,'utf8')
-let html=get(together?'together.html':'index.html'),css=get('style.css'),credits=[]
-const data={}
-for(const name of fs.readdirSync(assets)){
- const file=fs.readFileSync(assets+name)
- if(name.endsWith('.txt')){credits.push(name+'\n'+file.toString());continue}
- let type=name.endsWith('.mp3')?'audio/mpeg':name.endsWith('woff2')?'font/woff2':name.endsWith('jpg')?'image/jpeg':name.endsWith('png')?'image/png':'image/webp'
- const uri='data:'+type+';base64,'+file.toString('base64')
- if(css.includes('assets/'+name)){css=css.replaceAll('./assets/'+name,uri).replaceAll('assets/'+name,uri);continue}
- data['./assets/'+name]=uri
-}
-const src=together?get('together.js'):fs.readFileSync('src/main.js','utf8').replace('game=world(', 'T.DefaultLoadingManager.setURLModifier(u=>window.CASA_ART[u]||u);game=world(')
-const output=await build({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,format:'iife',target:'es2022',minify:true,legalComments:'none'})
-let js='window.CASA_ART='+JSON.stringify(data)+';\n'+output.outputFiles[0].text
-html=html.replace(/<link rel="preload".*?>/,'').replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>').replace(together?'<script src="./together.js"></script>':'<script src="./game.js"></script>',()=>'<script>'+js.replaceAll('</script','<\\/script')+'</script>')
-html+='\n<!--\n'+credits.join('\n\n').replaceAll('--','—')+'\n-->'
-fs.writeFileSync(process.argv.slice(2).find(a=>a!=='--together')||(together?'Table-for-Two.html':'Casa-dAlpe.html'),html)
 
+const together=process.argv.includes('--together'),houses=process.argv.includes('--journey')
+if(together&&houses)throw Error('Choose a single edition')
+const name=houses?'journey':together?'together':'game',page=name==='game'?'index':name
+const get=p=>fs.readFileSync('dist/'+p,'utf8'),credits=[],data={}
+let html=get(page+'.html').replace(/<link rel="preload".*?>/g,''),css=houses?'':get('style.css')
+const type={mp3:'audio/mpeg',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png',webp:'image/webp',glb:'model/gltf-binary'}
+for(const file of fs.readdirSync('dist/assets')){
+ const ext=file.split('.').pop(),path='assets/'+file
+ if(ext==='txt'){credits.push(file+'\n'+get(path));continue}
+ if(!houses&&(/^(?:house-|day-)/.test(file)||ext==='glb'))continue
+ if(!type[ext])throw Error('Unknown asset '+file)
+ const uri='data:'+type[ext]+';base64,'+fs.readFileSync('dist/'+path).toString('base64')
+ if(css.includes(path)||html.includes(path)){
+  const embed=s=>s.replaceAll('./'+path,uri).replaceAll(path,uri)
+  html=embed(html);css=embed(css)
+ }else data['./'+path]=uri
+}
+if(!together)data['./physics.js']='data:text/javascript;base64,'+fs.readFileSync('dist/physics.js').toString('base64')
+// The old camp still starts its texture loader inside main.js. The new
+// journey installs its loader on import, before the first surface is made.
+let code=get(name+'.js')
+if(name==='game'){
+ const contents=fs.readFileSync('src/main.js','utf8').replace('game=world(', 'T.DefaultLoadingManager.setURLModifier(u=>window.CASA_ART[u]||u);game=world(')
+ code=(await build({stdin:{contents,resolveDir:process.cwd()+'/src'},bundle:true,write:false,format:'iife',target:'es2022',minify:true,legalComments:'none'})).outputFiles[0].text
+}
+const src='window.CASA_ART='+JSON.stringify(data)+';\n'+code,tag='<script src="./'+name+'.js"></script>'
+if(!html.includes(tag))throw Error('Missing script in '+page)
+html=html
+ .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>')
+ .replace('href="./journey.html"','href="./The-Old-Houses.html"')
+ .replace('href="./index.html"','href="./Casa-dAlpe.html"')
+ .replace('href="./together.html"','href="./Table-for-Two.html"')
+ .replace(tag,()=>'<script>'+src.replaceAll('</script','<\\/script')+'</script>')
+html+='\n<!--\n'+credits.join('\n\n').replaceAll('--','—')+'\n-->'
+fs.writeFileSync(process.argv.slice(2).find(a=>!a.startsWith('--'))||(houses?'The-Old-Houses.html':together?'Table-for-Two.html':'Casa-dAlpe.html'),html)

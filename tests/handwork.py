@@ -8,7 +8,7 @@ class HandVisitor(Visitor):
     const run=window.gripSample={poses:[]}
     function read() {
       const w=app.telemetry.work
-      if(w?.grips?.length) run.poses.push([w.step,w.phase,w.grips.map(g=>({...g}))])
+      if(w?.grips?.length) run.poses.push([w.step,w.phase,w.grips.map(g=>({...g})),performance.now()/1000])
       run.frame=requestAnimationFrame(read)
     }
     read()
@@ -48,16 +48,18 @@ def check(v):
  # handoff. Include the incoming chisel while step 3 is winding down
  # and the prop's departure after the drag has finished.
  for step,name in ((3,'Chisel'),(7,'Prop')):
-  track=[[g[k] for k in 'xyz'] for job,n,_,grips in v.motion if job=='Bbeam' and n==step
+  track=[([g[k] for k in 'xyz'],now) for job,n,_,grips,now in v.motion if job=='Bbeam' and n==step
          for g in grips if g['name']==name]
   assert len(track)>=3,(name,len(track))
-  travel=math.dist(track[0],track[-1])
-  jump=max(math.dist(a,b) for a,b in zip(track,track[1:]))
+  travel=math.dist(track[0][0],track[-1][0])
+  # The prop falls away at up to 4.5 m/s. A picture that came late on a busy
+  # PC shows it further on, and that is no jump.
+  jump=max(math.dist(a,b)-5.5*max(0,min(.1,t-s)-.03) for (a,s),(b,t) in zip(track,track[1:]))
   assert travel>(.58 if name=='Chisel' else 2),(name,travel)
   assert jump<.34,(name,jump)
   print(name,'handoff samples',len(track),'max step m',round(jump,4))
  tracks={}
- for job,step,phase,grips in v.motion:
+ for job,step,phase,grips,_ in v.motion:
   for g in grips:
    assert g['active'] and 0<=g['gap']<.001, g
    assert all(math.isfinite(g[k]) for k in ('x','y','z')),g

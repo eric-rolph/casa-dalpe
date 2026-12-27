@@ -15,6 +15,9 @@ const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 const phase=(x,a,b)=>smooth((x-a)/(b-a))
 const origin=[0,0,0]
 
+// The cup and its saucer are drawn large and stand at their true size: 65 mm
+// across and 59 high, on 125 mm. The foot rests in the well of the saucer.
+export const cupScale=.485,saucerScale=.553,cupFoot=.011*saucerScale
 // Keep the pottery and crema in separate batches so the pour can raise the surface.
 export function espressoCup(mat,carried=false){
  const cream=mat(0xfff2d4,{roughness:.28}),blue=mat(0x1e646a,{roughness:.27})
@@ -50,17 +53,19 @@ export function espressoCup(mat,carried=false){
    lathe(cream,[[0,0],[.068,0],[.108,.013],[.113,.019],[.111,.023],[.105,.023],[.073,.011],[0,.011]])
    band(blue,.104,.002,.023)
    band(brass,.092,.0014,.019)
+   for(const gs of parts.values())for(const g of gs)g.scale(saucerScale,saucerScale,saucerScale)
    assemble(cup)
  }
- cup.add(body)
+ cup.add(body);body.scale.setScalar(cupScale);body.position.y=cupFoot-.011*cupScale
  lathe(blue,[[0,.011],[.049,.011],[.054,.016],[.066,.123],[.065,.127],[.06,.127],[.059,.12],[.047,.022],[0,.022]])
  // A separate lining can take the faint rings left by the coffee.
  const liner=carried?mat(0xffedcd,{roughness:.3}):cream
  lathe(liner,[[.064,.127],[.060,.128],[.058,.118],[.046,.023],[0,.023]])
  band(cream,.063,.004,.128)
  band(brass,.06,.0016,.061)
- const handle=[[.0616,.103,0],[.092,.105,0],[.104,.081,0],[.09,.048,0],[.0555,.04,0]]
- add(blue,new T.TubeGeometry(new T.CatmullRomCurve3(handle.map(q=>V(...q))),24,.008,9))
+ // Room for one fingertip behind the handle.
+ const handle=[[.0616,.104,0],[.097,.109,0],[.119,.084,0],[.103,.048,0],[.0555,.04,0]]
+ add(blue,new T.TubeGeometry(new T.CatmullRomCurve3(handle.map(q=>V(...q))),24,.0074,9))
  add(brass,new T.SphereGeometry(1,12,7).scale(.006,.006,.002).translate(0,.081,.062))
  for(let i=0;i<8;i++){
    const a=i*PI/4
@@ -384,8 +389,8 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
    const {cup,level,crema}=espressoCup(mat)
    stove.add(cup)
    cup.position.set(-.195,0,.054)
-   shadow(stove,-.195,.001,.054,.113)
-   const vapour=steam(cup,[0,.112,0],.022,.155)
+   shadow(stove,-.195,.001,.054,.0625)
+   const vapour=steam(cup,[0,.054,0],.012,.105)
    level.visible=false
    const ripple=ring(level,crema,.021,.0014,.001)
    const stream=mesh(new T.CylinderGeometry(.005,.0036,1,12),mat(0x8f4016,{roughness:.18}),origin,stove)
@@ -405,21 +410,21 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
        pot.rotation.z=0
        hand.holding=true
        r.view([-.05,.554,.911],[0,.292,.043],44,stove)
-       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.271,.054],brief:'Lift the moka',hint:'Bring the spout over the cup',fx:'metal',
+       r.step({parent:stove,from:[.266,.254,-.04],to:[-.184,.211,.054],brief:'Lift the moka',hint:'Bring the spout over the cup',fx:'metal',
          move(p){
-           pot.position.set(.145-.043*sin(PI*p),.022+.234*smooth(p),-.04+.094*p)
+           pot.position.set(.145-.043*sin(PI*p),.022+.174*smooth(p),-.04+.094*p)
            pot.rotation.z=.68*phase(p,.21,1)
            fire(1-.86*p)
            vent(1-.71*p)
          },done(){
-           r.step({parent:stove,mode:'hold',from:[.117,.476,.054],seconds:1.7,brief:'Hold to pour',hint:'Hold to pour into the cup',
+           r.step({parent:stove,mode:'hold',from:[.117,.416,.054],seconds:1.7,brief:'Hold to pour',hint:'Hold to pour into the cup',
              move(p){
                const f=phase(p,.09,.96),run=phase(p,0,.13)*(1-phase(p,.9,1))
                pot.rotation.z=.68+.28*phase(p,0,.18)+.19*f
                const a=V(-.137,.309,0).applyQuaternion(pot.quaternion).add(pot.position)
-               const b=V(-.195,.025+.089*f,.054)
+               const high=.025+.089*f,b=V(-.195,cupFoot+(high-.011)*cupScale,.054)
                level.visible=p>.075
-               level.position.y=b.y
+               level.position.y=high
                level.scale.setScalar(.82+.18*f)
                stream.visible=p>.041&&p<1
                stream.position.copy(a).lerp(b,.5)
@@ -432,7 +437,7 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
                pour.stop()
                r.tween(.61,u=>{
                  pot.rotation.z=1.15*(1-smooth(u))
-                 pot.position.set(.145,.256-.234*smooth(u),.054-.094*u)
+                 pot.position.set(.145,.196-.174*smooth(u),.054-.094*u)
                  fire(.14*(1-u))
                },()=>{
                  hand.holding=false
@@ -450,8 +455,8 @@ function coffee({r,table,stove,walnut,maple,black,iron,brass,steel,lathe,ring,tu
 // Methods follow the pantry order in life.js. The base, the tool and the finish
 // stay independent so a bowl of tajarin and a pot of noodle soup share pasta.
 const methods=[
- 'polenta soup bean potato rice preserve preserve pasta cake tart toast apple preserve cake bread syrup bread pear',
- 'soup preserve preserve polenta greens syrup noodle bean preserve ravioli potato preserve bread cream',
+ 'polenta soup bean potato rice preserve preserve pasta cake tart toast apple preserve cake bread syrup bread potato',
+ 'soup preserve preserve polenta greens syrup noodle bean preserve ravioli cream preserve bread cream',
  'egg greens tart egg pesto biscuit soup gnocchi fritter tart ricotta drink soup biscuit',
  'pasta dumpling granita crepe ravioli preserve skewer tea cream bread taralli cake tart preserve'
 ].join(' ').split(' ')
@@ -464,18 +469,18 @@ function cook({r,table,stove,walnut,maple,black,iron,brass,steel,cream,blue,rust
  const cold=is('pesto','ricotta','tea','granita','cream')
  const dough=is('bread','biscuit','taralli','tart','cake')
  const flip=is('egg','crepe','fritter','toast','skewer')
- const crush=is('preserve','syrup','granita','pesto')&&![5,19,26,51,59].includes(n)
+ const crush=is('preserve','syrup','granita','pesto')&&![26,59].includes(n)
  const steep=is('drink','tea','syrup')
  const deep=is('noodle','soup','polenta','preserve','syrup','tea','drink','rice','bean','cream','granita','ricotta','pesto','pear')
  const leaf=mat(0x649238),leafTip=mat(0x98b846),pale=mat(0xffedb4),toast=mat(0xa35620),egg=mat(0xf3b431)
- const berry=/berr|sloe|hips|juniper|cherr|currant/i.test(item),fungus=/mush|porc|morel|shank|chanter|dryad|truff|bolet/i.test(item)
- const fruit=/quince|apple|pear|persimmon|medlar|plum|apricot/i.test(item)
+ const berry=/berr|sloe|hips|juniper|cherr|currant|buckthorn/i.test(item),fungus=/mush|milk cap|porc|morel|shank|chanter|dryad|truff|bolet/i.test(item)
+ const fruit=/apple|plum/i.test(item)
  const nut=/nut|mast/i.test(item),flower=/violet|flower|primrose/i.test(item)
  const herb=!berry&&!fungus&&!fruit&&!nut&&n>3
  const pigment=({
-   0:0xf7bb36,1:0x955326,2:0x963c32,3:0xb58145,5:0xf2c042,7:0xffa12d,9:0x532859,11:0xba3925,12:0x42395a,15:0x512040,17:0xc3b448,
-   19:0xa2502a,21:0xc7b699,22:0x3e445c,24:0xd9862d,26:0xda3821,29:0xff7130,31:0xed7a1d,37:0x935ba5,40:0xfff1c1,45:0xffe56b,
-   46:0x43312a,47:0x414270,49:0xed9b18,51:0x732257,59:0xf68c34
+   0:0xf7bb36,1:0x955326,2:0x963c32,3:0xb58145,5:0xc4301c,7:0xffa12d,9:0x532859,11:0xba3925,12:0x42395a,15:0x512040,17:0xd0782f,
+   19:0x33213a,21:0xc7b699,22:0x3e445c,24:0xd9862d,26:0xb9762b,29:0xff7130,31:0xf08a1c,37:0x935ba5,40:0xfff1c1,45:0xffe56b,
+   46:0x43312a,47:0x414270,49:0xed9b18,51:0xb7a04a,59:0xf0b631
  })[n]||(berry?0xbe203f:herb?0x538037:0x9d562b)
  const fan=/dryad|oyster/i.test(item)
  const skin=mat(/dryad/i.test(item)?0xae813e:/oyster/i.test(item)?0xbeb5a4:pigment,{roughness:.45})

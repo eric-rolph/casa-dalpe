@@ -1,9 +1,11 @@
 import {soundscape} from './fieldAudio.js'
 export const fieldReport=()=>field?.report()
 import {foley} from './foley.js'
+import {muffle} from './leaves.js'
 let takes
 export const soundReport=()=>takes?.report()
 export const recordedPurr=()=>takes?.moving('purr')
+export const recordedBrook=()=>takes?.moving('spring')
 // Recorded transients sit on a quieter physical model, also used during loading.
 let ac,dry,buf,level,room,wind,rain,wood,fireGain=0,field,muted=false,master,events=[],bird=0
 export const soundBus=()=>dry
@@ -460,6 +462,11 @@ export function sound(type,vol=1,contact){
  }
 }
 export const audioEvents=()=>events.slice()
+// Two plain voices for the loose things: a damped mode and a breath of noise.
+const live=()=>ac&&!muted&&ac.state==='running'
+export const tone=(...a)=>{if(live())ring(...a)}
+export const breath=(...a)=>{if(live())rustle(...a)}
+export const heard=name=>{if(live())events.push([name,Math.round(performance.now()),ac.state]);if(events.length>64)events.shift()}
 // Two grazing animals on the same slope. Their bells have fixed, slightly
 // split modes. A head movement can give the clapper a quieter return hit.
 function herd(gain){
@@ -484,7 +491,8 @@ export function ambient(sky,near,inside,dt,extra,roof=0,listener){
  if(!ac||muted)return
  let time=ac.currentTime
  const dawn=!sky.night&&sky.daylight>0&&sky.daylight<1
- const exposed=inside?.22/(1+.13*roof):1
+ const open=muffle(inside&&listener?.zone!=='tent'&&listener?.zone)
+ const exposed=(inside?.22/(1+.13*roof):1)*open
  const distant=exposed*(sky.fog?.63:1)*(1-.58*(sky.snow||0))
  if(dawn!==morning){
   morning=dawn
@@ -500,8 +508,8 @@ export function ambient(sky,near,inside,dt,extra,roof=0,listener){
  if(time-bird<.13)return
  bird=time
  room.gain.setTargetAtTime(inside?.16:.043,time,.21)
- wind.forEach((n,i)=>n.setTargetAtTime((takes.ready('wind')?.06:1)*(inside?[.41,.18,.07][i]:1),time,.328))
- for(let n of rain)n.setTargetAtTime(sky.rain?(takes.ready('rain')?.04:1)*(inside?.73-.073*roof:1):0,time,.39)
+ wind.forEach((n,i)=>n.setTargetAtTime((takes.ready('wind')?.06:1)*(inside?[.41,.18,.07][i]*open:1),time,.328))
+ for(let n of rain)n.setTargetAtTime(sky.rain?(takes.ready('rain')?.04:1)*(inside?(.73-.073*roof)*open:1):0,time,.39)
  wood.setTargetAtTime(takes.ready('fire')?0:fireGain,time,.16)
 }
 

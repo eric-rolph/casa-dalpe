@@ -4,7 +4,7 @@ The target is **four independent 10/10 reviews of the same build**. Keep reviewi
 
 ## Freeze the evidence
 
-From the project root, build once with `npm run offline`. Keep an untouched copy of the standalone file and its matching sources for each round. Use a fresh directory each time. The following PowerShell commands exercise the frozen file directly. See the [test prerequisites](../README.md#testing).
+From the project root, build once with `npm run offline`. Keep an untouched copy of the standalone file and its matching sources for each round. Use a fresh directory each time. The following PowerShell commands exercise the frozen file directly. See the [test prerequisites](development.md#testing).
 
 ```powershell
 $round = 'r01'
@@ -51,7 +51,8 @@ py -3.13 tests/thresholds.py $round $url
 py -3.13 tests/thresholds.py $round $url winter
 py -3.13 tests/thresholds.py $round $url spring
 py -3.13 tests/thresholds.py $round $url summer
-py -3.13 tests/campaign3d.py $round $url
+py -3.13 tests/campaign3d.py $round "${url}?review"
+py -3.13 tests/fromTrail.py $round "${url}?review"
 ```
 
 For supplementary camera angles, run `py -3.13 tests/inspect_work.py $round http://127.0.0.1:51632/` against a matching local server. The test builds a separate instrumented copy with a rotating camera and captures eight views in color and eight in clay for each of four objects. Use the normal camera for judging player visibility. Run frame pacing on its own with recording off.

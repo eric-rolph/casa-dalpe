@@ -53,6 +53,16 @@ function natural(name){
  }
  return surfaces[name]
 }
+function settledTrunks(r){
+ const {hands,scene}=r.game,trunks=['windthrown larch','windthrown top'].map(id=>hands.get(id)),beam=hands.get('see-saw')
+ const begin=trunks.map(t=>t.value),least=trunks.map(t=>t.min),perch=beam?.root.position.clone(),turn=(t,v)=>{t.value=v;t.v=0;t.pose(v);t.changed(v,true)}
+ const roll=v=>{for(const t of trunks)turn(t,v);if(beam)beam.root.position.copy(perch).addScaledVector(trunks[0].n,v)}
+ // By hand it stops against the other one. Here both go over together.
+ for(const t of trunks)t.min=-.7
+ roll(0)
+ r.cleanup(()=>{roll(0);trunks.forEach((t,i)=>{t.min=least[i];turn(t,begin[i])})})
+ return {trunks,roll,limb:scene.getObjectByName('Sound limb')}
+}
 export function homesteading(r){
  const {mesh,group,box,mat,sphere,rod,sound,level:n,id}=r
  const origin=r.site?.isVector3?r.site.clone():V(r.site||[0,0,0])
@@ -62,6 +72,8 @@ export function homesteading(r){
  let seed=71988+135*n+id.charCodeAt(0)
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const range=(a,b)=>a+(b-a)*rand()
+ // The larch on the terrace is sawn where it lies. A hand may have rolled it.
+ const windthrow=id==='clear'&&n===1?settledTrunks(r):null
  const oak=r.wood(0xb57239),ash=r.wood(0xe9bb73),walnut=r.wood(0x744221),bark=r.wood(0x50331f)
  const steel=r.metal(0x8f9699),iron=r.metal(0x353435),bronze=r.metal(0xd99d4c)
  const rope=mat(0xd9ad71),wax=mat(0xffe7b2),enamel=mat(0x20515a),red=mat(0xa43820)
@@ -75,7 +87,7 @@ export function homesteading(r){
  const ring=(p,m,at,d,w=.006,axis=Y)=>{const q=mesh(new T.TorusGeometry(d,w,7,36),m,at,p);q.quaternion.setFromUnitVectors(V(Z),V(axis));return q}
  const tube=(p,m,pts,width=.006)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V)),Math.max(12,pts.length*3),width,7),m,O,p)
  const pin=(p,at,m=bronze,axis=Y,d=.014)=>rod(m,offset(at,axis,-.012),offset(at,axis,.004),d,d*.93,p)
- const cuts=mat(0xffffff,{map:r.game.woodlot.cutMap,roughness:.91})
+ const cuts=mat(0xffffff,{map:r.game.woodlot.cutMap,roughness:.91}),cuts0=cuts
  let rind,cutIndex=0
  const log=(p,a,b,d,m=bark)=>{
    const axis=V(b).sub(V(a)),len=axis.length()
@@ -305,7 +317,7 @@ export function homesteading(r){
    r.view(eye,at,fov*framing,root,.001)
  }
  r.light([-.39,1.06,.37],.68,2.3,root)
- if(id==='clear'||id==='fell'||id==='path'||id==='heat'&&n===0){
+ if(id==='clear'&&!windthrow||id==='path'||id==='heat'&&n===0){
    // Follow the grade of the trail and let the actual meadow show through
    // a torn, dappled edge. The near centre stays level for the resting tools.
    const skin=new T.PlaneGeometry(3.3,2.54,55,41)
@@ -389,7 +401,8 @@ export function homesteading(r){
    for(let j=0;j<14;j++)rand()
  }
  function clear(){
-   look(n===1?[.34,1.571,.975]:[.075,1.24,1.54],[0,.17,0],43)
+   if(n===1){const [x,y,z]=root.worldToLocal(windthrow.limb.getWorldPosition(V(O))).toArray();look([x+.42,y+1.13,z+1.02],[x+.16,y-.16,z-.08],45)}
+   else look([.075,1.24,1.54],[0,.17,0],43)
    if(n===0){
      const bushes=[]
      // A single mipmapped print follows the folded leaf blades all the
@@ -490,18 +503,13 @@ export function homesteading(r){
        bushes.forEach((q,i)=>{q.position.x=(-.61+.151*i)*(1-p*.65);q.position.z=-.063+.72*p;q.rotation.y=.5*p*sin(i);q.position.y=.011+.018*p*i})
      },{surface:'garden'})
    }else if(n===1){
-     const timber=group([.19,.111,.045],root);timber.rotation.y=.59
-     log(timber,[-.76,0,0],[.63,0,0],.123)
-     // Both cut faces share the collar's plane. The teeth advance from
-     // the near edge of the branch while the blade slides along its length.
-     const collar=group([-.19,0,0],timber)
-     collar.rotation.set(.135,-.59,.012,'YXZ')
-     log(collar,O,[0,.176,0],.054)
-     const cut=group([0,.183,0],collar)
-     const limb=group([0,.007,0],cut)
-     log(limb,O,[0,.304,0],.048)
-     const kerf=rod(bark,[0,-.003,0],[0,.003,0],.047,.047,cut,28)
-     const saw=group([-.005,0,.101],cut)
+     // The larch that lies here, with the canes over it, not a tidy copy.
+     const {trunks,limb}=windthrow,up=limb.userData.up,cut=group(root.worldToLocal(limb.getWorldPosition(V(O))).toArray(),root)
+     // The teeth advance from the near edge of the branch while the blade
+     // slides along its length.
+     {const x=V(up.toArray()).cross(V(Z)).normalize();cut.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,up,x.clone().cross(up)))}
+     const kerf=rod(bark,[0,-.004,0],[0,.004,0],.0535,.0535,cut,28)
+     const saw=group([-.005,0,.108],cut)
      saw.rotation.x=PI/2
      // Tapered steel with a continuous tooth line, a softened spine
      // and a pierced tip. All profiles are centred on the same tang.
@@ -556,24 +564,31 @@ export function homesteading(r){
      saw.name='Branch saw'
      // Fit the sloping rear rail of the D handle after the rigid parts are merged.
      shaftHand(r,saw,[.203,.006,0],[-.18,1,0],.048,1,'Branch saw grip')
-     root.attach(limb)
-     const start=limb.position.clone(),orient=limb.quaternion.clone()
-     const fallen=new T.Quaternion().setFromUnitVectors(V(Y),V([-.965,0,.262]).normalize())
+     const start=limb.position.clone(),orient=limb.quaternion.clone(),spin=new T.Quaternion(),bend=new T.Quaternion()
+     const lying=new T.Quaternion().setFromUnitVectors(up,V([-.93,.03,.36]).normalize())
+     const rest=cut.getWorldPosition(V(O)).add(V([.1,0,.36]));rest.y=r.ground(rest.x,rest.z)+.05
+     const from=limb.getWorldPosition(V(O)),way=V(O)
+     r.cleanup(()=>{limb.position.copy(start);limb.quaternion.copy(orient)})
      const handAt=x=>root.worldToLocal(cut.localToWorld(V([x,0,.111]))).toArray()
      stroke('Saw back and forth at the branch collar',handAt(.158),handAt(.471),'saw',(t,p)=>{
        const progress=Math.min(1,p/.84),drop=smooth(p,.84,1)
-       saw.position.set(-.005+.313*t,0,.101-.11*progress)
+       saw.position.set(-.005+.313*t,0,.108-.112*progress)
        saw.visible=p<.86
        kerf.scale.z=Math.max(.001,1-progress)
        kerf.position.z=-.047*progress
        kerf.visible=progress<1
-       limb.position.lerpVectors(start,V([.079,.05,.364]),drop)
-       limb.position.y+=.093*sin(PI*drop)
-       limb.quaternion.slerpQuaternions(orient,fallen,drop)
+       if(!drop)return
+       way.lerpVectors(from,rest,drop);way.y+=.11*sin(PI*drop)
+       limb.position.copy(limb.parent.worldToLocal(way))
+       limb.parent.getWorldQuaternion(spin).invert();limb.quaternion.copy(spin.multiply(bend.identity().slerp(lying,drop)))
      },'gutter',4)
-     const away=group([-.24,.105,-.497],root)
-     log(away,[-.55,0,0],[.61,0,0],.11)
-     carry(timber,[.03,.12,-.24],'Roll the trunk clear of the approach','wood',.044,O,0,p=>{timber.rotation.x=p*1.36})
+     // Freed of the limb it goes over into the next hollow, and what lay
+     // against it goes along.
+     const hold=root.worldToLocal(trunks[0].root.position.clone().addScaledVector(trunks[0].dir,-.2)).add(V([0,trunks[0].r*.8,.12])).toArray()
+     queue('Roll the trunk clear of the approach',hold,offset(hold,[-.03,.02,-.36]),'wood',p=>{
+       windthrow.roll(-.42*smooth(p,0,1))
+       limb.position.copy(limb.parent.worldToLocal(way.copy(rest)));limb.parent.getWorldQuaternion(spin).invert();limb.quaternion.copy(spin.multiply(lying))
+     },{mode:'place',surface:'gutter'})
    }else{
      const cx=-.471,basket=group([cx,0,0],frame)
      const willow=[0xbc8147,0xcf965c,0xa56532,0x965830,0xd6a66e].map(c=>r.wood(c))
@@ -1152,67 +1167,60 @@ export function homesteading(r){
    }
  }
  function fell(){
-   look([.606,1.268,1.275],[0,.171,.012],44)
-   const logs=[],cuts=[-.227,.227],y=.228,z=-.126
+   // The length of larch that lies here, stubs and all, comes apart into its
+   // three rounds. bench runs along the trunk, x up the taper, z to the sawyer.
+   const {root:whole,at:centre,dir,len,radius,bundle}=r.game.arrival.next(),R=radius(0),size=R/.1,w=len/3
+   const bench=group(O,root),front=V([-dir.z,0,dir.x]).normalize(),over=front.clone().cross(dir)
+   const basis=(x,y,z)=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
+   root.updateWorldMatrix(true,false)
+   bench.position.copy(root.worldToLocal(centre.clone()));bench.quaternion.copy(root.quaternion).invert().multiply(basis(dir,over,front));bench.updateMatrixWorld(true)
+   const inside=p=>bench.worldToLocal(p.clone()),here=(x,y,z)=>root.worldToLocal(bench.localToWorld(V([x,y,z]))).toArray()
+   const bed=(x,z)=>{const p=bench.localToWorld(V([x,0,z]));p.y=r.ground(p.x,p.z);return inside(p).y}
+   const eye=here(.62,1.02*(.75+.25*size),1.38*(.75+.25*size)),at0=here(0,-.06,.17)
+   look(eye,at0,44)
+   const logs=[-1,0,1].map(j=>group([j*w,0,0],bench)),cuts=[-w/2,w/2],skins=[],p3=V(O),n3=V(O),turn=bench.getWorldQuaternion(new T.Quaternion()).invert()
+   for(const m of whole.children){
+     const {position:p,normal:nn,uv,color}=m.geometry.attributes,out=[0,1,2].map(()=>({position:[],normal:[],uv:[],color:[]}))
+     for(let i=0;i<p.count;i+=3){
+       const tri=[0,1,2].map(k=>inside(p3.fromBufferAttribute(p,i+k).add(whole.position)))
+       const j=Math.max(0,Math.min(2,Math.floor((tri[0].x+tri[1].x+tri[2].x)/3/w+1.5))),o=out[j]
+       for(let k=0;k<3;k++){
+         o.position.push(tri[k].x-(j-1)*w,tri[k].y,tri[k].z);o.normal.push(...n3.fromBufferAttribute(nn,i+k).applyQuaternion(turn).toArray())
+         o.uv.push(uv.getX(i+k),uv.getY(i+k));o.color.push(color.getX(i+k),color.getY(i+k),color.getZ(i+k))
+         if(m.userData.surface==='bark')for(const x of cuts)if(Math.abs(tri[k].x-x)<.004&&Math.hypot(tri[k].y,tri[k].z)<R*1.3)skins.push([x,Math.atan2(tri[k].z,tri[k].y),Math.hypot(tri[k].y,tri[k].z)])
+       }
+     }
+     out.forEach((o,j)=>{
+       if(!o.position.length)return
+       const g=new T.BufferGeometry();for(const [k,size] of [['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(k,new T.Float32BufferAttribute(o[k],size))
+       const q=new T.Mesh(g,m.material);q.castShadow=q.receiveShadow=true;q.userData.borrowed=true;logs[j].add(q);r.cleanup(()=>g.dispose())
+     })
+   }
+   r.hide(whole)
+   // Fresh faces, out of sight until the rounds part.
+   for(const [j,x] of cuts.entries())for(const s of [1,-1]){
+     const f=new T.CircleGeometry(radius(x)*.975,36),uv=f.attributes.uv,k=(j*2+(s>0?1:0))%4,u=608+192*(k%2),v=608+192*(k>>1)
+     for(let i=0;i<uv.count;i++)uv.setXY(i,(u+(uv.getX(i)-.5)*182)/1024,1-(v+(uv.getY(i)-.5)*182)/1024)
+     f.rotateY(s*PI/2);mesh(f,cuts0,[s*w/2,0,0],logs[s>0?j:j+1])
+   }
+   // The cut opens at the crown and runs down both sides with the teeth.
+   function kerf(x){
+     const ringed=skins.filter(o=>o[0]===x).sort((a,b)=>a[1]-b[1]),pos=[],ix=[],N=60
+     const out=a=>{let best=ringed[0],d=9;for(const o of ringed){const e=Math.abs(Math.atan2(sin(o[1]-a),cos(o[1]-a)));if(e<d){d=e;best=o}}return best[2]*1.006}
+     for(let i=0;i<=N;i++)for(const s of [-1,1])for(const e of [-1,1]){const a=s*PI*i/N,q=out(a);pos.push(x+e*.0024,q*cos(a),q*sin(a))}
+     for(let i=0;i<N;i++)for(const k of [4*i,4*i+2])ix.push(k,k+1,k+4,k+4,k+1,k+5)
+     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals()
+     const m=mesh(g,mat(0x24140b,{side:T.DoubleSide}),O,bench);m.castShadow=false
+     return (depth,shown)=>{m.visible=shown;g.setDrawRange(0,12*Math.round(N*Math.acos(1-2*depth)/PI))}
+   }
    const hide=mat(0x754125),suede=mat(0xa26535),welt=mat(0xc28d51)
    const wool=mat(0x42604b,{map:weave('ticking')}),rib=mat(0x243f33)
-   const pine=r.metal(0x315746)
-   // Two short bed timbers per round. Fit the top to the lowest bark
-   // vertices over its footprint, including the taper of the trunk.
-   for(let j=0;j<3;j++){
-     const x=(j-1)*.454,q=group([x,y,z],root)
-     log(q,[-.22,0,0],[.22,0,0],.102)
-     logs.push(q)
-     q.updateWorldMatrix(true,true)
-     const inv=q.matrixWorld.clone().invert(),v=new T.Vector3()
-     for(const dx of [-.126,.126]){
-       let low=0
-       q.traverse(o=>{
-         if(!o.isMesh)return
-         const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),p=o.geometry.attributes.position
-         for(let k=0;k<p.count;k++){
-           v.fromBufferAttribute(p,k).applyMatrix4(m)
-           if(Math.abs(v.x-dx)<.048)low=Math.min(low,v.y)
-         }
-       })
-       const h=y+low+.001
-       box(walnut,[x+dx,h/2-.009,z],[.101,h+.018,.42],.006,frame)
-       box(oak,[x+dx,h-.008,z],[.103,.016,.419],.002,frame)
-       for(const side of [-1,1]){
-         const at=[x+dx,h+.02,z+side*.106]
-         box(oak,at,[.086,.053,.049],.004,frame).rotation.x=-side*.43
-         pin(frame,offset(at,Y,.029),iron,Y,.007)
-       }
-     }
-   }
-   // Hide the end grain across each uncut seam. Peel the two halves of
-   // the collar away from the crown exactly as the tooth line descends.
-   function collar(x){
-     const pos=[],uv=[],ix=[],N=80
-     for(let i=0;i<=N;i++){
-       const a=PI*i/N
-       for(const s of [-1,1])for(const d of [-1,1]){
-         const rad=(d<0?.091:.103)*(1+.016*sin(a*13)+.02*cos(a*6))
-         pos.push(.008*d,rad*cos(a),s*rad*sin(a));uv.push(d*.008,.1*a)
-       }
-       if(i<N)for(const k of [4*i,4*i+2])ix.push(k,k+1,k+4,k+4,k+1,k+5)
-     }
-     const g=new T.BufferGeometry()
-     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-     g.setIndex(ix);g.computeVertexNormals()
-     const m=mat(0xc3a284,{map:natural('knotted_pine_bark'),side:T.DoubleSide})
-     mesh(g,m,[x,y,z],root)
-     return depth=>{
-       const n=12*Math.round(N*Math.acos(1-2*depth)/PI)
-       g.setDrawRange(n,12*N-n)
-     }
-   }
-   const saw=group(O,root)
+   const pine=r.metal(0x315746),arch=Math.max(1,(2*R+.075)/.28)
+   const saw=group(O,bench)
    // Spring-steel bow, enamel over iron, with a pinned blade and
    // a tensioning lever folded behind the hand.
    tube(saw,pine,[[0,.002,-.364],[0,.212,-.31],[0,.259,-.25],
-     [0,.28,0],[0,.27,.253],[0,.234,.318],[0,.006,.374]],.014)
+     [0,.28,0],[0,.27,.253],[0,.234,.318],[0,.006,.374]].map(([x,y,z])=>[x,y*arch,z]),.014)
    const edge=honedBlade(r)
    bladeUV(box(edge,[0,.003,0],[.0024,.035,.746],.0008,saw).geometry,true)
    for(let i=0;i<68;i++){
@@ -1261,60 +1269,65 @@ export function homesteading(r){
      band(wool,t,t+.014,r,r+.005);band(wool,t+.014,t+.036,r+.005,r+.001)
    }
    bind(saw)
-   const staging=[[-.458,.096,.288],[0,.096,.288]]
+   const rest=[-1,0].map(j=>{const x=j*(w+.02),z=2.1*R+.23;return [x,bed(x,z)+R*1.03,z]})
    for(const [j,x] of cuts.entries()){
-     const peel=collar(x),dust=[]
+     const open=kerf(x),dust=[],top=radius(x),low=bed(x,0)
+     open(0,false)
      for(let i=0;i<46;i++){
-       const o=mesh(new T.DodecahedronGeometry(.003),i%3?ash:oak,O,root)
+       const o=mesh(new T.DodecahedronGeometry(.003),i%3?ash:oak,O,bench)
        o.scale.set(range(.6,1.4),.55,range(1,2.7))
        o.rotation.set(rand()*5,rand()*5,rand()*5);o.visible=false
        dust.push({o,start:.02+rand()*.72,dx:range(-.1,.1),dz:range(.095,.242)})
      }
-     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',[x,.465,.326],[x,.465,.102],'saw',(u,p)=>{
+     stroke('Pull the bow saw through the '+(j?'second':'first')+' cut',here(x,top+.135,.452),here(x,top+.135,.228),'saw',(u,p)=>{
        const cut=Math.min(1,p/.78),lift=smooth(p,.78,.867),roll=smooth(p,.83,1)
-       saw.position.set(x,y+.133-.22*cut+.335*lift,z+.112-.224*u)
+       saw.position.set(x,top+.031-(2*top+.012)*cut+(2*top+.16)*lift,.112-.224*u)
        saw.visible=p<1
-       peel(cut)
+       open(cut,roll===0&&cut>0)
        for(const {o,start,dx,dz} of dust){
          const t=smooth(p,start,start+.18)
          o.visible=t>0
-         o.position.set(x+dx*t,(y+.11-.22*start/.78)*(1-t)+.058*sin(PI*t),
-           z+.096+dz*t)
+         o.position.set(x+dx*t,(top*(1-2*start/.78))*(1-t)+(low+.006)*t+.058*sin(PI*t),top*.9+dz*t)
        }
        const q=logs[j]
-       q.position.set((j-1)*.454,y,z).lerp(V(staging[j]),roll)
-       q.position.y+=.154*sin(PI*roll)
-       q.rotation.x=roll*4.25
+       q.position.set((j-1)*w,0,0).lerp(V(rest[j]),roll)
+       q.position.y+=.09*sin(PI*roll)
+       q.rotation.x=roll*(rest[j][2]/R)
      },'gutter',4)
    }
-   const at=[0,.096,.321],lash=group(at,root)
+   // The first bundle is tied where the old one always lay, the next beside the trunk.
+   const lash=group(O,bench),tie={}
+   if(bundle)Object.assign(tie,bundle)
+   else{const z=3.2*R+.24,p=bench.localToWorld(V([0,bed(0,z)+R*.95,z]));Object.assign(tie,{base:p,axis:dir,up:over,side:front})}
+   lash.position.copy(inside(tie.base));lash.quaternion.copy(turn).multiply(basis(tie.axis,tie.up,tie.side));lash.updateMatrix()
    // Two turns round the convex hull of the three rounds at each end.
    for(const side of [-1,1]){
-     const path=[],radius=side<0?.106:.098
+     const path=[],reach=radius(side*w*.4)*1.03+.004
      for(let j=0;j<3;j++){
-       const a=j*tau/3,h=j===0?.169:0,w=j===0?0:j===1?.098:-.098
+       const a=j*tau/3,h=j===0?.168*size:0,at=j===0?0:j===1?.098*size:-.098*size
        for(let k=-5;k<=5;k++){
          const t=a+k*PI/15
-         path.push([side*.154,h+radius*cos(t),w+radius*sin(t)])
+         path.push([side*.154,h+reach*cos(t),at+reach*sin(t)])
        }
      }
      for(const dx of [-.006,.006]){
        const loop=new T.CatmullRomCurve3(path.map(pt=>V(offset(pt,X,dx))),true,'catmullrom',.12)
        mesh(new T.TubeGeometry(loop,144,.0058,7,true),rope,O,lash)
      }
-     const knot=group([side*.154,.169+radius,0],lash)
+     const knot=group([side*.154,.168*size+reach,0],lash)
      ring(knot,rope,O,.012,.005,Z)
      for(const sign of [-1,1])tube(knot,rope,[O,[.023*sign,.004,.01],[.047*sign,-.008,.04]],.004)
    }
    bind(lash);lash.visible=false
-   queue('Lash the rounds for the walk back',[0,.19,.281],null,'tie',p=>{
-     const t=smooth(p,0,.28),s=smooth(p,.27,.6),u=smooth(p,.55,.86)
-     logs[1].position.lerpVectors(V(staging[1]),V(offset(at,Z,.098)),t)
-     logs[1].rotation.x=4.25+t*1.29
-     logs[0].position.lerpVectors(V(staging[0]),V(offset(at,Z,-.098)),s)
-     logs[0].position.y+=.22*sin(PI*s)
-     logs[2].position.lerpVectors(V([.454,y,z]),V(offset(at,Y,.169)),u)
-     logs[2].position.y+=.206*sin(PI*u)
+   const seat=[[0,-.098*size],[0,.098*size],[.168*size,0]].map(([h,at])=>V([0,h,at]).applyMatrix4(lash.matrix)),begin=[],aim=lash.quaternion.clone(),twist=new T.Quaternion()
+   const place=(j,t,lift)=>{
+     const q=logs[j],b=begin[j]||={p:q.position.clone(),q:q.quaternion.clone()}
+     // Any side of a round may face up, so it only turns as far as it must.
+     q.position.lerpVectors(b.p,seat[j],t);q.position.y+=lift*sin(PI*t);q.quaternion.slerpQuaternions(b.q,twist.copy(aim).multiply(spun(b.q)),t)
+   }
+   const spun=q=>new T.Quaternion().setFromAxisAngle(V(X),2*Math.atan2(q.x,q.w))
+   queue('Lash the rounds for the walk back',root.worldToLocal(bench.localToWorld(lash.position.clone().add(V([0,.19*size,.08])))).toArray(),null,'tie',p=>{
+     place(1,smooth(p,0,.28),.03);place(0,smooth(p,.27,.6),.24*size);place(2,smooth(p,.55,.86),.24*size)
      lash.visible=p>.86
    },{mode:'turn',turns:1.23})
  }

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-journey/
 .wrangler/
 .env*
 .dev.vars*
@@ -8,4 +9,6 @@ dist/
 __pycache__/
 rounds/
 Casa-dAlpe.html
+Table-for-Two.html
+The-Old-Houses.html
 tests/capture-*/

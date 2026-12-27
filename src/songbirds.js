@@ -1,11 +1,13 @@
 import * as T from 'three'
 import {organ,radial,lerp} from './flora.js'
-import {ground,trail} from './landscape.js'
+import {ground as turf,trail,snowAt} from './landscape.js'
 
 const {sin,cos,atan2,hypot,PI,min,max}=Math
 const v=(...xyz)=>new T.Vector3(...xyz)
 const mix=T.MathUtils.lerp, smooth=T.MathUtils.smoothstep
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+// Small feet stand on the snow, not under it.
+const ground=(x,z)=>turf(x,z)+snowAt(x,z)
 const groundPoint=(x,z)=>v(x,ground(x,z)+.012,z)
 
 // The fork of an arching Rosa canina cane is the robin's perch.
@@ -227,14 +229,15 @@ export function songbirds(game,s){
   }
   return true
  }
- function travel(b,player,alarm){
+ function travel(b,player,alarm,lure){
   const p=b.mesh.position
-  const options=b.sites.filter(q=>q!==b.site&&q.active()&&distance(q.pos,player)>2.8&&
+  const options=lure?[lure]:b.sites.filter(q=>q!==b.site&&q.active()&&distance(q.pos,player)>2.8&&
     !flock.some(o=>o!==b&&distance(o.site.pos,q.pos)<.83))
   const first=Math.floor(random()*options.length)
   for(let i=0;i<options.length;i++){
    const q=options[(first+i)%options.length],end=q.pos,d=distance(p,end)
    if(q.soil&&game.blocked(end.x,end.z,.2))continue
+   if(q.soil&&!q.lure)end.y=ground(end.x,end.z)+.012
    const f={start:p.clone(),end,length:d,age:0,duration:.63+d/(alarm?6.25:4.84),
     height:min(3.7,.92+.17*d+.37*Math.abs(p.y-end.y)),angle:b.mesh.rotation.y}
    for(const bend of [.116,-.145,0]){
@@ -285,7 +288,12 @@ export function songbirds(game,s){
    const d=distance(p,player)
    b.song=max(0,b.song-dt)
    b.wait-=dt;b.turn-=dt;b.age+=dt;b.retry-=dt
-   const alarm=d<(b.site.soil?2.02:1.47)+noise*5.8
+   // Crumbs and turned earth bring a bird close to anyone who stands still.
+   const treat=!b.flight&&!b.site.lure&&game.lures?.ground?.find(o=>o.takes.includes(b.species)&&(o.by==null||o.by===b.id)&&distance(o.pos,player)>1.15&&distance(o.pos,p)<19)
+   if(treat&&b.retry<=0&&(b.dare=(b.dare||1.4+2*random())-dt)<0){b.dare=0;travel(b,player,false,treat);if(b.site===treat)treat.by=b.id}
+   if(b.site.lure&&!b.flight&&b.site.active())b.wait=max(b.wait,1.2)
+   const bold=b.site.lure?.62*min(1,(game.still||0)/2):0
+   const alarm=d<(b.site.soil?2.02:1.47)*(1-bold)+noise*5.8||game.startled?.(p.x,p.z)>.34
    if(!b.flight&&b.retry<=0&&(!b.site.active()||alarm||b.wait<=0&&!b.song))travel(b,player,alarm)
    let spread=0,flap=0,pitch=0,peck=0
    if(b.flight){
@@ -313,6 +321,7 @@ export function songbirds(game,s){
     if(b.site.soil){
      const beat=b.idle%3.76
      if(!b.song&&beat>.45&&beat<1.25)peck=sin((beat-.45)*PI/.4)**4
+     if(b.site.lure&&beat>.62&&b.bite!==Math.floor(b.idle/3.76)){b.bite=Math.floor(b.idle/3.76);b.site.eat?.(b.species)}
      const stride=smooth(beat,2.55,2.79),side=Math.floor(b.idle/3.76)%2?-1:1
      const hop=(side<0?1-stride:stride)*.16
      p.x=b.site.pos.x+hop*sin(m.rotation.y);p.z=b.site.pos.z+hop*cos(m.rotation.y)
@@ -340,5 +349,5 @@ export function songbirds(game,s){
   return {night,flights,flushes,perched:singers().length,birds:flock.map(b=>({...pointOf(b),
    state:b.flight?'flight':night?'roost':b.song?'song':b.site.soil?'forage':'perch',site:b.site.name}))}
  }
- return {tick,report,singers,sing}
+ return {tick,season,report,singers,sing}
 }

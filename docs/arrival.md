@@ -11,7 +11,7 @@ The two shells are fictional. The [reference film](https://www.youtube.com/watch
 | [Tent platform and canvas](https://www.youtube.com/watch?v=GhtmIof43ok&t=5805s) | Slide a board into place, spread the groundsheet and pull the guy lines onto their pegs. |
 | [Stonework](https://www.youtube.com/watch?v=GhtmIof43ok&t=7725s) | Start at the corner stones. The first wall supports the beams and the first beams carry the roof stones. |
 
-The film spans years. The game puts shelter early so any winter can be quiet. The first suggestion ends at the brambles. Use **J → Building** for a list of the other jobs and the steps they need. There are no deadlines. Hold **Space** to guide a difficult motion.
+The film spans years. The game puts shelter early so any winter can be quiet. The first suggestion ends at the brambles. Use **J → Cabins** for a list of the other jobs and the steps they need. There are no deadlines. Hold **Space** to guide a difficult motion.
 
 ## The pantry
 

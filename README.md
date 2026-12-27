@@ -4,7 +4,7 @@ Rebuild two old stone houses above an Italian valley, one stone, beam and slate 
 
 **[Play Casa d’Alpe](https://casa-dalpe.ericrolph.workers.dev/)**
 
-[![Two stone houses, one with an open roof, beside a tent in autumn light](docs/overlook.jpg)](https://casa-dalpe.ericrolph.workers.dev/)
+[![Two stone houses and a lit tent at dusk, seen from the beech path](docs/path.jpg)](https://casa-dalpe.ericrolph.workers.dev/)
 
 The game is set in a fictional corner of Valle Maira, Piemonte. You arrive above two overgrown ruins, make camp and choose what to do next. Any job can wait, and nothing withers if you stay away. The calendar moves only when you choose.
 
@@ -17,21 +17,26 @@ The game is set in a fictional corner of Valle Maira, Piemonte. You arrive above
 
 | Grow and gather | Take your time |
 | --- | --- |
-| ![Pumpkin, fennel and leeks ready to pick](docs/terrace.jpg) | ![Micio the ginger cat on a wool cushion](docs/micio.jpg) |
+| ![Pumpkin, fennel and leeks ready to pick](docs/terrace.jpg) | ![Micio the ginger cat on his blanket](docs/micio.jpg) |
 | **Plant four trays of vegetables and forage along the beech trail.** The 14 foraging sites change with the seasons. | **Brew espresso, sketch, take photographs or sit with Micio.** Neighbors drop by with stories, recipes and sometimes a hand with a beam. |
 
-There is also **[Table for two](https://casa-dalpe.ericrolph.workers.dev/together.html)**, a small shared-screen prototype for two people at one device.
+| Take hold of things | Choose the season |
+| --- | --- |
+| ![Lantern, bread and sketchbook on the camp table](docs/table.jpg) | ![Snow on the roofs and paths at dusk](docs/snow.jpg) |
+| **Click the lantern and it is in your hand.** Drag a door, a drawer, a lid or a tap and it follows. Things stay where you leave them. | **Set the season, the hour and the weather yourself.** The trees stay the same, and what grows between them changes. |
+
+There is also **[Table for two](https://casa-dalpe.ericrolph.workers.dev/together)**, a small shared-screen prototype for two people at one device.
 
 ## Your first visit
 
 1. Follow the hand-painted trail sign, cut back the brambles and clear a level place to sleep.
-2. Press **J** to open the journal and pick a job, or walk over to one. The green card suggests a next step.
+2. Press **J** to open the journal and pick a job, or walk over to one. The large line at the top suggests a next step.
 3. Finish the platform, raise the tent, unpack the tools and set out the workbench.
 4. Saw and split fallen larch for the hearths, then start on either house.
 
 The [player’s guide](docs/guide.md) goes through the activities in detail, from planting to roofing.
 
-**Returning players** keep their original journey. On the title screen, **First arrival at the ruins** is the new start, and **Established camp** returns to the furnished campsite. Each has its own progress.
+**Returning players** keep their original journey. On the title screen, **First arrival** is the new start, and **Established camp** returns to the furnished campsite. Each has its own progress.
 
 ## Controls
 
@@ -39,9 +44,14 @@ The [player’s guide](docs/guide.md) goes through the activities in detail, fro
 | --- | --- |
 | Walk | WASD or touch stick |
 | Look | Drag, arrow keys or swipe |
-| Use the nearest object | E or click |
+| Pick up, set down or push something | Click or tap |
+| Move, open or turn something | Drag it |
+| Throw what you hold | Hold the click, then let go |
+| Turn what you hold | Mouse wheel |
+| Pour, light, eat or sit | E |
+| Start a marked job | E or click its mark |
 | Open the journal | J |
-| Cook supper | R |
+| Open the recipe book | R |
 | Look closer while gathering | Z |
 | Sip your drink while walking | Q or tap the cup |
 | See the garden, washstand and rain barrel from above | O |
@@ -49,12 +59,13 @@ The [player’s guide](docs/guide.md) goes through the activities in detail, fro
 | Take out or put away the camera | V |
 | Check the forecast, rest or change seasons | T |
 | Switch between the batten and single slates while roofing | B |
+| Pick up or put down without the mouse | G |
 | Hide or show the tool guides during work | G |
 | Crouch / lengthen stride | C / Shift |
 | Hide interface / mute / full screen | H / M / F |
-| Leave an activity or stop a guided walk | Escape |
+| Leave an activity, put down what you hold or stop a guided walk | Escape |
 
-Holding **Space** guides a hand movement for you.
+During a job, holding **Space** guides a hand movement for you.
 
 ## Browser and saves
 
@@ -76,7 +87,8 @@ Open [the local server](http://127.0.0.1:51632/), and rebuild after source edits
 | To get | Run |
 | --- | --- |
 | The static site, in `dist/` | `npm run build` |
-| One self-contained file, `Casa-dAlpe.html` | `npm run offline` |
+| The standalone game, `Casa-dAlpe.html` | `npm run offline` |
+| The shared table, `Table-for-Two.html` | `npm run build` then `node offline.mjs --together` |
 
 To host it, publish the contents of `dist/` as a static site. The included Workers configuration points to the public game. For your own copy, choose a unique name in `wrangler.jsonc` and sign Wrangler in to your own account before using `npm run deploy`.
 
@@ -85,6 +97,7 @@ To host it, publish the contents of `dist/` as a static site. The included Worke
 | About | Read |
 | --- | --- |
 | How to play, chapter by chapter | [Player’s guide](docs/guide.md) |
+| How the hand, water and fire work | [Handling the world](docs/hands.md) |
 | Source files, tests and build reviews | [Development notes](docs/development.md) |
 | The film behind the camp and the opening | [Arrival notes](docs/arrival.md) and [viewing notebook](docs/film-study.md) |
 | Plants, animals and their recordings | [Woodland notes](docs/woodland.md) |

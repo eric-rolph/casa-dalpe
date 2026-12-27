@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {spurs,slope,sat,xyz} from './spurs.js'
 
 // The far alp is a series of overlapping spurs. Each has its own crest line,
 // drainage folds and tree population. Bearings are in radians east of north.
@@ -6,46 +7,19 @@ export function valley(scene){
  const {sin,cos,max,min}=Math
  let seed=89171
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
- const sat=x=>max(0,min(1,x))
  const data=new Uint8Array(256*256)
  for(let i=0;i<data.length;i++)data[i]=rand()*256
  const grain=new T.DataTexture(data,256,256,T.RedFormat)
  grain.wrapS=grain.wrapT=T.RepeatWrapping
  grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipMapLinearFilter
  grain.generateMipmaps=true;grain.needsUpdate=true
- const uniforms={grain:{value:grain},climate:{value:new T.Vector4()},seconds:{value:0},summer:{value:0}}
+ const uniforms={grain:{value:grain},climate:{value:new T.Vector4()},seconds:{value:0},summer:{value:0},hue:{value:new T.Color()},haze:{value:new T.Color()},halo:{value:new T.Color()},to:{value:new T.Vector4()},hang:{value:0}}
  const attributes={position:[],tint:[],traits:[]},index=[]
  const vertex=(p,c,gain,air,leaf=0,snow=.44)=>{
   attributes.position.push(...p)
   attributes.tint.push(c[0]*gain,c[1]*gain,c[2]*gain)
   attributes.traits.push(air,leaf,snow)
   return attributes.position.length/3-1
- }
- const xyz=(a,r,y)=>[-2.78+r*sin(a),y,18.48-r*cos(a)]
- function contour(curve,a){
-  let i=2
-  while(i<curve.length-2&&a>curve[i])i+=2
-  const f=sat((a-curve[i-2])/(curve[i]-curve[i-2]))
-  return curve[i-1]+f*(curve[i+1]-curve[i-1])
- }
- const spurs=[
-  [173,.51,[-1.12,.194,-.64,.113,-.48,.127,-.24,.081,-.05,.063,.07,.036,.18,.002,.26,-.01,.37,-.057,.47,-.095,.66,-.224,1.42,-.42]],
-  [131,.355,[-.32,-.48,.24,-.25,.392,-.149,.46,-.089,.53,-.041,.6,.006,.76,.062,.87,.09,1.1,.138,1.84,.11]],
-  [97,.27,[-1.23,.22,-.6,.075,-.47,.06,-.32,.028,-.14,-.018,.04,-.017,.2,-.084,.29,-.133,.44,-.208,.86,-.5]],
-  [70,.19,[-.29,-.63,.31,-.33,.46,-.22,.56,-.141,.69,-.066,.81,-.052,.96,.035,1.28,.118,
-    1.45,.12,1.52,.107,1.575,.139,1.65,.159,1.676,.153,1.72,.17,1.84,.117,1.9,.09]]
- ]
- // Alpine meadow on the back slope, crossed by a pale farm track.
- function slope(k,a,t){
-  const [depth,haze,line]=spurs[k]
-  const u=a+(k%2?-.098:.108)*t+.016*sin(a*26+2*t)
-  const ridge=sin(37*u+k)*.005+cos(64*u-4*t)*.003+sin(128*u+2*t)*.0018
-  const r=depth*(1-.29*t+.045*sin(12*a+k)+.019*sin(25*u))
-  const dip=contour(line,a)+ridge+.005*sin(17*a+5*t+k)-t*(.305+.016*sin(23*a))
-  const lane=.146+.053*sin(17*a)+.023*cos(a*51)
-  const clearing=k?0:sat(1.52-((a-.367)/.122)**2-((t-lane)/.1)**2+.12*sin(a*244+t*93))
-  const sun=.86+.095*sin(u*37+k)+.09*cos(u*67-t*2)+.05*sin(a*145+t*24)
-  return {p:xyz(a,r,6+dip*r),air:haze+.23*t,r,clearing,sun,lane}
  }
  for(let k=0;k<spurs.length;k++){
   const [, ,line]=spurs[k],a0=line[0],span=line.at(-2)-a0
@@ -129,33 +103,41 @@ export function valley(scene){
  const shared=`
  uniform sampler2D grain;
  uniform vec4 climate;
- uniform float seconds,summer;
+ uniform float seconds,summer,hang;
+ uniform vec3 hue,haze,halo;
+ uniform vec4 to;
  float n(vec2 p){return texture2D(grain,p/256.).r;}
- vec3 daylight(vec3 c) {
-   c*=mix(vec3(1.),vec3(.91,1.,1.064),climate.y);
-   c=mix(c,vec3(.778,.82,.854),climate.z);
-   return pow(mix(c,vec3(.048,.099,.183)+c*c*vec3(.254,.294,.382),climate.w),vec3(2.2));
+ // The hour gives the slopes its light, the weather its share of haze. The low
+ // ground and the far spurs go first, and a low sun burns in what hangs there.
+ vec3 daylight(vec3 c,vec3 p,float thin) {
+   vec3 ray=p-cameraPosition;float far=length(ray),s=max(0.,dot(ray,to.xyz)/far);
+   float share=clamp(climate.z*(1.-exp(-far*mix(.055,.016,thin)-max(0.,-p.y-2.)*.03)),0.,1.);
+   c=mix(c*hue,mix(haze,halo,to.w*s*s*s),share);
+   return pow(max(c,0.),vec3(2.2));
  }`
  const land=new T.Mesh(geo,new T.ShaderMaterial({
   uniforms,side:T.DoubleSide,
   vertexShader:`attribute vec3 tint,traits;
-    varying vec3 shade,info,wp;
+    varying vec3 shade,info,wp;varying float faced;uniform vec4 to;
     void main(){
-      wp=position;shade=tint;info=traits;
+      wp=position;shade=tint;info=traits;faced=dot(normal,to.xyz)*sign(normal.y+.0001);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
   fragmentShader:shared+`
-   varying vec3 shade,info,wp;
+   varying vec3 shade,info,wp;varying float faced;
    void main(){
      vec2 uv=vec2(wp.x+.34*wp.z,wp.y*.65+wp.z*.42);
      float detail=n(uv*1.33)*.56+n(uv*3.9)*.28+n(uv*.48)*.16;
      vec3 c=shade*mix(vec3(1.),vec3(.59,1.09,.97),summer*info.y);
+     // Larches stand bare in the snow, grey brown instead of gold.
+     c=mix(c,vec3(.95,.84,.76)*dot(c,vec3(.24,.4,.08)),climate.x*info.y);
      c*=.73+.54*detail;
      c=mix(c,vec3(.845,.863,.874),info.z*climate.x*(.8+.34*detail));
      float gully=n(uv*.12)*.57+n(uv*.23)*.43;
      float air=clamp(info.x+(gully-.49)*.15,.12,.8);
-     c=mix(c,mix(vec3(.696,.754,.798),vec3(.9,.808,.701),.25*gully),air);
-     gl_FragColor=vec4(daylight(c),1.);
+     c*=mix(1.,.74+.62*smoothstep(-.25,.85,faced),climate.y);
+     c=mix(c,mix(vec3(.696,.754,.798),haze/max(hue,vec3(.2)),.45+.25*gully),air);
+     gl_FragColor=vec4(daylight(c,wp,.5),1.);
    }`
  }))
  land.name='Valle Maira · Larch woods and high pastures'
@@ -183,15 +165,20 @@ export function valley(scene){
     vec2 q=vec2(wp.x+wp.z*.3-seconds*.081,wp.y*1.39);
     float f=n(q*.24)*.45+n(q*.55)*.27+n(q*1.3)*.18+n(q*2.7)*.10;
     float a=smoothstep(.32,.69,f)*(1.-smoothstep(.0,.99,dot(st,st)));
-    gl_FragColor=vec4(daylight(vec3(.963,.943,.883)),a*.57);
+    gl_FragColor=vec4(daylight(min(vec3(1.),haze*1.07)/max(hue,vec3(.2)),wp,1.),a*hang);
    }`
  }))
  mist.name='Valle Maira · Rising mist'
  scene.add(mist)
- return (sky,t,clay)=>{
+ return (sky,t,clay,light)=>{
   mist.visible=!clay
   uniforms.seconds.value=t
   uniforms.summer.value=sat((sky.season-1.17)*1.42)*sat((4-sky.season)*1.66)
-  uniforms.climate.value.set(sky.snow,sky.daylight,sky.fog?.88:sky.rain?.59:sky.flakes?.51:0,sky.night)
+  // climate: snow, how much the sun models the slopes, haze, night.
+  uniforms.climate.value.set(sky.snow,light.cover?.1:sky.fog?.4:light.hour===1?.6:1,light.cover?.9:light.veil?.96+.04*light.veil:.0,light.night)
+  uniforms.hue.value.copy(light.land).lerp(light.lit,.3);uniforms.haze.value.copy(light.haze);uniforms.halo.value.copy(light.halo)
+  uniforms.to.value.set(light.to.x,light.to.y,light.to.z,light.glow)
+  // In the morning the banks lie full in the gorge. The sun thins them out.
+  uniforms.hang.value=light.cover?.5:[.74,.3,.5,.42][light.hour]
  }
 }

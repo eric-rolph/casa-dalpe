@@ -3,6 +3,8 @@ import {solar} from './solarGlass.js'
 import * as T from 'three'
 import {climate as patchClimate} from './life.js'
 import {wetWood} from './exposure.js'
+import {burnish} from './patina.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 const {sin,cos,PI,abs,max,min}=Math, tau=2*PI
 const v=(...a)=>new T.Vector3(...a), sat=x=>max(0,min(x,1))
@@ -120,21 +122,23 @@ export function setupWater(props,scene){
  const uniforms={wetTime:{value:0},wetNight:{value:0},wave:{value:0},impact:{value:new T.Vector2(-10,5)},valley:{value:null}}
  const metal=(color,metalness=.34,roughness=.37)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const wheel=r.group([0,1.345,-.284],base)
- const red=metal(0xb33820,.12),brass=metal(0xd99e45),steel=metal(0xb9b7aa)
+ const red=burnish(metal(0xa8331d,.12,.36),'paint'),brass=burnish(metal(0xc48d43,.24,.38),'brass'),steel=burnish(metal(0xb9b7aa,.34,.42),'steel')
  props.valve.visible=false
  props.bucket.visible=false
  if(props.stream)props.stream.visible=false
- hoop(r,red,[0,0,0],.137,.019,wheel)
- for(let i=0;i<3;i++){
-  const a=i*PI/3,x=.134*cos(a),z=.134*sin(a)
-  r.rod(red,[-x,0,-z],[x,0,z],.009,.009,wheel)
+ // A cast handwheel: dished spokes that swell into the rim, a boss, and a
+ // spinner on a brass pin. The tap below it is part of the camp's own batch.
+ {
+  const cast=[new T.TorusGeometry(.137,.0165,12,48).rotateX(PI/2),new T.LatheGeometry([[0,-.025],[.028,-.025],[.034,-.017],[.0335,.006],[.027,.017],[.0205,.02],[0,.02]].map(p=>new T.Vector2(...p)),24)]
+  for(let i=0;i<5;i++){
+   const g=new T.CylinderGeometry(1,1,1,10,7,true),p=g.attributes.position
+   for(let j=0;j<p.count;j++){const u=p.getY(j)+.5,w=.0085+.0065*(2*u-1)**4;p.setXYZ(j,.024+.106*u,-.004-.011*sin(PI*u)+p.getX(j)*w*.62,p.getZ(j)*w)}
+   g.computeVertexNormals();cast.push(g.rotateY(i*tau/5+.3))
+  }
+  cast.push(new T.SphereGeometry(.026,18,14).scale(1,1.12,1).translate(.134,.072,0))
+  const pin=[new T.CylinderGeometry(.0165,.0165,.013,6).translate(0,.027,0),new T.CylinderGeometry(.0085,.0085,.016,14).translate(0,.034,0),new T.CylinderGeometry(.0085,.011,.05,16).translate(.134,.028,0),new T.CylinderGeometry(.016,.016,.006,18).translate(.134,.019,0),new T.CylinderGeometry(.013,.015,.008,18).translate(.134,.048,0)]
+  r.mesh(mergeGeometries(cast.map(g=>g.toNonIndexed())),red,[0,0,0],wheel);r.mesh(mergeGeometries(pin.map(g=>g.toNonIndexed())),brass,[0,0,0],wheel)
  }
- r.rod(brass,[0,-.023,0],[0,.024,0],.031,.031,wheel,6)
- r.rod(brass,[.134,0,0],[.134,.073,0],.017,.014,wheel)
- r.mesh(new T.SphereGeometry(.027,16,12),red,[.134,.068,0],wheel)
- for(const h of [1.089,1.158])hoop(r,brass,[0,h,0],.052,.008,base)
- r.rod(metal(0x352218),[0,1.081,0],[0,1.086,0],.042,.042,base)
- for(let i=0;i<3;i++)hoop(r,brass,[0,1.21,-.14+i*.019],.052,.005,base,0)
  const pail=r.group([-.48,.539,.045],base)
  const wall=wetSurface(steel.clone(),uniforms,true);wall.side=T.DoubleSide
  r.mesh(new T.CylinderGeometry(.202,.172,.329,48,1,true),wall,[0,.165,0],pail)
@@ -159,10 +163,10 @@ export function setupWater(props,scene){
  surface.name='Spring water'
  const bath=r.mesh(new T.PlaneGeometry(1.531,.598).rotateX(-PI/2),water,[0,.536,0],base)
  bath.castShadow=surface.castShadow=false
- const kit=props.spring={pail,wheel,uniforms,active:false,splash:false}
+ const kit=props.spring={base,pail,wheel,uniforms,active:false,splash:false}
  function reset(full){
-  pail.position.set(full?.292:-.48,.536,full?.071:.045)
-  bail.rotation.x=full?1.43:0
+  // Once it can be carried about it keeps its own place.
+  if(pail.parent===base){pail.position.set(full?.292:-.48,.536,full?.071:.045);bail.rotation.x=full?1.43:0}
   surface.position.y=full?.318:.02
   surface.scale.setScalar(full?1.173:1)
   wheel.rotation.y=0
@@ -176,7 +180,8 @@ export function setupWater(props,scene){
   const full=state.water===state.day
   if(last!==full){reset(full);last=full}
   if(kit.splash){kit.splash=false;started=t}
-  uniforms.impact.value.set(-10+pail.position.x,5+pail.position.z)
+  const own=pail.parent===base
+  uniforms.impact.value.set((own?-10:0)+pail.position.x,(own?5:0)+pail.position.z)
   uniforms.wave.value=Math.exp(-1.35*(t-started))
  }
 }
@@ -193,7 +198,7 @@ function pipe(r){
  pail.traverse(o=>{if(o.isMesh)o.userData.borrowed=true})
  base.add(pail);r.hide(spring.pail)
  const bail=pail.getObjectByName('Folding bail'),surface=pail.getObjectByName('Spring water')
- surface.position.y=.02;surface.scale.setScalar(1)
+ surface.visible=true;surface.position.y=.02;surface.scale.setScalar(1);const drink=pail.getObjectByName('liquid');if(drink)drink.visible=false
  const water=r.mat(0x56baca,{roughness:.14,metalness:.08})
  const stream=r.rod(water,[0,-.5,0],[0,.5,0],.013,.024,base)
  const rings=Array.from({length:3},()=>hoop(r,0xc4eeec,[0,0,0],.133,.003,base))
@@ -732,17 +737,19 @@ function gather(r){
  const i=Number(r.id.slice(4))
  const pos=r.game.spots.find(s=>s.id===r.id).pos
  const patch=r.game.props.patches[i],kind=patch.kind
- const fungi=kind===0,herb=kind===2&&patch.name!=='Bay leaves',nuts=kind===4
+ const fungi=kind===0,herb=kind===2&&patch.name!=='Genepì',nuts=kind===4,stored=patch.name==='Dried porcini'||patch.name==='Genepì'
  const y=r.ground(pos.x,pos.z),plants=shoots(r,patch)
  // Choose a low, open side of each slope for the basket and the close view.
+ // Where a tree or a rack stands behind the spot, look at it from the path.
+ const facing=PI/2-patch.face
  let angle=0,best=Infinity,place
  for(let j=0;j<16;j++){
   const a=j*PI/8,x=pos.x+.701*cos(a),z=pos.z-.701*sin(a)
   const h=r.ground(x,z),ex=pos.x+1.03*sin(a),ez=pos.z+1.03*cos(a)
   const slope=abs(r.ground(x+.19,z)-r.ground(x-.19,z))+abs(r.ground(x,z+.19)-r.ground(x,z-.19))
-  const favourFront=plants.length===4||patch.name==='Dried porcini'||patch.name==='Bay leaves'||kind===1||patch.name==='Rowan berries'||patch.name==='Cherries'
-  if(favourFront&&Math.hypot(x-pos.x+.27,z-pos.z+.68)<.453)continue
-  const cost=(favourFront?(1-cos(a))*1.2:0)+slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
+  const favourFront=patch.foot||plants.length===4||[3,6].includes(i)||stored
+  if(patch.foot&&Math.hypot(x-patch.foot[0],z-patch.foot[1])<.43)continue
+  const cost=(favourFront?(1-cos(a-facing))*1.2:0)+slope+abs(h-y)+.3*(r.ground(ex,ez)-y)+(r.game.blocked?.(ex,ez,.2)?2:0)+(r.game.blocked?.(x,z,.23)?2:0)
   if(cost<best){angle=a;best=cost;place=v(x,h,z)}
  }
  // Probe the rendered triangles. The path mesh interpolates ground
@@ -811,10 +818,9 @@ function gather(r){
  const specks=scatter(r,r.root,fungi||nuts?0x6e452a:0x9baa41,.009,3)
  const clippers=herb?shears(r):null
  if(herb){clippers.rotation.y=angle;r.shears=clippers}
- if(patch.name==='Wild fennel')r.lensHeight=.178
+ if(patch.name==='Caraway')r.lensHeight=.178
  const ripe=plants.sort((a,b)=>front.dot(b.grip)-front.dot(a.grip))
  r.total=ripe.length/2
- const stored=patch.name==='Dried porcini'||patch.name==='Bay leaves'
  const turn=!stored&&(fungi||kind===1)
  // Pack a pair into opposite semicircles. Measure the actual vertices after
  // tilting the sprigs, including the off-centre lobes of a shelf mushroom.

@@ -4,19 +4,35 @@ import json,math,sys,time
 from check import openpage,sync_playwright
 
 class Visitor:
- def __init__(self,p,folder,url=None,size=(1280,720),established=True):
+ def __init__(self,p,folder,url=None,size=(1280,720),established=True,hands=True):
   self.out=Path(folder);self.out.mkdir(exist_ok=True,parents=True)
-  self.b,self.a=openpage(p,url,size,established)
-  self.a.set_default_timeout(26000)
+  self.b,self.a=openpage(p,url,size,established,hands)
+  # A busy PC needs half a minute to make the valley. How soon the title stands is asked in opening.py.
+  self.a.set_default_timeout(90000)
   self.errors=[];self.samples=[];self.report=[];self.index=0
   self.a.on('pageerror',lambda e:self.errors.append(str(e)))
   self.a.on('console',lambda m:self.errors.append(m.text[:230]) if m.type=='error' else None)
+  self.told=hands
+  self.a.on('domcontentloaded',lambda _:setattr(self,'told',hands))
+  self.a.on('console',lambda m:'Handling is unavailable' in m.text and setattr(self,'told',True))
   self.a.wait_for_function('app?.ready');self.wait(610)
- def start(self):self.a.click('#walk')
+ def start(self):
+  self.a.click('#walk')
+  # The title answers before everything is made. The walk begins when it is.
+  self.a.wait_for_function("window.app?.ready&&app.telemetry.screen!=='title'")
+  # The journal asks what a hand can do. First it has to know that there is none.
+  for _ in range(400):
+   if self.told:return
+   self.wait(50)
+  raise AssertionError('the hand is ready although it has no physics')
  def wait(self,t):self.a.wait_for_timeout(t)
  def key(self,k):self.a.keyboard.press(k);self.wait(80)
  def tele(self):return self.a.evaluate('app.telemetry')
- def click(self,cmd):self.a.locator('[data-do="'+cmd+'"]:visible').last.click()
+ def click(self,cmd):
+  self.a.locator('[data-do="'+cmd+'"]:visible').last.click()
+  # Another season or hour is laid out behind a veil. How long that takes is up
+  # to the PC, and until then the page answers no key.
+  if cmd.split(':')[0] in('next','day','hour','weather','night'):self.a.wait_for_function("!+document.querySelector('#veil').style.opacity")
  def snap(self,name):
   self.a.screenshot(path=str(self.out/(name+'.jpg')),quality=93)
   t=self.tele();t['audio']=t['audio'][-6:]

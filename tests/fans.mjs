@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {wildPatch} from '../src/woodland.js'
-import {fresh,climate,harvest} from '../src/life.js'
+import {fresh,climate,growing} from '../src/life.js'
 import {gatheringSites} from '../src/landscape.js'
 
 const scene=new T.Scene(),state=fresh()
@@ -71,7 +71,7 @@ function exposure(patch,picked,cap){
 }
 
 for(const [season,name] of [[1,'Oyster mushrooms'],[1,'Velvet shanks'],[2,'Dryad’s saddle']]){
- const i=harvest[season].indexOf(name)
+ const i=growing[season].indexOf(name)
  assert.ok(i>=0,name+' missing from seasonal harvest')
  const patch=wildPatch(scene,i,...gatheringSites[i])
  state.day=8*season

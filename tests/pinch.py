@@ -7,6 +7,8 @@ out.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
  b=p.chromium.launch(headless=True,channel='msedge',args=['--use-angle=d3d11','--enable-gpu'])
  a=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+ # A clean profile opens on the ruins. The bench belongs to the established camp.
+ a.add_init_script("if(!localStorage.getItem('casa-dalpe.visit'))localStorage.setItem('casa-dalpe.visit','casa-dalpe.1')")
  cdp=a.context.new_cdp_session(a)
  errors=[]
  a.on('pageerror',lambda err:errors.append(str(err)))

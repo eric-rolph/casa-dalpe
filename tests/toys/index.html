@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>stones, broom, door</title>
+<link rel="icon" href="data:,">
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;background:#9e9e9e;overscroll-behavior:none}
+ canvas{display:block;width:100vw;height:100dvh;touch-action:none;outline:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+ nav{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;gap:4px;pointer-events:none}
+ button{pointer-events:auto;min-width:72px;min-height:44px;padding:0 14px;border:0;background:none;color:#1c1c1c;font:15px/1 system-ui,sans-serif;letter-spacing:.02em;opacity:.62;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+ button[aria-pressed=true]{opacity:1;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+ button:focus-visible{outline:2px solid #1c1c1c;outline-offset:-6px}
+</style>
+<canvas></canvas>
+<nav><button data-to="stones" aria-pressed="true">stones</button><button data-to="broom">broom</button><button data-to="door">door</button></nav>
+<script type="module" src="main.js"></script>
+</html>

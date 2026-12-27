@@ -26,17 +26,21 @@ import {plots,byId,rowState,readBed,describeBed,reportBeds,takeFromCrate} from '
 import {short,relishes} from './seedling.js'
 import {washChoice} from './basin.js'
 import {terraceView} from './terraceView.js'
+import {handiwork} from './handiwork.js'
 let parting='',currentBed='garden',survey
-let reveal=false,reviewTask=null,worksite=null,obstructions=[]
+let reveal=false,reviewTask=null,worksite=null,taskAt=null,obstructions=[]
 function returnView(){
  if(!reveal)return
- for(const o of obstructions)o.visible=true
+ for(const o of obstructions)o.visible=true,o.userData.offstage=false
  obstructions=[];game.renderer.shadowMap.needsUpdate=true
  parting='';reveal=false;$('note').hidden=true;lastPrompt=null;walk.draw();refresh()
 }
 import * as T from 'three'
-import {world,ground,cabins} from './world.js'
-import {fresh,key,sum,climate,skyNotes,hours,seasons,parts,kinds,labels,homes,visitors,visitor,harvest,recipes} from './life.js'
+import './swift.js'
+import './edges.js'
+import {world,ground,cabins,coords} from './world.js'
+import {byHand,naps} from './byHand.js'
+import {fresh,key,sum,climate,skyNotes,hours,seasons,parts,kinds,labels,homes,visitors,visitor,growing,recipes,regrow} from './life.js'
 import {trailMap,showBearing} from './trailmap.js'
 import {walker} from './walk.js'
 import {installArt} from './keepsake.js'
@@ -45,20 +49,37 @@ import {$,icon,row,button,tools,guide,weatherGlyph} from './ui.js'
 const newVisit=()=>key===arrivalKey?{...fresh(),farm:newFarm()}:fresh()
 const s=newVisit(),qa=new URLSearchParams(location.search).has('review')
 let usingStorage=true
-try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{usingStorage=false}
-let isTitle=true,screen='',cleanup=null,ready=false,sky=climate(s),hide=false,busy=false,focus=null,notice,startedAt=0,lastPrompt,shot=false,scale=1,errorLog=[],page=0
+try{regrow(Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}')))}catch{usingStorage=false}
+let isTitle=true,screen='',cleanup=null,ready=false,sky=climate(s),hide=false,busy=false,focus=null,offer='',notice,startedAt=0,lastPrompt,shot=false,scale=1,errorLog=[],page=0
 const fps=[],loadStart=performance.now(),pictures={}
 window.addEventListener('error',e=>errorLog.push(e.message))
 function toast(text,dur=3800){clearTimeout(notice);$('note').textContent=text;$('note').hidden=false;notice=setTimeout(()=>$('note').hidden=true,dur)}
+// Played on in another tab meanwhile. What this one holds is the older state.
+let stale=false,told=-1e9
+const renew=()=>{if(stale&&!document.hidden)location.reload()}
+addEventListener('storage',e=>{if(isTitle&&(e.key===key||!e.key))stale=true})
+addEventListener('focus',renew);document.addEventListener('visibilitychange',renew)
 function save(){
- try{localStorage.setItem(key,JSON.stringify(s));usingStorage=true}catch{usingStorage=false;toast('Storage is full. This session will stay open until you leave.',6400)}
+ if(stale)return
+ try{localStorage.setItem(key,JSON.stringify(s));usingStorage=true;told=-1e9}catch{
+  usingStorage=false
+  // Rain and wind save as well. Once in three minutes is enough.
+  const now=performance.now()
+  if(now-told>18e4){told=now;toast('Storage is full. This session will stay open until you leave.',6400)}
+ }
 }
-function log(text){s.log.unshift([s.day,hours[s.hour],text]);s.log=s.log.slice(0,80);save()}
+// On the title nothing is written unasked.
+const keepNow=()=>{if(!isTitle)save()}
+function log(text){s.log.unshift([s.day,hours[s.hour],text]);s.log=s.log.slice(0,80);keepNow()}
 function fatal(){ $('loading').innerHTML='<div><em>Casa d’Alpe</em><p>The pass hasn’t loaded. A browser with WebGL 2 and hardware acceleration is needed.</p><br>'+button('retry','Try again')+'</div>';$('loading').querySelector('button').onclick=()=>location.reload() }
 let game
 try{
  T.DefaultLoadingManager.onProgress=(_,n,total)=>$('meter').style.width=(16+79*n/total)+'%'
  game=world($('view'),s)
+ // Asking after every finish whether something went wrong holds the first picture up.
+ game.renderer.debug.checkShaderErrors=qa
+ // Start compiling the valley while the birds and the camp are being made.
+ game.ahead()
  recipeNotes(game,s)
  document.documentElement.style.setProperty('--provisions','url("'+T.DefaultLoadingManager.resolveURL('./assets/pantry.webp')+'")')
  s.rainJar??=1
@@ -81,19 +102,31 @@ const {spots,camera,renderer}=game,walk=walker(game)
 const espresso=espressoWalk(game,s,save,sound)
 const showPainting=installArt(game)
 const desk=recipeDesk({s,open:()=>show('pot','Valle Maira','Mountain kitchen',''),close,save,sound,toast,classic:pantry,go:id=>id==='trail'?journal(2):go(id),start:startSupper})
-const scraps=['At the range','On the carpenter’s bench','By the spring trough']
+const scraps=['On the camp table','On the carpenter’s bench','By the spring trough']
 const guestRecipes=[17,4,26,18,12,27,11,7,5,10,13,3]
+const hands=handiwork({game,state:s,save:keepNow,sound,walk,toast,visitor:()=>visitor(s),busy:()=>espresso.visible})
 const photo=photography({game,walk,state:s,sound,toast,close,show})
 if(s.lastPage!=null&&getDrawing(s.lastPage))game.hang(getDrawing(s.lastPage));
 const lookup=id=>spots.find(a=>a.id===id)
-const nameAt=id=>harvest[sky.index][+id.slice(4)]
+game.hands=hands
+let byhand,titled=false,eager=false
+const watch=()=>byHand({game,state:s,hands,log,save:keepNow,basket:i=>{s.activity.gather=(s.activity.gather||0)+1;log(pocket(i));refresh()}})
+// The last two parts of a room are planted from the garden, at the sill.
+const outside=id=>/^[AB]home$/.test(id)&&s.build[id]>5&&s.build[id]<8
+const finished=id=>/^[AB]/.test(id)&&s.build[id]===8
+// Where a walk ends when that is not one of the marked spots.
+let leading=null
+const nameAt=id=>growing[sky.index][+id.slice(4)]
+function pocket(i){
+ const item=nameAt('pick'+i),extra=s.ricette?.pick>0
+ if(s.mark==='pick'+i)s.mark=''
+ if(extra)s.ricette.pick--
+ s.harvest[i]=s.day;s.pantry[item]=(s.pantry[item]||0)+(extra?2:1);s.book[item]=true
+ return item+(extra?' × 2':'')
+}
 const pages=['Places','Cabins','Pantry','Sketches','Diary']
 const sketches=['Roof from the path','A table for two','The spring catchment','Loft floor plan','A beech in mist','Windows for morning light','The chimney cap','A neighbor’s face','Tracks in the snow','The distant ridge','A shelf for preserves','A corner for reading']
-function refresh(){
- sky=climate(s)
- if(catchRain(s,sky))save()
- game.apply();showPainting();game.blooms.sync(s,sky);game.shelter.sync();game.cask.sync();game.solar.sync()
- if(s.farm){refreshSites(game,s);game.arrival.sync();game.botany()}
+function titles(){
  $('tools').hidden=hide||!!screen
  $('tools').innerHTML=tools(isTitle,s.muted)
  $('hud').hidden=hide||isTitle||!!screen;$('title').hidden=!isTitle
@@ -101,12 +134,32 @@ function refresh(){
  $('chapter').textContent=s.started?(s.farm?'At the ruins':'Established camp')+' · Day '+(s.day+1):''
  if(s.started&&s.farm?.camp>=2)$('chapter').textContent='Day '+(s.day+1)
  $('journey').textContent=s.farm?'Established camp':'First arrival'
+}
+// What stands in the valley on this day of this journey.
+function stand(){
+ game.apply();showPainting();game.blooms.sync(s,sky);game.shelter.sync();game.cask.sync();game.solar.sync()
+ if(s.farm){refreshSites(game,s);game.arrival.sync();game.botany()}
+}
+function refresh(){
+ if(!byhand)return titles()
+ sky=climate(s)
+ if(catchRain(s,sky))save()
+ stand();hands.sync()
+ titles()
  const weather=[seasons[sky.index],hours[s.hour],sky.sky,'Day '+(s.day+1)].join(', ')
  $('watch').innerHTML=icon(weatherGlyph(sky))+'<span>'+seasons[sky.index]+'</span>'
  $('watch').setAttribute('aria-label','Forecast. '+weather)
  $('watch').title=weather+' (T)'
  for(const sp of spots){
    if(byId[sp.id])sp.verb=describeBed(s,sp.id)
+   if(/^[AB]home$/.test(sp.id)){
+    sp.room??=sp.pos.clone()
+    const h=cabins.find(o=>o.id===sp.id[0])
+    if(!sp.sill){const [x,z]=coords(h,-2.38,3.3);sp.sill=new T.Vector3(x,1.12,z)}
+    if(outside(sp.id)){sp.pos.copy(sp.sill);sp.verb=parts.home[s.build[sp.id]]}else sp.pos.copy(sp.room)
+   }
+   if(s.farm&&sp.id==='Afire')sp.verb='Cook indoors'
+   if(s.farm&&sp.id==='Bfire')sp.verb='Make an oak drawbore pin'
    if(sp.id==='basin')sp.verb=s.basinCrop!=null?'On the draining board':s.basinFitted?'Rinse the '+short[washChoice(s)].toLowerCase():'Fit the basin and tap'
    if(sp.id==='draw')sp.verb=s.rainJar?'Fill a jug · '+s.rainJar+' / 3':'Inspect the empty barrel'
    if(sp.id.startsWith('pick'))sp.label=nameAt(sp.id)
@@ -134,9 +187,12 @@ function show(id,label,title,body,mark='book'){
  $('hud').hidden=true;$('tools').hidden=true
 }
 function launch(){
+ if(stale)return location.reload()
+ // Whoever is quicker than the last things meets them on the way up.
+ if(!ready){eager=true;curtain(true);return}
  $('loading').hidden=true
  isTitle=false;shot=false;s.started=true;save();startedAt=performance.now();close()
- if(visitor(s)>=0)toast(visitors[visitor(s)][0]+' is at the table.')
+ if(usingStorage&&visitor(s)>=0)toast(visitors[visitor(s)][0]+' is at the table.')
 }
 const taskLabel=(id,n=Math.min(7,s.build[id]))=>id==='Bhome'&&n===3?'The drying rack':parts[id.slice(1)][n]
 function projects(h,at=false){
@@ -196,7 +252,7 @@ function journal(tab=0){
       +(!complete(s.farm,'herbs')&&available(s,'herbs')?taskRow(s,'herbs'):'')
     :''
   text=toolshelf([link('kitchen','Cook','food'),link('cookbook','Recipes','book','R'),link('pot','Staples','fire'),link('map','Trail map','pin','L')])+stove
-  text+='<h3>On the trail</h3><div class="two forageList">'+harvest[sky.index].map((item,i)=>row('go:pick'+i,item,s.harvest[i]===s.day?'Picked':'','',s.pantry[item]?'× '+s.pantry[item]:'')).join('')+'</div>'
+  text+='<h3>On the trail</h3><div class="two forageList">'+growing[sky.index].map((item,i)=>row('go:pick'+i,item,s.harvest[i]===s.day?'Picked':'','',s.pantry[item]?'× '+s.pantry[item]:'')).join('')+'</div>'
   text+='<h3>Recipe scraps</h3><div class="two">'+scraps.map((name,i)=>row('go:note'+i,name,'','',s.ricette?.clues.includes(notePages[i])?'✓':'')).join('')+'</div>'
   text+='<h3>By the kitchen</h3><div class="two">'+row('go:bread','Bake a loaf')+row('go:garden','Kitchen garden',gardenName(s))+row('go:tripod','Tripod supper')
   text+=plots.slice(1).map(({id,name})=>row('go:'+id,name,describeBed(s,id))).join('')+row('go:basin','Washstand',s.basinFitted?'Rinse the harvest':'Fit the tap')+'</div>'
@@ -272,8 +328,8 @@ function finishVisit(h){
  if(item){s.pantry[item]=(s.pantry[item]||0)+1}
  else if(s.farm&&required(s,h+'beam')){s.lift=(s.lift||0)+1;s.help=h}
  else if(s.build[h+'beam']<8){s.build[h+'beam']++;s.help=h}
- else {s.pantry.Walnuts=(s.pantry.Walnuts||0)+1}
- let msg=who+(item?' left a gift of '+item.toLowerCase()+'.':s.help?(s.farm&&required(s,h+'beam')?' promised help with a future lift.':' helped set a beam at '+homes[h]+'.'):' brought walnuts for the pantry.')
+ else {s.pantry['Stone pine nuts']=(s.pantry['Stone pine nuts']||0)+1}
+ let msg=who+(item?' left a gift of '+item.toLowerCase()+'.':s.help?(s.farm&&required(s,h+'beam')?' promised help with a future lift.':' helped set a beam at '+homes[h]+'.'):' brought stone pine nuts for the pantry.')
  s.help=null;log(msg);close();toast(msg);sound('success',.63)
 }
 function startSupper(mix){
@@ -304,6 +360,7 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practi
    s.activity[kind]=(s.activity[kind]||0)+1
    const key=s.brassKey,rack=s.rack
    report=done(result)||title+' · finished'
+   byhand.rest()
    if(repair)announce=key!==s.brassKey||rack!==s.rack||id==='Bgutter'&&!level&&s.runoff||sum(s,id[0])===40
    else if(kind==='coffee')announce=id==='guest'
    else if(kind==='fire')announce=s.longFire===s.day+1
@@ -341,11 +398,15 @@ function activity(kind,title,detail,level,done,ingredient='',id=kind,to=0,practi
     reviewTask=id;reveal=true
     if(kind==='wall'||kind==='gutter'||kind==='home'&&level>=6){
       obstructions=[id[0]==='A'&&game.props.scaffold,game.scene.getObjectByName('Side scaffold '+id[0])].filter(o=>o&&o.visible)
-      for(const o of obstructions)o.visible=false
+      for(const o of obstructions)o.visible=false,o.userData.offstage=true
       game.renderer.shadowMap.needsUpdate=true
     }
    }else if(['cook','solar','fire','snow'].includes(kind))aftercare(kind)
  }
+ // A larch that is sawn where it lies needs nothing put aside around it. Only
+ // the grass along the cut is trodden down.
+ const larch=id==='fell'
+ taskAt={kind,id,pos:id==='clear'&&level===1?null:larch?game.arrival.next().at:lookup(id)?.pos,leave:larch}
  worksite=rig({game,state:s,save,mix,present,practice,site:site(s,id),indoor:!!mix&&s.farm?.heat===3,kind,title,detail,level,id,to,ingredient,sound,earn,finish,switchTool:()=>{s.rack=!s.rack;save();close();job(id,practice)},visit:target=>{close();go(target)},cancel:()=>{close();if(report!==undefined&&s.farm)stepAside(game,walk)},sketch:kind==='sketch'?getDrawing(level):null})
  cleanup=()=>{worksite?.close();worksite=null}
 }
@@ -450,7 +511,7 @@ function use(id){
  }
  if(id==='cat')return activity('cat','Micio','On the firewood',0,()=>{
     s.pets=(s.pets||0)+1
-    return ['Micio falls asleep with his chin on my sleeve.','Micio kept time with the fire, purring through every pop.','I found a little tuft of ginger fur on my cuff.'][(s.pets-1)%3]
+    return naps[(s.pets-1)%3]
  })
  if(id==='basin')return wash()
  if(id==='conserve'){
@@ -518,13 +579,7 @@ function use(id){
  if(id.startsWith('pick')){
   const i=+id.slice(4),item=nameAt(id)
   if(s.harvest[i]===s.day)return toast('Picked today.')
-  return activity('gather',item,seasons[sky.index]+' · Beech trail, patch '+(i+1),i,()=>{
-   if(s.mark===id)s.mark=''
-   const extra=s.ricette?.pick>0
-   if(extra)s.ricette.pick--
-   s.harvest[i]=s.day;s.pantry[item]=(s.pantry[item]||0)+(extra?2:1);s.book[item]=true
-   return item+(extra?' × 2':'')
-  },item,id)
+  return activity('gather',item,seasons[sky.index]+' · Beech trail, patch '+(i+1),i,()=>pocket(i),item,id)
  }
  if(byId[id]){
   currentBed=id
@@ -616,11 +671,17 @@ function go(id){
  if(id.startsWith('pick')&&s.harvest[id.slice(4)]===s.day)return toast('Picked today.')
  const sp=lookup(anchors[id]||id)
  if(!sp)return
- if(id!=='guest'&&!id.startsWith('pick')&&camera.position.distanceTo(sp.pos)<2.61&&(!id.match(/^[AB](home|fire|sketch)$/)||walk.data.location===id[0]))return use(id)
- if(!walk.route(sp,()=>use(id)))toast('Try approaching from the path.')
+ // Real things are only shown. The work itself is for the hands.
+ leading=byhand.way(id)
+ if(leading){if(!walk.route(leading,()=>{}))toast('Try approaching from the path.');return}
+ // Practising goes over the last part once more, and that is out there too.
+ const sill=/^[AB]home$/.test(id)&&s.build[id]>5&&sp.sill
+ if(id!=='guest'&&!id.startsWith('pick')&&camera.position.distanceTo(sill||sp.pos)<2.61&&(sill?!walk.data.location:!id.match(/^[AB](home|fire|sketch)$/)||walk.data.location===id[0]))return use(id)
+ if(sill)leading={id:id[0]+'sill',label:sp.label,pos:sill}
+ if(!walk.route(sill?leading:sp,()=>use(id)))toast('Try approaching from the path.')
 }
 function doAction(a){
- if(!a||busy||!ready||screen==='work')return
+ if(!a||busy||!ready&&!titled||screen==='work')return
  if(reveal){returnView();if(a==='again'&&reviewTask)return job(reviewTask);if(a==='act'||a==='resume')return}
  let [act,arg]=a.split(':')
  if(act==='full'){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>toast('Use your browser’s full-screen command.'));return}
@@ -660,19 +721,20 @@ function doAction(a){
  }
  if(act==='rack'){s.rack=!s.rack;save();doAction('settings');return}
  if(act==='guidance'){s.freehand=!s.freehand;save();doAction('settings');return}
- if(act==='quality'){scale=scale===1?.74:1;game.resize(scale);doAction('settings');return}
+ if(act==='quality'){scale=scale===1?.74:1;resize();doAction('settings');return}
  if(act==='sound'){doAction('mute');doAction('settings');return}
- if(act==='return'){isTitle=true;close();return}
+ if(act==='return'){hands.settle();save();isTitle=true;close();return}
  if(act==='reset')return show('reset','New journey','Start again?',`<p>Erase this save, including photos and sketches? Your other save will stay.</p>${button('erase','Clear my save')}${button('back','Keep my work',true)}`)
  if(act==='erase'){
   photo.reset()
-  Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,newVisit());game.hang(null);try{sketches.forEach((_,i)=>{localStorage.removeItem(key+'.page'+i);delete pictures[i]})}catch{}save();walk.place(-2.78,18.48,-.025,-.196);isTitle=true;hide=false;close();return
+  stale=false;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,newVisit());game.hang(null);try{sketches.forEach((_,i)=>{localStorage.removeItem(key+'.page'+i);delete pictures[i]})}catch{}save();isTitle=true;if(usingStorage){location.reload();return}walk.place(-2.78,18.48,-.025,-.196);hide=false;close();return
  }
  if(isTitle)return
  if(act==='halt'){walk.stop();return}
  if(act==='camera')return photo.open()
  if(act==='album')return photo.album()
- if(act==='act')return focus?go(focus.id):journal()
+ // Only what the sentence at the bottom offers. Nothing there, nothing to do.
+ if(act==='act')return offer&&go(offer)
  sound('paper',.4)
  if(act==='journal')return journal(+(arg||0))
  if(act==='survey'){
@@ -683,7 +745,7 @@ function doAction(a){
   cleanup=()=>{survey.close();survey=null;camera.fov=60;camera.updateProjectionMatrix();walk.draw()}
   return
  }
- if(act==='map')return show('map',seasons[sky.index]+' · Sentiero dei Faggi','The beech trail',trailMap(walk.data,s,harvest[sky.index],spots),'pin')
+ if(act==='map')return show('map',seasons[sky.index]+' · Sentiero dei Faggi','The beech trail',trailMap(walk.data,s,growing[sky.index],spots),'pin')
  if(act==='mark'){
   s.mark=arg||'';hide=false;save();close()
   return
@@ -731,7 +793,7 @@ function doAction(a){
    if(+arg>=4&&!(s.pantry[item]>0))return pantry()
    const prepare=()=>activity('cook',dish,item+' · '+(s.water===s.day?(s.drawn===s.day?'Water from the rain barrel':s.melt===s.day?'Water from the snowpot':'Fresh spring water'):'Camp kitchen'),+arg,()=>{
     if(+arg>=4)s.pantry[item]--;s.plates[dish]=(s.plates[dish]||0)+1
-    s.served=s.day;s.dish=dish;return ['Breakfast','Lunch','Supper','A late meal'][s.hour]+' by the range. '+dish+' for '+(s.day%2&&s.hour!==3?'two.':'one.')
+    s.served=s.day;s.meals=(s.meals||0)+1;s.dish=dish;return ['Breakfast','Lunch','Supper','A late meal'][s.hour]+' by the range. '+dish+' for '+(s.day%2&&s.hour!==3?'two.':'one.')
    },item)
    const stove=lookup('cook')
    if(camera.position.distanceTo(stove.pos)<3)return prepare()
@@ -745,7 +807,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-do]');if(
 addEventListener('keydown',e=>{
  if(photo.active())return
  if(screen==='work'&&e.code==='Escape'){close();if(s.farm)stepAside(game,walk);return}
- if(!ready||busy||screen==='work'||e.ctrlKey||e.altKey||e.metaKey)return
+ if(!ready&&!titled||busy||screen==='work'||e.ctrlKey||e.altKey||e.metaKey)return
  let k=e.code
  if(['BUTTON','SUMMARY'].includes(e.target.tagName)&&['Enter','Space'].includes(k))return
  if(e.repeat)return
@@ -758,6 +820,8 @@ addEventListener('keydown',e=>{
  if(k==='KeyM')return doAction('mute')
  if(k==='KeyF')return doAction('full')
  if(isTitle){if(k==='Enter'||k==='Space'||k==='KeyW')doAction('walk');return}
+ if(k==='Escape'&&hands.held&&!walk.data.route){hands.grab();return}
+ if(k==='KeyG'){if(!hands.lay?.())hands.wind(e.timeStamp);return}
  if(k==='Escape'){if(hide){hide=false;refresh()}else if(walk.data.route)walk.stop();else doAction('help');return}
  if(k==='KeyR')return doAction('cookbook')
  if(k==='KeyQ')return doAction('sip')
@@ -767,36 +831,54 @@ addEventListener('keydown',e=>{
  if(k==='KeyO')return doAction('survey')
  if(k==='KeyL')return doAction('map')
  if(k==='KeyT')return doAction('almanac')
- if(['Space','KeyE','Enter'].includes(k)){e.preventDefault();if(walk.data.route)walk.stop();else doAction('act');return}
+ if(['Space','KeyE','Enter'].includes(k)){e.preventDefault();if(walk.data.route)walk.stop();else if(hands.claims())hands.use();else if(focus||!(hands.held?.vessel?.level>.02))doAction('act');return}
  if(k==='KeyP')return doAction('help')
  walk.keys.add(k)
 })
-addEventListener('keyup',e=>walk.keys.delete(e.code))
+addEventListener('keyup',e=>{walk.keys.delete(e.code);if(['KeyE','Space','Enter'].includes(e.code))hands.unuse();if(e.code==='KeyG')hands.unwind(true,e.timeStamp)})
 addEventListener('blur',walk.stop)
-addEventListener('pagehide',()=>{if(ready&&!isTitle)save()})
-addEventListener('resize',()=>game.resize(scale))
+addEventListener('pagehide',()=>{if(ready&&!isTitle){hands.settle();save()}})
+const resize=()=>{game.resize(scale);if(titled&&!ready)picture()}
+addEventListener('resize',resize)
 let drag=null
+// The dot itself starts the work. Everything around it stays free to handle.
+const onMark=(x,y,r)=>spots.some(p=>p.shown&&Math.hypot(x-p.u,y-p.v)<r)
+const onDot=e=>onMark(e.clientX,e.clientY,e.pointerType==='touch'?25:15)
+hands.marks.over=(x,y,centre)=>!hide&&onMark(x,y,(hands.pointer.type==='touch'?25:15)+(centre?10:0))
 $('view').onpointerdown=e=>{
  if(isTitle||screen||busy)return
  if(reveal){returnView();return}
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0};$('view').setPointerCapture(e.pointerId)
+ if(!photo.active()&&!drag&&!espresso.hit(e.clientX,e.clientY)&&(hands.held||!onDot(e))&&hands.down(e)){$('view').setPointerCapture(e.pointerId);return}
+ if(hands.grip)return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0,look:e.button===2};$('view').setPointerCapture(e.pointerId)
 }
+$('view').oncontextmenu=e=>e.preventDefault()
+$('view').onpointerleave=()=>hands.leave()
+$('view').addEventListener('wheel',e=>{if(!isTitle&&!screen&&!photo.active()&&hands.wheel(e))e.preventDefault()},{passive:false})
 $('view').onpointermove=e=>{
+ if(!drag&&!screen&&!isTitle){
+  const act=hands.move(e)
+  if(act==='look')drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:20}
+  if(act)return
+ }
  if(!drag||drag.id!==e.pointerId||screen)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.dist+=Math.abs(dx)+Math.abs(dy)
  drag.x=e.clientX;drag.y=e.clientY
  const f=e.pointerType==='touch'?-.005:.0044
  walk.aim(dx*f,dy*f)
 }
-$('view').onpointercancel=()=>drag=null
+$('view').onpointercancel=e=>{hands.up(e,true);drag=null}
 $('view').onpointerup=e=>{
- if(!drag)return
- const click=drag.dist<6;drag=null
+ if(hands.up(e))return
+ if(!drag||drag.id!==e.pointerId)return
+ const click=drag.dist<6&&!drag.look;drag=null
  if(!click||isTitle||screen||busy||photo.active())return
  if(espresso.hit(e.clientX,e.clientY))return doAction('sip')
+ if(hands.lay?.(true))return
+ if(hands.held)return
  const hit=spots.filter(p=>p.shown).sort((a,b)=>Math.hypot(e.clientX-a.u,e.clientY-a.v)-Math.hypot(e.clientX-b.u,e.clientY-b.v))[0]
  if(hit&&Math.hypot(e.clientX-hit.u,e.clientY-hit.v)<65)go(hit.id)
- else if(focus&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<112)go(focus.id)
+ else if(focus&&offer&&Math.hypot(e.clientX-innerWidth/2,e.clientY-innerHeight/2)<112)go(focus.id)
 }
 const stick=$('stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
@@ -811,7 +893,7 @@ const coarse=matchMedia('(pointer:coarse)').matches
 const waypoint=$('waypoint')
 waypoint.innerHTML=icon('pin')+icon('arrow')
 function showDestination(id){
- const target=id&&lookup(anchors[id]||id)
+ const target=id&&(leading?.id===id?leading:lookup(anchors[id]||id))
  waypoint.hidden=!target||camera.position.distanceTo(target.pos)<2.61
  if(waypoint.hidden)return
  point.copy(target.pos).project(camera)
@@ -826,38 +908,50 @@ function showDestination(id){
 function prompts(t){
  $('hints').hidden=$('aim').hidden=$('watch').hidden=false;const w=innerWidth,h=innerHeight,data=walk.data
  showBearing($('bearing'),s.mark&&lookup(s.mark),data)
+ // Whoever points at something means that thing. While walking up to a place
+ // it is the middle of the view that points.
+ const hand=hands.pointer
+ if(walk.moving)strolled=hands.time
+ const mid=hand.centre||strolled>hand.fresh,taken=hands.held||hands.hover?.thing
  let sorted=[]
  for(const sp of spots){
   const {pos,id}=sp
   sp.shown=false
-  if(!available(s,id))continue
+  if(hide||!available(s,id)||finished(id))continue
+  const own=byhand.has(id)
+  if(own&&!s.farm)continue
   const d=pos.distanceTo(camera.position)
-  if(d>13.8||d<.18||data.route||id==='guest'&&visitor(s)<0||id==='snow'&&(sky.snow<.36||s.cleared===s.day)||id.startsWith('pick')&&s.harvest[id.slice(4)]===s.day)continue
+  if(d>13.8||d<.18||own&&d<2.61||data.route||id==='guest'&&visitor(s)<0||id==='snow'&&(sky.snow<.36||s.cleared===s.day)||id.startsWith('pick')&&s.harvest[id.slice(4)]===s.day)continue
   if(data.location==='tent'&&id!=='rest'&&id!=='guest'&&id!=='camp')continue
-  if(/^[AB](home|fire|sketch)$/.test(id)&&data.location!==id[0]||data.location&&data.location!=='tent'&&(id[0]!==data.location||!/home|fire|entry|sketch/.test(id)))continue
+  if(outside(id)?data.location:/^[AB](home|fire|sketch)$/.test(id)&&data.location!==id[0]||data.location&&data.location!=='tent'&&(id[0]!==data.location||!/home|fire|entry|sketch/.test(id)))continue
   if(data.location===''&&/^[AB]/.test(id)&&data.z<(id[0]==='A'?-1:-5.5))continue
   if(d>8.5&&!positions[id]&&!['bench','rest','coffee','sketch','barrow','slabs','Aentry','Bentry','guest'].includes(id)&&!id.startsWith('pick'))continue
   point.copy(pos).project(camera)
   if(point.z<0||point.z>=1||Math.abs(point.x)>.95||Math.abs(point.y)>.81)continue
   sp.u=(1+point.x)*.5*w;sp.v=(1-point.y)*.5*h;sp.d=d;sp.dist=Math.hypot(point.x*w/h,point.y)
+  sp.aim=mid?sp.dist*h/2:Math.hypot(sp.u-hand.x,sp.v-hand.y)
   sorted.push(sp)
  }
  sorted.sort((a,b)=>a.dist+a.d*.045-b.dist-b.d*.045)
- focus=sorted.find(p=>p.id===s.mark&&p.dist<.5&&p.d<3)||sorted.find(p=>p.dist<(p.d<3?.49:.241))||null
+ const close=h*(mid?.2:.1),mark=(hand.type==='touch'?25:15)+(mid?10:0)
+ focus=taken?null:sorted.find(p=>p.aim<mark)||sorted.find(p=>p.id===s.mark&&p.aim<close&&p.d<2.61)||sorted.find(p=>p.d<2.61||!mid&&!s.farm?p.aim<close:p.dist<.241)||null
+ // Its mark must not give way to a neighbour's.
+ if(focus)sorted.unshift(sorted.splice(sorted.indexOf(focus),1)[0])
  let seen=[]
  for(const sp of sorted){
   if(espresso.hit(sp.u,sp.v)||seen.length>=3||seen.some(a=>Math.hypot(sp.u-a.u,sp.v-a.v)<38))continue
   seen.push(sp);sp.shown=true;sp.node.classList.toggle('sel',focus===sp)
-  sp.node.style.opacity=focus===sp||sp.node.matches(':hover')?1:Math.max(.32,Math.min(.74,1-sp.d*.072));sp.node.style.left=sp.u+'px';sp.node.style.top=sp.v+'px'
+  sp.node.style.opacity=focus===sp||Math.hypot(hands.pointer.x-sp.u,hands.pointer.y-sp.v)<38?1:Math.max(.32,Math.min(.74,1-sp.d*.072));sp.node.style.left=sp.u+'px';sp.node.style.top=sp.v+'px'
  }
  for(const sp of spots)sp.node.hidden=!sp.shown
+ offer=''
  if(hide)return
  let hint=''
  if(admiring&&(data.route||Math.hypot(data.x-admiring.x,data.z-admiring.z)>.13||
      Math.abs(data.yaw-admiring.yaw)+Math.abs(data.pitch-admiring.pitch)>.13))admiring=null
  const firstWalk=!admiring&&!focus&&$('note').hidden&&!espresso.visible&&!s.mark&&t-startedAt<9300&&s.farm&&!s.farm.clear
  showDestination(data.route||(firstWalk&&'clear'))
- if(admiring||!$('note').hidden&&!data.route&&!focus)hint=''
+ if(admiring||taken&&!data.route||!$('note').hidden&&!data.route&&!focus)hint=''
  else if(data.route){
    const name=walk.routeName
    hint='<button class="walking" data-do="halt" title="Stop walking (Esc)" aria-label="Stop walking to '+name+'">'+name+(coarse?icon('close'):'<kbd>Esc</kbd>')+'</button>'
@@ -865,14 +959,17 @@ function prompts(t){
    const far=focus.d>=2.61
    const inside=data.location&&focus.id===data.location+'entry'
    const verb=inside?'Cabin work':focus.verb
-   const label=far?focus.label:verb&&verb.length<31?verb:focus.label
-   const dist=far?' <span>'+Math.round(focus.d)+' m</span>':''
-   hint='<button class="prompt glass" data-do="act" aria-label="'+focus.label+'. '+verb+'"><kbd>E</kbd><b>'+label+'</b>'+dist+'</button>'
+   // Up close the words say what is done here, not where one stands.
+   const label=far||positions[focus.id]||!verb||verb.length>30?focus.label:verb
+   offer=focus.id
+   hint='<button class="prompt glass" data-do="act" aria-label="'+focus.label+'. '+verb+'"><kbd>E</kbd><b>'+label+'</b></button>'
  }else if(firstWalk){
+   offer='clear'
    hint='<button class="prompt glass" data-do="go:clear"><b>Walk to the brambles</b></button>'
  }else if(!espresso.visible&&t-startedAt<5700&&!s.farm){
    hint=coarse?'<div>Use the stick to walk. Swipe to look.</div>':'<div><kbd>W A S D</kbd> Walk <kbd>J</kbd> Journal</div>'
  }
+ if(hint&&hands.sign&&!data.route)hint=offer=''
  if(hint!==lastPrompt){$('bottom').innerHTML=hint;lastPrompt=hint}
 }
 function gardenActions(){
@@ -900,7 +997,7 @@ function aftercare(kind){
   }
  }
 const finishPrep=prepareTools(game.scene)
-let next=0,last=0,elapsed=0,frames=0
+let next=0,last=0,elapsed=0,frames=0,strolled=-1
 function frame(t){
  requestAnimationFrame(frame)
  if(document.hidden)return
@@ -915,7 +1012,7 @@ function frame(t){
  }
  game.solar.tick(dt,sky,available(s,'solar')&&!isTitle&&!busy&&!shot&&!reveal&&!photo.active()&&(!screen||screen==='work'&&worksite?.kind!=='solar'))
  game.blooms.tick(dt);game.picnic();game.shelter.tick(elapsed);game.cask.tick(elapsed)
- const player=walk.data,disturbance=worksite&&['beam','treenail','footing','barrow','wall','gutter','roof'].includes(worksite.kind)||screen==='split'?1:Math.min(.65,Math.hypot(player.vx,player.vz)*.14)
+ const player=walk.data,disturbance=worksite&&['beam','treenail','footing','barrow','wall','gutter','roof'].includes(worksite.kind)||screen==='split'?1:Math.max(hands.din*.9,Math.min(.65,Math.hypot(player.vx,player.vz)*.14))
  for(const animals of [game.deer,game.birds,game.insects])animals.tick(dt,elapsed,sky,player,disturbance)
  if(worksite)worksite.tick(dt)
  if(reveal){
@@ -927,8 +1024,10 @@ function frame(t){
    }
  }else if(survey)survey.tick(dt)
  // Warm the walking view under the opaque loader before the title panorama.
- else if(!shot&&screen!=='split'&&!worksite)walk.draw(isTitle&&frames!==0,elapsed)
+ else if(!shot&&screen!=='split'&&!worksite)walk.draw(isTitle&&(titled||frames!==0),elapsed)
  espresso.tick(dt,walk.data,!isTitle&&!shot&&!reveal&&!screen&&!worksite&&!busy&&!photo.active(),hide)
+ hands.frame(dt,elapsed,!isTitle&&!screen&&!busy&&!shot&&!reveal&&!photo.active()&&!worksite,{busy:espresso.visible,work:!!worksite||screen==='split',title:isTitle,away:!!(shot||reveal||photo.active()),task:worksite&&taskAt})
+ byhand.tick(dt)
  if(photo.active())photo.draw()
  else if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
  const {x,z,location:walking}=walk.data
@@ -936,7 +1035,7 @@ function frame(t){
   const fires=[]
   if(game.places.fire.lit.visible)fires.push(hearth)
   if(!s.farm||s.farm.heat>=2)fires.push([2.72,3.35])
-  if(!s.farm||s.farm.heat>=3)fires.push([-5,-2])
+  if(!s.farm||s.farm.heat>=3)fires.push([-6.25,.83])
   if(!s.farm)fires.push([-17.4,-10.2])
   const fireDistance=Math.min(99,...fires.map(([a,b])=>Math.hypot(x-a,z-b)))
   const water=worksite?.kind==='pipe'||(s.water===s.day&&s.drawn!==s.day&&s.melt!==s.day)
@@ -945,22 +1044,49 @@ function frame(t){
  game.render(elapsed,espresso.render);if(photo.active())photo.expose();frames++
  if(frames===1)finishPrep()
  if(frames===3){
-  ready=true;refresh();$('meter').style.width='100%';$('loading').style.opacity=0
-  setTimeout(()=>$('loading').hidden=true,480)
+  ready=true;refresh();$('meter').style.width='100%';curtain(false)
+  if(eager)launch()
  }
 }
 function telemetry(){
  const dt=fps.slice().sort((a,b)=>a-b)
  const shoe=game.scene.getObjectByName('Fitted rain shoe')
  const outlet=shoe?.visible?shoe.children.find(o=>o.visible)?.name:null
- return {ready,frames,runoff:s.runoff,outlet,soakedDay:s.soakedDay,mix:soundReport(),fauna:{calls:fieldReport(),deer:game.deer.report(),birds:game.birds.report(),insects:game.insects.report()},farm:s.farm||null,proposal:suggested(s),wood:s.wood||0,pins:s.pins||0,recipeRoom:bookRoom(s),mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),kitchen:stats(s),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
+ return {ready,frames,hands:hands.report(),runoff:s.runoff,outlet,soakedDay:s.soakedDay,mix:soundReport(),fauna:{calls:fieldReport(),deer:game.deer.report(),birds:game.birds.report(),insects:game.insects.report()},farm:s.farm||null,proposal:suggested(s),wood:s.wood||0,pins:s.pins||0,recipeRoom:bookRoom(s),mark:s.doughMark,pattern:s.breadPattern,tarps:{...s.tarp},shared:s.shared||0,story:s.lastStory||null,stock:s.stock||0,reuse:s.reuse||{},dough:s.dough||0,loaves:s.loaves||0,melt:s.melt,water:s.water,reclaimed:s.reclaim||null,basket:s.lastBasket,bowls:s.bowls||0,bowlsDay:s.bowlsDay,rainJar:s.rainJar,drawn:s.drawn,meadowCount:s.meadow?.beds?.length||0,garden:{...patch(s),ripe:ripe(s)},beds:reportBeds(s),washed:s.washed||0,basinCrop:s.basinCrop,rinsed:s.rinsed||{},jars:s.jars||[],sharedJars:s.sharedJars||0,basinFitted:!!s.basinFitted,pets:s.pets||0,supper:s.supper,feast:s.feast,visitorAtTable:game.props.visitorAtTable,lamp:game.props.reading.intensity,canvasCovered:game.props.snowCap.visible,slates:s.slates,covers:s.covers,herbs:s.dryOrder,logs:s.wood||0,solar:game.solar.report(),espresso:espresso.report(),kitchen:stats(s),survey:survey?.report(),work:worksite?.report()||null,player:walk.data,bearing:s.mark||null,focus:focus?.id,review:!!reveal,screen:isTitle?'title':screen||'walk',sky,storage:usingStorage,day:s.day,hour:s.hour,repairs:{...s.build},pantry:{...s.pantry},meals:{...s.plates},activity:{...s.activity},pages:Object.keys(s.drawings).length,contacts:game.solids.length,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,medianFrameMs:dt[dt.length>>1],p95FrameMs:dt[Math.floor(dt.length*.95)],audio:audioEvents(),errors:errorLog.slice()}
 }
 const views={terrace:[-12.88,13.09,.196,-.51,1.09],washstand:[-11.17,10.66,.17,-.514],micio:[2.58,10.61,.219,-.318,.66],garden:[-7.07,11.51,.18,-.56],tripod:[4.08,11.09,.12,-.41],crosspiece:[-5.04,9.75,-.344,-.022,.414],guy:[7.31,4.91,.537,.163,1.036],stretcher:[-6.44,8.345,-1.43,-.757],tentjoin:[7.64,4.31,.679,-.17],bedroll:[5.83,2.38,-.822,-.65],writing:[5,6.442,0,-1.16],overlook:[-2.78,18.48,-.025,-.196],hearth:[-3.95,1.16,.34,-.14],pass:[.44,13.91,.26,-.069],late:[3.71,8.01,-.27,-.027],lantern:[5.855,4.96,Math.PI-.06,-.636],pivot:[6.675,5.715,1.577,-.681],yard:[.7,8.11,.81,-.264],boards:[-12.71,5.55,-.41,-.53],winter:[9.85,6.46,.61,-.07],stone:[-.3,7.71,.431,-.01],camp:[4.81,4.965,-.294,-.148],trail:[-1,25,1.964,-.107],interior:[-3.59,2.22,.13,-.115]}
 window.app=Object.freeze({get ready(){return ready},get telemetry(){return telemetry()},...(qa?{
- setClayMode:game.setClayMode,espressoAudit:espresso.audit,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?48.94:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
+ game,hands,walk,state:s,refresh,setClayMode:game.setClayMode,espressoAudit:espresso.audit,view(id){shot=true;const [x,z,y,p,eye=1.635]=views[id];camera.position.set(x,ground(x,z)+eye,z);camera.rotation.set(p,y,0);camera.fov=id==='overlook'?48.94:62;camera.updateProjectionMatrix();$('hud').hidden=$('title').hidden=$('tools').hidden=true},
  routes:()=>spots.map(sp=>[sp.id,walk.plan(sp)?.at(-1)||null]),audit:()=>{
   let count=0,meshes=0,bad=0;game.scene.traverse(o=>{if(!o.isMesh)return;meshes++;const a=o.geometry?.attributes?.position?.array||[];count+=a.length/3;for(const x of a)if(!Number.isFinite(x))bad++});return {count,meshes,bad}
  }
 }:{})})
-T.DefaultLoadingManager.onLoad=()=>{renderer.shadowMap.needsUpdate=true;requestAnimationFrame(frame)}
+let loaded=false,drawn
+T.DefaultLoadingManager.onStart=()=>{loaded=false}
+T.DefaultLoadingManager.onLoad=()=>{loaded=true;renderer.shadowMap.needsUpdate=true;if(!titled)game.begin()}
+function curtain(on){
+ clearTimeout(drawn);$('loading').style.opacity=on?1:0
+ if(on)$('loading').hidden=false;else drawn=setTimeout(()=>$('loading').hidden=true,480)
+}
+const picture=()=>{walk.draw(true);game.glimpse(hands.absent())}
+// The title stands as soon as the valley can be drawn. What a hand can move is
+// made behind it, piece by piece, so that the title answers meanwhile.
+async function open(){
+ const pause=ms=>new Promise(go=>setTimeout(go,ms)),making=hands.making()
+ const title=()=>{if(titled||!loaded||!game.sight())return;titled=true;stand();game.birds.season(sky);picture();titles();curtain(false)}
+ game.begin()
+ // Whoever was here before has all finishes at hand, and sees the valley first.
+ await pause(0);title()
+ for(await pause(0);!making.next().done;await pause(0)){title();game.next()}
+ byhand=watch();hands.hush()
+ while(!titled||!loaded){title();await pause(40)}
+ // Fit the moving pieces during the last shader compilations. A slow download
+ // of the physics module can still finish after the walk starts.
+ hands.sync();hands.wake()
+ await game.warm()
+ // The view from the path once behind the title, so that the first step does not wait.
+ for(const menu of [false,true]){walk.draw(menu);game.render(0)}
+ requestAnimationFrame(frame)
+}
+open().catch(e=>{console.error(e);errorLog.push(e.message);curtain(true);fatal()})
 T.DefaultLoadingManager.onError=url=>{errorLog.push(url);console.error('Asset unavailable',url)}

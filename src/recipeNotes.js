@@ -1,6 +1,5 @@
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {pages,indexOf} from './ricette.js'
 
 // A signed scrap for the hearth, the carpenter's bench and the spring.
@@ -8,9 +7,9 @@ import {pages,indexOf} from './ricette.js'
 export const notePages=[0,16,35]
 const {cos,sin,PI}=Math
 const sites=[
- {at:[3.157,1.546,2.554],yaw:.16,from:0,pin:0xa4462e,ink:'#8c3525',caption:'La cucina',turn:-.038},
- {at:[-5.389,1.438,7.351],yaw:.92,from:.819,pin:0x276565,ink:'#234f49',caption:'Il bosco',turn:.041},
- {at:[-9.34,1.288,4.484],yaw:1.06,from:0,pin:0xbe7635,ink:'#80572e',caption:'L’orto',turn:-.015}
+ {at:[4.52,.885,6.27],yaw:-.12,size:.52,on:'table',pin:0xa4462e,ink:'#8c3525',caption:'La cucina',turn:-.038},
+ {at:[-5.426,.822,8.021],yaw:-.25,size:.54,on:'bench',pin:0x276565,ink:'#234f49',caption:'Il bosco',turn:.041},
+ {at:[-9.902,1.07,4.535],yaw:1.06,size:.42,on:'post',round:.11,pin:0xbe7635,ink:'#80572e',caption:'L’orto',turn:-.015}
 ]
 function random(i){return ()=>((i=Math.imul(i,1664525)+1013904223>>>0)/4294967296)}
 function painted(w,h,draw){
@@ -81,24 +80,6 @@ function paper(q,atlas,i){
  pen([[337,450],[377,434],[382,438],[390,430]],2)
  for(let k=0;k<7;k++)pen([[364+3*k,453],[380+3*k,442]],1.5)
 }
-function larch(){
- return painted(512,256,q=>{
-   const roll=random(7112)
-   q.fillStyle='#955832';q.fillRect(0,0,512,256)
-   for(let i=0;i<510;i++){
-     const y=256*roll(),offset=roll()*18
-     q.strokeStyle=i%2?'#5928134b':'#e9ac633d'
-     q.lineWidth=.4+1.8*roll()
-     q.beginPath()
-     for(let x=0;x<=514;x+=2){
-       const v=y+2*sin(.035*x+.17*y)+2.7*sin(.018*x+offset)+.36*roll()
-       if(!x)q.moveTo(x,v)
-       else q.lineTo(x,v)
-     }
-     q.stroke()
-   }
- })
-}
 function deckle(i){
  const g=new T.PlaneGeometry(.452,.302,40,30),p=g.attributes.position,roll=random(142+i)
  for(let k=0;k<p.count;k++){
@@ -112,8 +93,6 @@ function deckle(i){
  return g
 }
 export function recipeNotes(game,s){
- const woodMap=larch()
- const wood=new T.MeshStandardMaterial({map:woodMap,roughness:.82,bumpMap:woodMap,bumpScale:.005})
  const copper=new T.MeshStandardMaterial({color:0xba852c,metalness:.36,roughness:.41})
  const mats=[]
  for(const [i,site] of sites.entries()){
@@ -128,34 +107,42 @@ export function recipeNotes(game,s){
      parent.add(obj);obj.castShadow=obj.receiveShadow=true
      return obj
    }
-   // Keep the posts within the existing walking clearance at each site.
-   const length=site.at[1]-site.from+.117
-   const planks=[new RoundedBoxGeometry(length,.061,.053,1,.004).rotateZ(PI/2).translate(0,.117-length/2,-.026)]
-   for(const sign of [-1,1]){
-     planks.push(new RoundedBoxGeometry(.509,.178,.033,2,.005).translate(sign*.002,sign*.09,.0165))
-   }
-   set(mergeGeometries(planks),wood)
-   planks.forEach(g=>g.dispose())
+   // Each one is where somebody left it: under a stone on the table and on the
+   // workbench, tacked to the post of the spring.
+   group.scale.setScalar(site.size)
+   const flat=site.on!=='post'
+   if(flat)group.rotation.set(-PI/2,site.yaw,0,'YXZ')
    const sheet=new T.Group()
-   sheet.position.z=.033
+   sheet.position.z=.001
    sheet.rotation.z=site.turn
    group.add(sheet)
    const material=new T.MeshStandardMaterial({color:0xf4ddab,roughness:.93,side:T.DoubleSide})
    mats.push(material)
-   set(deckle(i),material,sheet)
+   // A cup put down on the paper stands on the wood below it.
+   set(deckle(i),material,sheet).userData.soft=true
    const enamel=new T.MeshStandardMaterial({color:site.pin,roughness:.33})
    const heads=[],edges=[]
-   for(const x of [-.193,.193]){
+   for(const x of flat?[]:[-.193,.193]){
      edges.push(new T.CylinderGeometry(.014,.015,.009,14).rotateX(PI/2).translate(x,.127,.004))
      heads.push(new T.SphereGeometry(.012,12,8).scale(1,1,.57).translate(x,.127,.009))
    }
-   set(mergeGeometries(edges),copper,sheet)
-   set(mergeGeometries(heads),enamel,sheet)
+   if(flat){
+     const pebble=mergeVertices(new T.IcosahedronGeometry(.052,4).deleteAttribute('uv').deleteAttribute('normal')),p=pebble.attributes.position
+     for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k),w=1+.09*sin(31*x+4)*cos(27*y)+.05*sin(60*z+20*x);p.setXYZ(k,x*w*1.32,y*w*.94,z*w*.5)}
+     pebble.computeVertexNormals()
+     set(pebble,new T.MeshStandardMaterial({color:0x77797a,roughness:.86}),sheet).position.set(.13,.084,.026)
+   }else{
+     set(mergeGeometries(edges),copper,sheet)
+     set(mergeGeometries(heads),enamel,sheet)
+   }
    for(const g of [...edges,...heads])g.dispose()
+   // Paper on a round post lies round it.
+   if(site.round)for(const {geometry:g} of sheet.children){
+     const p=g.attributes.position,R=site.round/site.size
+     for(let k=0;k<p.count;k++){const a=p.getX(k)/R,d=R+p.getZ(k);p.setX(k,d*sin(a));p.setZ(k,d*cos(a)-R)}
+     g.computeVertexNormals();g.computeBoundingSphere()
+   }
    const pos=group.localToWorld(new T.Vector3(0,.005,.053))
-   // Bring the interaction point just in front of the range, so a walk
-   // from the tent stops on the readable side of the timber upright.
-   if(i===0)pos.z+=.118
    game.spots.push({id:'note'+i,pos,label:'Recipe scrap',verb:'Read'})
  }
  // ImageLoader uses the game's LoadingManager and its offline URL mapping.
