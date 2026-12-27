@@ -98,7 +98,7 @@ with sync_playwright() as p:
         a.evaluate('pairQA.clay(true)');snap('clay')
         assert not t()['errors'] and a.evaluate('Object.keys(localStorage).filter(k=>k.startsWith("casa-dalpe")).length')==1,t()
         if 'http' in sys.argv[2]:
-            a.goto(sys.argv[2].split('together.html')[0]+'?review')
+            a.goto(sys.argv[2].split('together.html')[0]+'camp.html?review')
             a.wait_for_function('window.app?.ready')
             assert not a.evaluate('app.telemetry.errors')
         print('PASS table, independent brushes, simultaneous touch, persistence, games, toast')

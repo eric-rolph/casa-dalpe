@@ -5,6 +5,7 @@ import {audioEvents} from '../sound.js'
 import {pointerAt} from './panes.js'
 import {fieldbook} from './fieldbook.js'
 import {ready} from './stone.js'
+import {journeyKey,remember} from '../stays.js'
 
 // The page of the new entry: a canvas, the clock and the pointer. What there
 // is to see and to do stands in the list of world.js.
@@ -34,11 +35,14 @@ const plain=e=>({pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,point
 // A touch on the other side can receive implicit pointer capture. Only a
 // press that began in the host's view can drag right across the fold.
 const mine=new Set()
+// The front page leads back here once somebody has put a hand to something.
+let stayed=false
+const stay=()=>{if(!stayed){stayed=true;remember(journeyKey)}}
 const place=e=>pointerAt(e,game.hostPane,innerWidth,innerHeight,mine.has(e.pointerId))
 view.addEventListener('pointerdown',raw=>{
  const e=pointerAt(raw,game.hostPane,innerWidth,innerHeight)
  if(!e||!frames)return
- mine.add(e.pointerId);book.start()
+ mine.add(e.pointerId);book.start();stay()
  view.setPointerCapture(e.pointerId)
  if(e.pointerType==='touch'&&e.clientY>=innerHeight*LOW&&!press){press=plain(e);return}
  if(!hands.down?.(e)&&!drag)from(e)
@@ -75,6 +79,7 @@ view.addEventListener('contextmenu',e=>e.preventDefault())
 const KEYS={ArrowUp:'KeyW',ArrowDown:'KeyS',PageUp:'ArrowUp',PageDown:'ArrowDown'},name=e=>KEYS[e.code]||e.code
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||!frames)return
+ stay()
  if(!book.open&&game.tandem.event(e,true)){e.preventDefault();if(!e.repeat)book.start();return}
  if(book.key(e))return
  if(!e.repeat)book.start()
@@ -113,7 +118,7 @@ function pointer(){
 function frame(t){
  requestAnimationFrame(frame)
  if(book.open||!game.open(!busy&&ready())){last=t;return}
- if(!frames&&view.style)view.style.opacity=1
+ if(!frames&&view.style){view.style.opacity=1;document.getElementById('coming')?.classList?.add('gone')}
  // Behind another page time stands still. Coming back is one short step.
  const dt=T.MathUtils.clamp((t-last)/1000,0,.05);last=t
  game.tick(dt)

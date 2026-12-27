@@ -80,12 +80,13 @@ for(const k in makers)check(k+' alone in the stub world',alone(k))
  // A public entry must work from a clean build. Never send a camp save to
  // this page or accidentally load both games.
  const title=read('public/index.html')
- if(!title.includes('href="./journey.html"'))wrong.push('no route into the old houses')
+ if(!title.includes('id="walk" href="./journey.html"'))wrong.push('the front page does not begin in the old houses')
+ if(!read('public/camp.html').includes('src="./game.js"')||title.includes('game.js'))wrong.push('the camp is not on its own page')
  if(!main.includes("import './art.js'"))wrong.push('the offline loader is missing')
  if(!read('offline.mjs').includes('The-Old-Houses.html'))wrong.push('missing offline edition')
  if(/journey\.html/.test(fs.readdirSync(at('public')).join()))wrong.push('the journey has two page sources')
  if(fs.existsSync(at('dist'))){
-  for(const f of ['index.html','game.js','journey.html','journey.js','physics.js','together.html','together.js','assets/day-ground.webp','assets/house-schist-face.webp'])if(!fs.existsSync(at('dist/'+f)))wrong.push('missing '+f)
+  for(const f of ['index.html','front.js','front.css','camp.html','game.js','journey.html','journey.js','physics.js','together.html','together.js','assets/day-ground.webp','assets/house-schist-face.webp'])if(!fs.existsSync(at('dist/'+f)))wrong.push('missing '+f)
   if(!wrong.length){
    const page=read('dist/journey.html')
    if(page!==read('src/day/journey.html')||!page.includes('src="./journey.js"')||page.includes('src="./game.js"'))wrong.push('the wrong script is on the new page')
@@ -110,9 +111,12 @@ for(const k in makers)check(k+' alone in the stub world',alone(k))
  if(!window.app.ready)wrong.push('the page is not ready after four hundred pictures')
  game.tick=dt=>{steps.push(dt);tick(dt)};next(80);next(90000);next(90010);if(abs(steps[1]-.05)>1e-9||abs(steps[2]-.01)>1e-9)wrong.push('steps of time: '+steps)
  const fire=(k,id,x,y,pointerType='mouse')=>on['pointer'+k]({pointerId:id,clientX:x,clientY:y,pointerType,preventDefault(){}}),turned=f=>{const a=d.yaw;f();return +(d.yaw-a).toFixed(4)}
+ // Looking at the page is not a stay yet. The first press is.
+ const last=()=>localStorage.getItem('casa-dalpe.last');if(last())wrong.push('a stay is written before anybody has done anything')
  // Nothing to take hold of: a mouse pulls the view, a thumb the picture.
  fire('move',1,50,0);if(turned(()=>{fire('move',1,150,0)}))wrong.push('the head turns without a button')
  for(const [type,want] of [['mouse',-.44],['touch',.5]]){const by=turned(()=>{fire('down',1,300,300,type);fire('move',1,400,300,type);fire('up',1,400,300,type);fire('move',1,900,300,type)});if(by!==want)wrong.push(`a ${type} turns the head by ${by}`)}
+ if(last()!=='casa-dalpe.journey.1')wrong.push('the stay is not remembered: '+last())
  // A hand takes the first finger. A second one may turn the head meanwhile.
  Object.assign(hands,{down:e=>(told.push('down '+e.pointerId),e.clientX<100),move:e=>(told.push('move '+e.pointerId),e.clientY>800?'look':false),up:(e,lost)=>told.push('up '+e.pointerId+(lost?' lost':'')),wheel:()=>true})
  if(turned(()=>{fire('down',1,50,300);fire('move',1,90,300)}))wrong.push('the head turns while the hand holds')

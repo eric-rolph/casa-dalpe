@@ -13,11 +13,10 @@ def inspect(v):
         a.wait_for_function('window.app?.ready')
         v.wait(440)
     def switch():
-        a.click('#journey')
-        with a.expect_navigation():
-            v.click('swap')
-        a.wait_for_function('window.app?.ready')
-        v.wait(450)
+        # The front page names the camp in the address. Without a name the last
+        # one opens, and that is what is changed here.
+        a.evaluate("localStorage.setItem('casa-dalpe.visit',app.telemetry.farm?'casa-dalpe.1':'casa-dalpe.arrival.1')")
+        reload()
     v.snap('start')
     switch()
     assert not v.tele()['farm']

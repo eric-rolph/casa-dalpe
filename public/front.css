@@ -1,0 +1,32 @@
+/* The front page. Its words are those of the title in style.css. */
+#view{object-fit:cover;object-position:60% 50%;cursor:default}#view:active{cursor:default}
+#title{transition:opacity .35s}
+#title #walk{display:flex;align-items:center;text-decoration:none}
+/* On the way the picture stays and the words go. The old houses open on the
+   same picture with the same small drawing, so the change of page is not seen. */
+#coming{position:fixed;left:50%;bottom:max(9vh,env(safe-area-inset-bottom));transform:translateX(-50%);color:#ffe9c2;opacity:0;visibility:hidden;filter:drop-shadow(0 1px 4px #15170f)}
+#coming svg{width:95px;height:36px;animation:coming 2.4s ease-in-out infinite alternate}
+@keyframes coming{from{opacity:.35}to{opacity:1}}
+.leaving #title{opacity:0;pointer-events:none}
+.leaving #coming{opacity:1;visibility:visible;transition:opacity .5s .25s}
+#stays{border:0;padding:0;background:none;color:var(--ivory);max-width:none;max-height:none;margin:auto;overflow:visible}
+#stays::backdrop{background:#101a16a8;backdrop-filter:blur(5px)}
+#stays>div{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,26px);width:min(1180px,90vw)}
+#stays a{display:grid;grid-template-rows:auto auto minmax(1.3em,auto);color:inherit;text-decoration:none;border-radius:5px}
+#stays img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:5px;box-shadow:0 5px 22px #0b120f99;transition:transform .25s}
+#stays b{font:500 clamp(19px,1.7vw,26px)/1.15 var(--serif);letter-spacing:-.014em;margin:14px 0 0 3px}
+#stays small{display:block;font:italic 450 17px/1.3 var(--serif);letter-spacing:0;text-transform:none;color:#ffe3b0;margin:3px 0 0 3px}
+#stays a:is(:hover,:focus-visible){color:#ffda90;outline:0}
+#stays a:is(:hover,:focus-visible) img{transform:translateY(-3px);box-shadow:0 0 0 2px #ffda90,0 8px 26px #0b120fbb}
+#stays button{position:absolute;right:-6px;top:-54px;width:46px;height:46px}
+/* Whoever is asked for the last stay sees the begun ones alone. */
+#stays.asked a:not(.kept){display:none}
+#stays.asked>div{width:max-content;max-width:90vw;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(320px,27vw)}
+@media(max-width:700px){
+ #stays>div,#stays.asked>div{width:min(420px,86vw);grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;gap:12px;max-height:80dvh;overflow:auto;padding:4px}
+ #stays a{grid-template:auto 1fr/118px 1fr;column-gap:16px;align-items:end}
+ #stays img{grid-row:1/3}
+ #stays b{margin:0}#stays small{margin:2px 0 0;align-self:start}
+ #stays button{position:sticky;grid-row:1;justify-self:end;right:0;top:0;min-height:44px;height:44px}
+}
+@media(prefers-reduced-motion:reduce){#title,#stays img,.leaving #coming{transition:none}#coming svg{animation:none}}

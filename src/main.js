@@ -2,7 +2,8 @@ import {destinations,toolshelf,link,flyleaf,elevation} from './fieldUi.js'
 import {roe} from './roe.js'
 import {songbirds} from './songbirds.js'
 import {insects} from './insects.js'
-import {arrivalKey,legacyKey,slotKey,newFarm,gatherDried,chooseRun,currentRun,roles,bookRoom,roomFor,hearthName,advanceFarm,complete,payoffs,levelOf,available,firstTask,required,suggested,positions} from './settlement.js'
+import {asked,remember} from './stays.js'
+import {arrivalKey,slotKey,newFarm,gatherDried,chooseRun,currentRun,roles,bookRoom,roomFor,hearthName,advanceFarm,complete,payoffs,levelOf,available,firstTask,required,suggested,positions} from './settlement.js'
 import {addSites,refreshSites,taskName,development,workList,taskRow,gateText,site,stepAside,seeWork} from './arrivalView.js'
 import {arrivalArt} from './arrivalArt.js'
 import {herbRail} from './herbRail.js'
@@ -48,8 +49,9 @@ import {audioStart,ambient,sound,audioEvents,fieldReport,soundReport} from './so
 import {$,icon,row,button,tools,guide,weatherGlyph} from './ui.js'
 const newVisit=()=>key===arrivalKey?{...fresh(),farm:newFarm()}:fresh()
 const s=newVisit(),qa=new URLSearchParams(location.search).has('review')
-let usingStorage=true
-try{regrow(Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}')))}catch{usingStorage=false}
+// A save that cannot be read is laid aside before the first new one is written.
+let usingStorage=true,torn=null
+try{regrow(Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}')))}catch{usingStorage=false;try{torn=localStorage.getItem(key)}catch{}}
 let isTitle=true,screen='',cleanup=null,ready=false,sky=climate(s),hide=false,busy=false,focus=null,offer='',notice,startedAt=0,lastPrompt,shot=false,scale=1,errorLog=[],page=0
 const fps=[],loadStart=performance.now(),pictures={}
 window.addEventListener('error',e=>errorLog.push(e.message))
@@ -109,7 +111,10 @@ const photo=photography({game,walk,state:s,sound,toast,close,show})
 if(s.lastPage!=null&&getDrawing(s.lastPage))game.hang(getDrawing(s.lastPage));
 const lookup=id=>spots.find(a=>a.id===id)
 game.hands=hands
-let byhand,titled=false,eager=false
+// Whoever chose this camp on the front page has said so once and goes straight in.
+let byhand,titled=false,eager=!!asked()
+// Its sound may have to wait for the first press on this page.
+if(eager)for(const kind of ['pointerdown','keydown'])addEventListener(kind,()=>audioStart(s.muted),{once:true,capture:true})
 const watch=()=>byHand({game,state:s,hands,log,save:keepNow,basket:i=>{s.activity.gather=(s.activity.gather||0)+1;log(pocket(i));refresh()}})
 // The last two parts of a room are planted from the garden, at the sill.
 const outside=id=>/^[AB]home$/.test(id)&&s.build[id]>5&&s.build[id]<8
@@ -133,7 +138,6 @@ function titles(){
  $('walk').innerHTML=(s.started?'Continue':s.farm?'First arrival':'Start at camp')
  $('chapter').textContent=s.started?(s.farm?'At the ruins':'Established camp')+' · Day '+(s.day+1):''
  if(s.started&&s.farm?.camp>=2)$('chapter').textContent='Day '+(s.day+1)
- $('journey').textContent=s.farm?'Established camp':'First arrival'
 }
 // What stands in the valley on this day of this journey.
 function stand(){
@@ -186,12 +190,15 @@ function show(id,label,title,body,mark='book'){
  paper.onscroll=scrollHint;scrollHint()
  $('hud').hidden=true;$('tools').hidden=true
 }
+// Where somebody was last is written down on going in, never on the title.
+function aside(){if(torn)try{localStorage.setItem(key+'.torn',torn)}catch{}torn=null}
+function settle(){try{localStorage.setItem(slotKey,key)}catch{}remember(key)}
 function launch(){
  if(stale)return location.reload()
  // Whoever is quicker than the last things meets them on the way up.
  if(!ready){eager=true;curtain(true);return}
  $('loading').hidden=true
- isTitle=false;shot=false;s.started=true;save();startedAt=performance.now();close()
+ isTitle=false;shot=false;s.started=true;aside();save();settle();startedAt=performance.now();close()
  if(usingStorage&&visitor(s)>=0)toast(visitors[visitor(s)][0]+' is at the table.')
 }
 const taskLabel=(id,n=Math.min(7,s.build[id]))=>id==='Bhome'&&n===3?'The drying rack':parts[id.slice(1)][n]
@@ -689,18 +696,6 @@ function doAction(a){
  audioStart(s.muted)
  if(act==='walk'){launch();return}
  if(act==='together'){save();location.assign('./together.html');return}
- if(act==='journey'){
-   const alternate=s.farm?legacyKey:arrivalKey
-   let old
-   try{old=JSON.parse(localStorage.getItem(alternate)||'null')}catch{}
-   const name=s.farm?'Established camp':'First arrival'
-   const copy=s.farm?'The tent is up. The cabins still need work.':'Start with the overgrown path and two ruins.'
-   return show('journeys','Two independent journeys',name,'<p class="note">'+copy+'</p><p>Your current save stays here.</p>'+button('swap',old?.started?'Continue, day '+(old.day+1):'Begin')+button('back','Stay here',true))
- }
- if(act==='swap'){
-   try{localStorage.setItem(slotKey,s.farm?legacyKey:arrivalKey);location.reload()}catch{toast('Enable browser storage to switch journeys.')}
-   return
- }
  if(act==='sip'){
    if(!screen&&!photo.active())espresso.sip()
    return
@@ -1076,7 +1071,7 @@ const picture=()=>{walk.draw(true);game.glimpse(hands.absent())}
 // made behind it, piece by piece, so that the title answers meanwhile.
 async function open(){
  const pause=ms=>new Promise(go=>setTimeout(go,ms)),making=hands.making()
- const title=()=>{if(titled||!loaded||!game.sight())return;titled=true;stand();game.birds.season(sky);picture();titles();curtain(false)}
+ const title=()=>{if(titled||!loaded||!game.sight())return;titled=true;stand();game.birds.season(sky);picture();titles();if(!eager)curtain(false)}
  game.begin()
  // Whoever was here before has all finishes at hand, and sees the valley first.
  await pause(0);title()

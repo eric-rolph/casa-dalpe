@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 dest=Path('rounds')/sys.argv[1]/'judge_packet'
 dest.mkdir(exist_ok=True,parents=True)
-url=sys.argv[2] if len(sys.argv)>2 else 'http://127.0.0.1:51632/'
+url=sys.argv[2] if len(sys.argv)>2 else 'http://127.0.0.1:51632/camp.html'
 errors=[]
 report=[]
 with sync_playwright() as p:

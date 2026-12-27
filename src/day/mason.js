@@ -202,7 +202,7 @@ function stone(heap,e,flat){
 // from several sides. [a,b] along the wall, [lo,hi] up, [d0,d1] into it. `wear`
 // lowers the middle of its back, where the feet go, `wood` makes it a beam.
 const CUTS=n=>{const o=[0];for(let i=1;i<n;i++)o.push(i/n);o.push(1);return o}
-export function block(heap,at,[a,lo,d0,b,hi,d1],{n=1,wood=0,wear=0,tone:k=1,grown=0,color=null,flat=false,rough=1,sides='all',belly=0,small=false}={}){
+export function block(heap,at,[a,lo,d0,b,hi,d1],{n=1,wood=0,wear=0,tone:k=1,grown=0,color=null,flat=false,rough=1,sides='all',belly=0,small=false,joint=0}={}){
  const r=dice(n),q=(a,b)=>a+(b-a)*r(),L=b-a,H=hi-lo,D=abs(d1-d0),nx=flat?1:small?2:clamp(round(L/.11),2,14),ny=flat||small&&H<.09?1:H>.09&&!small?3:2,nz=flat||small?1:clamp(round(D/.12),2,5),xs=CUTS(nx),ys=CUTS(ny),zs=CUTS(nz)
  // Points near an edge lie close to it, so that the edge is broken and not round.
  const near=(t,len,e)=>t===0||t===1?t:t
@@ -213,6 +213,16 @@ export function block(heap,at,[a,lo,d0,b,hi,d1],{n=1,wood=0,wear=0,tone:k=1,grow
   // How many edges a point lies on says how far it is broken away.
   const ex=u===0||u===1,ey=v===0||v===1,ez=w===0||w===1,m=(ex+ey+ez>1?1:0)*bev,s=a+L*u,j=(p,o)=>sin(s*p+o+v*5+w*3)
   let S=s+(ex?(u?-1:1)*m*(1+.8*sin(v*4+w*7+wave)):0),Y=lo+H*v+(ey?(v?-1:1)*m*(1+.7*j(29,wave)):0)+amp*j(9,wave2)*(ey?1:.4)+lean*(u-.5),Z=d0+(d1-d0)*w+Math.sign(d1-d0)*(ez?(w?-1:1)*m*(1+.7*j(23,wave2)):0)-Math.sign(d1-d0)*amp*1.3*sin(s*13+wave+v*3)*(w<.01?1:0)
+  // A bench made of two slabs has a rubbed bed and a dressed butt
+  // joint. The outside edges can still be deeply chipped. Work the
+  // actual stone, so a vessel rests on the face seen by the player.
+  if(joint&&v===1){
+   const seam=joint===1?u:1-u
+   const inner=ex&&seam===1
+   if(inner)S=s
+   if(!ez&&(!ex||inner))Y=hi+.00065*j(9,wave2)
+   else Y=hi+(Y-hi)*.54
+  }
   if(wear&&v===1)Y-=wear*(1-((u-.5)*2)**2)**.8*(1-.35*abs(w*2-1))
   if(belly&&v===0)Y-=belly*(1-((u-.5)*2)**2)
   return [S,Y,Z]

@@ -104,8 +104,9 @@ export function make(game){
   ignition.act=()=>{ignition.goal=1.57}
  }
  const lead=()=>{
-  if(!state.first&&hypot(walk.data.x-x,walk.data.z-z)<6)return {label:'Take something from the coat',at:at(.05,.84,.38)}
   const t=hands?.get?.('coffee crate')
+  // The coat can wait for ever. With the crate in the arms the way goes down.
+  if(!t?.held&&!state.first&&hypot(walk.data.x-x,walk.data.z-z)<6)return {label:'Take something from the coat',at:at(.05,.84,.38)}
   if(!t||state.carried)return null
   if(!t.held)return {label:'Lift the crate',at:where(t)}
   const p=place('bench');return {label:'Follow the track to the bench',at:[p.x,p.y+.18,p.z]}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
-import {brewNote,firstNotes,towards} from '../src/day/bearings.js'
+import {brewNote,firstNotes,lampAt,towards} from '../src/day/bearings.js'
 import {picture} from '../src/day/ink.js'
 import {place} from '../src/places.js'
 
@@ -81,4 +81,18 @@ next(undefined);assert.deepEqual(firstNotes(game),notes)
 r.cups[1].ml=60;next('sip','coffee cup 2')
 assert.equal(pictures.size,9)
 assert.notEqual(picture('cot'),picture('lamp'))
+{
+ // Down in the house without the crate: the lamp first, then the rest, then the car.
+ const crate={held:false},said=(o,ids)=>{
+  const list=firstNotes({daily:{hints:()=>ids.map(id=>({id}))},road:{report:()=>o},hands:{get:id=>id==='coffee crate'?crate:null}})
+  return [list.map(t=>t.id).join(),lampAt(list,false)]
+ }
+ assert.deepEqual(said({carried:false,firstDoor:''},['road','winter']),['road,winter',1])
+ assert.deepEqual(said({carried:false,firstDoor:'F.up'},['road','winter']),['winter,road',0])
+ assert.deepEqual(said({carried:false,firstDoor:'F.up'},['road']),['road',0])
+ // On the way with it nothing changes.
+ crate.held=true
+ assert.deepEqual(said({carried:false,firstDoor:'F.up'},['road','winter']),['road,winter',1])
+ assert.deepEqual([lampAt([{id:'road'},{id:'coffee'},{id:'table'}],false),lampAt([{id:'road'},{id:'coffee'},{id:'table'}],true),lampAt([],false)],[2,1,0])
+}
 console.log('Follow the full load to the bench. Unpack, brew, share and sip. Ten distinct sketches.')

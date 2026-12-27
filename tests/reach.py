@@ -51,7 +51,7 @@ class Hands:
   self.page.add_init_script(boot+'}')
   self.page.on('console',lambda m:self.logs.append(m.text[:400]) if m.type in('error','warning') else None)
   self.page.on('pageerror',lambda e:self.logs.append('PAGE ERROR '+str(e.stack)[:900]))
-  self.page.goto(BASE+'/?review',timeout=120000);self.begin();return self
+  self.page.goto(BASE+'/camp.html?review',timeout=120000);self.begin();return self
  def watch(self,expr):
   """Remember the largest value from now on. A slow frame must not hide a short movement."""
   self.js("(()=>{const n=window.WATCH=(window.WATCH||0)+1;window.PEAK=0;const f=()=>{if(window.WATCH!==n)return;PEAK=Math.max(PEAK,Math.abs(%s)||0);requestAnimationFrame(f)};f()})()"%expr)

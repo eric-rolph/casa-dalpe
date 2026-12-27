@@ -52,7 +52,11 @@ export function brewNote(hands){
 export function firstNotes(game){
  const {hands,daily}=game,notes=daily.hints()
  const crate=hands.get('coffee crate')
- const delivered=game.road?.report?.().carried
+ const {carried:delivered,firstDoor}=game.road?.report?.()||{}
+ // Whoever came in without the crate is not sent up to the car first. What is
+ // near stands before it, and the crate is still in the book.
+ const up=notes.findIndex(x=>x.id==='road')
+ if(up>=0&&firstDoor&&!delivered&&!crate?.held)notes.push({...notes.splice(up,1)[0],later:true})
  if(delivered&&crate?.held&&!notes.some(x=>x.id==='road')){
   const b=place('bench')
   notes.unshift({id:'road',label:'Set the crate on the bench',at:[b.x,b.y+.18,b.z]})
@@ -62,6 +66,13 @@ export function firstNotes(game){
   if(coffee)notes.splice(notes[0]?.id==='road'?1:0,0,coffee)
  }
  return notes
+}
+
+// Where the lantern and the bed stand among them: after the way that somebody is
+// on, and at night before the coffee.
+export function lampAt(notes,night){
+ const i=notes.findIndex(t=>(t.id!=='road'||t.later)&&(t.id!=='coffee'||night))
+ return i<0?notes.length:i
 }
 
 // From the car the next mark is the bend in the path. A bearing for the

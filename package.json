@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node tests/checks.js",
     "build": "node build.mjs",
-    "offline": "node build.mjs && node offline.mjs && node offline.mjs --journey && node offline.mjs --together",
+    "offline": "node build.mjs && node offline.mjs --front && node offline.mjs && node offline.mjs --journey && node offline.mjs --together",
     "dev": "node serve.mjs",
     "deploy": "node build.mjs && wrangler deploy"
   },

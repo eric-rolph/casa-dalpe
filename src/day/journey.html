@@ -4,6 +4,13 @@
 <meta name="theme-color" content="#8b8f8e"><title>Casa d’Alpe</title><link rel="icon" href="data:,">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#8b8f8e}
+/* The picture of the front page stands until the first real one is drawn. */
+body{background:#8b8f8e url(./assets/front-houses.webp) 60% 50%/cover no-repeat}
+@media(max-aspect-ratio:3/4){body{background-image:url(./assets/front-houses-tall.webp)}}
+#coming{position:fixed;left:50%;bottom:max(9vh,env(safe-area-inset-bottom));transform:translateX(-50%);color:#ffe9c2;pointer-events:none;transition:opacity .5s;filter:drop-shadow(0 1px 4px #15170f)}
+#coming svg{display:block;width:95px;height:36px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;animation:coming 2.4s ease-in-out infinite alternate}
+#coming.gone{opacity:0;visibility:hidden}
+@keyframes coming{from{opacity:.35}to{opacity:1}}
 #view{opacity:0;transition:opacity 1.1s ease-out;display:block;width:100vw;height:100dvh;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:default}
 /* The linen book lives under a thumb. All lettering belongs to screen readers. */
 body{color:#eae2c9;color-scheme:dark}
@@ -77,7 +84,7 @@ button:disabled,a:disabled{opacity:.3;cursor:default}
  #leaflet #sketch,#pad,#leaflet #print{max-height:43dvh}
  #leaflet nav{gap:1px}
 }
-@media(prefers-reduced-motion:reduce){#view{transition:none}}
+@media(prefers-reduced-motion:reduce){#view,#coming{transition:none}#coming svg{animation:none}}
 
 .still #view{transition:none}
 #needle svg{width:34px;height:34px}
@@ -85,4 +92,4 @@ button:disabled,a:disabled{opacity:.3;cursor:default}
 #needle:focus-visible{outline-color:#fff8df}
 .etch svg{width:100%;height:100%}
 </style></head>
-<body><canvas id="view" tabindex="0" aria-label="Casa d’Alpe. Walk with the arrows. E to use, G to lift, H for sketches and directions, P to take a photograph. Press 2 to join. The second player walks with I J K L, aims with arrows and uses Enter or slash."></canvas><script src="./journey.js"></script></body></html>
+<body><canvas id="view" tabindex="0" aria-label="Casa d’Alpe. Walk with the arrows. E to use, G to lift, H for sketches and directions, P to take a photograph. Press 2 to join. The second player walks with I J K L, aims with arrows and uses Enter or slash."></canvas><i id="coming" aria-hidden="true"><svg viewBox="0 0 120 45"><path d="M4 40L24 20 32 26 56 4 92 40M67 35L84 16 116 40 M31 27L17 40M41 18L48 23 56 15 65 20 69 18M81 20L88 25 91 23M48 30L41 40M6 40H116"/></svg></i><script src="./journey.js"></script></body></html>

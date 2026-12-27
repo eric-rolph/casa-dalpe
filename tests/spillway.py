@@ -10,10 +10,9 @@ from workshop import Visitor, sync_playwright
 
 def check_route(v, index, route):
     a = v.a
-    # Select Established camp through the title menu in a clean Edge profile.
-    a.click('#journey')
-    with a.expect_navigation():
-        v.click('swap')
+    # Select Established camp in a clean Edge profile.
+    a.evaluate("localStorage.setItem('casa-dalpe.visit','casa-dalpe.1')")
+    a.reload()
     a.wait_for_function('window.app?.ready')
     v.start()
     assert not v.tele()['farm'] and v.tele()['repairs']['Bgutter'] == 0

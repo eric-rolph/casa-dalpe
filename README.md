@@ -29,6 +29,10 @@ There is also **[Table for two](https://casa-dalpe.ericrolph.workers.dev/togethe
 
 ## Your first visit
 
+**Begin** opens [the old houses](#the-old-houses). If you have played before, the same line says **Continue** and leads to your last stay. **Other stays** shows them all as pictures: the old houses, First arrival, Established camp and Table for two. Each keeps its own progress.
+
+In **First arrival** you start on bare ground:
+
 1. Follow the hand-painted trail sign, cut back the brambles and clear a level place to sleep.
 2. Press **J** to open the journal and pick a job, or walk over to one. The large line at the top suggests a next step.
 3. Finish the platform, raise the tent, unpack the tools and set out the workbench.
@@ -36,11 +40,9 @@ There is also **[Table for two](https://casa-dalpe.ericrolph.workers.dev/togethe
 
 The [player’s guide](docs/guide.md) goes through the activities in detail, from planting to roofing.
 
-**Returning players** keep their original journey. On the title screen, **First arrival** is the new start, and **Established camp** returns to the furnished campsite. Each has its own progress.
-
 ## The old houses
 
-**The old houses** on the title screen is a separate journey with a save of its own. You step out of the car in October above two stone houses that are still standing. There is no list of jobs. Take something from the coat, carry the crate down the track, light the lantern and find a place to sleep.
+You step out of the car in October above two stone houses that are still standing. There is no list of jobs. Take something from the coat, carry the crate down the track, light the lantern and find a place to sleep.
 
 | Do this | Press |
 | --- | --- |
@@ -101,7 +103,7 @@ Open [the local server](http://127.0.0.1:51632/), and rebuild after source edits
 | To get | Run |
 | --- | --- |
 | The static site, in `dist/` | `npm run build` |
-| The standalone game, `Casa-dAlpe.html` | `npm run offline` |
+| The standalone game, `Casa-dAlpe.html` with `The-Old-Houses.html`, `The-Camp.html` and `Table-for-Two.html` beside it | `npm run offline` |
 | The shared table, `Table-for-Two.html` | `npm run build` then `node offline.mjs --together` |
 
 To host it, publish the contents of `dist/` as a static site. The included Workers configuration points to the public game. For your own copy, choose a unique name in `wrangler.jsonc` and sign Wrangler in to your own account before using `npm run deploy`.

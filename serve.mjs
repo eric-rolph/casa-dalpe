@@ -6,7 +6,7 @@ const mime={'.mp3':'audio/mpeg','.glb':'model/gltf-binary','.html':'text/html; c
 const port=Number(process.env.PORT||51632)
 const server=createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
- const route=path==='/'?'index.html':path==='/journey'||path==='/together'?path.slice(1)+'.html':path.slice(1)
+ const route=path==='/'?'index.html':['/journey','/together','/camp'].includes(path)?path.slice(1)+'.html':path.slice(1)
  if(!/^(?:(?:assets\/)?[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+)$/.test(route)||!mime[extname(route)]){res.writeHead(404).end();return}
  try {
    const file=await readFile('dist/'+route)

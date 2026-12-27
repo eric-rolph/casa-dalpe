@@ -36,7 +36,7 @@ function protectedFiles(dir){
   for(const entry of readdirSync(join(dir,rel),{withFileTypes:true})){
    const name=entry.name,p=rel?rel+'/'+name:name
    if(p==='src/works'||p==='tests/toys'||p==='docs/toys.md')continue
-   if(!rel&&['dist','dist-journey','Casa-dAlpe.html','Table-for-Two.html','The-Old-Houses.html'].includes(name))continue
+   if(!rel&&['dist','dist-journey','Casa-dAlpe.html','The-Camp.html','Table-for-Two.html','The-Old-Houses.html'].includes(name))continue
    if(['.git','.wrangler','.DS_Store','__pycache__','node_modules','rounds'].includes(name))continue
    if(name.startsWith('.env')||name.startsWith('.dev.vars')||name.endsWith('.log'))continue
    if(rel==='tests'&&name.startsWith('capture-'))continue

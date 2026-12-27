@@ -1,5 +1,5 @@
 import {album,stones,closeTo,bearing} from './prints.js'
-import {firstNotes,towards} from './bearings.js'
+import {firstNotes,lampAt,towards} from './bearings.js'
 import {icon,picture} from './ink.js'
 import {first} from '../places.js'
 import {audioStart} from '../sound.js'
@@ -59,8 +59,7 @@ export function fieldbook(screen,canvas){
   const peg=hands.get('lantern')
   if(peg?.root&&journey.now.day<3){
    const bed=first.bed.lie,lit=peg.lit&&!peg.held,carry=peg.lit&&peg.held
-   const rank=active.findIndex(t=>t.id!=='road'&&(t.id!=='coffee'||journey.now.light==='night'))
-   active.splice(rank===-1?active.length:rank,0,{id:carry?'hang':lit?'rest':'lamp',sketch:lit?'cot':'lamp',label:carry?'Hang the lantern at the bed':lit?'Rest beside the lamp':peg.held?'Light the lantern':'Find the lantern',at:carry?first.nails.find(n=>n[0]==='nail bed')[1]:lit?[bed.x,bed.y,bed.z]:peg.root.position.toArray()})
+   active.splice(lampAt(active,journey.now.light==='night'),0,{id:carry?'hang':lit?'rest':'lamp',sketch:lit?'cot':'lamp',label:carry?'Hang the lantern at the bed':lit?'Rest beside the lamp':peg.held?'Light the lantern':'Find the lantern',at:carry?first.nails.find(n=>n[0]==='nail bed')[1]:lit?[bed.x,bed.y,bed.z]:peg.root.position.toArray()})
   }
   if(active.length===0)active.push({id:'picture',at:[22,15,41],label:'Stand above the houses'})
   selection=(selection+change+active.length)%active.length

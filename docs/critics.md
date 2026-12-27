@@ -10,8 +10,8 @@ From the project root, build once with `npm run offline`. Keep an untouched copy
 $round = 'r01'
 $folder = "rounds/$round"
 New-Item -ItemType Directory -Path "$folder/judge_packet"
-$build = "$folder/Casa-dAlpe.html"
-Copy-Item Casa-dAlpe.html $build
+$build = "$folder/The-Camp.html"
+Copy-Item The-Camp.html $build
 $url = ([uri](Resolve-Path $build).Path).AbsoluteUri
 py -3.13 tests/panel.py --digest --candidate $build
 node tests/pointer.mjs > "$folder/judge_packet/pointer.json"

@@ -2,7 +2,7 @@ from check import *
 import json,os,statistics,sys
 from pathlib import Path
 label=sys.argv[1] if len(sys.argv)>1 else 'test'
-base=sys.argv[2] if len(sys.argv)>2 else os.environ.get('CASA_URL','http://127.0.0.1:51632')
+base=sys.argv[2] if len(sys.argv)>2 else os.environ.get('CASA_URL','http://127.0.0.1:51632').rstrip('/')+'/camp.html'
 out=Path('rounds')/label/'judge_packet'
 out.mkdir(exist_ok=True,parents=True)
 with sync_playwright() as p:

@@ -312,7 +312,7 @@ export function* pieces(plan){
  if(B?.box)yield {name:'Bench',key:[B],group:out,surface:'stone',solid:true,known:true,way:()=>[[B.box[0],max(.001,B.box[1]),B.box[2],B.box[3],-Infinity,B.top]],cut:put=>{
   // Two long slabs on three feet, polished by everybody who sat there.
   const [a,b,p,q]=B.box,m=(a+p)/2+.13
-  rock(put,[a,B.top-.095,b-.05,m-.004,B.top,q],{n:21,wear:.006,rough:1.25,tone:1.05,grown:.16});rock(put,[m+.004,B.top-.085,b-.05,p,B.top-.003,q-.012],{n:27,wear:.005,rough:1.25,tone:.95,grown:.1})
+  rock(put,[a,B.top-.095,b-.05,m-.001,B.top,q],{n:21,joint:1,wear:.0034,rough:1.25,tone:1.05,grown:.16});rock(put,[m+.001,B.top-.085,b-.05,p,B.top,q-.012],{n:27,joint:-1,wear:.0034,rough:1.25,tone:.95,grown:.1})
   for(const [i,x] of [a+.14,m-.19,p-.5].entries()){const low=min(y(x,b),y(x,q))-.25,h=(B.top-.1+low)/2+.06;rock(put,[x+.02,low,b-.05,x+.36,h-.003,q-.05],{n:31+i,rough:1.5,tone:.8,grown:-.35});rock(put,[x,h+.003,b-.05,x+.38,B.top-.082,q-.075],{n:41+i,rough:1.5,tone:.85,grown:.12})}}}
  if(plan.sole?.floors?.length)for(const s of treads){
   const [a,b,p,q]=s.box,wall=/stable/.test(s.id),low=wall?plan.sole.floors[0]-.05:min(y(a,b),y(a,q))-.2

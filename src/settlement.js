@@ -1,6 +1,10 @@
-// The two journeys have independent saves, sketchbooks and photo rolls.
-export const arrivalKey='casa-dalpe.arrival.1',legacyKey='casa-dalpe.1',slotKey='casa-dalpe.visit'
+import {arrivalKey,legacyKey,slotKey,asked} from './stays.js'
+export {arrivalKey,legacyKey,slotKey}
+// The two camps have independent saves, sketchbooks and photo rolls. The front
+// page names one in the address. Without a name it is the last one.
 export function chosenSlot(){
+ const named=asked()
+ if(named)return named
  try{
    const pick=localStorage.getItem(slotKey)
    if(pick===arrivalKey||pick===legacyKey)return pick

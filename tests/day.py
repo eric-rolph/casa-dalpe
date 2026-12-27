@@ -60,12 +60,12 @@ with sync_playwright() as p:
         page.evaluate(put, [13, -6, 1.2, -.1]); time.sleep(.2); was = page.evaluate(FEET)
         page.reload(); page.wait_for_function('window.app?.ready', timeout=60000); time.sleep(.3); now = page.evaluate(FEET)
         need(all(abs(now[k] - was[k]) < .002 for k in ('x', 'y', 'z', 'yaw', 'pitch')), f'another place after coming back: {was} {now}')
-        r['kept'] = page.evaluate("()=>Object.keys(localStorage)"); need(r['kept'] == [KEY], f"other keys are written: {r['kept']}")
+        r['kept'] = page.evaluate("()=>Object.keys(localStorage)"); need(set(r['kept']) <= {KEY, 'casa-dalpe.last'} and KEY in r['kept'], f"other keys are written: {r['kept']}")
         r['light after coming back'] = page.evaluate("()=>app.game.journey.now.light"); need(r['light after coming back'] == 'night', 'another light after coming back')
         page.evaluate("()=>app.game.dispose()"); left = page.evaluate("()=>{const {scene,renderer}=app.game;return [scene.children.length,renderer.info.memory.geometries]}"); r['left after dispose'] = left
         need(not bad, f'the console says {bad[:4]}'); b.close()
-        # The way there is not shown to anybody.
-        for f in ('index.html', 'together.html', 'game.js'): need('journey.html' not in urllib.request.urlopen(URL + f).read().decode('utf8'), f + ' leads to the new page')
+        # The front page leads here first.
+        need('id="walk" href="./journey.html"' in urllib.request.urlopen(URL).read().decode('utf8'), 'the front page does not begin here')
         # ── A thumb ──
         b, c, page, r, bad = visit(p, 'phone', viewport={'width': 390, 'height': 844}, device_scale_factor=3, has_touch=True, is_mobile=True)
         cdp = c.new_cdp_session(page); shot = lambda n: page.screenshot(path=str(out / f'thumb-{n}.png'))

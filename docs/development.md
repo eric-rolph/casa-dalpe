@@ -42,24 +42,24 @@ node tests/flora.mjs
 node tests/fans.mjs
 node tests/wildlife.mjs
 node tests/soundMap.mjs
-python tests/soundscape.py local http://127.0.0.1:51632/
-python tests/beech.py local http://127.0.0.1:51632/
-python tests/founding.py local "http://127.0.0.1:51632/?review" hearth reload reorder strict
-python tests/inside.py local http://127.0.0.1:51632/
-python tests/terrace.py local http://127.0.0.1:51632/ early
-python tests/gardenLife.py local "http://127.0.0.1:51632/?review" gardenlife
-python tests/gardenLife.py local "http://127.0.0.1:51632/?review" picnic
-python tests/gardenLife.py local "http://127.0.0.1:51632/?review" beds
-python tests/gardenLife.py local "http://127.0.0.1:51632/?review" survey
-python tests/espressoWalk.py local http://127.0.0.1:51632/?review full
-python tests/espressoWalk.py local http://127.0.0.1:51632/ phone
+python tests/soundscape.py local http://127.0.0.1:51632/camp.html
+python tests/beech.py local http://127.0.0.1:51632/camp.html
+python tests/founding.py local "http://127.0.0.1:51632/camp.html?review" hearth reload reorder strict
+python tests/inside.py local http://127.0.0.1:51632/camp.html
+python tests/terrace.py local http://127.0.0.1:51632/camp.html early
+python tests/gardenLife.py local "http://127.0.0.1:51632/camp.html?review" gardenlife
+python tests/gardenLife.py local "http://127.0.0.1:51632/camp.html?review" picnic
+python tests/gardenLife.py local "http://127.0.0.1:51632/camp.html?review" beds
+python tests/gardenLife.py local "http://127.0.0.1:51632/camp.html?review" survey
+python tests/espressoWalk.py local http://127.0.0.1:51632/camp.html?review full
+python tests/espressoWalk.py local http://127.0.0.1:51632/camp.html phone
 node tests/leafFall.mjs
-python tests/solarGlass.py local http://127.0.0.1:51632/
-python tests/cistern.py local http://127.0.0.1:51632/
-python tests/cistern.py local "http://127.0.0.1:51632/?review" hand
-python tests/field.py local http://127.0.0.1:51632/ preserve
-python tests/hands.py local http://127.0.0.1:51632/ wild
-python tests/pinch.py local http://127.0.0.1:51632/
+python tests/solarGlass.py local http://127.0.0.1:51632/camp.html
+python tests/cistern.py local http://127.0.0.1:51632/camp.html
+python tests/cistern.py local "http://127.0.0.1:51632/camp.html?review" hand
+python tests/field.py local http://127.0.0.1:51632/camp.html preserve
+python tests/hands.py local http://127.0.0.1:51632/camp.html wild
+python tests/pinch.py local http://127.0.0.1:51632/camp.html
 ```
 
 The replays for things handled by hand start with `touch_`. Each opens a fresh game, uses real mouse and key input and checks the result after a reload. Set `CASA_URL` to test another address.
@@ -98,37 +98,37 @@ node tests/mended.mjs
 node tests/thin.mjs
 node tests/trees.mjs
 node tests/unasked.mjs
-python tests/campaign3d.py local "http://127.0.0.1:51632/?review"
-python tests/cues.py local http://127.0.0.1:51632/
-python tests/orto.py local http://127.0.0.1:51632/
-python tests/plots.py local http://127.0.0.1:51632/
-python tests/thaw.py local http://127.0.0.1:51632/
-python tests/photo.py local http://127.0.0.1:51632/
-python tests/masonry.py local http://127.0.0.1:51632/
+python tests/campaign3d.py local "http://127.0.0.1:51632/camp.html?review"
+python tests/cues.py local http://127.0.0.1:51632/camp.html
+python tests/orto.py local http://127.0.0.1:51632/camp.html
+python tests/plots.py local http://127.0.0.1:51632/camp.html
+python tests/thaw.py local http://127.0.0.1:51632/camp.html
+python tests/photo.py local http://127.0.0.1:51632/camp.html
+python tests/masonry.py local http://127.0.0.1:51632/camp.html
 python tests/consequences.py local
-python tests/batten.py local http://127.0.0.1:51632/
-python tests/handwork.py local "http://127.0.0.1:51632/?review"
-python tests/spillway.py local "http://127.0.0.1:51632/?review"
+python tests/batten.py local http://127.0.0.1:51632/camp.html
+python tests/handwork.py local "http://127.0.0.1:51632/camp.html?review"
+python tests/spillway.py local "http://127.0.0.1:51632/camp.html?review"
 python tests/tour.py local
 python tests/screens.py local
 python tests/guides.py local
 python tests/resume.py local
 python tests/materials.py local
 python tests/manual.py
-python tests/orders.py local http://127.0.0.1:51632/
-python tests/winch.py local http://127.0.0.1:51632/ --all
-python tests/contact.py local http://127.0.0.1:51632/
-python tests/herbs.py local http://127.0.0.1:51632/ 3
-python tests/explore.py local http://127.0.0.1:51632/
-python tests/touch.py local http://127.0.0.1:51632/
-python tests/visits.py local http://127.0.0.1:51632/
-python tests/weather.py local http://127.0.0.1:51632/
-python tests/pacing.py local http://127.0.0.1:51632/
-python tests/inspect_work.py local http://127.0.0.1:51632/
-python tests/thresholds.py local http://127.0.0.1:51632/
-python tests/thresholds.py local http://127.0.0.1:51632/ winter
-python tests/thresholds.py local http://127.0.0.1:51632/ spring
-python tests/thresholds.py local http://127.0.0.1:51632/ summer
+python tests/orders.py local http://127.0.0.1:51632/camp.html
+python tests/winch.py local http://127.0.0.1:51632/camp.html --all
+python tests/contact.py local http://127.0.0.1:51632/camp.html
+python tests/herbs.py local http://127.0.0.1:51632/camp.html 3
+python tests/explore.py local http://127.0.0.1:51632/camp.html
+python tests/touch.py local http://127.0.0.1:51632/camp.html
+python tests/visits.py local http://127.0.0.1:51632/camp.html
+python tests/weather.py local http://127.0.0.1:51632/camp.html
+python tests/pacing.py local http://127.0.0.1:51632/camp.html
+python tests/inspect_work.py local http://127.0.0.1:51632/camp.html
+python tests/thresholds.py local http://127.0.0.1:51632/camp.html
+python tests/thresholds.py local http://127.0.0.1:51632/camp.html winter
+python tests/thresholds.py local http://127.0.0.1:51632/camp.html spring
+python tests/thresholds.py local http://127.0.0.1:51632/camp.html summer
 ```
 
 The inspection test compiles a second local bundle under the test directory to photograph an active tool from eight angles. Those camera positions are for model inspection. The original view remains in the normal playthrough. For timing, run the pacing test separately without recording. It measures browser frame intervals during entry, the first gutter job and four settled views.

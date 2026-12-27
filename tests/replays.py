@@ -53,10 +53,12 @@ def arguments(case,url,label):
  command=[sys.executable,'-u',str(ROOT/'tests'/(name+'.py'))]
  if name.startswith('touch_') or name=='opening':return command+args
  if args==['offline']:
-  file=ROOT/('Table-for-Two.html' if name=='together' else 'Casa-dAlpe.html')
+  file=ROOT/('Table-for-Two.html' if name=='together' else 'The-Camp.html')
   return command+[label,file.as_uri()]
- if name=='together':url+='together.html'
- elif name in ('founding','fromTrail','campaign3d','gardenLife','handwork','spillway') or 'hand' in args or name=='espressoWalk' and 'phone' not in args:
+ # The front page has no game in it. All others play at the camp.
+ if name=='together':return command+[label,url+'together.html',*args]
+ url+='camp.html'
+ if name in ('founding','fromTrail','campaign3d','gardenLife','handwork','spillway') or 'hand' in args or name=='espressoWalk' and 'phone' not in args:
   url+='?review'
  return command+[label,url,*args]
 

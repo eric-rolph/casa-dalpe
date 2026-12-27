@@ -30,7 +30,7 @@ export const files={
  // Files written against this contract. A new one is entered here first, and
  // may still be missing. Those in day/ stand in for the file of the same name
  // in src/, on the new page alone.
- N:words(`contract site foundState plans places store journey daylight lamps day/dress night surfaces slabs timber works/bed works/sweep works/hang
+ N:words(`contract site foundState plans places store stays front journey daylight lamps day/dress night surfaces slabs timber works/bed works/sweep works/hang
   day/road day/roadArt day/roadGifts
   day/winter day/winterWork day/winterWare day/winterAir day/winterShelter day/roomHeat day/roomFire day/roomWare day/waterLine day/waterLineSite day/waterLineWare day/waterLineMetal day/waterLineFlex
   day/dwelling day/dwellingCraft day/dwellingFinish day/dwellingFit day/dwellingPlan day/dwellingWork day/dwellingFire day/dwellingFlights day/dwellingFlightsWalk day/dwellingFlightsCraft day/highRoof day/highRoofCover day/highRoofCraft
@@ -44,7 +44,7 @@ export const files={
   day/skins day/slopeSeasons day/snowpack day/air day/meadow day/trees day/valley day/place-sound day/eaves day/rain`)
 }
 // What the new files give to everybody, once they are there.
-export const gives={'day/panes':words('panes pointerAt'),'day/fieldbook':['fieldbook'],'day/ink':words('icon picture'),'day/prints':words('stones closeTo bearing album'),'day/art':['art'],'day/daily':['daily'],site:words('ground earth standing sun limits lost'),foundState:['found'],plans:words('apply may'),places:words('place spots wood oldBeech carBirch birches yard'),store:words('openStore named'),journey:['startJourney'],
+export const gives={'day/panes':words('panes pointerAt'),'day/fieldbook':['fieldbook'],'day/ink':words('icon picture'),'day/prints':words('stones closeTo bearing album'),'day/art':['art'],'day/daily':['daily'],site:words('ground earth standing sun limits lost'),foundState:['found'],stays:words('journeyKey arrivalKey legacyKey slotKey lastKey stays doorstep remember asked'),plans:words('apply may'),places:words('place spots wood oldBeech carBirch birches yard'),store:words('openStore named'),journey:['startJourney'],
  'day/forecast':words('forecast weather windAt breeze'),daylight:words('make cover spots DOTS rainTop'),'day/sky':words('yard dome haze shade YARD'),'day/quick':['quick'],night:['make'],surfaces:words('surfaces rub PERSON CAT'),slabs:words('lay slopes plate'),timber:words('floor rafters poles under'),
  'day/frameCuts':words('prism meets subtract outside upperCut eaveSeat recess'),'day/frameWalls':words('wallCut cutWay cutPanel bedSeat finishWall'),
  'day/frameRoof':words('roofLights openingsIn mask lifted fittedPlate fittedBed'),'day/frameTimber':words('fittedFloor ridgeSpan ridgeCore fittedPoles'),
@@ -118,7 +118,7 @@ export const needed=(from,name)=>needs[from]?.[name]?words(needs[from][name]):[]
 // order. Each part and each of its files has one owner, and so has every
 // member that it puts on game. page is the integrator, who makes the rest.
 export const lanes={
- page:{files:words('contract site foundState plans places day/main day/world day/forecast day/art day/daily day/ink day/bearings day/prints day/fieldbook day/panes'),gives:words('scene camera renderer store journey weather daily sound name find solids obstacles block')},
+ page:{files:words('stays front contract site foundState plans places day/main day/world day/forecast day/art day/daily day/ink day/bearings day/prints day/fieldbook day/panes'),gives:words('scene camera renderer store journey weather daily sound name find solids obstacles block')},
  light:{make:'daylight',files:words('daylight lamps day/dress day/sky day/quick'),gives:words('shadow lamps daylight dress')},
  land:{make:'day/landscape',files:words('day/landscape day/skins day/slopeSeasons day/snowpack day/air day/meadow day/trees day/valley day/place-sound day/eaves day/rain day/houses day/mason day/frameCuts day/frameWalls day/frameRoof day/frameTimber day/stone day/wood day/found slabs timber'),gives:[]},
  walk:{make:'day/walk',files:words('day/walk surfaces'),gives:words('walk blocked')},

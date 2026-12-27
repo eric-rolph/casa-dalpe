@@ -13,7 +13,7 @@ def openpage(p,base=None,size=(1366,768),established=True,hands=True):
  a.on('pageerror',lambda e:print('PAGE ERROR',e.stack,flush=True))
  a.on('console',lambda m:print('BROWSER',m.text[:1900],flush=True) if m.type not in ['debug'] else None)
  a.on('response',lambda m:print('HTTP',m.url,m.status) if m.status>=400 else None)
- a.goto(base or 'http://127.0.0.1:51632',wait_until='domcontentloaded')
+ a.goto(base or 'http://127.0.0.1:51632/camp.html',wait_until='domcontentloaded')
  print(a.evaluate("()=>{let gl=document.createElement('canvas').getContext('webgl2');return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
  return b,a
 if __name__=='__main__':

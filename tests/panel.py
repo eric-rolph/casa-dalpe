@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
-DEFAULT_BUILD = Path(__file__).resolve().parents[1] / "Casa-dAlpe.html"
+DEFAULT_BUILD = Path(__file__).resolve().parents[1] / "The-Camp.html"
 CRITICS = ("gameplay", "environment", "assets", "textures")
 LISTS = ("evidence", "fixes", "verify", "hard_flags", "missing_checks")
 FIELDS = {"round_id", "candidate_sha256", "critic", "reviewer", "score", *LISTS}

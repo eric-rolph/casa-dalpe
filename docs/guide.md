@@ -29,7 +29,7 @@ Slide the last board onto the platform, unroll the groundsheet and raise the ten
 
 Stage the slate and larch to reopen either site. In the journal, use **Choose a stretch of path** to lay any of the six paths first. For each shell, survey the old corners, drain the bed, set the stones, pack the wall core, fit the floor and threshold, raise the sill, stand the jambs and lift the dated lintel. Then start the existing 40 repairs on each building. In the workshop, plane the bearer, bore a hole and crank the windlass to hoist the lintel. The vise in Casa del Faggio lets you make a pegged joint to fit two gutter sections at once.
 
-**Returning players** keep their original journey. On the title screen, pick **First arrival** for the new start. **Established camp** brings you back to the furnished campsite and standing cabins. Each has its own progress, photographs, drawings and cookbook on this browser. The calendar only moves when you choose. You can leave the rafters open all winter and pick up in spring.
+**Returning players** keep their original journey. On the front page, open **Other stays** and pick **First arrival**. **Established camp** brings you back to the furnished campsite and standing cabins. Each has its own progress, photographs, drawings and cookbook on this browser. The calendar only moves when you choose. You can leave the rafters open all winter and pick up in spring.
 
 [Read the field notes on the film and the new progression](arrival.md).
 

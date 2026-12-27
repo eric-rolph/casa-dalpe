@@ -1,11 +1,12 @@
 import {found} from './foundState.js'
 import {apply,clean,faults,may,roomOf,spot,stepOut,trim} from './plans.js'
 import {follow,limits,lost,standing} from './site.js'
+import {journeyKey} from './stays.js'
 
 // What is kept: an ordered list of deeds, where every thing lies, how the day
 // stands and where somebody stood. The house itself is never kept. It is built
 // again from the found state and the deeds.
-export const KEY='casa-dalpe.journey.1'
+export const KEY=journeyKey
 // The game before this one has its own two. They are looked at so that the
 // title can offer the way back, and never written.
 const BEFORE=['casa-dalpe.1','casa-dalpe.arrival.1']
