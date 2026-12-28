@@ -150,7 +150,7 @@ export function foley(ac,bus){
   }
   const cooking=['cook','tripod','bowl','conserve','bread','kitchen','supper'].includes(task)
   switch(type){
-   case 'axe':return play('axe',.307,range(.91,1.13),.178,0,.25,.16)
+   case 'axe':return play('axe',.29,range(.86,.96),.25,0,.25,.33,3350)
    case 'hammer':case 'pin':return play('hammer',.245,.97,.57)
    case 'chisel':case 'chiselHit':return play('chisel',.215,1.18,.24,0,.078,.31)
    case 'saw':return play('sawStroke',.156,1,.29)

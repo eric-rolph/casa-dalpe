@@ -371,7 +371,8 @@ export function sound(type,vol=1,contact){
    for(let i=0;i<15;i++){const a=rand(370,780);ring(a,v*.028,.123,rand(.016,.98),a*.58,p)}break
  case 'chisel':case 'chiselHit':
    // Wood takes the blow. The shaving tears just after the blade bites.
-   ring(191*r,.19*v,.184,0,119*r,p,.002);ring(523*r,.098*v,.089,0,460*r,p,.001)
+   ring(2070*r,.24*v,.145,.006,1950*r,p,.001)
+   ring(191*r,.13*v,.184,0,119*r,p,.002);ring(523*r,.098*v,.089,0,460*r,p,.001)
    rustle(1070*r,.38*v,.139,0,.76,p)
    for(let i=0;i<4;i++)rustle(rand(1500,3450),(.19-.026*i)*v,rand(.04,.091),.014*i+rand(.006,.016),1.5,p)
    break
@@ -393,7 +394,14 @@ export function sound(type,vol=1,contact){
    rustle(374,v*.231,.135,0,.78,p)
    ring(192*r,v*.061,.154,.006,228*r,p)
    break
- case 'chop':case 'axe':case 'hammer':case 'wood':{
+ case 'axe':{
+   const base=rand(105,129)
+   timber(base,v,p)
+   // The fibres tear after the edge hits, away from the chisel's steel ring.
+   rustle(830*r,.36*v,.15,.041,.74,p)
+   break
+  }
+ case 'chop':case 'hammer':case 'wood':{
    const base=rand(139,177)
    timber(base,v,p)
    timber(base*1.11,.44*v,p+.083,rand(.069,.104))
