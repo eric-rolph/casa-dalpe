@@ -128,8 +128,8 @@ function plants(b,p,st,season){
 function hoops(b,open,side){
  for(let j=-1;j<=1;j++){
   const x=j*.742,path=[]
-  for(let i=0;i<=10;i++){
-   const a=PI*i/10
+  for(let i=0;i<=20;i++){
+   const a=PI*i/20
    path.push([x,.03+.81*sin(a),.328*cos(a)])
   }
   b.tube(0xa58a56,path,.009,6,WOOD)
@@ -170,7 +170,7 @@ export function garden({game,art,touch,life,aim}){
  for(let j=0;j<2;j++){
   const z=center(j),y=loam(j)
   art.fixed(null,'planks.'+j,[X,y,z],b=>walls(b,z),'wood')
-  art.block('box.'+j,X,z,1.95,.735,y+.02)
+  art.block('box.'+j,X,z,1.95,.735,y+.35)
   const roll=touch('cover.'+j,[X,y+.088,z-side(j)*.37],[1.89,.125,.122],'cloth',()=>life.cover(j))
   art.fixed(roll.root,'roll.'+j,[0,0,0],b=>{
    b.rod(twine,[-.952,0,0],[.952,0,0],.047,.048,11,CLOTH)

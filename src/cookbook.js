@@ -17,8 +17,8 @@ const hintOf=b=>pages[b.pin]||pages.find(p=>!b.pages[p.i]&&b.clues.includes(p.i)
 // Distinguish pages that start with the same ingredient without giving away
 // the recipe's name or the rest of the shopping list.
 const indexClues={
- 0:'Potato skillet',1:'Apple crêpe',5:'Apple jam',8:'Potato gnocchi',10:'Apple tart',
- 11:'Buckwheat cake',13:'Buckwheat polenta',14:'Buckwheat crêpe',15:'Potato frittata'
+ 0:'Potato skillet',1:'Apple crêpe',4:'Rye skillet',5:'Apple jam',8:'Potato gnocchi',10:'Apple tart',
+ 11:'Buckwheat cake',12:'Rye soup',13:'Buckwheat polenta',14:'Buckwheat crêpe',15:'Potato frittata'
 }
 const known=(s,key)=>Object.values(s.ricette?.pages||{}).some(p=>p.variations[key])
 const addition=m=>m.extra.length?' with '+m.extra.join(' & ').toLowerCase():''

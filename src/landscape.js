@@ -309,7 +309,7 @@ export function landscape({scene,block,basketCenter}) {
     // A single amount mixed over everything was only ever ash.
     float keeps=hollowAt(tread)+(pasture.g-.13)*1.5+(grass.g-.16)*.85+(grit.r-.2)*.3*nearGround
       -compression*(.2+.5*thaw+.11*rut)-.12*snowProfile.z;
-    float frost=smoothstep(-.075,.075,keeps-snowEdge(uFrost));
+    float frost=smoothstep(-.075,.075,keeps-snowEdge(uFrost))*smoothstep(0.,.02,uFrost);
     // What stands or lies there: x how near, yz which way, w laid by hand.
     vec4 near=texture2D(uDent,vec2((tread.x+32.)/46.,1.-(tread.y+15.)/52.));
     vec2 toward=(near.yz-.502)*2.;
@@ -371,7 +371,7 @@ export function landscape({scene,block,basketCenter}) {
     float frondly=(1.-tree)*step(.25,uv.x)*step(uv.x,.5);
     vColor=mix(vColor,dot(vColor,vec3(.4))*vec3(1.5,1.02,.42),uBare*frondly);flake*=1.-.75*frondly;
     // Low plants whiten with the hollow they stand in, from the top down.
-    float lies=tree>.5?uFrost:smoothstep(-.17,.17,hollowAt(position.xz)-snowEdge(uFrost))*(.4+.6*smoothstep(.1,.45,fract(uv.y*2.)));
+    float lies=(tree>.5?uFrost:smoothstep(-.17,.17,hollowAt(position.xz)-snowEdge(uFrost))*(.4+.6*smoothstep(.1,.45,fract(uv.y*2.))))*smoothstep(0.,.02,uFrost);
     vColor=mix(vColor,vec3(.83,.89,.99),lies*(tree>.5?flake:max(flake,.7*(1.-uFrost)*(1.-.75*frondly))));
   `)
   .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -519,7 +519,7 @@ export function landscape({scene,block,basketCenter}) {
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.47);
    // Snow falls from above. It caps the crown, catches on ledges and leaves
    // the flanks bare, with a wet dark line where it ends.
-   float brink=mix(1.3,.56,sqrt(uFrost)),cap=smoothstep(brink-.05,brink+.07,facing);
+   float brink=mix(1.3,.56,sqrt(uFrost)),cap=smoothstep(brink-.05,brink+.07,facing)*smoothstep(0.,.02,uFrost);
    // The wind fills one side down to the ground and sweeps the rim on the
    // other. A bare rim all round would be a plate of snow, not a stone.
    vec2 bed=vec2((alpeP.x+32.)/46.,1.-(alpeP.z+15.)/52.);
@@ -1118,6 +1118,8 @@ export function landscape({scene,block,basketCenter}) {
  for(let i=0;i<4900;i++){
   const x=rng(-29,13),z=rng(-12,35)
   if(structure(x,z)<.03)continue
+  // Keep loose gravel pebbles clear of the carpenter's bench legs.
+  {const dx=x+4.39,dz=z-8.09,c=cos(.34),sn=sin(.34),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(abs(lx)<1.52&&abs(lz)<.52)continue}
   const k=path(x,z),r=rng(.028,k<1?.094:.18)
   if(k>1.68&&chance(.44))continue
   const gravel=k<.54&&z<12&&z>-6&&x>-17?r*.42:r
@@ -1179,7 +1181,7 @@ export function landscape({scene,block,basketCenter}) {
     float worn=sin(dot(p,vec2(2.57,-1.7)))*.18+sin(p.x*1.4+2.1*p.y)*.16;
     float facing=inverseTransformDirection(normal,viewMatrix).y;
     float topFace=smoothstep(-.15,1.2,facing+.72*(smear-.16));
-    float pack=smoothstep(.36,1.33,uFrost*.91+worn+smear*.61);
+    float pack=smoothstep(.36,1.33,uFrost*.91+worn+smear*.61)*smoothstep(0.,.02,uFrost);
     float grain=dot(diffuseColor.rgb,vec3(.3,.5,.2));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grain),.31);
     float seam=(1.-topFace)*smoothstep(.04,.22,smear);

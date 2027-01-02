@@ -10,7 +10,7 @@ const words=s=>s.trim().split(/\s+/)
 // written again under the same names. D stays with the rooms it was made for,
 // and nothing new may import it.
 export const files={
- A:words(`edges swift alberi alpenPot alpina arrivalRolls barrel beechLeaf botanicals campFire carry carve clasp cordwood craft crema dishArt
+ A:words(`edges swift alberi alpenPot alpina arrivalRolls audioCache barrel beechLeaf botanicals campFire carry carve clasp cordwood craft crema dishArt
   doorway drinks enamel espresso feel fieldAudio fieldUi finishing fireRing flora foley fruiting fungi garnish grasp hand
   handLens haul herbs irrigation joinery kitchenLore knock ladle lantern leafFall linen melt moka morsel new-texture notebook
   paint parterre patina physicsEntry pinch placing pointer pour purr ricette riders ritual roomInk seedling simmer sleeve soundMap

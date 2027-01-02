@@ -90,7 +90,7 @@ function buttons(){
    items=btn('edit','Edit')+items+(art.hung&&!pending?viewButton():'')
   }else{
    const both=active.every(Boolean)
-   if(!art.strokes.length)text='Drag a color onto the paper.'
+   if(!art.strokes.length)text='Pick a color, then drag on the paper.'
    else if(art.strokes.length===1)text='Use both brushes to frame it.'
    for(let i=0;i<2;i++){
     const side=camera.aspect<.77?(i?'Bottom':'Top'):(i?'Right':'Left'),key=i?'L':'A'
@@ -227,7 +227,7 @@ $('how').innerHTML=icon('help')
 $('how').onclick=()=>{
  $('topic').textContent=modes[current]||'Your painting'
  const tips={
-  paint:['Use two fingers at once or share a mouse. Drag a color onto the paper. A and L switch brushes. Each arrow undoes one painter’s last stroke.',
+  paint:['Use two fingers at once or share a mouse. Pick a color, then drag on the paper (or drag straight from a pot). A and L switch brushes. Each arrow undoes one painter’s last stroke.',
    'Once you’ve both painted, choose Frame. Slide the sides in or press A and L, then pick a spot to hang it.'],
   look:['This browser keeps one hanging picture and your draft. Choose Save print to download a copy.',
    'It’ll appear in your journey when the building or tent is ready. You can edit the draft without changing this picture until you choose Replace.'],

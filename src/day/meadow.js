@@ -100,7 +100,7 @@ export function cover(x,z,out=[0,0,0,1]){
  if(home<7){
   const hood=x>s[0]-.35&&x<s[2]+.35&&z>=s[3]?(1-smoothstep(z-s[3],.2,found.sole.over.hill+.38))*(1-smoothstep(apart(s,x,s[3]),.03,.35)):0
   const drip=1-smoothstep(home,.105,.53+.33*b+.25*c)
-  earth=max(earth,home<.1?1:.96*drip,hood*(.59+.23*c))
+  earth=max(earth,home<.3?1:.96*drip,hood*(.59+.23*c))
   green=mix(green,.86-.12*mat,(1-smoothstep(home,1,6))*.76)
   light*=1-.22*(1-smoothstep(home,.04,1.15))-.13*hood
  }

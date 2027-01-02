@@ -77,7 +77,12 @@ export function ritual({root,sound,caption}){
  const leaf=mat(0x627836),jelly=mat(0x951e27,{roughness:.21}),seedGold=mat(0xe8a948)
  const pearl=mat(0xffeed2,{roughness:.27}),gold=mat(0xd29c49,{metalness:.55,roughness:.34})
  const metal=mat(0xc8b8a2,{metalness:.46,roughness:.25})
- const steam=new T.MeshBasicMaterial({map:texture(32,(u,v)=>[255,248,220,Math.round(65*sin(v*PI)*sin(u*PI)**2)]),transparent:true,depthWrite:false,side:T.DoubleSide})
+ const steamMap=texture(64,(u,v)=>{
+  const dx=u-.5,dy=v-.5,r=hypot(dx,dy)/.5
+  const soft=sat(1-r)
+  const wisp=.85+.15*sin(u*11+v*7)*cos(u*7-v*13)
+  return [255,248,232,Math.round(78*soft*soft*(3-2*soft)*wisp)]
+ })
  const crema=side=>texture(192,(x,y)=>{
   const d=hypot(x-.5,y-.5),a=Math.atan2(y-.5,x-.5)+side*.72
   const eddy=sin(13*x+a*side+sin(12*y))+sin(21*d+side*a+sin(4*a))
@@ -136,10 +141,11 @@ export function ritual({root,sound,caption}){
   }
   join(brew)
   const breath=group(cup,0,.122,0)
-  for(let i=0;i<4;i++){
-   const q=mesh(breath,new T.PlaneGeometry(.045,.134),steam)
-   q.rotation.x=-.45
-   vapor.push({q,i:i+side*.16})
+  for(let i=0;i<5;i++){
+   const m=new T.SpriteMaterial({map:steamMap,transparent:true,depthWrite:false,opacity:0})
+   const q=new T.Sprite(m)
+   breath.add(q)
+   vapor.push({q,i:i*1.2+side*.35,side})
   }
 
   // Three loose wedges make a small crostata. The crust has the pinched
@@ -334,11 +340,14 @@ export function ritual({root,sound,caption}){
     }else g.sign.rotation.set(-1.05,.18*sin(7*h),0)
    }
   }
-  for(const {q,i} of vapor){
-   const f=(time*.57+i*.234+1)%1
-   q.position.set(.027*sin(i*4+f*4)+.015*f,.048+.162*f,.012*cos(f*9+i))
-   q.rotation.z=.22*sin(f*7+i)
-   q.scale.set(sin(PI*f)*.92,.495+f*.5,1)
+  for(const {q,i,side} of vapor){
+   const f=(time*.34+i*.19+1)%1
+   const fade=sin(PI*f)
+   q.position.set(.026*sin(i*3.1+f*4.5)+.014*f*side,.035+.165*f,.016*cos(f*5.2+i*2.3))
+   const s=.058+.105*f
+   q.scale.set(s*(1+.18*sin(f*4+i)),s*(1.05+.12*f),1)
+   q.material.opacity=fade*fade*.32
+   q.material.rotation=f*1.1*side+i*.4
   }
  }
  function reset(){

@@ -7,7 +7,7 @@ import {audioStart} from '../sound.js'
 const by=id=>document.getElementById(id)
 const button=(id,glyph,label)=>'<button type="button" id="'+id+'" aria-label="'+label+'">'+icon(glyph)+'</button>'
 const rose='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L12 19L16 17L20 19Z" fill="currentColor"/><path fill="none" stroke="currentColor" d="M12 19L16 28L20 19L16 17Z"/></svg>'
-const markup='<div id="edge" hidden>'+button('sleepHere','sleep','Sleep until morning')+button('printHere','camera','Retake this view')+button('openBook','book','Open the notebook (H)')+'</div>'+
+const markup='<div id="edge" hidden>'+button('touchGrab','pin','Take or put down (G)')+button('touchUse','steady','Use (E)')+button('sleepHere','sleep','Sleep until morning')+button('printHere','camera','Retake this view')+button('openBook','book','Open the notebook (H)')+'</div>'+
  '<button hidden id="needle" aria-label="Put away the compass">'+rose+'</button><div id="signal" role="status" hidden></div>'+
  '<dialog id="leaflet" aria-label="Field notebook"><main><section id="left" aria-label="A suggestion">'+
  '<header>'+button('mute','sound','Mute')+button('steady','steady','Keep the head steady')+
@@ -27,6 +27,7 @@ const viewNames={flatStone:'The upper meadow',secondStone:'The lower meadow',cor
 function symbol(h){
  if(h.sketch)return h.sketch
  if(h.id==='road')return h.label.includes('coat')?'key':'crate'
+ if(h.id==='table'&&/crop|soil|seed|garden|water the seed/i.test(h.label||''))return 'seed'
  return {company:'visit',dwelling:'hammer',table:'stove',path:'seed',winter:'stove',lamp:'lamp',rest:'lamp'}[h.id]||'lamp'
 }
 export function fieldbook(screen,canvas){
@@ -83,8 +84,9 @@ export function fieldbook(screen,canvas){
   }else if(chosen.id!=='picture'&&chosen.id!=='rest'){chosen=null;needle.hidden=true;return}
   const p=walk.data,at=towards(p,chosen,hands)
   const {angle,pitch,range}=bearing(p,at)
-  const turn=range<2.5&&Math.abs(angle)<.4&&Math.abs(pitch)>.16?(pitch<0?Math.PI:0):angle
-  needle.firstElementChild.style.transform='rotate('+turn+'rad)'
+  needle.firstElementChild.style.transform='rotate('+angle+'rad)'
+  needle.classList.toggle('near-down',range<2.5&&Math.abs(angle)<.4&&pitch<-.16)
+  needle.classList.toggle('near-up',range<2.5&&Math.abs(angle)<.4&&pitch>.16)
   needle.hidden=range<1.95&&Math.abs(angle)<.4&&Math.abs(pitch)<.22
   if(needle.hidden&&at===chosen.at)chosen=null
  }
@@ -93,9 +95,13 @@ export function fieldbook(screen,canvas){
  function open(verso=false){
   if(book.open||hands.grip||firstFrame)return
   screen.tandem?.stop?.();walk.stop();hands.unuse?.()
-  chosen=null;needle.hidden=true
+  const wasId=chosen?.id
   book.classList.toggle('verso',verso)
-  edge.hidden=true;selection=0;showHint()
+  edge.hidden=true;showHint()
+  if(wasId){
+   const keep=active.findIndex(v=>v.id===wasId)
+   if(keep>=0){selection=keep;showHint()}
+  }
   book.showModal()
   const side=getComputedStyle(by('flip')).display!=='none'
   refreshAlbum()
@@ -189,6 +195,8 @@ export function fieldbook(screen,canvas){
  action('returnLeaf',()=>{book.classList.remove('verso');by('sketch').focus()})
  action('share',()=>{start();screen.tandem.toggle();close()})
  action('openBook',()=>{start();open()})
+ action('touchUse',()=>{start();hands.use?.()||!hands.held&&hands.grab?.()})
+ action('touchGrab',()=>{start();hands.grab?.()})
  action('needle',()=>{chosen=null;needle.hidden=true})
  action('shut',close);action('shutOther',close)
  action('nextGuide',()=>showHint(1));action('prevGuide',()=>showHint(-1))
@@ -211,11 +219,21 @@ export function fieldbook(screen,canvas){
  })
  // A deliberate P takes the view you see anywhere. On a sighting stone
  // the older view and the new one can be laid over each other exactly.
+ // Crop freehand captures to centered 3:2 so the polaroid frame never pillarboxes.
+ function snapView(){
+  const w=canvas.width,h=canvas.height,target=1.5
+  if(!w||!h||Math.abs(w/h-target)<.02)return new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.94))
+  const cw=w/h>target?Math.round(h*target):w
+  const ch=w/h>target?h:Math.round(w/target)
+  const out=document.createElement('canvas');out.width=cw;out.height=ch
+  out.getContext('2d').drawImage(canvas,(w-cw)>>1,(h-ch)>>1,cw,ch,0,0,cw,ch)
+  return new Promise(ok=>out.toBlob(ok,'image/jpeg',.94))
+ }
  async function expose(s,requested){
   flight=true
   const {day,season}=journey.now
   try{
-   const blob=s?await screen.print(s):await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.94))
+   const blob=s?await screen.print(s):await snapView()
    const kept=await locker.keep(blob,s?.id||'',day,season)
    if(requested){
     chosenPrint=kept.key;compare=!!s&&!!locker.pair(s.id)[1];drawing=false

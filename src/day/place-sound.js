@@ -1,6 +1,7 @@
 import {art} from './art.js'
 import * as T from 'three'
 import {soundBus} from '../sound.js'
+import {fetchAudio} from '../audioCache.js'
 import {brook} from '../places.js'
 import {eaves} from './eaves.js'
 import {breeze,dice} from './skins.js'
@@ -71,7 +72,7 @@ export function make(game,sky){
   // Two winds: one in the air and the trees, one in the stalks close by.
   wind=[[air(1,9.7),520,.6,-.25],[air(2,7.3),3600,.75,.3],[air(3,8.9),6200,1.1,-.45]].map(([x,f,q,p])=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),pan=ac.createStereoPanner();s.buffer=buffer(x);s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.value=0;pan.pan.value=p;s.connect(b).connect(g).connect(pan).connect(shut);s.start();return {s,b,g,pan}})
   const t=ac.currentTime;next={jay:t+between(3,6),bells:t+.6,tractor:t+between(9,14),bird:t+between(14,24),owl:t+between(4,9),drop:t+.5,brook:t}
-  for(const k in FILES)fetch(art('./assets/'+FILES[k]+'.mp3')).then(f=>f.ok?f.arrayBuffer():Promise.reject(f.status)).then(b=>over?null:ac.decodeAudioData(b)).then(b=>{if(!over)bank[k]=b}).catch(()=>{})
+  for(const k in FILES)fetchAudio(art('./assets/'+FILES[k]+'.mp3')).then(b=>over?null:ac.decodeAudioData(b)).then(b=>{if(!over)bank[k]=b}).catch(()=>{})
  }
  // One piece of a sound from one place, faded in and out. It stays where it is
  // while one turns the head: `live` are those that last long enough for that.

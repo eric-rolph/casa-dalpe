@@ -1,5 +1,6 @@
 import {soundMap} from './soundMap.js'
 import {muffle,escaping} from './leaves.js'
+import {fetchAudio} from './audioCache.js'
 
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 const range=(a,b)=>a+Math.random()*(b-a)
@@ -63,9 +64,7 @@ export function foley(ac,bus){
  async function load(name){
   const path='./assets/alpe-'+name+'.mp3'
   try{
-   const response=await fetch(window.CASA_ART?.[path]||path)
-   if(!response.ok)throw Error(response.status)
-   const buffer=await ac.decodeAudioData(await response.arrayBuffer())
+   const buffer=await ac.decodeAudioData(await fetchAudio(window.CASA_ART?.[path]||path))
    const ready=[]
    for(const [k,[start,len,trim=1]] of Object.entries(soundMap[name])){
     const length=Math.min(buffer.duration-start,len)

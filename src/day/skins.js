@@ -165,8 +165,11 @@ C.begin_vertex+=`
  vec2 ahead=-vec2(viewMatrix[0][2],viewMatrix[2][2]),g=cameraPosition.xz+ahead*ring.y;g=spot.xy+ring.x*floor((g-spot.xy)/ring.x+.5);
  float d=distance(g,cameraPosition.xz),r=fract(spot.z*7.31+spot.w*3.7),n=landWave(g*.45),pick=landWave(g*.23+20.);
  vec4 w=landCover(g);
+ // Keep grass strictly outside both stone house footprints regardless of map filtering.
+ float inF=step(-7.95,g.x)*step(g.x,-2.55)*step(-7.35,g.y)*step(g.y,-2.05);
+ float inS=step(-.15,g.x)*step(g.x,4.65)*step(-9.15,g.y)*step(g.y,.15);
  float free=1.-smoothstep(.16,.5,w.r+(r-.5)*.12),h=kind.y*(.72+.5*spot.w)*(1.+.28*n);
- h*=mix(.42,1.,free)*step(w.r,.52)*(1.-smoothstep(.25,.75,w.g+(r-.5)*.5));
+ h*=mix(.42,1.,free)*step(w.r,.52)*(1.-smoothstep(.25,.75,w.g+(r-.5)*.5))*(1.-max(inF,inS));
  float seek=kind.z<.5?1.-smoothstep(.45,.75,w.b+(r-.5)*.3):kind.z<1.5?smoothstep(.2,.5,w.b+(r-.5)*.3):kind.z<2.5?step(.22,pick)*step(w.b,.62)*free:1.;
  h*=seek*(1.-smoothstep(ring.z,ring.w,d+(r-.5)*(ring.w-ring.z)));
  if(kind.z<2.5)h*=kind.z>1.5?smoothstep(.9,2.,d):smoothstep(.35,1.1,d);

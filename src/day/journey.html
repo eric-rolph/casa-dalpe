@@ -26,15 +26,20 @@ button:disabled,a:disabled{opacity:.3;cursor:default}
 #edge #openBook{opacity:.67}
 #edge #openBook:focus-visible,#edge #openBook:hover{opacity:1}
 #needle{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);filter:drop-shadow(0 1px 3px #1f1914);color:#fff8df}
+#needle.near-down::after,#needle.near-up::after{content:"";position:absolute;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 4px #1f1914}
+#needle.near-down::after{bottom:2px}
+#needle.near-up::after{top:2px}
 #signal{color:#fff9eb;pointer-events:none;position:fixed;bottom:6%;left:50%;translate:-50% 0;filter:drop-shadow(0 2px 3px #261a13)}
-.paired #edge{bottom:calc(100dvh - var(--host-h) + max(env(safe-area-inset-bottom),15px));right:calc(100vw - var(--host-w) + max(env(safe-area-inset-right),16px))}
+.paired #edge{bottom:max(env(safe-area-inset-bottom),15px);right:max(env(safe-area-inset-right),16px);z-index:2}
 .paired #needle,.paired #signal{left:calc(var(--host-w)/2)}
 .paired #signal{bottom:calc(100dvh - var(--host-h)*.94)}
 .paired:before,.paired:after{content:"";position:fixed;pointer-events:none}
 .paired:before{background:#2e281ed6;top:var(--host-h);left:0;width:100%;height:1px;z-index:1}
 .paired.beside:before{top:0;left:var(--host-w);width:1px;height:100%}
-.paired:after{left:50%;top:calc((100dvh + var(--host-h))/2);width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #2a231ea1;background:#fff9e8bd}
-.paired.beside:after{left:calc((100vw + var(--host-w))/2);top:50%}
+.paired:after{left:50%;top:calc((100dvh + var(--host-h))/2);width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #2a231ea1;background:#fff9e8bd;box-shadow:0 -50dvh 0 0 #fff9e8bd}
+.paired.beside:after{left:calc((100vw + var(--host-w))/2);top:50%;box-shadow:-50vw 0 0 0 #fff9e8bd}
+#edge #touchUse,#edge #touchGrab{display:none}
+@media(pointer:coarse),(max-width:640px){#edge #touchUse,#edge #touchGrab{display:inline-grid}}
 #leaflet{color-scheme:light;--ink:#33382e;--thread:#9b492d;--faded:#766b55;--page:#eee3c7;
  background:linear-gradient(103deg,#556157,#3a4c46);border:0;color:var(--ink);padding:9px 11px 12px;
  border-radius:9px;overflow:visible;width:min(830px,92vw,149dvh);max-width:96vw;max-height:94dvh;box-sizing:border-box;
@@ -64,7 +69,7 @@ button:disabled,a:disabled{opacity:.3;cursor:default}
 #dots i.on{width:7px;height:7px;background:var(--thread)}
 #leaflet #album{width:100%;position:relative;box-sizing:border-box}
 #leaflet #print{margin:0;width:100%;aspect-ratio:3/2;background:#342a1a0b;box-shadow:0 1px 5px #27231766,0 0 0 5px #f7f1df;position:relative;overflow:hidden;transform:rotate(-1deg)}
-#print img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#282b28}
+#print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#282b28}
 #print .etch{width:45%;height:48%;color:#7e694989;position:absolute;top:27%;left:27%}
 #before{clip-path:inset(0 var(--wipe,50%) 0 0)}
 #range{width:100%;height:42px;accent-color:var(--thread);margin:0;cursor:ew-resize}
@@ -92,4 +97,4 @@ button:disabled,a:disabled{opacity:.3;cursor:default}
 #needle:focus-visible{outline-color:#fff8df}
 .etch svg{width:100%;height:100%}
 </style></head>
-<body><canvas id="view" tabindex="0" aria-label="Casa d’Alpe. Walk with the arrows. E to use, G to lift, H for sketches and directions, P to take a photograph. Press 2 to join. The second player walks with I J K L, aims with arrows and uses Enter or slash."></canvas><i id="coming" aria-hidden="true"><svg viewBox="0 0 120 45"><path d="M4 40L24 20 32 26 56 4 92 40M67 35L84 16 116 40 M31 27L17 40M41 18L48 23 56 15 65 20 69 18M81 20L88 25 91 23M48 30L41 40M6 40H116"/></svg></i><script src="./journey.js"></script></body></html>
+<body><canvas id="view" tabindex="0" aria-label="Casa d’Alpe. Walk with W A S D (arrows when solo). E to use, G to lift, H for sketches and directions, P to take a photograph. Press 2 to play together: second player walks with I J K L, aims with arrows and uses Enter or slash."></canvas><i id="coming" aria-hidden="true"><svg viewBox="0 0 120 45"><path d="M4 40L24 20 32 26 56 4 92 40M67 35L84 16 116 40 M31 27L17 40M41 18L48 23 56 15 65 20 69 18M81 20L88 25 91 23M48 30L41 40M6 40H116"/></svg></i><script src="./journey.js"></script></body></html>

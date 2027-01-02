@@ -85,6 +85,8 @@ export function paint({root,art,work,sound,caption,save,controls}){
   const pick=pots.find(p=>narrow?Math.hypot(x+p.z,z-p.x*.744)<.079:Math.hypot(x-p.x,z-p.z)<.077)
   if(pick){
    focus=pick.seat;inks[focus]=pick.idx;sync();sound('ceramic',.32,{pan:x})
+   touches.set(id,{seat:pick.seat,ink:pick.idx,gap:true})
+   return
   }else if(Math.abs(x)>.401||Math.abs(z)>.253)return
   // A second finger has its own brush, including when paths cross.
   const choice=touch&&!pick?(narrow?Number(z>0):seat):focus

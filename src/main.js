@@ -134,7 +134,7 @@ const sketches=['Roof from the path','A table for two','The spring catchment','L
 function titles(){
  $('tools').hidden=hide||!!screen
  $('tools').innerHTML=tools(isTitle,s.muted)
- $('hud').hidden=hide||isTitle||!!screen;$('title').hidden=!isTitle
+ $('hud').hidden=hide||isTitle||!!screen;$('title').hidden=!isTitle||eager
  $('walk').innerHTML=(s.started?'Continue':s.farm?'First arrival':'Start at camp')
  $('chapter').textContent=s.started?(s.farm?'At the ruins':'Established camp')+' · Day '+(s.day+1):''
  if(s.started&&s.farm?.camp>=2)$('chapter').textContent='Day '+(s.day+1)

@@ -194,6 +194,42 @@ export function world(canvas,state,{clearTable=false}={}){
  // haze and the painted valley all take it from the same table.
  const bounds=[];for(let x=-31;x<=11;x+=3)for(let z=-11;z<=36;z+=3){const y=ground(x,z);bounds.push(new V(x,y,z));if(z<14&&x>-22)bounds.push(new V(x,y+7,z))}
  const across=new V(),upward=new V(),spare=new V()
+ // Lightweight procedural PMREM environment so metals reflect sky and sun at every hour.
+ let pmrem=null,envRT=null,envMat=null,envScene=null
+ if(typeof T.PMREMGenerator==='function'&&typeof renderer.getActiveCubeFace==='function'){
+  try{
+   pmrem=new T.PMREMGenerator(renderer);pmrem.compileEquirectangularShader?.()
+   envMat=new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    uniforms:{uSky:{value:new C()},uHaze:{value:new C()},uGround:{value:new C()},uSun:{value:new C()},uTo:{value:new V(0,1,0)}},
+    vertexShader:'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform vec3 uSky,uHaze,uGround,uSun,uTo;varying vec3 vD;
+     void main(){
+      vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);
+      vec3 c=d.y>=0.?mix(uHaze,uSky,pow(h,.6)):mix(uHaze,uGround,smoothstep(0.,-.35,d.y));
+      float s=max(0.,dot(d,normalize(uTo)));
+      c+=uSun*(pow(s,10.)*.45+pow(s,96.)*2.4);
+      gl_FragColor=vec4(c,1.);
+     }`
+   })
+   envScene=new T.Scene()
+   envScene.add(new T.Mesh(new T.SphereGeometry(4,16,12),envMat))
+  }catch{pmrem=null}
+ }
+ function updateEnv(L){
+  if(!pmrem||!envMat||clay)return
+  const u=envMat.uniforms
+  u.uSky.value.setRGB(L.sky.r**2.2,L.sky.g**2.2,L.sky.b**2.2).multiplyScalar(Math.max(.18,L.open))
+  u.uHaze.value.setRGB(L.haze.r**2.2,L.haze.g**2.2,L.haze.b**2.2).multiplyScalar(Math.max(.15,L.open*.9))
+  u.uGround.value.setRGB(L.ground.r**2.2,L.ground.g**2.2,L.ground.b**2.2).multiplyScalar(Math.max(.12,L.open*.6))
+  u.uSun.value.setRGB(L.sun.r**2.2,L.sun.g**2.2,L.sun.b**2.2).multiplyScalar(Math.min(1.5,L.power*.35*(1-L.cover*.7)))
+  u.uTo.value.copy(L.to)
+  const nextRT=pmrem.fromScene(envScene,.04)
+  if(envRT)envRT.dispose()
+  envRT=nextRT
+  scene.environment=envRT.texture
+  if('environmentIntensity' in scene)scene.environmentIntensity=.55
+ }
  function illuminate(){
   const L=light.read(sky);dome.userData.set(L,sky)
   const out=(to,c)=>to.setRGB(c.r**2.2,c.g**2.2,c.b**2.2)
@@ -210,6 +246,7 @@ export function world(canvas,state,{clearTable=false}={}){
   let x0=99,x1=-99,y0=99,y1=-99
   for(const p of bounds){spare.copy(p).sub(sun.target.position);const u=spare.dot(across),v=spare.dot(upward);x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}
   const eye=sun.shadow.camera;eye.left=x0-.5;eye.right=x1+.5;eye.bottom=y0-.5;eye.top=y1+.5;eye.updateProjectionMatrix()
+  updateEnv(L)
  }
  function apply(){
   sky=climate(state);let next=JSON.stringify([sky,state.farm,state.build,state.runoff,state.aligned,state.cleared,state.harvest,state.fire,state.served,state.dish,state.water,state.visits,state.brassKey,state.patch,state.lastBasket,state.usedBasket,state.tray,state.feast,state.supper,state.wood,state.gravel,state.slates,state.reuse,state.covers,state.dryOrder,state.beds,state.basinFitted,state.basinSeated,state.basinCrop,state.pets,state.jars,state.bowlsDay])
@@ -279,7 +316,7 @@ export function world(canvas,state,{clearTable=false}={}){
  const gray=new T.MeshStandardMaterial({color:0xaaaaaa,side:T.DoubleSide})
  function setClayMode(active){scene.traverse(o=>{if(o.isPointLight||o.material?.userData?.contact)o.visible=!active});scene.fog=new T.FogExp2(0xffdfb8,active?0:.016);
    clay=active;wild.clay?.(active);scene.overrideMaterial=active?gray:null;dome.visible=!active;scene.background=active?new C(0xaaaeb0):null
-   if(active){sun.color.set(0xffffff);skyFill.color.set(0xffffff);skyFill.groundColor.set(0xbebebe);aloft.airMist.value[2]=0}
+   if(active){scene.environment=null;sun.color.set(0xffffff);skyFill.color.set(0xffffff);skyFill.groundColor.set(0xbebebe);aloft.airMist.value[2]=0}
    else{prev='';apply()}renderer.shadowMap.needsUpdate=true
  }
  function resize(scale=1){target.samples=scale<.9?0:4;

@@ -1,4 +1,5 @@
 import {muffle} from './leaves.js'
+import {fetchAudio} from './audioCache.js'
 // Dry mono sources. See public/assets/valle-recordings.txt for locations and licences.
 const counts={robin:2,blackbird:3,greatTit:2,crickets:2,owl:1,wolf:1,marmot:1,buzzard:1}
 const between=(a,b)=>a+Math.random()*(b-a)
@@ -8,9 +9,7 @@ export function soundscape(ac,bus){
  async function load(key){
   const path='./assets/valle-'+key+'.mp3'
   try{
-   const file=await fetch(window.CASA_ART?.[path]||path)
-   if(!file.ok)throw Error(file.status)
-   bank.set(key,await ac.decodeAudioData(await file.arrayBuffer()))
+   bank.set(key,await ac.decodeAudioData(await fetchAudio(window.CASA_ART?.[path]||path)))
   }catch{errors.push(key)}
  }
  for(const [species,count] of Object.entries(counts))for(let i=1;i<=count;i++)load(species+'-'+i)
