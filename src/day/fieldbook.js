@@ -7,6 +7,17 @@ import {audioStart} from '../sound.js'
 const by=id=>document.getElementById(id)
 const button=(id,glyph,label)=>'<button type="button" id="'+id+'" aria-label="'+label+'">'+icon(glyph)+'</button>'
 const rose='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L12 19L16 17L20 19Z" fill="currentColor"/><path fill="none" stroke="currentColor" d="M12 19L16 28L20 19L16 17Z"/></svg>'
+const INKS={
+ graphite:{color:'#474137',alpha:.92,thin:3.5,broad:9.5,label:'Graphite'},
+ sepia:{color:'#703e22',alpha:.95,thin:3.0,broad:8.5,label:'Sepia ink'},
+ pine:{color:'#3b6a58',alpha:.42,thin:8.0,broad:22.0,label:'Pine wash'},
+ ochre:{color:'#c8832f',alpha:.40,thin:8.0,broad:22.0,label:'Ochre wash'}
+}
+const TONES=[
+ {name:'Natural',css:'none'},
+ {name:'Warm Sepia',css:'sepia(0.38) contrast(1.06) saturate(1.12)'},
+ {name:'Silver B&W',css:'grayscale(1) contrast(1.18)'}
+]
 const markup='<div id="edge" hidden>'+button('touchGrab','pin','Take or put down (G)')+button('touchUse','steady','Use (E)')+button('sleepHere','sleep','Sleep until morning')+button('printHere','camera','Retake this view')+button('openBook','book','Open the notebook (H)')+'</div>'+
  '<button hidden id="needle" aria-label="Put away the compass">'+rose+'</button><div id="signal" role="status" hidden></div>'+
  '<dialog id="leaflet" aria-label="Field notebook"><main><section id="left" aria-label="A suggestion">'+
@@ -21,7 +32,12 @@ const markup='<div id="edge" hidden>'+button('touchGrab','pin','Take or put down
  '<div id="album"><figure id="print" aria-label="A photograph"><span class="etch">'+picture('lamp')+'</span><img id="after" hidden alt=""><img id="before" hidden alt=""></figure>'+
  '<input id="range" hidden type="range" min="0" max="100" value="50" aria-label="Reveal the first photograph"></div>'+
  '<canvas id="pad" width="1200" height="900" tabindex="0" aria-label="Draw on this page"></canvas>'+
- '<nav>'+button('prevPhoto','prev','Previous photograph')+button('compare','earlier','Compare with the first photograph')+button('undo','undo','Undo the last stroke')+
+ '<div id="inkBar" hidden>'+Object.entries(INKS).map(([k,v])=>'<button type="button" class="swatch" data-ink="'+k+'" style="background:'+v.color+'" aria-label="'+v.label+'"></button>').join('')+
+ '<button type="button" id="nibBtn" class="nibTool" aria-label="Brush width"><span class="nibDot" style="width:6px;height:6px"></span></button>'+
+ '<button type="button" id="clearPage" class="nibTool" aria-label="Clear page">'+icon('close')+'</button></div>'+
+ '<nav>'+button('prevPhoto','prev','Previous photograph')+button('compare','earlier','Compare with the first photograph')+
+ '<button type="button" id="toneBtn" aria-label="Film tone: Natural">'+icon('steady')+'</button>'+
+ button('undo','undo','Undo the last stroke')+
  '<a id="savePrint" download aria-label="Save a copy">'+icon('download')+'</a>'+button('nextPhoto','next','Next photograph')+'</nav></section></main></dialog>'
 const viewNames={flatStone:'The upper meadow',secondStone:'The lower meadow',cornerSole:'The tall house',cornerFaggio:'The beech house'}
 function symbol(h){
@@ -33,6 +49,8 @@ function symbol(h){
 export function fieldbook(screen,canvas){
  const {daily,hands,walk,journey}=screen
  const prefs=daily.book('notebook',{muted:false,steady:walk.steady||false})
+ const sketchMeta=daily.book('sketchMeta',{styles:[]})
+ if(!Array.isArray(sketchMeta.styles))sketchMeta.styles=[]
  const start=()=>audioStart(!!prefs.muted)
  // The light-weight contract fixture has no dialog or document tree.
  if(!document.body?.insertAdjacentHTML||typeof HTMLDialogElement==='undefined')return {start,frame(){},get open(){return false},key(){return false}}
@@ -41,6 +59,7 @@ export function fieldbook(screen,canvas){
  const shutter=by('printHere'),edge=by('edge'),needle=by('needle'),signal=by('signal'),compass=by('sketchDial')
  let firstFrame=true,writing=false,stone=null,wait=0,flight=false,warning=false,chosen=null,tick=0,notice=0
  let selection=0,active=[],drawing=false,chosenPrint='',compare=false,stroke=null,pen=null,rev=0,urls=[]
+ let curInk='graphite',curSize='thin',toneIdx=0,currentBlob=null
  const shorten=(id,s)=>by(id).setAttribute('aria-label',s)
  const press=(id,flag)=>by(id).setAttribute('aria-pressed',String(flag))
  const toggle=(id,off)=>by(id).hidden=off
@@ -124,54 +143,68 @@ export function fieldbook(screen,canvas){
   const old=then&&then.key!==now.key
   if(!old)compare=false
   chosenPrint=now?.key||''
-  toggle('pad',!drawing);toggle('album',drawing)
-  for(const id of ['compare','prevPhoto','nextPhoto'])toggle(id,drawing)
+  toggle('pad',!drawing);toggle('album',drawing);toggle('inkBar',!drawing)
+  for(const id of ['compare','prevPhoto','nextPhoto','toneBtn'])toggle(id,drawing)
   for(const id of ['prevPhoto','nextPhoto'])by(id).disabled=count<2
   by('compare').disabled=!old;press('compare',!!compare);press('paint',drawing);press('prints',!drawing)
+  by('toneBtn').disabled=!now;press('toneBtn',toneIdx>0)
   toggle('undo',!drawing);toggle('savePrint',!drawing&&!now)
   toggle('before',true);toggle('after',true);toggle('range',true)
   const save=by('savePrint')
   save.removeAttribute('href')
   if(drawing){
-   drawPage();save.download='Casa-dAlpe-sketch.png'
+   currentBlob=null
+   syncInkBar();drawPage();save.download='Casa-dAlpe-sketch.png'
    return
   }
-  if(!now)return
+  if(!now){currentBlob=null;return}
   const image=await locker.read(now),first=compare?await locker.read(then):null
   if(rev!==version||!book.open)return
   if(!image){tell('warn','This photograph is unavailable');return}
+  currentBlob=image
   by('after').src=mount(image)
   by('after').alt=(viewNames[now.view]||'A photograph')+', day '+now.day
+  by('after').style.filter=TONES[toneIdx].css
   toggle('after',false);save.href=by('after').src
   save.download='Casa-dAlpe-day-'+now.day+'-'+now.time+'.jpg'
   if(first){
    by('before').src=mount(first);by('before').alt='First view, day '+then.day
+   by('before').style.filter=TONES[toneIdx].css
    toggle('before',false);toggle('range',false);wipe()
   }
  }
- // A pencil line is kept as a list of points. Nothing in the house save
- // depends on decoding a photograph or on the current screen size.
- function pencil(line){
+ function syncInkBar(){
+  for(const el of by('inkBar').querySelectorAll('.swatch'))el.setAttribute('aria-pressed',String(el.dataset.ink===curInk))
+  const dot=by('nibBtn').firstElementChild
+  const d=curSize==='broad'?12:6
+  dot.style.width=d+'px';dot.style.height=d+'px';dot.style.background=INKS[curInk].color
+  shorten('nibBtn',curSize==='broad'?'Broad nib':'Fine nib')
+ }
+ function pencil(line,style){
+  const cfg=INKS[style?.ink]||INKS.graphite
+  const w=style?.size==='broad'?cfg.broad:cfg.thin
+  ink.save()
+  ink.strokeStyle=cfg.color;ink.globalAlpha=cfg.alpha
+  ink.lineWidth=w;ink.lineJoin=ink.lineCap='round'
   ink.beginPath();ink.moveTo(line[0],line[1])
   if(line.length===2)ink.lineTo(line[0]+1,line[1])
   for(let i=2;i<line.length;i+=2)ink.lineTo(line[i],line[i+1])
-  ink.stroke()
+  ink.stroke();ink.restore()
  }
  function drawPage(){
   ink.fillStyle='#eee3c7';ink.fillRect(0,0,pad.width,pad.height)
-  ink.strokeStyle='#474137';ink.lineWidth=4;ink.lineJoin=ink.lineCap='round'
   const lines=locker.lines()
-  for(const v of lines)pencil(v)
-  ink.strokeStyle='#795e48'
-  if(stroke)pencil(stroke)
+  for(let i=0;i<lines.length;i++)pencil(lines[i],sketchMeta.styles[i])
+  if(stroke)pencil(stroke,{ink:curInk,size:curSize})
   by('undo').disabled=!lines.length
+  by('clearPage').disabled=!lines.length
  }
  function spot(e){
   if(pen!==e.pointerId||!stroke)return
-  // A long line goes on in the next one.
   if(stroke.length>=2048){
    const last=stroke.slice(-2)
    if(!locker.draw(stroke)){tell('warn','No more space on this page');pen=stroke=null;drawPage();return}
+   sketchMeta.styles.push({ink:curInk,size:curSize});daily.save()
    stroke=last
   }
   const r=pad.getBoundingClientRect(),k=(v,m)=>Math.min(m,Math.max(0,Math.round(v*m)))
@@ -181,7 +214,10 @@ export function fieldbook(screen,canvas){
  }
  function finish(e){
   if(pen!==e.pointerId)return
-  if(stroke.length&&!locker.draw(stroke))tell('warn','No more space on this page')
+  if(stroke.length){
+   if(!locker.draw(stroke))tell('warn','No more space on this page')
+   else{sketchMeta.styles.push({ink:curInk,size:curSize});daily.save()}
+  }
   pen=null;stroke=null;drawPage()
  }
  pad.addEventListener('pointerdown',e=>{
@@ -190,7 +226,36 @@ export function fieldbook(screen,canvas){
  })
  pad.addEventListener('pointermove',spot)
  for(const name of ['pointerup','lostpointercapture','pointercancel'])pad.addEventListener(name,finish)
- action('savePrint',()=>{if(drawing)by('savePrint').href=pad.toDataURL('image/png')})
+ by('inkBar').addEventListener('click',e=>{
+  const sw=e.target.closest('.swatch')
+  if(sw){curInk=sw.dataset.ink;syncInkBar();return}
+  if(e.target.closest('#nibBtn')){curSize=curSize==='thin'?'broad':'thin';syncInkBar();return}
+  if(e.target.closest('#clearPage')){
+   while(locker.lines().length)locker.draw(null)
+   sketchMeta.styles.length=0;daily.save();drawPage()
+  }
+ })
+ action('toneBtn',()=>{
+  toneIdx=(toneIdx+1)%TONES.length
+  by('after').style.filter=TONES[toneIdx].css
+  by('before').style.filter=TONES[toneIdx].css
+  press('toneBtn',toneIdx>0)
+  shorten('toneBtn','Film tone: '+TONES[toneIdx].name)
+ })
+ action('savePrint',async()=>{
+  if(drawing){by('savePrint').href=pad.toDataURL('image/png');return}
+  if(toneIdx>0&&currentBlob){
+   try{
+    const img=new Image(),u=URL.createObjectURL(currentBlob)
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=u})
+    const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height
+    const c=cv.getContext('2d');c.filter=TONES[toneIdx].css;c.drawImage(img,0,0)
+    URL.revokeObjectURL(u)
+    const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',.92)
+    a.download=by('savePrint').download||'Casa-dAlpe-print.jpg';a.click()
+   }catch{}
+  }
+ })
  action('flip',()=>{book.classList.add('verso');by('prints').focus()})
  action('returnLeaf',()=>{book.classList.remove('verso');by('sketch').focus()})
  action('share',()=>{start();screen.tandem.toggle();close()})
@@ -203,7 +268,7 @@ export function fieldbook(screen,canvas){
  action('sketch',follow);action('compass',follow)
  action('nextPhoto',()=>refreshAlbum(1));action('prevPhoto',()=>refreshAlbum(-1))
  action('compare',()=>{compare=!compare;refreshAlbum()})
- action('undo',()=>{locker.draw(null);drawPage()})
+ action('undo',()=>{locker.draw(null);sketchMeta.styles.pop();daily.save();drawPage()})
  action('paint',()=>{drawing=true;refreshAlbum()})
  action('prints',()=>{drawing=false;refreshAlbum()})
  action('steady',()=>{prefs.steady=!prefs.steady;daily.save();refresh()})
@@ -236,6 +301,10 @@ export function fieldbook(screen,canvas){
    const blob=s?await screen.print(s):await snapView()
    const kept=await locker.keep(blob,s?.id||'',day,season)
    if(requested){
+    const fl=by('flash')
+    if(fl&&!matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+     fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')))
+    }
     chosenPrint=kept.key;compare=!!s&&!!locker.pair(s.id)[1];drawing=false
     if(!book.open)open(true);else refreshAlbum()
    }

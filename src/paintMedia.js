@@ -56,6 +56,17 @@ export const PROMPTS=[
  'Supper table under the awning'
 ]
 
+export const TONES=[
+ {id:'light',name:'Light',k:1.24},
+ {id:'pure',name:'Pure',k:1.0},
+ {id:'deep',name:'Deep',k:.72}
+]
+export const MOODS=[
+ {id:'morning',name:'Morning',hour:0,lamp:.20},
+ {id:'dusk',name:'Golden dusk',hour:2,lamp:.40},
+ {id:'night',name:'Lantern night',hour:3,lamp:.92}
+]
+
 // ── Color helpers & subtractive pigment mixing ──────────────────────
 const clamp=(v,lo=0,hi=1)=>Math.min(hi,Math.max(lo,v))
 export function hexToRgb(hex){
@@ -70,6 +81,14 @@ export function rgbToHex(r,g,b){
 export function shadeHex(hex,factor){
  const [r,g,b]=hexToRgb(hex)
  return rgbToHex(r*factor,g*factor,b*factor)
+}
+export function toneHex(hex,toneId='pure'){
+ if(toneId==='light'){
+  const [r,g,b]=hexToRgb(hex)
+  return rgbToHex(r+(255-r)*.32,g+(255-g)*.32,b+(255-b)*.32)
+ }
+ if(toneId==='deep')return shadeHex(hex,.70)
+ return hex
 }
 // Subtractive/Kubelka-Munk-inspired blend so blue + ochre yields alpine green.
 function srgbToLin(c){const v=clamp(c/255,.003,1);return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}

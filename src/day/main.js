@@ -110,9 +110,10 @@ const drawn=(d,x,y,or)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmln
 const outline=d=>`<path d="${d}" fill="#f7f3ea" stroke="#2b2723" stroke-width="1.5" stroke-linejoin="round"/>`
 const shapes={dot:drawn('<circle cx="16" cy="16" r="3" fill="#f7f3ea" fill-opacity=".92" stroke="#2b2723" stroke-opacity=".55" stroke-width="1"/>',16,16,'default'),open:drawn(outline(fingers),17,14,'grab'),shut:drawn(outline(fist),17,17,'grabbing')}
 let shape=''
+const reticle=document.getElementById('reticle')
 function pointer(){
  const a=hands.answer,want=a==='pull'?'shut':a==='take'||a==='seat'?'open':'dot'
- if(want!==shape){shape=want;view.style.cursor=shapes[want]}
+ if(want!==shape){shape=want;view.style.cursor=shapes[want];if(reticle)reticle.dataset.state=want==='dot'?'':want}
 }
 
 function frame(t){
@@ -122,6 +123,13 @@ function frame(t){
  // Behind another page time stands still. Coming back is one short step.
  const dt=T.MathUtils.clamp((t-last)/1000,0,.05);last=t
  game.tick(dt)
+ // Subtle kinetic FOV widening while sprinting
+ const sprinting=(walk.keys.has('ShiftLeft')||walk.keys.has('ShiftRight'))&&hypot(walk.data.vx||0,walk.data.vz||0)>2.5
+ const wantFov=sprinting?63:60
+ if(Math.abs(game.camera.fov-wantFov)>.02){
+  game.camera.fov+=(wantFov-game.camera.fov)*Math.min(1,dt*7)
+  game.camera.updateProjectionMatrix()
+ }
  // With the picture divided, or whole again, the same finger is somewhere else.
  // It has to come down anew, or the head would spin.
  if(game.hostPane!==pane){pane=game.hostPane;for(const pointerId of [...mine])release({pointerId,clientX:0,clientY:0},true)}

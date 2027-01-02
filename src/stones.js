@@ -34,7 +34,7 @@ function makeSmokeTex(){
 
 export function stones({root,sound,caption,onChange}){
  let seed=29337,level=-1,won=false,after=0
- let hovered=-1,cursor=-1,history=[],startSteps=[]
+ let hovered=-1,cursor=-1,history=[],startSteps=[],hintIdx=-1,hintLeft=0
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.82})
  const add=(parent,geo,m,x=0,y=0,z=0)=>{
@@ -186,6 +186,11 @@ export function stones({root,sound,caption,onChange}){
   new T.MeshBasicMaterial({color:0xffe296,transparent:true,opacity:.88})
  )
  focusRing.rotation.x=half;focusRing.visible=false;root.add(focusRing)
+ const hintRing=new T.Mesh(
+  new T.TorusGeometry(.072,.0048,8,40),
+  new T.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.92})
+ )
+ hintRing.rotation.x=half;hintRing.visible=false;root.add(hintRing)
 
  // Inlaid amber catches the light at each end. No additional scene lights.
  const glowShape=new T.CircleGeometry(.094,32)
@@ -230,7 +235,7 @@ export function stones({root,sound,caption,onChange}){
  function reset(){
   level=(level+1)%routes.length
   const route=routes[level]
-  won=false;after=0;history=[];startSteps=[]
+  won=false;after=0;history=[];startSteps=[];hintIdx=-1;hintLeft=0
   for(const [j,i] of route.entries()){
    const q=tiles[i],dir=k=>[1,5,-1,-5].indexOf(k-i)
    const a=j===0?2:dir(route[j-1]),b=j===14?0:dir(route[j+1])
@@ -256,10 +261,19 @@ export function stones({root,sound,caption,onChange}){
   onChange?.()
  }
  function restart(){
-  won=false;after=0;history=[]
+  won=false;after=0;history=[];hintIdx=-1;hintLeft=0
   tiles.forEach((q,i)=>{q.steps=startSteps[i]??q.steps;q.lift=.5})
   trace()
   onChange?.()
+ }
+ function hint(){
+  if(won)return false
+  const route=routes[level]
+  const next=route.find(i=>(tiles[i].steps&3)!==0)
+  if(next===undefined)return false
+  hintIdx=next;hintLeft=2.2;cursor=next
+  sound('ceramic',.38,{pan:tiles[next].x*1.8})
+  return true
  }
  function turnTile(idx){
   if(won||idx<0||idx>=tiles.length)return
@@ -349,6 +363,15 @@ export function stones({root,sound,caption,onChange}){
    focusRing.position.set(q.x,q.turn.position.y+.012,q.z)
    focusRing.material.opacity=.68+.22*Math.sin(t*5)
   }
+  if(hintLeft>0&&!won&&hintIdx>=0){
+   hintLeft=Math.max(0,hintLeft-dt)
+   const q=tiles[hintIdx]
+   hintRing.visible=true
+   hintRing.position.set(q.x,q.turn.position.y+.015,q.z)
+   const p=.96+.08*Math.sin(t*9)
+   hintRing.scale.set(p,p,1)
+   hintRing.material.opacity=Math.min(1,hintLeft)*(.72+.24*Math.sin(t*9))
+  }else hintRing.visible=false
   marker.emissive.copy(amber);marker.emissiveIntensity=won?1.8:.24
   for(const halo of halos)halo.material.opacity=(won?.68:.19)+Math.sin(t*6)*.044
   windows.color.setHex(won?0xffe49d:0x553520)
@@ -383,7 +406,7 @@ export function stones({root,sound,caption,onChange}){
  }
  reset()
  return {
-  down,move(){},up(){},hover,key,tick,reset,restart,undo,
+  down,move(){},up(){},hover,key,tick,reset,restart,undo,hint,
   info:()=>({level:level+1,total:routes.length,moves:history.length,won})
  }
 }

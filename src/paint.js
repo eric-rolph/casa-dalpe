@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {colors as legacyColors,block} from './keepsake.js'
-import {PALETTE_MAP,FRAME_MAP,TOOLS,mixPigment} from './paintMedia.js'
+import {PALETTE_MAP,FRAME_MAP,TOOLS,mixPigment,toneHex} from './paintMedia.js'
 
 const material=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.64,...extra})
 const toolList=TOOLS.map(t=>t.id)
@@ -61,7 +61,8 @@ export function paint({root,art,work,sound,caption,save,controls}){
  const steel=material(0xc8cbd0,{metalness:.78,roughness:.24})
  const ceramicCream=material(0xffebc1,{roughness:.34})
  const rails=[],pots=[],wells=[],rackSlots=[],touches=new Map()
- const activePalette=()=>PALETTE_MAP[art.palette||'autumn']?.colors||legacyColors
+ let tone='pure',mirror=false,pairSeq=1
+ const activePalette=()=>(PALETTE_MAP[art.palette||'autumn']?.colors||legacyColors).map(h=>toneHex(h,tone))
  const seatInk=[0,3]
  const seatCustom=[null,null] // Custom mixed hex or eyedropper hex per seat
  const wellColor=[null,null]
@@ -82,6 +83,8 @@ export function paint({root,art,work,sound,caption,save,controls}){
  matOverlay.rotation.x=-Math.PI/2;matOverlay.position.y=.0202;matOverlay.visible=false;root.add(matOverlay)
  const paper=new T.Mesh(new T.PlaneGeometry(.80,.50),canvas)
  paper.rotation.x=-Math.PI/2;paper.position.y=.021;root.add(paper)
+ const mirrorLine=new T.Mesh(new T.PlaneGeometry(.003,.498),new T.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.58,depthWrite:false}))
+ mirrorLine.rotation.x=-Math.PI/2;mirrorLine.position.y=.0222;mirrorLine.visible=false;root.add(mirrorLine)
 
  // Framing rails (top/bottom fixed strips + sliding side rails)
  const railTop=[],railBot=[]
@@ -244,12 +247,14 @@ export function paint({root,art,work,sound,caption,save,controls}){
    g.position.x=(i?1:-1)*(art.locks[i]?.423:.55)
   }
   applyFrameStyle()
+  mirrorLine.visible=mirror&&!frame
   root.updateMatrixWorld(true)
   controls({
    frame,active:active(),width,locks:art.locks,focus,
    inks:seatInk,colors:[curColor(0),curColor(1)],palette:art.palette||'autumn',
    paper:art.paper||'hills',tool,stamp:activeStamp,eyedropper,
    frameStyle:art.frameStyle||'larch',prompt:art.prompt||'',
+   tone,mirror,
    canRedo:[redoStack[0].length>0,redoStack[1].length>0],
    wellColors:wellColor.slice(),
    soloWarned
@@ -267,15 +272,20 @@ export function paint({root,art,work,sound,caption,save,controls}){
   if(frame||touches.size)return
   const at=art.strokes.findLastIndex(s=>s.seat===i)
   if(at<0)return
-  const [removed]=art.strokes.splice(at,1)
-  redoStack[i].push(removed)
+  const pid=art.strokes[at].pairId
+  const batch=[]
+  if(pid!=null){
+   for(let j=art.strokes.length-1;j>=0;j--)if(art.strokes[j].pairId===pid)batch.unshift(art.strokes.splice(j,1)[0])
+  }else batch.push(art.strokes.splice(at,1)[0])
+  redoStack[i].push(batch)
   work.draw(art);sound('brush',.42);sync();save()
  }
  function redo(i){
   if(frame||touches.size)return
-  const s=redoStack[i].pop()
-  if(!s)return
-  art.strokes.push(s)
+  const item=redoStack[i].pop()
+  if(!item)return
+  if(Array.isArray(item))art.strokes.push(...item)
+  else art.strokes.push(item)
   work.draw(art);sound('brush',.45);sync();save()
  }
 
@@ -284,9 +294,12 @@ export function paint({root,art,work,sound,caption,save,controls}){
   if(!rec.stroke||rec.gap){
    rec.gap=false
    redoStack[rec.seat].length=0
-   rec.stroke={seat:rec.seat,ink:rec.ink,color:rec.color,p:[],width,nib:3,tool}
+   const pid=mirror?pairSeq++:undefined
+   rec.stroke={seat:rec.seat,ink:rec.ink,color:rec.color,p:[],width,nib:3,tool,...(pid!=null?{pairId:pid}:{})}
+   rec.mirror=mirror?{seat:rec.seat,ink:rec.ink,color:rec.color,p:[],width,nib:3,tool,pairId:pid}:null
    rec.rub=0
    art.strokes.push(rec.stroke)
+   if(rec.mirror)art.strokes.push(rec.mirror)
    sound(tool==='charcoal'?'pencil':tool==='knife'?'wood':'brush',.36,{pan:x})
   }
   const p=rec.stroke.p,q=p.at(-1),u=Math.round((x+.4)*1600),v=Math.round((z+.25)*1600)
@@ -295,8 +308,10 @@ export function paint({root,art,work,sound,caption,save,controls}){
   const now=performance.now(),speed=q?d/Math.max(4,now-rec.time):0
   const target=pressure&&pressure!==.5?pressure:.66-.28*Math.min(1,speed/2.2)
   const force=q?q[2]+(target-q[2])*(1-Math.exp(-d/13)):target
-  p.push([u,v,Math.round(force*100)/100]);rec.time=now
+  const fv=Math.round(force*100)/100
+  p.push([u,v,fv]);rec.time=now
   work.mark(rec.stroke)
+  if(rec.mirror){rec.mirror.p.push([1280-u,v,fv]);work.mark(rec.mirror)}
   // Co-op golden dust motes when both brushes paint close together
   const tNow=now/1000
   lastPaintAt[rec.seat]=tNow;lastPaintPos[rec.seat]={x,z}
@@ -373,8 +388,10 @@ export function paint({root,art,work,sound,caption,save,controls}){
    const choice=touch?(narrow?Number(z>0):seat):focus
    redoStack[choice].length=0
    const u=Math.round((x+.4)*1600),v=Math.round((z+.25)*1600)
-   art.strokes.push({seat:choice,kind:'stamp',stamp:activeStamp,color:curColor(choice),x:u,y:v,size:Math.max(42,width*2.4),angle:(Math.random()-.5)*.22})
-   work.draw(art);spawnMotes(x,z,6);sound('wood',.54,{pan:x});sync();save()
+   const sz=Math.max(42,width*2.4),ang=(Math.random()-.5)*.22,pid=mirror?pairSeq++:undefined
+   art.strokes.push({seat:choice,kind:'stamp',stamp:activeStamp,color:curColor(choice),x:u,y:v,size:sz,angle:ang,...(pid!=null?{pairId:pid}:{})})
+   if(mirror)art.strokes.push({seat:choice,kind:'stamp',stamp:activeStamp,color:curColor(choice),x:1280-u,y:v,size:sz,angle:-ang,pairId:pid})
+   work.draw(art);spawnMotes(x,z,6);if(mirror)spawnMotes(-x,z,6);sound('wood',.54,{pan:x});sync();save()
    return
   }
 
@@ -433,6 +450,10 @@ export function paint({root,art,work,sound,caption,save,controls}){
   }else if(a.startsWith('palette:')){
    const pid=a.slice(8)
    if(PALETTE_MAP[pid]){art.palette=pid;seatCustom[0]=seatCustom[1]=null;sound('ceramic',.36)}
+  }else if(a.startsWith('tone:')){
+   tone=a.slice(5);seatCustom[0]=seatCustom[1]=null;sound('ceramic',.28)
+  }else if(a==='mirror'){
+   mirror=!mirror;sound('wood',.36);caption(mirror?'Mirror symmetry on':'Mirror symmetry off')
   }else if(a.startsWith('tool:')){
    tool=a.slice(5);activeStamp=null;eyedropper=false;sound('wood',.32)
   }else if(a.startsWith('stamp:')){
@@ -461,6 +482,7 @@ export function paint({root,art,work,sound,caption,save,controls}){
   if(['a','l'].includes(k))action((frame?'grip':'brush')+(k==='a'?0:1))
   else if(!frame&&k>='1'&&k<='5')action('tool:'+toolList[+k-1])
   else if(!frame&&k==='e')action('eyedropper')
+  else if(!frame&&k==='x')action('mirror')
   else if(!frame&&k==='z')action('undo'+focus)
   else if(!frame&&k==='y')action('redo'+focus)
   else if(!frame&&k==='[')action('sizeDown')

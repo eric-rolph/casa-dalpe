@@ -35,7 +35,16 @@ h1 em{font-weight:400;letter-spacing:-.071em;display:inline-block;transform:tran
 #watch svg{width:33px;height:33px;stroke-width:1.3;color:var(--gold)}
 #watch b{display:block;font-size:16px;line-height:1.26;font-weight:740}
 #watch span{font-size:11px;letter-spacing:.05em;line-height:1.55;color:#f3e6cb}
-#aim{position:absolute;top:50%;left:50%;border-radius:50%;height:6px;width:6px;transform:translate(-50%,-50%);background:var(--ivory);box-shadow:0 0 4px #111}
+#aim{position:absolute;top:50%;left:50%;border-radius:50%;height:6px;width:6px;transform:translate(-50%,-50%);background:var(--ivory);box-shadow:0 0 4px #111;transition:width .16s,height .16s,background-color .16s,border-color .16s,box-shadow .16s}
+#aim[data-aim="grab"],#aim[data-aim="spot"]{width:18px;height:18px;background:#ffdb9626;border:2px solid var(--gold);box-shadow:0 0 10px #ffdb9666}
+#aim[data-aim="hold"]{width:10px;height:10px;background:var(--gold);box-shadow:0 0 8px #ffdb9699}
+#aimLabel{position:absolute;top:calc(50% + 18px);left:50%;transform:translateX(-50%);font:600 12px/1.2 Manrope,sans-serif;color:var(--ivory);text-shadow:0 1px 4px #0e1612;background:#14211cb8;padding:3px 10px;border-radius:99px;border:1px solid #ffedcf35;pointer-events:none;white-space:nowrap}
+.progressStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.progressCard{background:#223a300d;border:1px solid #8a735044;border-radius:6px;padding:10px 12px}
+.progressCard b{display:flex;justify-content:space-between;font:650 13px/1.25 Manrope,sans-serif;color:#223a30;margin-bottom:6px}
+.progressCard em{font:500 16px/1 var(--serif);font-style:normal;color:#7a4e26}
+.progressBar{height:5px;border-radius:99px;background:#7c674a29;overflow:hidden}
+.progressBar i{display:block;height:100%;background:linear-gradient(90deg,#9c6228,#dfb15b);border-radius:99px}
 #bottom{position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;text-align:center}
 #bottom>div,#bottom>button{display:flex;align-items:center;justify-content:center;gap:15px;padding:10px 22px;font-size:13px;flex-wrap:wrap}
 #bottom .prompt{padding:10px 20px 10px 12px;text-align:left;gap:11px}
@@ -92,7 +101,7 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  h1{font-size:clamp(72px,min(24vw,23vh),139px)}
  .opening{margin-top:10vh;gap:18px}.primary{height:46px;padding:0 18px;gap:11px}.opening button{font-size:13px}
  #tools{gap:5px}#tools button,#tools .journal{min-width:39px;min-height:39px;padding:0 9px}
- .journal span,#tools .expand{display:none}
+ .journal span,#tools .expand,#tools .wide{display:none}
  #watch{padding:6px 11px;gap:7px}#watch b{font-size:13px}#watch span{font-size:10px}#watch svg{width:24px}
  #bottom>div{gap:7px;font-size:12px}#bottom .prompt{font-size:11px;padding:9px 14px;gap:5px}
  .prompt b{font-size:17px}.prompt span{font-size:11px}.prompt kbd{display:none}
@@ -188,6 +197,11 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
 .finder-center:before,.finder-center:after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:1px;background:var(--ivory)}
 .finder-center:after{transform:rotate(90deg)}
 .finder-frame.thirds:after{content:'';position:absolute;inset:0;background:linear-gradient(to right,#fff6de60 1px,transparent 1px) 0 0/33.3333% 100%,linear-gradient(to bottom,#fff6de60 1px,transparent 1px) 0 0/100% 33.3333%}
+.finder-frame.golden:after{content:'';position:absolute;inset:0;background:linear-gradient(to right,#ffdb9678 1px,transparent 1px) 0 0/38.196% 100%,linear-gradient(to right,#ffdb9678 1px,transparent 1px) 0 0/61.804% 100%,linear-gradient(to bottom,#ffdb9678 1px,transparent 1px) 0 0/100% 38.196%,linear-gradient(to bottom,#ffdb9678 1px,transparent 1px) 0 0/100% 61.804%;box-shadow:inset 0 0 0 2px #ffdb964d}
+#viewfinder .ev-btn{padding:0 12px;font-size:12px;font-weight:700;letter-spacing:.04em}
+#viewfinder .finder-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:44%}
+#viewfinder .film-bank{display:flex;padding:3px;min-width:0;gap:1px}
+#viewfinder .film-bank button{border-radius:20px;padding:0 10px;min-height:34px;font-size:11px;font-weight:650}
 #viewfinder footer{justify-content:space-between}
 #viewfinder .lens-bank{display:flex;padding:4px;min-width:0}
 #viewfinder .lens-bank button{border-radius:50%;width:41px;font-size:13px}
@@ -205,6 +219,9 @@ kbd{border:1px solid var(--line);display:inline-grid;place-items:center;font:700
  #viewfinder header button:last-child{padding:0}
  #viewfinder header b{font-size:17px}
  #viewfinder .lens-bank{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%)}
+ #viewfinder .film-bank{position:absolute;bottom:calc(100% + 62px);left:50%;transform:translateX(-50%);max-width:94vw;overflow-x:auto}
+ #viewfinder .ev-btn{padding:0 8px;font-size:11px}
+ #viewfinder .finder-controls{max-width:none}
  #viewfinder .roll{margin-left:auto;padding:4px 10px}
  #viewfinder .roll img,#viewfinder .roll svg{display:none}
 }

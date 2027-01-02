@@ -176,6 +176,21 @@ export function world(canvas,state,{clearTable=false}={}){
  }
  props.halos=clouds.filter(o=>o.type).map(o=>o.sprite)
  const leaf=new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.049),new T.Vector2(-.024,.011),new T.Vector2(-.014,-.024),new T.Vector2(0,-.048),new T.Vector2(.023,-.015),new T.Vector2(.017,.022)])),new T.MeshStandardMaterial({color:0xffb83d,side:T.DoubleSide}),180);leaf.frustumCulled=false;leaf.userData.soft=true;scene.add(leaf);const lh=new T.Object3D()
+ // Living golden fireflies at dusk/night and sunlit pollen dust in daylight (1 draw call, zero new shaders)
+ const moteCount=48,moteSeeds=[],motePos=new Float32Array(moteCount*3),moteCol=new Float32Array(moteCount*3)
+ {let ms=7193;const mr=()=>((ms=Math.imul(ms,1664525)+1013904223>>>0)/4294967296)
+  for(let i=0;i<moteCount;i++){
+   const x=-18+mr()*28,z=-6+mr()*26,y=ground(x,z)+.45+mr()*1.95
+   moteSeeds.push({x,y,z,phase:mr()*6.283,speed:.45+mr()*.65,blink:1.5+mr()*1.4})
+   motePos[i*3]=x;motePos[i*3+1]=y;motePos[i*3+2]=z
+  }
+ }
+ const moteGeo=new T.BufferGeometry()
+ moteGeo.setAttribute('position',new T.BufferAttribute(motePos,3))
+ moteGeo.setAttribute('color',new T.BufferAttribute(moteCol,3))
+ const moteMat=new T.PointsMaterial({map:shine,size:.24,vertexColors:true,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,sizeAttenuation:true})
+ const motes=new T.Points(moteGeo,moteMat)
+ motes.frustumCulled=false;motes.userData.soft=true;motes.userData.solid=false;scene.add(motes)
  const candles=[];scene.traverse(o=>{if(o.isPointLight&&o.power<6)candles.push(o)})
  // Keep the number of point lights stable. Changing it while picking
  // up a tool would recompile every lit material in the landscape.
@@ -395,6 +410,29 @@ export function world(canvas,state,{clearTable=false}={}){
     lh.scale.setScalar(Math.max(.0001,T.MathUtils.smoothstep(lh.position.distanceTo(camera.position),1.5,3.7)))
     lh.rotation.set(t*.82+i,t*.56+i*.12,i+t);lh.updateMatrix();leaf.setMatrixAt(i,lh.matrix)
   }leaf.instanceMatrix.needsUpdate=true
+  const isFirefly=night>.2&&sky.index!==1
+  motes.visible=!clay&&!sky.rain&&!sky.flakes&&(isFirefly||night<=.2)
+  if(motes.visible){
+   moteMat.opacity=isFirefly?.92:.28
+   moteMat.size=isFirefly?.28:.14
+   const pAttr=moteGeo.attributes.position,cAttr=moteGeo.attributes.color
+   for(let i=0;i<moteCount;i++){
+    const m=moteSeeds[i]
+    pAttr.setXYZ(i,
+     m.x+Math.sin(t*m.speed+m.phase)*.85,
+     m.y+Math.sin(t*m.speed*.7+m.phase*1.3)*.32,
+     m.z+Math.cos(t*m.speed*.8+m.phase)*.85
+    )
+    if(isFirefly){
+     const p=Math.pow(.5+.5*Math.sin(t*m.blink+i*2.3),3)
+     cAttr.setXYZ(i,p*1.0,p*.78,p*.28)
+    }else{
+     const p=.55+.45*Math.sin(t*.9+m.phase)
+     cAttr.setXYZ(i,p*1.0,p*.95,p*.78)
+    }
+   }
+   pAttr.needsUpdate=true;cAttr.needsUpdate=true
+  }
   for(const [i,l] of candles.entries()) {
     if(!l.userData.normal||l.userData.last!==l.intensity)l.userData.normal=l.intensity
     l.intensity=l.userData.normal*(1.+.047*Math.sin(7*t+i)+.021*Math.sin(19*t+i*.8))

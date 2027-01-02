@@ -5,7 +5,7 @@ import {songbirds} from './songbirds.js'
 import {sound,ambient,audioStart,audioEvents} from './sound.js'
 import {$,icon} from './ui.js'
 import {artKey,loadArt,board,mounting} from './keepsake.js'
-import {PALETTES,TOOLS,PAPERS,STAMPS,FRAMES,PROMPTS,critiquePainting} from './paintMedia.js'
+import {PALETTES,TOOLS,PAPERS,STAMPS,FRAMES,PROMPTS,TONES,MOODS,critiquePainting} from './paintMedia.js'
 import {paint} from './paint.js'
 import {stones} from './stones.js'
 import {ritual} from './ritual.js'
@@ -15,7 +15,8 @@ const state=fresh()
 for(const key in state.build)state.build[key]=8
 const view=$('view'),game=world(view,state,{clearTable:true}),{scene,camera,renderer}=game
 game.props.tableInUse=true
-scene.getObjectByName('Old notebook').visible=false
+const notebook=scene.getObjectByName('Old notebook')
+notebook.visible=false
 const birds=songbirds(game,state),sky=game.weather()
 const table=new T.Group()
 table.position.set(5.105,.889,6.018);scene.add(table)
@@ -31,6 +32,8 @@ const groups={},games={},pointers=new Set(),ray=new T.Raycaster()
 let current='paint',timer,last=0,elapsed=0,muted=false,started=false,paintUI,ready=false,solved=false
 let clinked=false,turned=false,pending='',status='',errors=[]
 let studioOpen=false,portfolioOpen=false,lastCritique=null,cheersFlash=0
+let curMood='dusk',replaying=false,replayTimer=null
+state.hour=2
 const isReview=new URLSearchParams(location.search).has('review')
 
 const toolIcons={
@@ -124,6 +127,12 @@ function renderStudioDrawer(){
   const dots='<span class="swatches">'+p.colors.slice(0,4).map(h=>'<i style="background:'+h+'"></i>').join('')+'</span>'
   return '<button class="chip" data-action="palette:'+p.id+'" aria-pressed="'+String(paintUI.palette===p.id)+'">'+dots+p.name+'</button>'
  }).join('')
+ const toneHtml=TONES.map(t=>
+  '<button class="chip" data-action="tone:'+t.id+'" aria-pressed="'+String(paintUI.tone===t.id)+'">'+t.name+'</button>'
+ ).join('')
+ const moodHtml=MOODS.map(m=>
+  '<button class="chip" data-action="mood:'+m.id+'" aria-pressed="'+String(curMood===m.id)+'">'+m.name+'</button>'
+ ).join('')
  const papHtml=PAPERS.map(p=>
   '<button class="chip" data-action="paper:'+p.id+'" aria-pressed="'+String(paintUI.paper===p.id)+'">'+p.name+'</button>'
  ).join('')
@@ -132,6 +141,8 @@ function renderStudioDrawer(){
  ).join('')+(art.trail?btn('unstamp','Remove trail','chip'):art.solvedTrail?btn('stamp','Trail stamp','chip'):'')
  drawer.innerHTML=
   '<div class="studioRow"><span class="studioLabel">Palette</span>'+palHtml+'</div>'+
+  '<div class="studioRow"><span class="studioLabel">Tone</span>'+toneHtml+btn('mirror','Mirror (X)','chip')+'</div>'+
+  '<div class="studioRow"><span class="studioLabel">Mood</span>'+moodHtml+'</div>'+
   '<div class="studioRow"><span class="studioLabel">Paper</span>'+papHtml+'</div>'+
   '<div class="studioRow"><span class="studioLabel">Stamps</span>'+stampHtml+'</div>'+
   '<div class="studioRow"><span class="studioLabel">Studio</span>'+
@@ -139,6 +150,7 @@ function renderStudioDrawer(){
    btn('rinse','Rinse brush','chip')+
    (art.strokes.length?btn('fresh','New sheet','chip'):'')+
   '</div>'
+ drawer.querySelector('[data-action="mirror"]')?.setAttribute('aria-pressed',String(!!paintUI.mirror))
 }
 
 function renderCritique(){
@@ -173,8 +185,9 @@ function buttons(){
  if(current==='stones'){
   const st=games.stones.info()
   if(!st.won&&!turned)text='Turn the stones to light the house. (Arrows + Space)'
-  items='<span class="badge">Path '+st.level+' / '+st.total+'</span>'+
+  items='<span class="badge">Path '+st.level+' / '+st.total+' · '+st.moves+'</span>'+
    (st.moves?btn('stoneUndo',mark('M9 5 3 11l6 6 M4 11h10c5 0 7 2 7 8'),'tool','Undo stone turn (Z)'):'')+
+   (!st.won?btn('stoneHint','Hint','','Highlight a tile to turn'):'')+
    btn('stoneReset','Reset','','Reset this path')+
    btn('next','Another path')+
    (art.solvedTrail?btn('stamp',art.trail?'Change stamp':'Stamp painting','main'):'')
@@ -187,6 +200,7 @@ function buttons(){
    '</div>'
  }else if(current==='look'){
   items=(art.gallery?.length?btn('togglePortfolio','Portfolio ('+art.gallery.length+')'):'')+
+   (art.hung?.strokes?.length?btn('replay',replaying?'Replaying…':'Replay','','Replay painting time-lapse'):'')+
    btn('print','Save print')+
    btn('fresh','New sheet')+
    btn('return','Back to table','main')
@@ -290,7 +304,31 @@ function seatButtons(layout=false){
   button.style.top=Math.max(86,Math.min(innerHeight-76,y))+'px'
  }
 }
+function stopReplay(){
+ if(replayTimer){clearInterval(replayTimer);replayTimer=null}
+ if(replaying){replaying=false;if(art.hung)saved.draw(art.hung)}
+}
+function startReplay(){
+ if(!art.hung?.strokes?.length)return
+ stopReplay()
+ replaying=true;buttons()
+ const all=art.hung.strokes
+ const base={...art.hung,strokes:[],trail:null}
+ saved.draw(base)
+ let idx=0
+ const stepMs=Math.max(85,Math.min(360,Math.floor(4200/all.length)))
+ replayTimer=setInterval(()=>{
+  if(current!=='look'||idx>=all.length){
+   stopReplay();buttons();return
+  }
+  base.strokes.push(all[idx++])
+  if(idx===all.length)base.trail=art.hung.trail
+  saved.draw(base)
+  sound('brush',.18)
+ },stepMs)
+}
 function mode(next){
+ stopReplay()
  for(const id of pointers)games[current]?.up(id,true)
  pointers.clear();pending='';studioOpen=false;portfolioOpen=false
  current=next
@@ -316,7 +354,7 @@ function position(){
   const f=frames[art.hung.place]
   camera.position.copy(f.localToWorld(new T.Vector3(0,0,.926)))
   camera.lookAt(f.localToWorld(new T.Vector3()))
-  camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.492,.565/aspect)/.926))
+  camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.56,.62/aspect)/.926))
  }else{
   const near=innerHeight<520,portrait=aspect<.77
   games.paint.portrait(portrait)
@@ -377,6 +415,13 @@ function command(a){
  if(a==='print')return print()
  if(a==='toggleStudio'){studioOpen=!studioOpen;portfolioOpen=false;buttons();return}
  if(a==='togglePortfolio'){portfolioOpen=!portfolioOpen;studioOpen=false;buttons();return}
+ if(a==='replay'){startReplay();return}
+ if(a.startsWith('mood:')){
+  const m=MOODS.find(x=>x.id===a.slice(5))
+  if(m){curMood=m.id;state.hour=m.hour;game.apply();notebook.visible=false;sound('paper',.32);buttons()}
+  return
+ }
+ if(a==='stoneHint'){if(!games.stones.hint())caption('Every stone is already aligned.');return}
  if(a==='nextPrompt'){
   const idx=PROMPTS.indexOf(art.prompt)
   art.prompt=PROMPTS[(idx+1)%PROMPTS.length]
@@ -508,7 +553,7 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'){if(studioOpen||portfolioOpen){studioOpen=portfolioOpen=false;buttons()}else mode('paint');return}
  if((e.ctrlKey||e.metaKey)&&k==='z'&&current==='paint'){e.preventDefault();start();games.paint.key(e.shiftKey?'y':'z',true);return}
  if((e.ctrlKey||e.metaKey)&&k==='y'&&current==='paint'){e.preventDefault();start();games.paint.key('y',true);return}
- if(['a','l','1','2','3','4','5','e','z','y','[',']','s','j','w','d',' ','enter','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+ if(['a','l','1','2','3','4','5','e','x','z','y','[',']','s','j','w','d',' ','enter','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
   if(current==='stones'&&['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()
   start();games[current]?.key(k,true)
  }
@@ -524,9 +569,11 @@ function frame(t){
  if(document.hidden)return
  const dt=Math.min(.1,(t-last)/1000);last=t;elapsed+=dt
  if(cheersFlash>0)cheersFlash=Math.max(0,cheersFlash-dt*1.8)
- // Living warm alpine lantern flicker across tabletop and canvas texture
- light.intensity=.35+.028*Math.sin(elapsed*5.7)*Math.cos(elapsed*3.3)+.14*cheersFlash
+ // Living warm alpine lantern flicker modulated by selected atelier lighting mood
+ const baseLamp=MOODS.find(m=>m.id===curMood)?.lamp??.36
+ light.intensity=baseLamp+.03*Math.sin(elapsed*5.7)*Math.cos(elapsed*3.3)+.14*cheersFlash
  games[current]?.tick?.(dt,elapsed)
+ if(notebook.visible)notebook.visible=false
  seatButtons()
  const place=current==='look'?art.hung.place:''
  birds.tick(dt,elapsed,sky,camera.position,0)

@@ -1,6 +1,7 @@
 /* The front page. Its words are those of the title in style.css. */
-#view{object-fit:cover;object-position:60% 50%;cursor:default}#view:active{cursor:default}
-#title{transition:opacity .35s}
+#view{object-fit:cover;object-position:60% 50%;cursor:default;transform:scale(1.03) translate(var(--px,0px),var(--py,0px));transition:transform .6s ease-out}#view:active{cursor:default}
+#atmo{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#title{transition:opacity .35s;z-index:1}
 #title #walk{display:flex;align-items:center;text-decoration:none}
 /* On the way the picture stays and the words go. The old houses open on the
    same picture with the same small drawing, so the change of page is not seen. */
@@ -12,21 +13,22 @@
 #stays{border:0;padding:0;background:none;color:var(--ivory);max-width:none;max-height:none;margin:auto;overflow:visible}
 #stays::backdrop{background:#101a16a8;backdrop-filter:blur(5px)}
 #stays>div{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,26px);width:min(1180px,90vw)}
-#stays a{display:grid;grid-template-rows:auto auto minmax(1.3em,auto);color:inherit;text-decoration:none;border-radius:5px}
+#stays a{display:grid;grid-template-rows:auto auto auto minmax(1.2em,auto);color:inherit;text-decoration:none;border-radius:8px;padding:6px;background:#101b1666;border:1px solid #ffefd224;backdrop-filter:blur(6px);transition:transform .25s,background-color .25s,border-color .25s}
 #stays img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:5px;box-shadow:0 5px 22px #0b120f99;transition:transform .25s}
-#stays b{font:500 clamp(19px,1.7vw,26px)/1.15 var(--serif);letter-spacing:-.014em;margin:14px 0 0 3px}
-#stays small{display:block;font:italic 450 17px/1.3 var(--serif);letter-spacing:0;text-transform:none;color:#ffe3b0;margin:3px 0 0 3px}
-#stays a:is(:hover,:focus-visible){color:#ffda90;outline:0}
-#stays a:is(:hover,:focus-visible) img{transform:translateY(-3px);box-shadow:0 0 0 2px #ffda90,0 8px 26px #0b120fbb}
+#stays b{font:500 clamp(19px,1.7vw,25px)/1.15 var(--serif);letter-spacing:-.014em;margin:12px 0 0 3px}
+#stays em{display:block;font:400 13px/1.35 Manrope,sans-serif;font-style:normal;color:#e8dec8cc;margin:4px 0 0 3px}
+#stays small{display:block;font:italic 450 15px/1.3 var(--serif);letter-spacing:0;text-transform:none;color:#ffe3b0;margin:4px 0 2px 3px}
+#stays a:is(:hover,:focus-visible){color:#ffda90;outline:0;transform:translateY(-3px);background:#16251f99;border-color:#ffda9099}
+#stays a:is(:hover,:focus-visible) img{box-shadow:0 0 0 1px #ffda90,0 8px 26px #0b120fbb}
 #stays button{position:absolute;right:-6px;top:-54px;width:46px;height:46px}
 /* Whoever is asked for the last stay sees the begun ones alone. */
 #stays.asked a:not(.kept){display:none}
 #stays.asked>div{width:max-content;max-width:90vw;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(320px,27vw)}
 @media(max-width:700px){
  #stays>div,#stays.asked>div{width:min(420px,86vw);grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;gap:12px;max-height:80dvh;overflow:auto;padding:4px}
- #stays a{grid-template:auto 1fr/118px 1fr;column-gap:16px;align-items:end}
- #stays img{grid-row:1/3}
- #stays b{margin:0}#stays small{margin:2px 0 0;align-self:start}
+ #stays a{grid-template:auto auto 1fr/110px 1fr;column-gap:14px;align-items:start;padding:8px}
+ #stays img{grid-row:1/4}
+ #stays b{margin:0}#stays em{font-size:12px;margin:2px 0 0}#stays small{margin:4px 0 0;align-self:end}
  #stays button{position:sticky;grid-row:1;justify-self:end;right:0;top:0;min-height:44px;height:44px}
 }
-@media(prefers-reduced-motion:reduce){#title,#stays img,.leaving #coming{transition:none}#coming svg{animation:none}}
+@media(prefers-reduced-motion:reduce){#view,#title,#stays a,#stays img,.leaving #coming{transition:none;transform:none}#coming svg{animation:none}}

@@ -26,7 +26,7 @@ export const $=id=>document.getElementById(id),icon=name=>`<svg viewBox="0 0 24 
 export const row=(doit,label,text='',symbol='',end='')=>`<button class="row" data-do="${doit}">${symbol?icon(symbol):''}<div><b>${label}</b><span>${text}</span></div>${end?`<em>${end}</em>`:icon('arrow')}</button>`
 export const button=(doit,label,sub=false)=>`<button class="action ${sub?'outline':''}" data-do="${doit}">${label}</button>`
 const control=(cmd,glyph,label,shortcut)=>`<button data-do="${cmd}" class="${cmd}" aria-label="${label}" title="${label} (${shortcut})" aria-keyshortcuts="${shortcut}">${icon(glyph)}</button>`
-export const tools=(title,muted)=>(title?'':control('journal','book','Journal','J')+control('help','help','Controls','P'))+control('mute',muted?'muted':'audio',muted?'Enable sound':'Mute','M')+control('full','full','Full screen','F')
+export const tools=(title,muted)=>(title?'':control('journal','book','Journal','J')+control('camera','camera','Field camera','V').replace('class="camera"','class="camera wide"')+control('map','pin','Trail map','L').replace('class="map"','class="map wide"')+control('help','help','Controls','P'))+control('mute',muted?'muted':'audio',muted?'Enable sound':'Mute','M')+control('full','full','Full screen','F')
 export const weatherGlyph=sky=>sky.night?'moon':sky.flakes?'snow':sky.rain?'cloud':sky.fog?'mist':sky.daylight==1?'sun':'dawn'
 const keyList=pairs=>'<dl class="keyList">'+pairs.map(([key,name])=>'<div><dt>'+name+'</dt><dd><kbd>'+key+'</kbd></dd></div>').join('')+'</dl>'
 export const guide=`<div class="two controls">

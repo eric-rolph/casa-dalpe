@@ -151,7 +151,7 @@ function refresh(){
  stand();hands.sync()
  titles()
  const weather=[seasons[sky.index],hours[s.hour],sky.sky,'Day '+(s.day+1)].join(', ')
- $('watch').innerHTML=icon(weatherGlyph(sky))+'<span>'+seasons[sky.index]+'</span>'
+ $('watch').innerHTML=icon(weatherGlyph(sky))+'<div><b>'+seasons[sky.index]+'</b><span>'+hours[s.hour]+' · Day '+(s.day+1)+'</span></div>'
  $('watch').setAttribute('aria-label','Forecast. '+weather)
  $('watch').title=weather+' (T)'
  for(const sp of spots){
@@ -247,9 +247,12 @@ function journal(tab=0){
   const links=[link('map','Trail map','pin','L')]
   if(available(s,'survey'))links.push(link('survey','Garden','leaf','O'))
   links.push(link('camera','Camera','camera','V'),link('album','Photos','book'))
-  text=toolshelf(links)+(s.farm?development(s):'')+destinations(points)
+  points.push(['together','Table for two','Co-op painting studio, stone puzzle & espresso','feather'])
+  text=toolshelf(links)+(s.farm?development(s):'')+destinations(points).replace('data-do="go:together"','data-do="together"')
  }else if(tab==1){
-  text=(s.farm?workList(s):'')+toolshelf([link('go:modelA','Cabin model','house'),link('go:salvage','Reclaim slates','tool'),sum(s)===80?link('vista','Overlook','pin'):''])
+  const prog=(name,val,max)=>`<div class="progressCard"><b><span>${name}</span><em>${val}/${max}</em></b><div class="progressBar"><i style="width:${Math.min(100,Math.round(val/max*100))}%"></i></div></div>`
+  const dash='<div class="progressStrip">'+prog('Casa del Sole',sum(s,'A'),40)+prog('Casa del Faggio',sum(s,'B'),40)+prog('Recipes',stats(s)?.pages??0,40)+'</div>'
+  text=dash+(s.farm?workList(s):'')+toolshelf([link('go:modelA','Cabin model','house'),link('go:salvage','Reclaim slates','tool'),sum(s)===80?link('vista','Overlook','pin'):''])
    +((s.stock||s.reuse)?'<p class="sub">'+(s.stock||0)+' spare slates, '+((s.reuse?.Aroof?.length||0)+(s.reuse?.Broof?.length||0))+' reused</p>':'')
    +bothHouses(false)
  }else if(tab==2){
@@ -944,6 +947,12 @@ function prompts(t){
  for(const sp of spots)sp.node.hidden=!sp.shown
  offer=''
  if(hide)return
+ const aimEl=$('aim'),aimLabel=$('aimLabel')
+ const aimState=hands.held?'hold':hands.hover?.thing?'grab':focus?'spot':'idle'
+ if(aimEl.dataset.aim!==aimState)aimEl.dataset.aim=aimState
+ const hoverName=hands.hover?.thing&&!hands.held&&!focus?String(hands.hover.thing.id||'').replace(/^./,c=>c.toUpperCase()):''
+ if(aimLabel.textContent!==hoverName)aimLabel.textContent=hoverName
+ aimLabel.hidden=!hoverName
  let hint=''
  if(admiring&&(data.route||Math.hypot(data.x-admiring.x,data.z-admiring.z)>.13||
      Math.abs(data.yaw-admiring.yaw)+Math.abs(data.pitch-admiring.pitch)>.13))admiring=null
@@ -1027,7 +1036,15 @@ function frame(t){
  hands.frame(dt,elapsed,!isTitle&&!screen&&!busy&&!shot&&!reveal&&!photo.active()&&!worksite,{busy:espresso.visible,work:!!worksite||screen==='split',title:isTitle,away:!!(shot||reveal||photo.active()),task:worksite&&taskAt})
  byhand.tick(dt)
  if(photo.active())photo.draw()
- else if(!isTitle&&!screen&&!shot&&!reveal)prompts(t)
+ else if(!isTitle&&!screen&&!shot&&!reveal){
+  prompts(t)
+  const sprinting=(walk.keys.has('ShiftLeft')||walk.keys.has('ShiftRight'))&&walk.moving
+  const wantFov=sprinting?63.5:60
+  if(Math.abs(camera.fov-wantFov)>.02){
+   camera.fov+=(wantFov-camera.fov)*Math.min(1,dt*7)
+   camera.updateProjectionMatrix()
+  }
+ }
  const {x,z,location:walking}=walk.data
   const location=worksite?.interior||walking
   const fires=[]
