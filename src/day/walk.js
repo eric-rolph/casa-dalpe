@@ -83,8 +83,14 @@ export function make(game,plan){
    against=ways.hit;let best=1e-4,u=0,v=0
    const attempt=(a,b)=>{const s=(a*mx+b*mz)/(m*m);if(s<=best)return;const t=ways.pass(x,y,z,x+a,z+b);if(t===t){best=s;ny=t;u=a;v=b}}
    attempt(mx,0);attempt(0,mz)
-   for(let k=1;k<5;k++)for(let s=0;s<2;s++){const a=(s?-side:side)*k*.33,c=cos(a);attempt((mx*c-mz*sin(a))*c,(mx*sin(a)+mz*c)*c);if(u&&v)side=sign(u*-mz+v*mx)||side}
-   if(ny!==ny){data.vx*=.5;data.vz*=.5;held=true;return}
+   for(let k=1;k<7;k++)for(let s=0;s<2;s++){const a=(s?-side:side)*k*.26,c=cos(a);attempt((mx*c-mz*sin(a))*c,(mx*sin(a)+mz*c)*c);if(u&&v)side=sign(u*-mz+v*mx)||side}
+   if(ny!==ny){
+    if(ways.stuck(x,y,z)>.004){
+     const free=ways.free(x,y,z,false,PERSON,.35)
+     if(free){const fx=free.x-x,fz=free.z-z,fd=hypot(fx,fz);if(fd>1e-4){const step=min(.015,fd);data.x+=fx/fd*step;data.z+=fz/fd*step}}
+    }
+    data.vx*=.5;data.vz*=.5;held=true;return
+   }
    nx=x+u;nz=z+v;data.vx=u/h;data.vz=v/h
   }
   // An edge to the side of the way comes as a surprise. It is taken when the eye

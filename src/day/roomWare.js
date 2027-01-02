@@ -3,7 +3,7 @@ import {part,putage} from './winterWare.js'
 
 // The laying-out rectangle includes the low apron. Keep the tall part of
 // the stove back against the wall, particularly at Faggio's stable door.
-const {PI,min,max,cos,sin}=Math
+const {PI,min,max,cos,sin,abs}=Math
 const iron=['iron',{c:0x423f3d}],brass=['brass',{c:0xa48139,m:.68}]
 const slate=['stone',{c:0x585550}],brick=['brick',{c:0x724630}]
 const box=(k,m,x,y,z,w,h,d,r=.005)=>k.box(m,[w,h,d],{at:[x,y,z],r,plain:r===0})
@@ -16,13 +16,16 @@ function courses(k,x,d,y,tall,w,z,seed){
  // Stagger the bed joints. At the mouth of the stove the leading arrises
  // are worn pale. Behind the bars the colour falls away to smoke black.
  const step=tall/6
+ const palette=[0x746b5f,0x54575b,0x676158,0x4e4b47,0x786f62,0x5c5b59]
  for(let j=0;j<6;j++){
   const cut=(.36+.26*(j%2))*d
-  const stain=j<2?.78:1
-  const value=.87+.11*sin(j*5+seed)
-  const tint=new T.Color(j%3?0x6b655d:0x716e67).multiplyScalar(value*stain)
-  box(k,['stone',{c:tint.getHex()}],x,y+(j+.5)*step,z-(d-cut)/2,w,step-.002,cut-.003,.007)
-  box(k,slate,x+.0025*cos(seed+j),y+(j+.5)*step,z+cut/2,w+.003,step-.002,d-cut-.003,.009)
+  const stain=j<2?.68:j===2?.84:1
+  const value=.85+.14*sin(j*5.3+seed)
+  const tint=new T.Color(palette[(j+Math.abs(Math.round(seed*3)))%palette.length]).multiplyScalar(value*stain)
+  const front=new T.Color(j<2?0x3d3935:palette[(j+2)%palette.length]).multiplyScalar(.9+.1*cos(j*3.7+seed))
+  const bump=.0045*sin(j*2.9+seed)
+  box(k,['stone',{c:tint.getHex()}],x+bump*.5,y+(j+.5)*step,z-(d-cut)/2,w+abs(bump),step-.003,cut-.003,.008)
+  box(k,['stone',{c:front.getHex()}],x+.0035*cos(seed+j),y+(j+.5)*step,z+cut/2,w+.005+abs(bump)*.5,step-.003,d-cut-.003,.010)
  }
 }
 function oven(k,w,d,h,dome){

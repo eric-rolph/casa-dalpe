@@ -1399,13 +1399,13 @@ export function reach({game,state:s,save,sound,walk,site=null}){
    return
   }
   // Ride low at the side of the view and trail a little behind each turn.
-  const left=busy?-1:1,g=t.hold||[.25,-.215,-.52],far=Math.max(0,t.size-.24)*.55
+  const left=busy?-1:1,g=t.hold||[.25,-.215,-.52],far=Math.max(0,t.size-.24)*.60,bulk=Math.max(0,t.size-.55)
   const cock=grip?.mode==='hand'?clamp((performance.now()-grip.start-230)/900,0,1):0
   // A telephone held upright is narrow. There it stays in the picture.
   const side=site?Math.min(g[0],Math.tan(camera.fov*Math.PI/360)*camera.aspect*(far-g[2])*.5):g[0]
   // The arms sink a finger's breadth under a slab.
   const sink=sag(t)
-  const goal=tmp.set(side*left*(1-.45*(t.tip||0)),g[1]-sink-far*.35+.1*(t.tip||0)+.06*cock,g[2]-far-.09*(t.tip||0)+.2*cock).applyMatrix4(camera.matrixWorld)
+  const goal=tmp.set(side*left*(1-.45*(t.tip||0)),g[1]-sink-far*.35-bulk*.20+.1*(t.tip||0)+.06*cock,g[2]-far-.09*(t.tip||0)+.2*cock).applyMatrix4(camera.matrixWorld)
   t.tip=lerp(t.tip||0,t.pouring?1:0,1-Math.exp(-dt*(t.pouring?3.2:9)))
   const tilt=(t.tilt||0)+t.tip*(t.pourTilt??1.5)
   if(site)clear(t,goal)

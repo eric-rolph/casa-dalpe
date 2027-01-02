@@ -13,7 +13,7 @@ export const files={
  A:words(`edges swift alberi alpenPot alpina arrivalRolls audioCache barrel beechLeaf botanicals campFire carry carve clasp cordwood craft crema dishArt
   doorway drinks enamel espresso feel fieldAudio fieldUi finishing fireRing flora foley fruiting fungi garnish grasp hand
   handLens haul herbs irrigation joinery kitchenLore knock ladle lantern leafFall linen melt moka morsel new-texture notebook
-  paint parterre patina physicsEntry pinch placing pointer pour purr ricette riders ritual roomInk seedling simmer sleeve soundMap
+  paint paintMedia parterre patina physicsEntry pinch placing pointer pour purr ricette riders ritual roomInk seedling simmer sleeve soundMap
   spout stones tableware tilth toolHands toolMetal ui ware wildModels windowSoil`),
  B:words(`panelDrive bodies reach sound photo
   arrivalBrambles arrivalCloth arrivalCrates arrivalFell arrivalGround arrivalProps touchArrival touchBarrow
@@ -293,6 +293,7 @@ export const names={
  'Bed frame':['campTent','campTent'],
  'Enamel mug grip':['toolHands','toolHands'],
  'Micio · ':['micio','touchCat'],
+ 'Neighbor · boots and satchel':['neighbors','reach'],
  liquid:['elements','clasp roomKit utilities'],
  // The name of a material: straps that can be undone are cut out by it.
  strap:['camp','touchStores'],

@@ -383,6 +383,23 @@ export function reach({game,state:s,save,sound,walk}){
    if(best)hit=best
   }
   if(hit?.thing&&(hit.distance>hit.thing.reach||!hit.thing.shown||hit.thing.when&&!hit.thing.when(s)))hit={...hit,thing:null}
+  // Block picking rays through a seated neighbor's torso (Teresa / Aldo / Viola).
+  if(hit?.thing){
+   const guest=scene.getObjectByName('Neighbor · boots and satchel')
+   if(guest?.visible){
+    const gp=guest.getWorldPosition(tmp)
+    const cx=gp.x,cz=gp.z-.06,r=.26,ox=eye.x-cx,oz=eye.z-cz
+    const a=dir.x*dir.x+dir.z*dir.z,b=2*(ox*dir.x+oz*dir.z),c=ox*ox+oz*oz-r*r
+    const disc=b*b-4*a*c
+    if(a>1e-5&&disc>=0){
+     const tHit=(-b-Math.sqrt(disc))/(2*a)
+     if(tHit>.05&&tHit<hit.distance-.04){
+      const hy=eye.y+dir.y*tHit
+      if(hy>=gp.y+.48&&hy<=gp.y+1.42)hit={...hit,thing:null}
+     }
+    }
+   }
+  }
   if(hit)hit.centre=centre
   if(hit)hit.straight=straight
   return hit

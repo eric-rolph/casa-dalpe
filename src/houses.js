@@ -144,13 +144,16 @@ function material(name){
    const mat=new T.MeshStandardMaterial({...options,transparent:true,opacity:.33,depthWrite:false,roughness:.17,metalness:.06})
    // Each window is a closed pane. Only the outward face carries the room glow.
    mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying float paneOut;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\npaneOut=dot(position.xz,normal.xz);')
-    shader.fragmentShader='varying float paneOut;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.vertexShader='varying float paneOut;\nvarying float paneV;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npaneOut=dot(position.xz,normal.xz);\npaneV=clamp(fract(position.y*.9),0.,1.);')
+    shader.fragmentShader='varying float paneOut;\nvarying float paneV;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
      if(paneOut < 0.){
-       float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
        outgoingLight-=totalEmissiveRadiance*(.99-.14*edge);
        diffuseColor.a=.078+.21*edge;
+     }else{
+       float hearth=mix(1.18,.74,paneV);
+       outgoingLight+=totalEmissiveRadiance*(hearth-1.)*.65+vec3(.12,.14,.16)*edge;
      }
      #include <opaque_fragment>`)
    }

@@ -911,7 +911,7 @@ export function make(game,plan=found,{air=mist}={}){
  const sky=new T.HemisphereLight(0xffffff,0x888888,1),key=new T.DirectionalLight(0xffffff,1),wideKey=new T.DirectionalLight(0x000000,1)
  // The picture of the shadow is looked up as far as a point and a half away, to
  // both sides. With less than this a wall in the sun gets stripes of its own.
- const box=(l,r,points)=>{l.castShadow=true;l.shadow.autoUpdate=false;l.shadow.mapSize.set(points,points);l.shadow.normalBias=2.4*2*r/points;Object.assign(l.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:4*r+60});l.userData={r,point:2*r/points,at:V(0,-999,0),dirty:true};l.shadow.camera.updateProjectionMatrix()}
+ const box=(l,r,points)=>{l.castShadow=true;l.shadow.autoUpdate=false;l.shadow.mapSize.set(points,points);l.shadow.bias=-.00035;l.shadow.normalBias=2.4*2*r/points;Object.assign(l.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:4*r+60});l.userData={r,point:2*r/points,at:V(0,-999,0),dirty:true};l.shadow.camera.updateProjectionMatrix()}
  box(key,24,phone?2048:3072);if(!phone)box(wideKey,65,1024)
  scene.add(sky,key,key.target);if(!phone)scene.add(wideKey,wideKey.target)
  const back=scene.background,open=scene.background=new T.Color()

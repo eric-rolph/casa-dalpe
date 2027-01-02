@@ -18,7 +18,7 @@ const rim=(b,x,z,r)=>b.ring(bronze,x,.008,z,r,.003,14,IRON)
 function table(b){
  for(const s of [-1,1]){
   for(const j of [-1,1]){
-   const x=s*1.128,z=.37*j,foot=ground(X+x,Z+z)-Y-.044
+   const x=s*1.128,z=.37*j,foot=ground(X+x,Z+z)-Y-.11
    b.box(hull,x,foot*.5,z,.11,-foot,.117)
    b.box(0x776953,x,foot+.08,z,.158,.142,.15,STONE)
    b.disk(0x633819,x,-.004,z,.012,.006,7,IRON)
@@ -36,12 +36,14 @@ function benches(b){
  // Match the person standing on the upslope side of the serving ledge.
  const ty=ground(8.99,2.731)+.756-Y
  for(const a of [-1,1])for(const v of [-1,1]){
-  const x=.91+.29*a,z=.9+.184*v,low=ground(X+x,Z+z)-Y-.04
+  const x=.91+.29*a,z=.9+.184*v,low=ground(X+x,Z+z)-Y-.10
   b.box(hull,x,(low+ty)*.5,z,.076,ty-low,.077)
  }
  for(let i=-1;i<=1;i++)b.box(oak,.91,ty-.028,.9+.198*i,.804,.056,.195)
- const under=ground(stoolX,stoolZ)-Y-.04
- for(const a of [-1,1])for(const v of [-1,1])b.box(oak,stoolX-X+.163*a,(under-.254)*.5,stoolZ-Z+.189*v,.053,-.254-under,.061)
+ for(const a of [-1,1])for(const v of [-1,1]){
+  const under=ground(stoolX+.163*a,stoolZ+.189*v)-Y-.09
+  b.box(oak,stoolX-X+.163*a,(under-.254)*.5,stoolZ-Z+.189*v,.053,-.254-under,.061)
+ }
  b.box(hull,stoolX-X,-.277,stoolZ-Z,.49,.046,.531)
  for(let j=0;j<2;j++){
   const x=rail-X

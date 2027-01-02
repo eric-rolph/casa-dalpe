@@ -113,12 +113,14 @@ export function ritual({root,sound,caption}){
   lathe(saucer,pearl,[[0,.003],[.07,.003],[.119,.008],[.146,.021],[.15,.025],[.148,.028],[.138,.028],[.11,.018],[.07,.013],[0,.013]])
   loop(saucer,glaze,.139,.028,.0033);loop(saucer,gold,.128,.025,.0012)
   loop(saucer,glaze,.076,.015,.0016)
+  // Join the saucer BEFORE attaching the movable articulated spoon
+  join(saucer)
   const spoon=group(saucer,0,.034,.106)
   spoon.rotation.y=.27*side
   oval(spoon,metal,-side*.068,0,0,.033,.007,.021,24)
   oval(spoon,metal,side*.036,.001,0,.092,.004,.0068,20)
   oval(spoon,metal,side*.117,.001,0,.023,.004,.011,20)
-  join(spoon);join(saucer)
+  join(spoon)
   lathe(cup,glaze,[[0,.001],[.047,0],[.052,.005],[.052,.013],[.066,.024],[.078,.048],[.085,.103],[.086,.125],[.086,.13]])
   lathe(cup,pearl,[[.086,.13],[.085,.133],[.079,.133],[.078,.129],[.077,.101],[.073,.056],[.065,.032],[.046,.015],[0,.015]])
   loop(cup,gold,.085,.132,.0019);loop(cup,pearl,.086,.123,.0021);loop(cup,gold,.052,.01,.0016)
@@ -140,6 +142,9 @@ export function ritual({root,sound,caption}){
    oval(brew,seedGold,r*cos(a),.001,r*sin(a),.002,.0006,.0014)
   }
   join(brew)
+  // Golden crema ripple ring (pulses on stir & Salute!)
+  const rippleMat=new T.MeshBasicMaterial({color:0xffdd94,transparent:true,opacity:0,depthWrite:false})
+  const ripple=mesh(brew,new T.TorusGeometry(.024,.0022,6,32).rotateX(PI/2),rippleMat,0,.003,0)
   const breath=group(cup,0,.122,0)
   for(let i=0;i<5;i++){
    const m=new T.SpriteMaterial({map:steamMap,transparent:true,depthWrite:false,opacity:0})
@@ -148,8 +153,7 @@ export function ritual({root,sound,caption}){
    vapor.push({q,i:i*1.2+side*.35,side})
   }
 
-  // Three loose wedges make a small crostata. The crust has the pinched
-  // edge of a tart tin and a broken biscuit crumb under the preserve.
+  // Three loose wedges make a small crostata.
   shade(food,0,.001,0,.116,.105)
   const pieces=[]
   const jam=side<0?jelly:mat(0xd97214,{roughness:.225})
@@ -198,8 +202,8 @@ export function ritual({root,sound,caption}){
   join(sprig);join(food)
   const sign=mesh(root,new T.ExtrudeGeometry(shape,{depth:.003,bevelSize:.002,bevelThickness:.002,bevelSegments:3}),heartMat)
   sign.rotation.x=-1.05;sign.visible=false;sign.castShadow=false
-  return {x,z,side,px,pz,cup,food,brew,breath,pieces,sign,grip:tableHand(cup,side),tx:x,tz:z,
-   parked:false,sips:3,bites:3,owned:null,sipAt:-10,biteAt:-10,heartAt:-10,fillAt:-10}
+  return {x,z,side,px,pz,cup,spoon,food,brew,ripple,rippleMat,breath,pieces,sign,grip:tableHand(cup,side),tx:x,tz:z,
+   parked:false,sips:3,bites:3,owned:null,sipAt:-10,biteAt:-10,heartAt:-10,fillAt:-10,stirAt:-10,rippleAt:-10,swirl:0}
  }
  guests.push(place(-1),place(1))
  const home=g=>{g.parked=false;g.tx=g.x;g.tz=g.z}
@@ -212,6 +216,13 @@ export function ritual({root,sound,caption}){
   if(guests.every(q=>q.parked)){
    cheers=time;struck=false
   }
+ }
+ function stir(index){
+  const g=guests[index]
+  if(!g||g.parked||time-g.stirAt<2.0||time-g.sipAt<1.53||g.sips<=0)return false
+  g.stirAt=time;g.rippleAt=time
+  sound('ceramic',.34,{pan:g.side*.36})
+  return true
  }
  function sip(g){
   if(g.parked){home(g);return}
@@ -232,6 +243,13 @@ export function ritual({root,sound,caption}){
  const available=g=>g.owned===null&&time-g.sipAt>1.53&&time-g.fillAt>.82&&time-cheers>1.34
  function down(id,x,z){
   if(active.has(id))return false
+  // Check resting spoons first for crema stirring
+  for(let i=0;i<guests.length;i++){
+   const g=guests[i]
+   if(hypot(g.x-x,(g.z+.106)-z)<.078&&!g.parked&&g.sips>0){
+    stir(i);return true
+   }
+  }
   for(const g of guests)if(hypot(g.px-x,g.pz-z)<.106){
    active.set(id,{g,x,z,food:true});return true
   }
@@ -278,6 +296,8 @@ export function ritual({root,sound,caption}){
  }
  function key(k,down){
   const a=String(k).toLowerCase().replace(/^key/,'')
+  if(down&&a==='s'){stir(0);return true}
+  if(down&&a==='j'){stir(1);return true}
   if(a!=='a'&&a!=='l')return false
   const g=guests[a==='a'?0:1]
   if(down&&available(g)&&!g.held){
@@ -293,16 +313,37 @@ export function ritual({root,sound,caption}){
   if(!struck&&clink>=.255){
    struck=true
    sound('ceramic',.87,{pan:0});caption('Salute!')
-   for(const g of guests)mark(g,g.side*.047,.29)
+   for(const g of guests){mark(g,g.side*.047,.29);g.rippleAt=time}
   }
   if(clink>=.86&&old-cheers<.86)for(const g of guests)home(g)
   if(clink>=1.18&&old-cheers<1.18)sound('ceramic',.43,{pan:.04})
   for(const g of guests){
-   const {cup,brew,side}=g,s=time-g.sipAt,f=time-g.fillAt,b=time-g.biteAt
+   const {cup,spoon,brew,ripple,rippleMat,side}=g
+   const s=time-g.sipAt,f=time-g.fillAt,b=time-g.biteAt,st=time-g.stirAt
    if(s>=.52&&old-g.sipAt<.52){
     g.sips--;sound('sip',.7,{pan:side*.21,last:!g.sips})
    }
    if(s>=1.34&&old-g.sipAt<1.34)sound('ceramic',.32,{pan:side*.4})
+   if(st>=.75&&old-g.stirAt<.75)sound('ceramic',.26,{pan:side*.36})
+   if(st>=1.35&&old-g.stirAt<1.35)sound('ceramic',.22,{pan:side*.36})
+
+   // Spoon stirring orbit animation
+   if(st>=0&&st<1.95){
+    const lift=smooth(st/.32)*(1-smooth((st-1.55)/.38))
+    const orbit=sat((st-.28)/1.28)
+    const ang=orbit*TAU*1.5*side
+    spoon.position.set(
+     Math.cos(ang)*.032*lift,
+     .034+.145*lift,
+     .106*(1-lift)+Math.sin(ang)*.032*lift
+    )
+    spoon.rotation.set(0,.27*side+ang*lift,side*1.32*lift)
+    g.swirl+=dt*2.4*lift
+   }else{
+    spoon.position.set(0,.034,.106)
+    spoon.rotation.set(0,.27*side,0)
+   }
+
    const tasteLift=smooth(s/.58)*(1-smooth((s-.88)/.46))
    const lift=g.parked?.139:g.owned!==null?.071:0
    const bob=clink<.86?sin(PI*clink/.86):0
@@ -314,11 +355,25 @@ export function ritual({root,sound,caption}){
    cup.rotation.z=side*(bump*.078+.011*bob)
    g.grip(dt,g.parked||g.owned!==null||s<1.36||clink<1.1,tasteLift)
    brew.rotation.x=.20*tasteLift
+   brew.rotation.y=g.swirl
    const amount=f<.72?3*smooth(f/.72):g.sips+(s>=.52?1-smooth((s-.52)/.31):0)
    brew.visible=amount>.008
    brew.position.y=.019+.032*amount
    brew.scale.setScalar(.807+.061*amount)
    g.breath.visible=amount>.1&&tasteLift<.05
+
+   // Golden crema ripple ring animation
+   const rip=time-g.rippleAt
+   if(rip>=0&&rip<1.35){
+    const u=rip/1.35
+    ripple.visible=true
+    const sc=.4+u*2.4
+    ripple.scale.set(sc,1,sc)
+    rippleMat.opacity=(1-u)*.68
+   }else{
+    ripple.visible=false
+   }
+
    if(g.bites<3&&b<.71){
     const part=g.pieces[g.bites],p=sat(b/.47)
     part.position.set(-side*.063*p,.177*p,.129*p)
@@ -343,18 +398,19 @@ export function ritual({root,sound,caption}){
   for(const {q,i,side} of vapor){
    const f=(time*.34+i*.19+1)%1
    const fade=sin(PI*f)
+   const stirred=guests[side<0?0:1]&&time-guests[side<0?0:1].stirAt<2.2?1.35:1
    q.position.set(.026*sin(i*3.1+f*4.5)+.014*f*side,.035+.165*f,.016*cos(f*5.2+i*2.3))
    const s=.058+.105*f
    q.scale.set(s*(1+.18*sin(f*4+i)),s*(1.05+.12*f),1)
-   q.material.opacity=fade*fade*.32
+   q.material.opacity=Math.min(.5,fade*fade*.32*stirred)
    q.material.rotation=f*1.1*side+i*.4
   }
  }
  function reset(){
   active.clear();cheers=-10;struck=true
   for(const g of guests){
-   g.owned=null;g.held=false;g.sips=3;g.bites=3
-   g.heartAt=g.sipAt=g.fillAt=g.biteAt=-10
+   g.owned=null;g.held=false;g.sips=3;g.bites=3;g.swirl=0
+   g.heartAt=g.sipAt=g.fillAt=g.biteAt=g.stirAt=g.rippleAt=-10
    home(g);g.cup.position.set(g.x,.022,g.z)
    for(const part of g.pieces){
     part.visible=true;part.position.set(0,0,0);part.rotation.x=0;part.scale.setScalar(1)
@@ -363,7 +419,7 @@ export function ritual({root,sound,caption}){
   tick(0)
  }
  tick(0)
- return {down,move,up,tick,key,reset,
+ return {down,move,up,tick,key,reset,stir,
    raised:i=>guests[i].parked,
    report:()=>guests.map(g=>({sips:g.sips,bites:g.bites,raised:g.parked,held:g.owned!==null}))}
 }

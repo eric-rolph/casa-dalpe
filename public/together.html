@@ -9,45 +9,93 @@
  --brass:#ffda91;
  --shade:0 1px 4px #231406,0 0 10px #190e06c9;
  position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
- padding:max(env(safe-area-inset-top),3vh) max(env(safe-area-inset-right),3.5vw) max(env(safe-area-inset-bottom),3.6vh) max(env(safe-area-inset-left),3.5vw);
- background:linear-gradient(#160e08b8,transparent 21%,transparent 78%,#1e1007b8)
+ padding:max(env(safe-area-inset-top),2.4vh) max(env(safe-area-inset-right),3vw) max(env(safe-area-inset-bottom),2.6vh) max(env(safe-area-inset-left),3vw);
+ background:linear-gradient(#160e08b8,transparent 20%,transparent 76%,#1e1007cc)
 }
 #pair button,#pair a{
- pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:44px;gap:8px;padding:0 13px;
+ pointer-events:auto;touch-action:manipulation;min-height:42px;min-width:42px;gap:6px;padding:0 11px;
  color:var(--ivory);line-height:1;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center
 }
-#pair svg{width:20px;height:20px}
+#pair svg{width:18px;height:18px;flex-shrink:0}
 #pair button:is(:hover,:focus-visible),#pair a:hover{color:var(--brass)}
 #pair header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-shadow:var(--shade)}
 #pair header button{text-shadow:inherit;padding:0}
 #pair header svg{filter:drop-shadow(0 1px 3px #1b1007)}
 #pair header a{grid-column:1;justify-self:start;padding:0;font:500 20px var(--serif)}
 #pair header aside{grid-column:3;justify-self:end;display:flex;gap:4px}
-#act{grid-column:2;display:flex;gap:clamp(16px,3vw,43px)}
-#pair #act button{font:500 clamp(20px,1.8vw,26px)/1 var(--serif);position:relative}
+#act{grid-column:2;display:flex;gap:clamp(14px,2.8vw,40px)}
+#pair #act button{font:500 clamp(19px,1.8vw,25px)/1 var(--serif);position:relative}
 #pair #act [aria-pressed=true]{color:var(--brass)}
 #act [aria-pressed=true]::after{
  content:"";position:absolute;bottom:5%;left:4%;right:4%;height:2px;background:currentColor;
  clip-path:polygon(0 55%,30% 0,100% 32%,95% 74%,12% 100%)
 }
-#pair footer{display:grid;gap:10px;justify-items:center}
-#hint,#notice{font:italic 500 clamp(19px,1.8vw,25px)/1.15 var(--serif);text-shadow:var(--shade);text-align:center;text-wrap:balance}
-#notice{position:absolute;left:50%;transform:translateX(-50%);top:max(13%,72px);width:min(460px,88vw);font-size:clamp(24px,2.4vw,33px)}
+#pair footer{display:grid;gap:8px;justify-items:center;position:relative}
+#hint,#notice{font:italic 500 clamp(17px,1.6vw,22px)/1.18 var(--serif);text-shadow:var(--shade);text-align:center;text-wrap:balance}
+#notice{position:absolute;left:50%;transform:translateX(-50%);top:max(12%,68px);width:min(480px,88vw);font-size:clamp(22px,2.3vw,30px);pointer-events:none}
+#promptPill:not([hidden]) ~ #notice{top:max(17%,106px)}
 #notice.quiet{width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #hint:empty,#notice:empty{display:none}
+#promptPill{
+ pointer-events:auto;position:absolute;top:max(10.5%,58px);left:50%;transform:translateX(-50%);
+ display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;border-radius:999px;
+ background:#291b10d8;border:1px solid #deb57966;color:#fbf0d5;font:italic 500 15px/1.2 var(--serif);
+ box-shadow:0 3px 10px #160d0666;max-width:90vw
+}
+#promptPill button{min-height:28px;min-width:28px;padding:0 6px;border-radius:999px;font-size:13px}
+#promptPill[hidden]{display:none}
+#studioDrawer{
+ pointer-events:auto;width:min(740px,96vw);padding:12px 14px;border-radius:6px;
+ background:#24170ff0;border:1px solid #deb57978;box-shadow:0 10px 28px #120903a8;
+ display:grid;gap:10px;color:#f7ead0;font-size:12px;margin-bottom:2px
+}
+#studioDrawer[hidden]{display:none}
+.studioRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.studioLabel{font:600 11px/1 var(--sans,system-ui,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#d6b788;min-width:60px}
+#pair .chip{
+ min-height:32px;min-width:0;padding:0 8px;border-radius:4px;font-size:12px;font-weight:560;
+ background:#382519b8;border:1px solid #deb5793d;color:#f5e7ca
+}
+#pair .chip[aria-pressed=true]{background:#614026;border-color:var(--brass);color:var(--brass)}
+#pair .chip .swatches{display:inline-flex;gap:2px;margin-right:4px}
+#pair .chip .swatches i{width:9px;height:9px;border-radius:50%;display:block;box-shadow:0 0 0 1px #1d120980}
+#critiqueCard{
+ pointer-events:auto;width:min(520px,94vw);padding:12px 16px;border-radius:6px;
+ background:#f8edd3f2;color:#2c2218;border:1px solid #b5894b99;box-shadow:0 10px 28px #12090377;
+ display:grid;gap:4px;text-align:left;margin-bottom:2px
+}
+#critiqueCard[hidden]{display:none}
+#critiqueCard .ctitle{font:600 18px/1.15 var(--serif);color:#3b2618;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#critiqueCard .cwho{font:600 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#825329}
+#critiqueCard .cnote{font:italic 400 14px/1.38 var(--serif);color:#3c2e22}
+#portfolioStrip{
+ pointer-events:auto;display:flex;gap:8px;overflow-x:auto;max-width:94vw;padding:6px 8px;
+ background:#24170fe0;border:1px solid #deb57966;border-radius:6px;margin-bottom:2px
+}
+#portfolioStrip[hidden]{display:none}
+#pair .thumbBtn{
+ min-width:112px;min-height:70px;padding:4px 4px 6px;border-radius:4px;flex-direction:column;gap:3px;
+ border:1px solid #deb57955;background:#191009;overflow:hidden
+}
+#pair .thumbBtn img{width:102px;height:62px;object-fit:cover;display:block;border-radius:2px}
+#pair .thumbBtn span{font-size:11px;line-height:1.28;padding-bottom:1px;color:#ead7b3;max-width:106px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pair .thumbBtn[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
 #actions{
  display:flex;align-items:center;max-width:100%;justify-content:center;flex-wrap:wrap;
- background:#291b10e0;border-block:1px solid #deb57980;border-radius:4px;
- box-shadow:0 2px 5px #23140447
+ background:#291b10e8;border:1px solid #deb57978;border-radius:5px;
+ box-shadow:0 4px 12px #160c0466;padding:1px 2px
 }
-#pair[data-scene="ritual"] #actions{display:contents}
-#pair #actions button{position:relative;font-size:14px;font-weight:620}
-#actions .merge{display:flex;align-items:center;border-right:1px solid #efcb8938}
-#pair #actions .tool{padding:0;width:44px}
+#pair[data-scene="ritual"] #actions{background:transparent;border:none;box-shadow:none;padding:0}
+#pair #actions button{position:relative;font-size:13px;font-weight:600;padding:0 9px;min-width:38px;min-height:40px}
+#actions .merge{display:flex;align-items:center;border-right:1px solid #efcb8933;padding-right:2px;margin-right:2px}
+#actions .toolsGroup{display:flex;align-items:center;border-right:1px solid #efcb8933;padding-right:2px;margin-right:2px}
+#pair #actions .tool{padding:0;width:38px;min-width:38px}
 #pair #actions button.main{color:var(--brass)}
-#pair #actions button:enabled:is(:hover,:focus-visible){background-color:#fbe7ba1a;color:#fff5d7}
-#pair #actions .dot{width:19px;height:19px;box-shadow:0 0 0 1px #e7c99b88;border-radius:100%}
+#pair #actions button[aria-pressed=true]:not(.cupSeat):not(.railGrip){background-color:#fbe7ba24;color:var(--brass)}
+#pair #actions button:enabled:is(:hover,:focus-visible){background-color:#fbe7ba1d;color:#fff5d7}
+#pair #actions .dot{width:17px;height:17px;box-shadow:0 0 0 1px #e7c99b88;border-radius:100%;display:block}
 #pair #actions button[aria-pressed=true] .dot{box-shadow:0 0 0 2px #281406,0 0 0 4px var(--brass)}
+#pair #actions .badge{font:600 12px/1 system-ui,sans-serif;color:#e7c894;padding:0 10px;border-right:1px solid #efcb8933}
 #pair #actions .railGrip{position:fixed;transform:translate(-50%,-50%);width:65px;padding:0;gap:6px;color:#fff4cf;text-shadow:var(--shade);filter:drop-shadow(0 1px 3px #231309)}
 #actions .railGrip kbd{font:inherit}
 #actions .railGrip[data-action="grip1"]{flex-direction:row-reverse}
@@ -57,52 +105,60 @@
  position:fixed;transform:translate(-50%,-50%);padding:0;width:46px;height:46px;
  background:#1b5051;color:#fff5d6;box-shadow:inset 0 0 0 2px #ffe5b690,0 2px 6px #28150366;border-radius:50%
 }
-#pair #actions .cupSeat:last-child{background:#8d3925}
+#pair #actions .cupSeat:nth-child(2){background:#8d3925}
 #pair #actions .cupSeat[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--brass),0 0 10px #ffce7399}
 #pair #actions .cupSeat:enabled:is(:hover,:focus-visible){background-color:#553322}
 #pair #actions .cupSeat svg{transform:rotate(var(--direction,0deg))}
-#guideBook{
- background:#fbefcd;color:#26352a;width:min(430px,93vw);padding:clamp(24px,4vw,36px);
- border-radius:4px;border:none;box-shadow:0 18px 60px #190f0866
+#pair #actions .ritualStirBar{
+ display:flex;gap:6px;background:#291b10d8;border:1px solid #deb57966;border-radius:999px;padding:2px 6px
 }
-#guideBook h2{font-size:36px}
-#guideBook p{margin:12px 0;line-height:1.6}
+#pair #actions .ritualStirBar button{min-height:34px;font-size:12px;padding:0 10px;border-radius:999px}
+#guideBook{
+ background:#fbefcd;color:#26352a;width:min(460px,93vw);padding:clamp(22px,4vw,34px);
+ border-radius:6px;border:none;box-shadow:0 18px 60px #190f0866
+}
+#guideBook h2{font-size:32px}
+#guideBook p{margin:10px 0;line-height:1.55;font-size:15px}
 #guideBook::backdrop{background:#1a151180}
-#guideBook button{color:#654723;min-height:44px;text-decoration:underline;text-underline-offset:5px}
+#guideBook button{color:#654723;min-height:42px;text-decoration:underline;text-underline-offset:5px}
 #guideBook button:hover{color:#973015}
 #view{cursor:crosshair}
 #view[data-scene="look"]{cursor:default}
 #view[data-scene="stones"]{cursor:pointer}
 #view[data-scene="ritual"]{cursor:grab}
 #view[data-scene="ritual"]:active{cursor:grabbing}
-@media(max-width:740px){
- #pair{padding:max(10px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+@media(max-width:760px){
+ #pair{padding:max(8px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
  #pair .wide{display:none}
  #pair header{grid-template-columns:auto 1fr auto}
  #pair header aside{gap:0}
- #pair #act{justify-self:center;gap:clamp(12px,3.8vw,24px)}
- #pair #act button{font-size:18px}
- #pair footer{gap:7px}
- #pair #actions button{padding:0 9px;min-width:40px;gap:8px;font-size:13px}
- #pair #actions .tool{width:40px}
- #pair #actions .dot{width:16px;height:16px}
+ #pair #act{justify-self:center;gap:clamp(10px,3.2vw,20px)}
+ #pair #act button{font-size:17px;padding:0 6px}
+ #pair footer{gap:5px}
+ #pair #actions button{padding:0 7px;min-width:34px;min-height:36px;font-size:12px;gap:4px}
+ #pair #actions .tool{width:34px;min-width:34px}
+ #pair #actions .dot{width:15px;height:15px}
+ #actions .merge,#actions .toolsGroup{padding-right:1px;margin-right:1px}
+ #promptPill{top:56px;font-size:13px}
 }
-@media(max-width:370px){
- #pair #act{gap:8px}
- #pair #act button{font-size:16px}
- #pair #actions button{padding:0 5px;min-width:36px}
- #pair #actions .tool,#pair header aside button,#pair header a{min-width:36px;width:36px}
+@media(max-width:400px){
  #pair .key{display:none}
+ #pair #act{gap:6px}
+ #pair #act button{font-size:15px}
+ #pair #actions button{padding:0 4px;min-width:29px;font-size:11px}
+ #pair #actions .tool{width:29px;min-width:29px}
+ #pair #actions .dot{width:13px;height:13px}
+ #pair svg{width:15px;height:15px}
 }
 @media(max-width:310px){
  #pair #act{grid-row:2;grid-column:1/-1}
 }
 @media(max-height:620px){
- #pair{padding-block:4px 7px}
- #pair button,#pair a{min-height:38px}
- #hint{font-size:17px}
+ #pair{padding-block:4px 6px}
+ #pair button,#pair a{min-height:36px}
+ #hint{font-size:15px}
  #pair footer{gap:3px}
- #notice{top:12%}
+ #notice{top:11%}
 }
 </style></head>
 <body>
@@ -113,8 +169,15 @@
   <nav id="act" aria-label="At the table"></nav>
   <aside><button id="music" aria-label="Mute" title="Mute (M)"></button><button id="how" aria-label="How to play" title="How to play (?)"></button></aside>
  </header>
+ <div id="promptPill" hidden></div>
  <output id="notice" aria-live="polite"></output>
- <footer><p id="hint" aria-live="polite"></p><nav id="actions" aria-label="Actions"></nav></footer>
+ <footer>
+  <section id="studioDrawer" aria-label="Studio options" hidden></section>
+  <section id="critiqueCard" aria-label="Neighbor note" hidden></section>
+  <section id="portfolioStrip" aria-label="Saved paintings" hidden></section>
+  <p id="hint" aria-live="polite"></p>
+  <nav id="actions" aria-label="Actions"></nav>
+ </footer>
 </main>
 <dialog id="guideBook" aria-labelledby="topic"><h2 id="topic"></h2><div id="explain"></div><form method="dialog"><button>Back to the table</button></form></dialog>
 <div id="loading"><div><h2>Table for two</h2><i id="meter"></i></div></div>

@@ -51,7 +51,7 @@ function furniture(b,l){
  const {x,z,B,T,H,F,table:q,rack:r,field:f}=l
  const {board,stick,stone,hoop,cloth}=b
  function post(u,v,h,w=.046,c=oak){
-  const y=ground(u,v)-.05
+  const y=ground(u,v)-.12
   board(u,(y+h)*.5,v,w,h-y,w,c)
  }
  function trestle(u,v,h,w,d){

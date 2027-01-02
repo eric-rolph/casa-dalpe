@@ -18,8 +18,23 @@ const vector=(d,r,y)=>V(dirs[d][0]*r,y,dirs[d][1]*r)
 const xAt=i=>(i%5-2)*pitch,zAt=i=>(Math.floor(i/5)-1)*pitch
 const first=[1,2,0,1,0, 0,1,0,1,0, 0,2,1,0,1]
 
-export function stones({root,sound,caption}){
+function makeSmokeTex(){
+ const n=64,data=new Uint8Array(n*n*4)
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const r=Math.hypot((x+.5)/n-.5,(y+.5)/n-.5)*2
+  const a=Math.max(0,1-r)
+  const v=a*a*(3-2*a)
+  const i=(y*n+x)*4
+  data[i]=235;data[i+1]=232;data[i+2]=226;data[i+3]=Math.round(v*120)
+ }
+ const t=new T.DataTexture(data,n,n)
+ t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true
+ return t
+}
+
+export function stones({root,sound,caption,onChange}){
  let seed=29337,level=-1,won=false,after=0
+ let hovered=-1,cursor=-1,history=[],startSteps=[]
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const mat=color=>new T.MeshStandardMaterial({color,roughness:.82})
  const add=(parent,geo,m,x=0,y=0,z=0)=>{
@@ -148,6 +163,30 @@ export function stones({root,sound,caption}){
  box(0xa0785c,houseX+.027,.161,houseZ-.023,.018,.05,.018)
  box(0x494343,houseX+.027,.186,houseZ-.023,.024,.009,.024)
  bake(root)
+
+ // Animated miniature campfire embers
+ const emberMat=new T.MeshBasicMaterial({color:0xffbe55,toneMapped:false})
+ const embers=Array.from({length:6},(_,i)=>({
+  mesh:add(root,new T.SphereGeometry(.0028,6,6),emberMat,-.417,.072,.198),
+  phase:i/6
+ }))
+
+ // Animated chimney smoke wisps (shown on win)
+ const smokeTex=makeSmokeTex()
+ const smokePuffs=Array.from({length:6},(_,i)=>{
+  const s=new T.Sprite(new T.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}))
+  s.position.set(houseX+.027,.192,houseZ-.023)
+  root.add(s)
+  return {s,phase:i/6}
+ })
+
+ // Brass hover / keyboard focus ring
+ const focusRing=new T.Mesh(
+  new T.TorusGeometry(.067,.0034,8,40),
+  new T.MeshBasicMaterial({color:0xffe296,transparent:true,opacity:.88})
+ )
+ focusRing.rotation.x=half;focusRing.visible=false;root.add(focusRing)
+
  // Inlaid amber catches the light at each end. No additional scene lights.
  const glowShape=new T.CircleGeometry(.094,32)
  const falloff=new Float32Array(glowShape.attributes.position.count*3)
@@ -183,14 +222,15 @@ export function stones({root,sound,caption}){
   const shadow=add(turn,new T.BufferGeometry(),mat(0x223336))
   const bead=add(turn,new T.SphereGeometry(.00665,12,8),m)
   const other=add(turn,bead.geometry,m)
-  tiles.push({turn,x:xAt(i),z:zAt(i),stripe,shadow,bead,other,mark:m})
+  tiles.push({turn,x:xAt(i),z:zAt(i),stripe,shadow,bead,other,mark:m,hoverAmt:0})
  }
  ;[-1,1].forEach(s=>add(root,new T.BoxGeometry(.038,.006,.013),marker,s*.371,.044,-s*pitch))
  const amber=new T.Color(0xffb122),mint=new T.Color(0x66ffc8),pearl=new T.Color(0xffe9bd)
+
  function reset(){
   level=(level+1)%routes.length
   const route=routes[level]
-  won=false;after=0
+  won=false;after=0;history=[];startSteps=[]
   for(const [j,i] of route.entries()){
    const q=tiles[i],dir=k=>[1,5,-1,-5].indexOf(k-i)
    const a=j===0?2:dir(route[j-1]),b=j===14?0:dir(route[j+1])
@@ -211,7 +251,33 @@ export function stones({root,sound,caption}){
    const n=level?((j<2||j>12)?0:(j===2||j===12?1:Math.floor(rng()*4))):first[i]
    q.steps=-n;q.turn.rotation.y=n*half;q.lift=0
   }
+  startSteps=tiles.map(q=>q.steps)
   trace()
+  onChange?.()
+ }
+ function restart(){
+  won=false;after=0;history=[]
+  tiles.forEach((q,i)=>{q.steps=startSteps[i]??q.steps;q.lift=.5})
+  trace()
+  onChange?.()
+ }
+ function turnTile(idx){
+  if(won||idx<0||idx>=tiles.length)return
+  const q=tiles[idx]
+  q.steps++;q.lift=1
+  history.push(idx)
+  sound('schist',.44,{pan:q.x*1.8,width:.32})
+  trace()
+  onChange?.()
+ }
+ function undo(){
+  if(!history.length||won)return
+  const idx=history.pop()
+  const q=tiles[idx]
+  q.steps--;q.lift=.7
+  sound('schist',.34,{pan:q.x*1.8,width:.25})
+  trace()
+  onChange?.()
  }
  // Trace from both ends. Connected strokes carry amber or sage light.
  function trace(){
@@ -235,28 +301,53 @@ export function stones({root,sound,caption}){
   if(!won)follow(4,0,2,10,2)
   if(won){sound('success',.81);caption('Together',trail)}
  }
+ function hover(x,z){
+  if(won){hovered=-1;return}
+  hovered=tiles.findIndex(tile=>Math.hypot(x-tile.x,z-tile.z+.015)<.074)
+  if(hovered>=0)cursor=hovered
+ }
  function down(id,x,z){
   if(won)return
-  // Input may be projected onto the tabletop below the stone.
-  const q=tiles.find(tile=>Math.hypot(x-tile.x,z-tile.z+.015)<.077)
-  if(!q)return
-  q.steps++;q.lift=1
-  sound('schist',.44,{pan:q.x*1.8,width:.32})
-  trace()
+  const idx=tiles.findIndex(tile=>Math.hypot(x-tile.x,z-tile.z+.015)<.077)
+  if(idx<0)return
+  cursor=idx
+  turnTile(idx)
+ }
+ function key(k,on){
+  if(!on)return
+  if(k==='z'){undo();return}
+  if(won)return
+  if(cursor<0)cursor=10
+  const col=cursor%5,row=Math.floor(cursor/5)
+  if(k==='arrowleft'||k==='a')cursor=row*5+(col+4)%5
+  else if(k==='arrowright'||k==='d')cursor=row*5+(col+1)%5
+  else if(k==='arrowup'||k==='w')cursor=((row+2)%3)*5+col
+  else if(k==='arrowdown'||k==='s')cursor=((row+1)%3)*5+col
+  else if(k===' '||k==='enter')turnTile(cursor)
  }
  function tick(dt,t){
   if(won)after+=dt
   const blend=1-Math.exp(-dt*20)
-  for(const q of tiles){
+  const activeIdx=won?-1:(hovered>=0?hovered:cursor)
+  for(let i=0;i<tiles.length;i++){
+   const q=tiles[i]
    q.lift=Math.max(0,q.lift-dt*3.8)
+   const targetHover=i===activeIdx?1:0
+   q.hoverAmt+=(targetHover-q.hoverAmt)*blend
    q.turn.rotation.y+=(-q.steps*half-q.turn.rotation.y)*blend
-   q.turn.position.y=.032+.017*Math.sin(pi*q.lift)
+   q.turn.position.y=.032+.017*Math.sin(pi*q.lift)+.0055*q.hoverAmt
    q.turn.rotation.x=Math.sin(pi*q.lift)*.091
    const c=won||q.lit===1?amber:q.lit===2?mint:pearl
    q.mark.color.lerp(c,blend)
    q.mark.emissive.copy(q.mark.color)
-   const power=won?1.08+.37*Math.cos(4*after-q.x*8):q.lit?.62:.073
+   const power=won?1.08+.37*Math.cos(4*after-q.x*8):q.lit?.62:.073+.1*q.hoverAmt
    q.mark.emissiveIntensity+=(power-q.mark.emissiveIntensity)*blend
+  }
+  focusRing.visible=activeIdx>=0&&!won
+  if(focusRing.visible){
+   const q=tiles[activeIdx]
+   focusRing.position.set(q.x,q.turn.position.y+.012,q.z)
+   focusRing.material.opacity=.68+.22*Math.sin(t*5)
   }
   marker.emissive.copy(amber);marker.emissiveIntensity=won?1.8:.24
   for(const halo of halos)halo.material.opacity=(won?.68:.19)+Math.sin(t*6)*.044
@@ -265,7 +356,34 @@ export function stones({root,sound,caption}){
    m.emissive.copy(amber)
    m.emissiveIntensity=(won?1.83:m===fire?.53:.02)+(m===fire?.25:.05)*Math.sin(t*8)
   }
+  // Rising campfire embers
+  for(const e of embers){
+   const f=(t*.55+e.phase)%1
+   e.mesh.position.set(
+    -.417+Math.sin(t*3.2+e.phase*18)*.013,
+    .072+f*.095,
+    .198+Math.cos(t*2.7+e.phase*14)*.013
+   )
+   e.mesh.scale.setScalar((1-f)*.9+.15)
+  }
+  // Rising baita chimney smoke once solved
+  for(const p of smokePuffs){
+   if(!won){p.s.visible=false;continue}
+   p.s.visible=true
+   const f=(after*.38+p.phase)%1
+   p.s.position.set(
+    houseX+.027+.025*f+Math.sin(t*2+p.phase*12)*.008,
+    .192+.18*f,
+    houseZ-.023+.01*Math.cos(t*1.6+p.phase*10)
+   )
+   const sz=.022+.055*f
+   p.s.scale.set(sz,sz,1)
+   p.s.material.opacity=Math.sin(f*pi)*.42
+  }
  }
  reset()
- return {down,move(){},up(){},key(){},tick,reset}
+ return {
+  down,move(){},up(){},hover,key,tick,reset,restart,undo,
+  info:()=>({level:level+1,total:routes.length,moves:history.length,won})
+ }
 }
